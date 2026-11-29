@@ -10289,13 +10289,37 @@
     var purTax = taxes.filter(function (t) { var s = (t.scope || "").toLowerCase(); return !s || s === "both" || s === "purchase"; });
     var cats = (await sb.from("product_categories").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    // Catalogue: size and finish options, and outside links, for the storefront
+    var prSizes = id === "new" ? [] : ((await sb.from("product_sizes").select("*").eq("product_id", id).order("sort")).data || []);
+    var prFins = id === "new" ? [] : ((await sb.from("product_finishes").select("*").eq("product_id", id).order("sort")).data || []);
+    var prLinks = Array.isArray(p.external_links) ? p.external_links.slice() : [];
+    function szRow(s) { s = s || {}; return '<tr>' +
+      '<td><input class="pr-szf" data-f="name" value="' + esc(s.name || "") + '" placeholder="e.g. 1800"></td>' +
+      '<td><input class="pr-szf" data-f="width_mm" type="number" value="' + (s.width_mm != null ? s.width_mm : "") + '" style="width:76px"></td>' +
+      '<td><input class="pr-szf" data-f="depth_mm" type="number" value="' + (s.depth_mm != null ? s.depth_mm : "") + '" style="width:76px"></td>' +
+      '<td><input class="pr-szf" data-f="height_mm" type="number" value="' + (s.height_mm != null ? s.height_mm : "") + '" style="width:76px"></td>' +
+      '<td><input class="pr-szf" data-f="price" type="number" step="0.01" value="' + (s.price != null ? s.price : 0) + '" style="width:96px"></td>' +
+      '<td><button type="button" class="u-xbtn pr-row-x" aria-label="Remove size">&times;</button></td></tr>'; }
+    function finRow(f) { f = f || {}; return '<tr>' +
+      '<td><input class="pr-finf" data-f="name" value="' + esc(f.name || "") + '" placeholder="e.g. Calamina"></td>' +
+      '<td><input class="pr-finf" data-f="price_delta" type="number" step="0.01" value="' + (f.price_delta != null ? f.price_delta : 0) + '" style="width:96px"></td>' +
+      '<td><button type="button" class="u-xbtn pr-row-x" aria-label="Remove finish">&times;</button></td></tr>'; }
+    function linkRow(l) { l = l || {}; var kinds = ["video", "3d_model", "datasheet", "other"];
+      return '<tr>' +
+      '<td><select class="pr-lkf" data-f="kind">' + kinds.map(function (k) { return '<option value="' + k + '"' + (l.kind === k ? " selected" : "") + '>' + k.replace("_", " ") + '</option>'; }).join("") + '</select></td>' +
+      '<td><input class="pr-lkf" data-f="url" value="' + esc(l.url || "") + '" placeholder="https://..." style="min-width:220px"></td>' +
+      '<td><input class="pr-lkf" data-f="label" value="' + esc(l.label || "") + '" placeholder="label"></td>' +
+      '<td><button type="button" class="u-xbtn pr-row-x" aria-label="Remove link">&times;</button></td></tr>'; }
+    function readSizes() { return [].map.call(document.querySelectorAll("#pr-sizes-body tr"), function (tr, k) { var o = { sort: (k + 1) * 10 }; tr.querySelectorAll(".pr-szf").forEach(function (inp) { var f = inp.dataset.f; o[f] = (f === "name") ? inp.value.trim() : (inp.value === "" ? null : Number(inp.value)); }); return o; }).filter(function (o) { return (o.name || "") || o.price; }); }
+    function readFins() { return [].map.call(document.querySelectorAll("#pr-fins-body tr"), function (tr, k) { var o = { sort: (k + 1) * 10 }; tr.querySelectorAll(".pr-finf").forEach(function (inp) { var f = inp.dataset.f; o[f] = (f === "name") ? inp.value.trim() : (inp.value === "" ? 0 : Number(inp.value)); }); return o; }).filter(function (o) { return (o.name || "").trim(); }); }
+    function readLinks() { return [].map.call(document.querySelectorAll("#pr-links-body tr"), function (tr) { var o = {}; tr.querySelectorAll(".pr-lkf").forEach(function (inp) { o[inp.dataset.f] = inp.value.trim(); }); return o; }).filter(function (o) { return (o.url || "").trim(); }); }
     bcTitle(id === "new" ? "New" : (p.name || ""));
     var prSmart = "";
     if (id !== "new" && p.type === "storable") { var _oh = await onHandMap(); prSmart = '<div class="o-smart"><button class="sb" id="pr-sm-oh"><span class="v">' + Number(_oh[id] || 0) + '</span><span class="k">On Hand</span></button></div>'; }
     function sel(id2, list, cur, blank) { return '<select id="' + id2 + '">' + (blank ? '<option value="">' + blank + '</option>' : '') + list.map(function (x) { return '<option value="' + (x.id || x.code) + '"' + ((cur === (x.id || x.code)) ? " selected" : "") + '>' + esc(x.name ? ((x.code ? x.code + " " : "") + x.name) : x) + (x.amount != null ? " (" + x.amount + "%)" : "") + '</option>'; }).join("") + '</select>'; }
     var typeSel = '<select id="pr-type">' + Object.keys(PTYPE).map(function (k) { return '<option value="' + k + '"' + (p.type === k ? " selected" : "") + '>' + PTYPE[k] + '</option>'; }).join("") + '</select>';
     document.querySelector(".o-form").innerHTML =
-      '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="pr-save">Save</button><button id="pr-discard">Discard</button>' + (id !== "new" ? '<button id="pr-qr">QR label</button>' : "") + (id !== "new" && canManageApp(S.app) ? '<button id="pr-del" class="u-bad">Delete</button>' : "") + '</div><div></div></div>' +
+      '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="pr-save">Save</button><button id="pr-discard">Discard</button>' + (id !== "new" ? '<button id="pr-qr">QR label</button>' : "") + (id !== "new" ? '<button id="pr-dup" title="Start a new product with the same options">Duplicate</button><button id="pr-social" title="Caption and images for a social post">Social pack</button>' : "") + (id !== "new" && canManageApp(S.app) ? '<button id="pr-del" class="u-bad">Delete</button>' : "") + '</div><div></div></div>' +
       '<div class="o-sheet">' + prSmart + titleRowHTML('<input id="pr-name" value="' + esc(p.name || "") + '" placeholder="Product name">', "product", id) +
       '<div class="o-groups"><div>' +
       fld("Item code", '<input id="pr-code" value="' + esc(p.default_code || "") + '" placeholder="auto from classification">', "Your code for this item. Built automatically from the classification tree (e.g. AL-EXT-MUL-001); edit it if you want your own.") +
@@ -10319,7 +10343,23 @@
       fld("Stock length (mm)", '<input id="pr-barlen" type="number" step="1" value="' + (p.bar_length_mm != null ? p.bar_length_mm : "") + '" placeholder="e.g. 6100">', "The length one bar is bought in. Cost per bar = weight per metre x this length x the metal rate.") +
       fld("Consignment stock", '<select id="pr-consign"><option value="0"' + (!p.is_consignment ? " selected" : "") + '>Owned stock</option><option value="1"' + (p.is_consignment ? " selected" : "") + '>Consignment (supplier-owned until sold)</option></select>', "Consignment stock sits in your store but is owned by the supplier until you sell it - you only owe them once it moves.") +
       fld("Kit / bundle", '<select id="pr-kit"><option value="0"' + (!p.is_kit ? " selected" : "") + '>Simple item</option><option value="1"' + (p.is_kit ? " selected" : "") + '>Kit - sold as one, made of components</option></select>', "A kit is a sellable product built from other products (e.g. a door set). Define the components below; selling the kit can draw the parts from stock.") +
-      '</div></div>' + materialSpecHTML(p, clsNodes) + (id !== "new" ? '<div id="pr-variants" class="u-mt16"></div><div id="pr-kitc" class="u-mt16"></div><div id="pr-barcodes" class="u-mt16"></div><div id="pr-sup" class="u-mt16"></div>' : '') + customFieldsHTML("product", p) + '</div>';
+      '</div></div>' + materialSpecHTML(p, clsNodes) +
+      '<section class="u-mt16" aria-label="Storefront and publishing"><div class="o-cf-head">Storefront &amp; publishing</div><div class="o-groups"><div>' +
+      fld("Short description", '<input id="pr-shortdesc" value="' + esc(p.short_desc || "") + '" placeholder="One line shown under the name">') +
+      fld("Lead time (days)", '<input id="pr-lead" type="number" step="1" min="0" value="' + (p.lead_time_days != null ? p.lead_time_days : "") + '" placeholder="e.g. 21">', "Order to ready. Shown on the storefront and copied onto a quotation.") +
+      fld("Catalogue status", '<select id="pr-status"><option value="draft"' + (p.status !== "published" ? " selected" : "") + '>Draft - not public</option><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option></select>', "Nothing reaches a website or a social post until this is Published.") +
+      '</div><div>' +
+      fld("Long description", '<textarea id="pr-longdesc" rows="4" placeholder="The fuller description for a product page">' + esc(p.long_desc || "") + '</textarea>') +
+      fld("Publish to", '<label style="margin-right:16px"><input type="checkbox" id="pr-pub-web"' + (p.pub_website ? " checked" : "") + '> Website</label><label style="margin-right:16px"><input type="checkbox" id="pr-pub-ig"' + (p.pub_instagram ? " checked" : "") + '> Instagram</label><label><input type="checkbox" id="pr-pub-fb"' + (p.pub_facebook ? " checked" : "") + '> Facebook</label>', "Which channels may show it, once Published.") +
+      '</div></div>' +
+      '<div class="o-cf-head u-mt16">Links (video, 3D model, datasheet)</div><div class="muted" style="font-size:12px">Large files (video, 3D) live in Cloudflare R2; paste the link here.</div><table class="o-list"><tbody id="pr-links-body">' + prLinks.map(linkRow).join("") + '</tbody></table><button type="button" id="pr-link-add">+ Add link</button>' +
+      '</section>' +
+      '<section class="u-mt16" aria-label="Options and prices"><div class="o-cf-head">Options &amp; prices</div>' +
+      '<div class="muted" style="font-size:12px">Each size has a price; a finish can add to it. A quotation from a lead picks one size and finish.</div>' +
+      '<div style="margin-top:8px"><b>Sizes</b></div><table class="o-list"><thead><tr><th>Name</th><th>W (mm)</th><th>D (mm)</th><th>H (mm)</th><th>Price</th><th></th></tr></thead><tbody id="pr-sizes-body">' + prSizes.map(szRow).join("") + '</tbody></table><button type="button" id="pr-size-add">+ Add size</button>' +
+      '<div style="margin-top:12px"><b>Finishes</b></div><table class="o-list"><thead><tr><th>Name</th><th>Price delta</th><th></th></tr></thead><tbody id="pr-fins-body">' + prFins.map(finRow).join("") + '</tbody></table><button type="button" id="pr-fin-add">+ Add finish</button>' +
+      '</section>' +
+      (id !== "new" ? '<div id="pr-variants" class="u-mt16"></div><div id="pr-kitc" class="u-mt16"></div><div id="pr-barcodes" class="u-mt16"></div><div id="pr-sup" class="u-mt16"></div>' : '') + customFieldsHTML("product", p) + '</div>';
     document.getElementById("pr-discard").onclick = function () { go("products"); };
     var prQr = document.getElementById("pr-qr"); if (prQr) prQr.onclick = function () { openQRModal(p.name || "Product", p.barcode || p.default_code || p.id, p.default_code || ""); };
     var prDel = document.getElementById("pr-del"); if (prDel) prDel.onclick = async function () {
@@ -10335,6 +10375,14 @@
     catPickerAdd("pr-cat");
     var _pc = document.getElementById("pr-code"); if (_pc) _pc.oninput = function () { _prCodeAuto = false; };   // once edited, stop auto-building
     var _po = document.getElementById("pr-sm-oh"); if (_po) _po.onclick = function () { go("inv.onhand"); };
+    // size / finish / link editors: add a row, and one delegated remove per table
+    function wireAdd(btnId, bodyId, rowFn) { var b = document.getElementById(btnId); if (b) b.onclick = function () { var tb = document.getElementById(bodyId); if (tb) tb.insertAdjacentHTML("beforeend", rowFn({})); }; }
+    wireAdd("pr-size-add", "pr-sizes-body", szRow);
+    wireAdd("pr-fin-add", "pr-fins-body", finRow);
+    wireAdd("pr-link-add", "pr-links-body", linkRow);
+    document.querySelectorAll("#pr-sizes-body, #pr-fins-body, #pr-links-body").forEach(function (tb) { tb.addEventListener("click", function (ev) { var x = ev.target.closest ? ev.target.closest(".pr-row-x") : null; if (x) { var tr = x.closest("tr"); if (tr) tr.remove(); } }); });
+    var _dup = document.getElementById("pr-dup"); if (_dup) _dup.onclick = function () { duplicateProduct(p, readSizes(), readFins(), readLinks()); };
+    var _soc = document.getElementById("pr-social"); if (_soc) _soc.onclick = function () { productSocialPack(id, p); };
     document.getElementById("pr-save").onclick = async function () {
       var name = gv("pr-name"); if (!name) { toast("Name is required"); return; }
       var _ptype = document.getElementById("pr-type").value;
@@ -10364,6 +10412,15 @@
       row.supplier_code = gv("pr-suppcode") || null;
       row.shelf_location = gv("pr-shelf") || null;
       row.origin_country = gv("pr-origin") || null;
+      // storefront / publishing fields
+      row.short_desc = gv("pr-shortdesc") || null;
+      row.long_desc = gv("pr-longdesc") || null;
+      var _lead = parseInt(gv("pr-lead"), 10); row.lead_time_days = isNaN(_lead) ? null : _lead;
+      row.status = (document.getElementById("pr-status") || {}).value === "published" ? "published" : "draft";
+      row.pub_website = !!(document.getElementById("pr-pub-web") || {}).checked;
+      row.pub_instagram = !!(document.getElementById("pr-pub-ig") || {}).checked;
+      row.pub_facebook = !!(document.getElementById("pr-pub-fb") || {}).checked;
+      row.external_links = readLinks();
       var msp = collectMatSpec(); row.material_form = msp.material_form; row.spec = msp.spec;
       row.family_node_id = msp.family_node_id; row.type_node_id = msp.type_node_id;
       // denormalise the classification names onto the row/spec (so lists & reports need no join)
@@ -10377,11 +10434,97 @@
         if (prefix) { var cnt = (await sb.from("products").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).ilike("default_code", prefix + "-%")).count || 0; row.default_code = prefix + "-" + ("00" + (cnt + 1)).slice(-3); }
       }
       var _sp = msp.spec || {}; sugRemember("color", _sp.color); sugRemember("supplier", _sp.supplier); sugRemember("origin", row.origin_country);
-      var r;
-      if (id === "new") { row.company_id = S.company.id; var _pins = await sb.from("products").insert(row).select("id").single(); if (_pins.error) { toast("Could not save: " + errMsg(_pins.error)); return; } await mediaFlush("product", _pins.data.id); }
+      var pid = id;
+      if (id === "new") { row.company_id = S.company.id; var _pins = await sb.from("products").insert(row).select("id").single(); if (_pins.error) { toast("Could not save: " + errMsg(_pins.error)); return; } pid = _pins.data.id; await mediaFlush("product", pid); }
       else { var gu = await guardedUpdate("products", row, id, p && p.updated_at); if (gu.conflict) { conflictToast("product"); return; } if (gu.error) { toast("Could not save: " + errMsg(gu.error)); return; } }
+      await saveProductOptions(pid);
       toast("Saved"); go("products");
     };
+    async function saveProductOptions(pid) {
+      if (!pid) return;
+      var sizes = readSizes(), fins = readFins();
+      await sb.from("product_sizes").delete().eq("product_id", pid);
+      await sb.from("product_finishes").delete().eq("product_id", pid);
+      if (sizes.length) await sb.from("product_sizes").insert(sizes.map(function (s) { return { company_id: S.company.id, product_id: pid, name: s.name || "", width_mm: s.width_mm, depth_mm: s.depth_mm, height_mm: s.height_mm, price: s.price || 0, sort: s.sort }; }));
+      if (fins.length) await sb.from("product_finishes").insert(fins.map(function (f) { return { company_id: S.company.id, product_id: pid, name: f.name || "", price_delta: f.price_delta || 0, sort: f.sort }; }));
+    }
+  }
+
+  // Duplicate a product: a new draft with the same fields and the same size /
+  // finish options (not its media), so a near-identical piece is one click away.
+  // The current on-screen options are passed in, so unsaved edits carry over too.
+  async function duplicateProduct(p, sizes, fins, links) {
+    if (!p) return;
+    var keep = ["name", "type", "category_id", "uom", "list_price", "cost_price", "income_account_id", "expense_account_id", "sale_tax_id", "purchase_tax_id", "is_active", "is_consignment", "is_kit", "kg_per_m", "bar_length_mm", "custom", "supplier_code", "shelf_location", "origin_country", "short_desc", "long_desc", "lead_time_days", "material_form", "spec", "family", "family_node_id", "type_node_id", "cost_source", "cost_basis"];
+    var row = { company_id: S.company.id };
+    keep.forEach(function (k) { if (p[k] != null) row[k] = p[k]; });
+    row.name = (p.name || "Product") + " (copy)";
+    row.status = "draft"; row.pub_website = false; row.pub_instagram = false; row.pub_facebook = false;
+    row.external_links = links || (Array.isArray(p.external_links) ? p.external_links : []);
+    // never copy the code verbatim: it must stay unique. Append a short suffix, blank it on a clash.
+    var base = p.default_code ? (p.default_code + "-COPY") : "";
+    row.default_code = base;
+    var ins = await sb.from("products").insert(row).select("id").single();
+    if (ins.error) {
+      var m = (ins.error.message || "") + (ins.error.details || "");
+      if (ins.error.code === "23505" || /duplicate|unique/i.test(m)) { row.default_code = base ? base + "-" + Math.random().toString(36).slice(2, 5) : ""; ins = await sb.from("products").insert(row).select("id").single(); }
+      if (ins.error) { toast("Could not duplicate: " + errMsg(ins.error)); return; }
+    }
+    var pid = ins.data.id;
+    var s = sizes || [], f = fins || [];
+    if (s.length) await sb.from("product_sizes").insert(s.map(function (x, i) { return { company_id: S.company.id, product_id: pid, name: x.name || "", width_mm: x.width_mm, depth_mm: x.depth_mm, height_mm: x.height_mm, price: x.price || 0, sort: x.sort || (i + 1) * 10 }; }));
+    if (f.length) await sb.from("product_finishes").insert(f.map(function (x, i) { return { company_id: S.company.id, product_id: pid, name: x.name || "", price_delta: x.price_delta || 0, sort: x.sort || (i + 1) * 10 }; }));
+    toast("Duplicated - edit the copy"); renderProductForm(pid);
+  }
+
+  // House copy rules for anything a social post shows: no word "steel", no
+  // "made in"/country of manufacture, no "made to order"/"on demand" emphasis.
+  function scrubSocial(s) {
+    s = String(s == null ? "" : s);
+    s = s.replace(/\bstainless steel\b/gi, "stainless").replace(/\bsteel\b/gi, "metal");
+    s = s.replace(/\b(hand[- ]?)?made[- ]to[- ]order\b/gi, "").replace(/\bmade[- ]to[- ]order\b/gi, "").replace(/\bon[- ]demand\b/gi, "").replace(/\bbuilt[- ]to[- ]order\b/gi, "");
+    s = s.replace(/\b(hand)?made in [a-z ,]+/gi, "").replace(/\bcrafted in [a-z ,]+/gi, "");
+    s = s.replace(/\b(in |from )?(beirut|lebanon|lebanese|italy|italian)\b/gi, "");
+    return s.replace(/[ \t]{2,}/g, " ").replace(/ +([.,])/g, "$1").replace(/\n{3,}/g, "\n\n").replace(/^[ \t]+|[ \t]+$/gm, "").trim();
+  }
+
+  // Social pack: one downloadable zip (built with the shared zipBuild) holding a
+  // caption draft and the product's images in order, for a post the user makes by
+  // hand. Copy follows scrubSocial.
+  async function productSocialPack(id, p) {
+    if (!id) { toast("Save the product first"); return; }
+    toast("Building social pack...");
+    var sizes = (await sb.from("product_sizes").select("name,width_mm,depth_mm,height_mm,sort").eq("product_id", id).order("sort")).data || [];
+    var media = (await sb.from("media").select("path,is_primary,sort,created_at").eq("entity", "product").eq("entity_id", id).eq("kind", "image").order("is_primary", { ascending: false }).order("sort").order("created_at")).data || [];
+    // best-effort product link: the company's live hostname, else its slug route, else just the code
+    var link = "";
+    try {
+      var site = (await sb.from("sites").select("id,slug").eq("company_id", S.company.id).limit(1).maybeSingle()).data;
+      if (site) {
+        var hn = (await sb.from("site_hostnames").select("hostname").eq("site_id", site.id).eq("status", "active").limit(1).maybeSingle()).data;
+        var baseUrl = hn ? ("https://" + hn.hostname) : (site.slug ? ("https://" + site.slug + ".sites.spacework.ai") : "");
+        if (baseUrl && p.default_code) link = baseUrl + "/" + String(p.default_code).toLowerCase();
+      }
+    } catch (e) { }
+    var szTxt = sizes.map(function (s) { return s.name || [s.width_mm, s.depth_mm, s.height_mm].filter(function (x) { return x != null; }).join("x"); }).filter(Boolean).join(", ");
+    var lines = [scrubSocial(p.name || "")];
+    if (p.short_desc) lines.push(scrubSocial(p.short_desc));
+    if (szTxt) lines.push("Sizes: " + szTxt);
+    lines.push("Orders by DM.");
+    if (link) lines.push(link); else if (p.default_code) lines.push("Ref: " + p.default_code);
+    var caption = lines.filter(Boolean).join("\n");
+    var entries = [{ name: "caption.txt", bytes: new TextEncoder().encode(caption) }];
+    for (var i = 0; i < media.length; i++) {
+      try {
+        var u = await mediaSignedUrl(media[i].path); if (!u) continue;
+        var buf = await (await fetch(u)).arrayBuffer();
+        var ext = (String(media[i].path).match(/\.([a-z0-9]+)$/i) || [, "jpg"])[1];
+        entries.push({ name: ("0" + (i + 1)).slice(-2) + "-" + slugify(p.name || "image") + "." + ext, bytes: new Uint8Array(buf), store: true });
+      } catch (e) { }
+    }
+    var blob = await zipBuild(entries);
+    downloadBlob("social-" + slugify(p.name || "product") + ".zip", blob, "application/zip");
+    toast(entries.length > 1 ? "Social pack downloaded" : "Caption downloaded (add images first for pictures)");
   }
 
   // ============================ MEDIA / ATTACHMENTS ============================
@@ -10462,15 +10605,35 @@
     opts = opts || {};
     return '<div class="o-titlerow"><div class="o-title">' + titleInputHtml + '</div>' + attachBlockHTML(entity, id === "new" ? "" : id, { slot: true, fit: !!opts.fit }) + '</div>';
   }
-  function mediaThumbHTML(m, url) {
-    if (m.kind === "image" && url) return '<div class="o-att-thumb"><img alt="Attachment" src="' + url + '" data-open="' + m.id + '"><button class="o-att-x" data-mid="' + m.id + '" title="Remove">&times;</button></div>';
+  var _attToolCss = "width:20px;height:20px;line-height:17px;padding:0;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.55);color:#fff;border-radius:3px;font-size:13px;cursor:pointer;";
+  // ctrl adds a "set main" star and reorder arrows to an existing image (product form only).
+  function mediaThumbHTML(m, url, ctrl, idx, total) {
+    if (m.kind === "image" && url) {
+      var tools = "", badge = "";
+      if (ctrl) {
+        tools = '<div class="o-att-tools" style="position:absolute;left:4px;bottom:4px;display:flex;gap:3px">' +
+          '<button type="button" data-main="' + m.id + '" title="Set as main image" style="' + _attToolCss + (m.is_primary ? "color:#f5b301;" : "") + '">' + (m.is_primary ? "★" : "☆") + '</button>' +
+          (idx > 0 ? '<button type="button" data-mvl="' + m.id + '" title="Move earlier" style="' + _attToolCss + '">‹</button>' : "") +
+          ((idx < total - 1) ? '<button type="button" data-mvr="' + m.id + '" title="Move later" style="' + _attToolCss + '">›</button>' : "") +
+          '</div>';
+        if (m.is_primary) badge = '<span style="position:absolute;left:4px;top:4px;background:#111;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px">Main</span>';
+      }
+      return '<div class="o-att-thumb" style="position:relative"><img alt="Attachment" src="' + url + '" data-open="' + m.id + '">' + badge + tools + '<button class="o-att-x" data-mid="' + m.id + '" title="Remove">&times;</button></div>';
+    }
     return '<div class="o-att-thumb doc" data-open="' + m.id + '"><div class="o-att-doc">' + (m.kind === "pdf" ? "PDF" : "FILE") + '</div><div class="o-att-cap">' + esc((m.caption || "").slice(0, 22)) + '</div><button class="o-att-x" data-mid="' + m.id + '" title="Remove">&times;</button></div>';
   }
   async function renderAttachGrid(entity) {
     var grid = document.getElementById("att-grid-" + entity); if (!grid) return;
     var wrap = document.querySelector('.o-att[data-entity="' + entity + '"]'), eid = wrap ? wrap.dataset.id : "";
     var existing = eid ? await mediaList(entity, eid) : [], html = "";
-    for (var i = 0; i < existing.length; i++) { var m = existing[i], u = m.kind === "image" ? await mediaSignedUrl(m.path) : ""; html += mediaThumbHTML(m, u); }
+    var ctrl = entity === "product", imgCount = 0;
+    if (ctrl) {
+      // images first (primary, then saved order, then upload time); other files after
+      var imgs = existing.filter(function (x) { return x.kind === "image"; }).sort(function (a, b) { return (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || (a.sort || 0) - (b.sort || 0) || String(a.created_at).localeCompare(String(b.created_at)); });
+      existing = imgs.concat(existing.filter(function (x) { return x.kind !== "image"; }));
+      imgCount = imgs.length;
+    }
+    for (var i = 0; i < existing.length; i++) { var m = existing[i], u = m.kind === "image" ? await mediaSignedUrl(m.path) : ""; html += mediaThumbHTML(m, u, ctrl, i, imgCount); }
     _mediaStage.filter(function (s) { return s.entity === entity; }).forEach(function (s) {
       html += '<div class="o-att-thumb' + (s.kind === "image" ? "" : " doc") + '">' + (s.kind === "image" ? '<img alt="" src="' + s.url + '">' : '<div class="o-att-doc">FILE</div><div class="o-att-cap">' + esc((s.file.name || "").slice(0, 22)) + '</div>') + '<button class="o-att-x" data-stage="' + s.uid + '" title="Remove">&times;</button></div>';
     });
@@ -10480,6 +10643,16 @@
     grid.querySelectorAll("[data-mid]").forEach(function (b) { b.onclick = async function (ev) { ev.stopPropagation(); if (!confirm("Remove this file? This cannot be undone.")) return; var m = existing.filter(function (x) { return x.id === b.dataset.mid; })[0]; if (m) { await mediaDelete(m); } renderAttachGrid(entity); }; });
     grid.querySelectorAll("[data-stage]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); _mediaStage = _mediaStage.filter(function (s) { return s.uid !== b.dataset.stage; }); renderAttachGrid(entity); }; });
     grid.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = async function () { var m = existing.filter(function (x) { return x.id === b.dataset.open; })[0]; if (!m) return; var u = await mediaSignedUrl(m.path); if (u) window.open(u, "_blank"); }; });
+    // product form only: one image is the main one; arrows set the order a storefront shows them in.
+    grid.querySelectorAll("[data-main]").forEach(function (b) { b.onclick = async function (ev) { ev.stopPropagation(); await sb.from("media").update({ is_primary: false }).eq("entity", entity).eq("entity_id", eid).eq("kind", "image"); await sb.from("media").update({ is_primary: true }).eq("id", b.dataset.main); renderAttachGrid(entity); }; });
+    function _moveImg(mid, dir) {
+      var order = existing.filter(function (x) { return x.kind === "image"; }).map(function (x) { return x.id; });
+      var k = order.indexOf(mid); if (k < 0) return; var j = k + dir; if (j < 0 || j >= order.length) return;
+      var tmp = order[k]; order[k] = order[j]; order[j] = tmp;
+      (async function () { for (var n = 0; n < order.length; n++) { await sb.from("media").update({ sort: n * 10 }).eq("id", order[n]); } renderAttachGrid(entity); })();
+    }
+    grid.querySelectorAll("[data-mvl]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); _moveImg(b.dataset.mvl, -1); }; });
+    grid.querySelectorAll("[data-mvr]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); _moveImg(b.dataset.mvr, 1); }; });
   }
   function wireAttach(entity) {
     renderAttachGrid(entity);
@@ -22133,11 +22306,65 @@
       if (tn.error) { toast("Could not create tender: " + errMsg(tn.error)); return; }
       toast("Tender created from lead - price it, then Mark Won to open the project"); renderTenderForm(tn.data.id);
     };
-    var qb = document.getElementById("ld-quote"); if (qb) qb.onclick = async function () {
+    var qb = document.getElementById("ld-quote"); if (qb) qb.onclick = function () {
       if (!l.partner_id) { toast("Link or create a customer first"); return; }
+      openQuoteFromLeadModal(l);
+    };
+  }
+  // Create a quotation from an opportunity, optionally starting it on one catalogue
+  // product and one of its size/finish options - the option's price and the product
+  // (which carries the code) land on the first line, so there is nothing to retype.
+  async function openQuoteFromLeadModal(l) {
+    var prods = (await sb.from("products").select("id,name,default_code,list_price,uom,sale_tax_id,lead_time_days").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var m = document.createElement("div"); m.className = "modal on"; m.id = "qflmodal";
+    m.innerHTML = '<div class="sheet"><h3>New quotation</h3><div class="form">' +
+      '<div><label>Start from a product</label><select id="qfl-prod"><option value="">(blank quotation - add lines yourself)</option>' + prods.map(function (p) { return '<option value="' + p.id + '">' + esc((p.default_code ? p.default_code + " - " : "") + (p.name || "")) + '</option>'; }).join("") + '</select></div>' +
+      '<div class="row2"><div><label>Size</label><select id="qfl-size" disabled><option value="">-</option></select></div><div><label>Finish</label><select id="qfl-fin" disabled><option value="">-</option></select></div></div>' +
+      '<div class="row2"><div><label>Quantity</label><input id="qfl-qty" type="number" step="1" min="1" value="1"></div><div><label>Unit price</label><input id="qfl-price" type="number" step="0.01" value="0"></div></div>' +
+      '<div class="sub" id="qfl-note"></div>' +
+      '</div><div class="foot"><button class="btn" id="qfl-cancel">Cancel</button><button class="btn pri u-app" id="qfl-create">Create quotation</button></div></div>';
+    document.body.appendChild(m);
+    var cur = { prod: null, sizes: [], fins: [] };
+    function priceCalc() {
+      var sv = document.getElementById("qfl-size").value, fv = document.getElementById("qfl-fin").value;
+      var sz = cur.sizes.filter(function (s) { return s.id === sv; })[0];
+      var fn = cur.fins.filter(function (f) { return f.id === fv; })[0];
+      var base = sz ? Number(sz.price || 0) : (cur.prod ? Number(cur.prod.list_price || 0) : 0);
+      document.getElementById("qfl-price").value = (base + (fn ? Number(fn.price_delta || 0) : 0)).toFixed(2);
+    }
+    document.getElementById("qfl-prod").onchange = async function () {
+      var pid = this.value, sizeSel = document.getElementById("qfl-size"), finSel = document.getElementById("qfl-fin"), note = document.getElementById("qfl-note");
+      if (!pid) { cur = { prod: null, sizes: [], fins: [] }; sizeSel.disabled = finSel.disabled = true; sizeSel.innerHTML = finSel.innerHTML = '<option value="">-</option>'; document.getElementById("qfl-price").value = "0"; note.textContent = ""; return; }
+      cur.prod = prods.filter(function (p) { return p.id === pid; })[0] || null;
+      cur.sizes = (await sb.from("product_sizes").select("*").eq("product_id", pid).order("sort")).data || [];
+      cur.fins = (await sb.from("product_finishes").select("*").eq("product_id", pid).order("sort")).data || [];
+      sizeSel.innerHTML = (cur.sizes.length ? "" : '<option value="">(no size options)</option>') + cur.sizes.map(function (s, i) { return '<option value="' + s.id + '"' + (i === 0 ? " selected" : "") + '>' + esc(s.name || [s.width_mm, s.depth_mm, s.height_mm].filter(function (x) { return x != null; }).join("x")) + '</option>'; }).join("");
+      finSel.innerHTML = '<option value="">(none)</option>' + cur.fins.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name || "") + (f.price_delta ? " (+" + f.price_delta + ")" : "") + '</option>'; }).join("");
+      sizeSel.disabled = !cur.sizes.length; finSel.disabled = !cur.fins.length;
+      note.textContent = (cur.prod && cur.prod.lead_time_days != null) ? ("Lead time: " + cur.prod.lead_time_days + " days - noted on the quotation.") : "";
+      priceCalc();
+    };
+    document.getElementById("qfl-size").onchange = priceCalc;
+    document.getElementById("qfl-fin").onchange = priceCalc;
+    document.getElementById("qfl-cancel").onclick = function () { m.remove(); };
+    document.getElementById("qfl-create").onclick = async function () {
       var num = await nextOrderNumber("sale");
-      var so = await sb.from("sale_orders").insert({ company_id: S.company.id, number: num, partner_id: l.partner_id, date_order: today(), state: "draft", currency_code: S.company.currency_code, amount_untaxed: 0, amount_total: 0, note: "From opportunity: " + l.name }).select("id").single();
+      var note = "From opportunity: " + l.name;
+      if (cur.prod && cur.prod.lead_time_days != null) note += "\nLead time: " + cur.prod.lead_time_days + " days (" + (cur.prod.name || "") + ")";
+      var so = await sb.from("sale_orders").insert({ company_id: S.company.id, number: num, partner_id: l.partner_id, date_order: today(), state: "draft", currency_code: S.company.currency_code, amount_untaxed: 0, amount_total: 0, note: note }).select("id").single();
       if (so.error) { toast("Could not create: " + errMsg(so.error)); return; }
+      if (cur.prod) {
+        var sv = document.getElementById("qfl-size").value, fv = document.getElementById("qfl-fin").value;
+        var sz = cur.sizes.filter(function (s) { return s.id === sv; })[0];
+        var fn = cur.fins.filter(function (f) { return f.id === fv; })[0];
+        var szName = sz ? (sz.name || [sz.width_mm, sz.depth_mm, sz.height_mm].filter(function (x) { return x != null; }).join("x")) : "";
+        var qty = parseFloat(gv("qfl-qty")) || 1, price = parseFloat(gv("qfl-price")) || 0;
+        var lineName = (cur.prod.name || "") + (szName ? " - " + szName : "") + (fn ? ", " + (fn.name || "") : "");
+        var lineRow = { company_id: S.company.id, order_id: so.data.id, sequence: 10, product_id: cur.prod.id, name: lineName, uom: cur.prod.uom || null, size: szName || null, quantity: qty, unit_price: price, discount: 0, tax_id: cur.prod.sale_tax_id || null, price_subtotal: qty * price, line_type: "item" };
+        var li = await sb.from("sale_order_lines").insert(lineRow);
+        if (!li.error) await sb.from("sale_orders").update({ amount_untaxed: qty * price, amount_total: qty * price }).eq("id", so.data.id);
+      }
+      m.remove();
       toast("Quotation created (draft)"); renderOrderForm(so.data.id, "sale");
     };
   }
