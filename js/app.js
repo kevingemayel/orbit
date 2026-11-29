@@ -8509,6 +8509,34 @@
     var hasCur = current && uniq.indexOf(current) < 0;
     return '<select id="' + id + '"' + (disabled ? " disabled" : "") + '><option value="">' + esc(placeholder || "(select)") + '</option>' + (hasCur ? '<option selected>' + esc(current) + '</option>' : "") + uniq.map(function (n) { return '<option' + (current === n ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select>';
   }
+  // Production tracking for an online (storefront) sale order: the same seven stages
+  // the customer follows on the Track page. Kevin advances it here; the Track page
+  // reads it. Only shows on a sale order that actually carries a stage (one placed
+  // online), so ordinary quotations are unchanged.
+  var PROD_STAGES = ["Ordered", "Cut", "Welded", "Coated", "Top fitted", "Checked", "Delivered"];
+  function prodStepperHTML(order) {
+    if (!order || !order.production_stage) return "";
+    var cur = PROD_STAGES.indexOf(order.production_stage); if (cur < 0) cur = 0;
+    var steps = PROD_STAGES.map(function (s, i) {
+      var done = i <= cur;
+      return '<button type="button" class="ps-step" data-stage="' + esc(s) + '" title="Mark ' + esc(s) + '" style="flex:1;min-width:0;border:0;background:none;cursor:pointer;padding:0;text-align:center">' +
+        '<span style="display:block;height:6px;border-radius:3px;margin:0 2px;background:' + (done ? "#16a34a" : "#e4e4e1") + '"></span>' +
+        '<span style="display:block;font-size:11px;margin-top:5px;color:' + (i === cur ? "#16171c" : "#8a8a86") + ';font-weight:' + (i === cur ? "700" : "400") + '">' + esc(s) + '</span>' +
+        '</button>';
+    }).join("");
+    return '<section class="o-prodstep" style="margin:0 0 14px;padding:12px 14px;border:1px solid #ececea;border-radius:12px;background:#fff">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px"><b style="font-size:13px">Production</b>' +
+      '<span class="muted" style="font-size:11.5px">The customer follows this live. Click a stage to mark it reached.</span></div>' +
+      '<div style="display:flex;gap:2px">' + steps + '</div></section>';
+  }
+  async function advanceProdStage(orderId, order, stage) {
+    if (!orderId || !stage) return;
+    var hist = Array.isArray(order.stage_history) ? order.stage_history.slice() : [];
+    if (order.production_stage !== stage) hist.push({ stage: stage, at: new Date().toISOString() });
+    var r = await sb.from("sale_orders").update({ production_stage: stage, stage_history: hist }).eq("id", orderId);
+    if (r.error) { toast("Could not update: " + errMsg(r.error)); return; }
+    toast("Marked " + stage); renderOrderForm(orderId, "sale");
+  }
   async function renderOrderForm(id, kind, opts) {
     var isSale = kind === "sale", tbl = isSale ? "sale_orders" : "purchase_orders", ltbl = isSale ? "sale_order_lines" : "purchase_order_lines";
     var attEnt = isSale ? "sale_order" : "purchase_order";   // where this order files its own paperwork
@@ -8634,7 +8662,7 @@
     var title = order ? (order.number || (isSale ? "Draft Quotation" : "Request for Quotation")) : "New";
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
-      '<div class="o-sheet">' + smart + '<div class="o-title">' + esc(title) + '</div>' + moneyStrip +
+      '<div class="o-sheet">' + smart + '<div class="o-title">' + esc(title) + '</div>' + moneyStrip + (isSale ? prodStepperHTML(order) : "") +
       (amend ? '<div class="ob-banner warn" style="margin:0 0 12px">You are editing a confirmed order. A line already ' + (isSale ? "invoiced" : "received or billed") + ' cannot go below that quantity or be removed, and the ' + (isSale ? "invoices" : "receipts and bills") + ' already made are not changed. The version before your changes is kept in this order\'s history.</div>' : '') +
       revisionNoteHTML(orevs, false, "order") + groups +
       '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on" data-t="lines">Order Lines</div><div class="tb" data-t="terms">Terms and notes</div></div>' +
@@ -8957,6 +8985,7 @@
         };
       };
       if (document.getElementById("o-partner")) { if (isSale) custPickerAdd("o-partner"); else vendPickerAdd("o-partner"); }
+      document.querySelectorAll(".ps-step").forEach(function (b) { b.onclick = function () { if (!order || order.production_stage === b.dataset.stage) return; if (!confirm('Mark this order as "' + b.dataset.stage + '"? The customer sees it immediately.')) return; advanceProdStage(order.id, order, b.dataset.stage); }; });
       var _svb = document.getElementById("o-save"); if (_svb) _svb.onclick = async function () { var nid = await save(false); if (nid) { toast("Saved"); renderOrderForm(nid, kind); } };
       var _ams = document.getElementById("o-amend-save"); if (_ams) _ams.onclick = async function () {
         _ams.disabled = true; var nid = await save(false); _ams.disabled = false;
