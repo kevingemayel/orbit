@@ -13186,7 +13186,7 @@
     rep.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
     // narration and the journal name give each row a readable document type and description
     var SEL_RICH = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(id,date,entry_number,ref,state,book_id,narration,source_type,source_id,journals(code,name)), partners(name)";
-    var SEL_PLAIN = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(date,entry_number,ref,state,book_id), partners(name)";
+    var SEL_PLAIN = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(date,entry_number,ref,state,book_id,source_type), partners(name)";
     function stmtLines(sel) {
       return allRows(function () {
         var q = sb.from("journal_lines").select(sel).eq("company_id", S.company.id).eq("journal_entries.state", "posted");
@@ -13212,9 +13212,14 @@
     function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
     var open = 0, inP = [], byAcc = {};
     lines.forEach(function (l) {
-      var d = (l.journal_entries || {}).date || "", amt = (Number(l.debit) || 0) - (Number(l.credit) || 0);
+      var je = l.journal_entries || {}, d = je.date || "", amt = (Number(l.debit) || 0) - (Number(l.credit) || 0);
       var b = byAcc[l.account_id] || (byAcc[l.account_id] = { open: 0, dr: 0, cr: 0 });
-      if (pr.from && d < pr.from) { open += amt; b.open += amt; }
+      // An opening balance carried in from a migration is the opening position, not a
+      // transaction in the period: it belongs in "balance brought forward", whatever
+      // date it was imported on. Otherwise a customer statement reads as if they were
+      // charged on the import date.
+      var isOpening = je.source_type === "import";
+      if (isOpening || (pr.from && d < pr.from)) { open += amt; b.open += amt; }
       else { inP.push(l); b.dr += Number(l.debit) || 0; b.cr += Number(l.credit) || 0; }
     });
     inP.sort(function (x, y) {
