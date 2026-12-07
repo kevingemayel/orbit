@@ -6375,7 +6375,10 @@
     function rateShown(l) { var r = Number(l.rate) || 0; if (!r) return ""; var v = l.inv ? 1 / r : r; return v >= 1000 ? +v.toFixed(2) : +v.toFixed(v >= 1 ? 4 : 6); }
     function rowHTML(l, i) {
       var ks = l.acct ? (kids[l.acct] || []) : [], foreign = l.ccy !== base, b = baseOf(l);
-      return '<tr data-row="' + i + '">' +
+      // colour the whole line by its side (debit = orange, credit = yellow), like Dolphin,
+      // so a long voucher can be scanned and checked quickly
+      var side = Number(l.dr) > 0 ? "je-dr" : (Number(l.cr) > 0 ? "je-cr" : "");
+      return '<tr data-row="' + i + '"' + (side ? ' class="' + side + '"' : '') + '>' +
         '<td><input class="je-in je-acct" list="je-accts" data-i="' + i + '" value="' + esc(acctLabel(byId[l.acct])) + '" placeholder="Code or name" autocomplete="off"' + dis + '></td>' +
         (byId[l.acct] && byId[l.acct].aux_kind === "contacts"
           ? '<td><input class="je-in" list="je-parts" data-i="' + i + '" data-f="partner" value="' + esc(l.partner && partById[l.partner] ? partById[l.partner].name : "") + '" placeholder="Contact" autocomplete="off"' + dis + '></td>'
@@ -6402,6 +6405,9 @@
     function refreshRow(i) {
       var l = lines[i], b = baseOf(l), cell = document.getElementById("je-base-" + i);
       if (cell) cell.textContent = l.ccy !== base && (b.d || b.c) ? money(b.d || b.c) : "";
+      // keep the debit/credit colour in step as the figure is typed
+      var tr = document.querySelector('#je-grid tr[data-row="' + i + '"]');
+      if (tr) { tr.classList.remove("je-dr", "je-cr"); if (Number(l.dr) > 0) tr.classList.add("je-dr"); else if (Number(l.cr) > 0) tr.classList.add("je-cr"); }
       document.getElementById("je-tot").innerHTML = totHTML();
     }
     function addLine() {
@@ -13140,7 +13146,7 @@
     var isContact = STMT_MODE === "contact";
     var modeSel = '<select id="st-mode" class="o-filtbtn" aria-label="Statement for"><option value="contact"' + (isContact ? " selected" : "") + '>For a contact</option><option value="account"' + (!isContact ? " selected" : "") + '>For an account</option></select>';
     var pick = isContact
-      ? '<select id="st-pid" class="o-filtbtn" style="min-width:220px" aria-label="Contact"><option value="">Choose a contact...</option>' + partners.map(function (p) { return '<option value="' + p.id + '"' + (p.id === STMT_PID ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>'
+      ? '<input id="st-pid" class="o-filtbtn" list="st-parts" style="min-width:240px" placeholder="Type a contact name" aria-label="Contact" autocomplete="off" value="' + esc((partners.filter(function (p) { return p.id === STMT_PID; })[0] || {}).name || "") + '"><datalist id="st-parts">' + partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>'
       : '<input id="st-acct" class="o-filtbtn" list="st-accts" style="min-width:240px" placeholder="Account code or name" aria-label="Account" autocomplete="off" value="' + esc(accLabel(accById[STMT_ACCT])) + '"><datalist id="st-accts">' + accts.map(function (a) { return '<option value="' + esc(accLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
         (STMT_ACCT && kidsOf(STMT_ACCT).length ? '<label class="o-filtbtn u-ptr"><input type="checkbox" id="st-aux"' + (STMT_AUX ? " checked" : "") + '> With its auxiliaries</label>' : '');
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Statement of Account") + '<div class="gap"></div>' + modeSel + pick + periodSelect() + bookBarHTML() +
@@ -13162,7 +13168,15 @@
     function again() { renderStatement(); }
     wirePeriod(again);
     document.getElementById("st-mode").onchange = function () { STMT_MODE = this.value; again(); };
-    var pe = document.getElementById("st-pid"); if (pe) pe.onchange = function () { STMT_PID = this.value; again(); };
+    var pe = document.getElementById("st-pid");
+    if (pe) pe.onchange = function () {
+      var v = pe.value.trim(), lv = v.toLowerCase();
+      if (!v) { STMT_PID = ""; again(); return; }
+      // resolve the typed name to a contact, the way the account field resolves a code or name
+      var p = partners.filter(function (x) { return x.name === v; })[0] || partners.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0];
+      if (!p) { toast("No contact is called " + v + "."); return; }
+      STMT_PID = p.id; again();
+    };
     var ae = document.getElementById("st-acct");
     if (ae) ae.onchange = function () {
       var v = ae.value.trim(), tok = v.split(/\s+/)[0];

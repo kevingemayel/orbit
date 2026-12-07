@@ -2994,6 +2994,12 @@ body{background:transparent}
 .je-wreset{margin-right:auto;border:1px solid var(--line);background:var(--panel);color:var(--ink2);border-radius:var(--r-sm);padding:3px 9px;font:inherit;font-size:11.5px;cursor:pointer}
 .je-wreset:hover{border-color:var(--accent);color:var(--accent)}
 .je-grid td{padding:3px 6px;vertical-align:middle}
+/* colour each voucher line by its side (debit=orange, credit=yellow), like Dolphin,
+   so a long entry can be scanned fast. Overlay tints so they read in every theme,
+   with the line's inputs made see-through so the whole row carries the colour. */
+#je-grid tr.je-dr td{background:rgba(234,120,30,.22)}
+#je-grid tr.je-cr td{background:rgba(240,200,30,.28)}
+#je-grid tr.je-dr .je-in,#je-grid tr.je-cr .je-in{background:transparent}
 /* the two cells that hold plain text rather than a full-width box are the only
    ones that could spill past their column, so they are the only ones clipped
    (a cell with overflow:hidden would cut the focus ring off an input) */
