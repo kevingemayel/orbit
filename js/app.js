@@ -14205,6 +14205,81 @@
       m.remove(); toast("Company access updated"); renderUsers();
     };
   }
+  // Create a login-ready account for someone who has no real email (office-only
+  // staff on .local addresses). Admin sets the password; no email is sent. The
+  // account is scoped to the exact companies chosen, so it sees nothing else.
+  function openOnpremUserModal(roleList) {
+    var myRank = myRoleRank();
+    var offered = roleList.filter(function (r) { return S.isPlatformAdmin || r.rank < myRank; });
+    var opts = roleOptionsHTML(offered, offered.some(function (r) { return r.slug === "employee"; }) ? "employee" : (offered[0] && offered[0].slug));
+    var dom = (((S.company && S.company.name) || "company").split(/\s+/)[0] || "company").toLowerCase().replace(/[^a-z0-9]/g, "") || "company";
+    dom = dom + ".local";
+    var multiCompany = S.companies.length > 1;
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Add an on-premises user</h3><div class="form">' +
+      '<div class="sub u-mb8">For staff who sign in only at the office and have no real email. You set the password here - no email is sent. Lock them to the office network under Settings &gt; Allowed networks.</div>' +
+      '<div><label>Full name</label><input id="ou-name" type="text" placeholder="Jean Gemayel" autocomplete="off"></div>' +
+      '<div><label>Sign-in name</label>' + fhint("__ou", "They sign in with this. Type a full address, or just a username and we add the company domain.") +
+        '<div style="display:flex;gap:6px;align-items:center"><input id="ou-user" type="text" placeholder="jean" autocomplete="off" style="flex:1"><span class="muted" id="ou-at">@</span><input id="ou-dom" type="text" value="' + esc(dom) + '" style="width:42%"></div>' +
+        '<div class="muted u-fs11 u-mt4" id="ou-prev"></div></div>' +
+      '<div><label>Temporary password</label>' + fhint("__oup", "Defaults to their first name. They can change it after signing in.") + '<input id="ou-pw" type="text" autocomplete="off"></div>' +
+      '<div><label>Role</label><select id="ou-role">' + opts + '</select></div>' +
+      (multiCompany ? '<div><label>Company access</label><div class="sub u-fs11 u-mb4">Pick the exact companies this person may see. They will see nothing else.</div>' + companyChecklist("ou", [S.company.id]) + '</div>' : '') +
+      '</div><div class="foot"><button class="btn" id="ou-cancel">Cancel</button><button class="btn pri u-accent" id="ou-save">Create user</button></div></div>';
+    document.body.appendChild(m);
+    if (multiCompany) wireCompanyChecklist("ou");
+    var pwEdited = false;
+    function firstName() { return ((gv("ou-name") || "").trim().split(/\s+/)[0] || ""); }
+    function uname() { return (gv("ou-user") || "").trim(); }
+    function fullLogin() { var u = uname(); if (!u) return ""; return (u.indexOf("@") >= 0 ? u : (u + "@" + (gv("ou-dom") || "").trim())).toLowerCase(); }
+    function refreshPrev() {
+      var l = fullLogin(); document.getElementById("ou-prev").textContent = l ? ("Signs in as " + l) : "";
+      var showDom = uname().indexOf("@") < 0;
+      document.getElementById("ou-at").style.display = showDom ? "" : "none";
+      document.getElementById("ou-dom").style.display = showDom ? "" : "none";
+    }
+    document.getElementById("ou-name").oninput = function () { if (!pwEdited) document.getElementById("ou-pw").value = firstName(); };
+    document.getElementById("ou-pw").oninput = function () { pwEdited = true; };
+    document.getElementById("ou-user").oninput = refreshPrev;
+    document.getElementById("ou-dom").oninput = refreshPrev;
+    refreshPrev();
+    document.getElementById("ou-cancel").onclick = function () { m.remove(); };
+    document.getElementById("ou-save").onclick = async function () {
+      var nm = (gv("ou-name") || "").trim();
+      var login = fullLogin();
+      var pw = gv("ou-pw") || "";
+      var role = document.getElementById("ou-role").value;
+      if (!nm) { toast("Enter the person's name"); return; }
+      if (!login || login.indexOf("@") < 1) { toast("Enter a sign-in name"); return; }
+      if (pw.length < 4) { toast("Password must be at least 4 characters"); return; }
+      var cids = multiCompany ? readCompanyChecklist("ou") : [S.company.id];
+      if (!cids || !cids.length) { toast("Pick the exact companies this on-site user may see"); return; }
+      var btn = document.getElementById("ou-save"); btn.disabled = true; btn.textContent = "Creating...";
+      var r = await sb.rpc("admin_create_onprem_user", { p_org: S.company.org_id, p_login: login, p_password: pw, p_full_name: nm, p_role: role, p_company_ids: cids });
+      if (r.error) { toast(errMsg(r.error)); btn.disabled = false; btn.textContent = "Create user"; return; }
+      m.remove(); toast("Created " + login + " - password: " + pw); renderUsers();
+    };
+  }
+  // Admin sets a new password directly (no email). Gated the same way as every
+  // other member change: only for people ranked below you.
+  function openResetPwModal(mem) {
+    if (!mem) return;
+    var def = (((mem.full_name || "").trim().split(/\s+/)[0]) || "");
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Reset password</h3><div class="form">' +
+      '<div class="sub u-mb8">Set a new password for <b>' + esc(mem.full_name || mem.email) + '</b>. No email is sent - tell them the new password yourself.</div>' +
+      '<div><label>New password</label><input id="rp-pw" type="text" autocomplete="off" value="' + esc(def) + '"></div>' +
+      '</div><div class="foot"><button class="btn" id="rp-cancel">Cancel</button><button class="btn pri u-accent" id="rp-save">Set password</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("rp-cancel").onclick = function () { m.remove(); };
+    document.getElementById("rp-save").onclick = async function () {
+      var pw = gv("rp-pw") || "";
+      if (pw.length < 4) { toast("Password must be at least 4 characters"); return; }
+      var r = await sb.rpc("admin_set_user_password", { p_member: mem.member_id, p_password: pw });
+      if (r.error) { toast(errMsg(r.error)); return; }
+      m.remove(); toast("Password reset for " + (mem.full_name || mem.email));
+    };
+  }
   async function renderUsers() {
     var main = document.getElementById("o-main");
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Users & Roles") + '</div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
@@ -14240,6 +14315,7 @@
       a += (mem.status === "suspended"
         ? '<button class="o-filtbtn um-act" data-id="' + mem.member_id + '" data-act="reactivate">Reactivate</button>'
         : '<button class="o-filtbtn um-act" data-id="' + mem.member_id + '" data-act="suspend">Suspend</button>');
+      a += '<button class="o-filtbtn um-pw" data-id="' + mem.member_id + '">Reset password</button>';
       a += '<button class="o-filtbtn um-remove u-bad" data-id="' + mem.member_id + '">Remove</button>';
       return a;
     }
@@ -14261,16 +14337,18 @@
     }).join("");
     var manageBtn = canManageRoles() ? '<button class="o-filtbtn" id="ur-manage">Manage roles &amp; permissions</button>' : '';
     var reviewBtn = canMng ? '<button class="o-filtbtn" id="ur-review">Access review</button>' : '';
+    var onpremBtn = canMng ? '<button class="o-filtbtn" id="ur-onprem">+ On-premises user</button>' : '';
     var inviteBtn = canMng ? '<button class="o-new" id="ur-invite">+ Invite teammate</button>' : '';
     var colspan = multiCompany ? 4 : 3;
     body.innerHTML = '<div class="u-p16">' +
-      '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px"><div><h3 class="u-m0">Team</h3><div class="sub" style="max-width:60ch">Invite people to ' + esc(S.org ? S.org.name : "your team") + ', set what each person can do, and ' + (multiCompany ? 'limit them to certain companies' : 'manage their access') + '.</div></div><div style="margin-left:auto;display:flex;gap:8px">' + reviewBtn + manageBtn + inviteBtn + '</div></div>' +
+      '<div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px"><div><h3 class="u-m0">Team</h3><div class="sub" style="max-width:60ch">Invite people to ' + esc(S.org ? S.org.name : "your team") + ', set what each person can do, and ' + (multiCompany ? 'limit them to certain companies' : 'manage their access') + '.</div></div><div style="margin-left:auto;display:flex;gap:8px">' + reviewBtn + manageBtn + onpremBtn + inviteBtn + '</div></div>' +
       '<div class="card"><table><thead><tr><th>Person</th><th style="width:200px">Role</th>' + (multiCompany ? '<th>Companies</th>' : '') + '<th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="' + colspan + '" class="muted">No members.</td></tr>') + '</tbody></table></div>' +
       (invites.length ? '<div class="card u-mt14"><h3 class="u-mb4">Pending invitations</h3><div class="sub u-mb8">Each person joins automatically the next time they sign in with this email. Until then they see the invitation on their home screen.</div><table><thead><tr><th>Email</th><th style="width:200px">Role</th>' + (multiCompany ? '<th>Companies</th>' : '') + '<th></th></tr></thead><tbody>' + inviteRows + '</tbody></table></div>' : '') +
       '</div>';
     var mb = document.getElementById("ur-manage"); if (mb) mb.onclick = function () { go("settings.roles"); };
     var rvb = document.getElementById("ur-review"); if (rvb) rvb.onclick = function () { go("settings.access"); };
     var ib = document.getElementById("ur-invite"); if (ib) ib.onclick = function () { openInviteModal(roleList); };
+    var ob = document.getElementById("ur-onprem"); if (ob) ob.onclick = function () { openOnpremUserModal(roleList); };
     body.querySelectorAll(".um-role").forEach(function (s) {
       s.onchange = async function () {
         // an auditor's account needs its end date before the role is given
@@ -14301,6 +14379,7 @@
     });
     body.querySelectorAll(".um-act").forEach(function (b) { b.onclick = async function () { var r = await sb.rpc("set_member_status", { p_member: b.dataset.id, p_status: b.dataset.act === "suspend" ? "suspended" : "active" }); if (r.error) { toast(errMsg(r.error)); } else { toast(b.dataset.act === "suspend" ? "Access suspended" : "Access restored"); renderUsers(); } }; });
     body.querySelectorAll(".um-comp").forEach(function (b) { b.onclick = function () { openMemberCompaniesModal(team.filter(function (x) { return x.member_id === b.dataset.id; })[0]); }; });
+    body.querySelectorAll(".um-pw").forEach(function (b) { b.onclick = function () { openResetPwModal(team.filter(function (x) { return x.member_id === b.dataset.id; })[0]); }; });
     body.querySelectorAll(".um-remove").forEach(function (b) { b.onclick = function () { var mem = team.filter(function (x) { return x.member_id === b.dataset.id; })[0]; confirmModal("Remove from team?", "They lose access to <b>" + esc(S.org ? S.org.name : "this team") + "</b> immediately. Their work stays. You can invite them again later.", "Remove", async function () { var r = await sb.rpc("remove_member", { p_member: b.dataset.id }); if (r.error) { toast(errMsg(r.error)); } else { toast("Removed from team"); renderUsers(); } }); }; });
     body.querySelectorAll(".inv-resend").forEach(function (b) { b.onclick = async function () { b.disabled = true; b.textContent = "Sending..."; var er = await sendInviteEmail(b.dataset.id); b.disabled = false; b.textContent = "Resend email"; toast(er && er.ok ? "Email sent" : ("Could not send: " + ((er && er.error) || "unknown"))); }; });
     body.querySelectorAll(".inv-revoke").forEach(function (b) { b.onclick = async function () { var r = await sb.rpc("revoke_invite", { p_invite: b.dataset.id }); if (r.error) { toast(errMsg(r.error)); } else { toast("Invitation revoked"); renderUsers(); } }; });
