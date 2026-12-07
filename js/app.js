@@ -14164,7 +14164,7 @@
       '<div><label>Email address</label>' + fhint("__iv", "We match this to their sign-in email. When they sign in they see the invitation and press Join - no link to click.") + '<input id="iv-email" type="email" placeholder="name@company.com" autocomplete="off"></div>' +
       '<div><label>Role</label>' + fhint("__ivr", "What they can see and do. Manage this in Roles & Permissions.") + '<select id="iv-role">' + opts + '</select></div>' +
       '<div><label>Access ends</label>' + fhint("__ive", "Leave empty for no end date. An External Auditor must have one: access stops at the end of that day.") + '<input id="iv-exp" type="date" min="' + today() + '"></div>' +
-      (multiCompany ? '<div><label>Company access</label>' + companyChecklist("iv", null) + '</div>' : '') +
+      (multiCompany ? '<div><label>Company access</label>' + companyChecklist("iv", [S.company.id]) + '</div>' : '') +
       '</div><div class="foot"><button class="btn" id="iv-cancel">Cancel</button><button class="btn pri u-accent" id="iv-send">Send invitation</button></div></div>';
     document.body.appendChild(m);
     if (multiCompany) wireCompanyChecklist("iv");
@@ -14176,6 +14176,9 @@
       var exp = gv("iv-exp");
       if (role === "external_auditor" && !exp) { toast("An auditor's access needs an end date. Choose the last day of access."); return; }
       var cids = multiCompany ? readCompanyChecklist("iv") : null;
+      // A new teammate is scoped to a company, never silently granted every company in the org.
+      // "All companies" must be a deliberate tick, not the result of leaving the list empty.
+      if (multiCompany && cids === null && !((document.getElementById("iv-all") || {}).checked)) { toast("Pick at least one company for this person, or tick All companies on purpose."); return; }
       var send = document.getElementById("iv-send"); send.disabled = true; send.textContent = "Sending...";
       var r = await sb.rpc("invite_member", { p_org: S.company.org_id, p_email: email, p_role: role, p_company_ids: cids });
       if (r.error) { toast(errMsg(r.error)); send.disabled = false; send.textContent = "Send invitation"; return; }
