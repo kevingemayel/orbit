@@ -13265,7 +13265,7 @@
     rep.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
     // narration and the journal name give each row a readable document type and description
     var SEL_RICH = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(id,date,entry_number,ref,state,book_id,narration,source_type,source_id,journals(code,name)), partners(name)";
-    var SEL_PLAIN = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(date,entry_number,ref,state,book_id,source_type), partners(name)";
+    var SEL_PLAIN = "debit,credit,label,amount_currency,currency_code,account_id, accounts!inner(code,name), journal_entries!inner(id,date,entry_number,ref,state,book_id,source_type,source_id), partners(name)";
     function stmtLines(sel) {
       return allRows(function () {
         var q = sb.from("journal_lines").select(sel).eq("company_id", S.company.id).eq("journal_entries.state", "posted");
@@ -13335,11 +13335,11 @@
       : '<colgroup><col style="width:11%"><col style="width:20%"><col style="width:32%"><col style="width:12.3%"><col style="width:12.3%"><col style="width:12.4%"></colgroup>';
     var head = '<tr><th>Date</th><th>Document</th>' + (showAcc ? '<th>Account</th>' : '') + '<th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>';
     body += '<tr class="bf"><td>' + esc(fromD) + '</td><td colspan="' + (n - 4) + '">Balance brought forward</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
-    inP.forEach(function (l) {
+    inP.forEach(function (l, _i) {
       var e = l.journal_entries || {}, d = Number(l.debit) || 0, c = Number(l.credit) || 0, ac = l.accounts || {};
       bal = r2(bal + d - c); td += d; tc += c;
       var fx = l.currency_code && l.currency_code !== cc && Number(l.amount_currency) ? moneyC(Math.abs(Number(l.amount_currency)), l.currency_code) : "";
-      body += '<tr><td>' + esc(e.date || "") + '</td>' +
+      body += '<tr data-idx="' + _i + '"><td>' + esc(e.date || "") + '</td>' +
         '<td><b>' + esc(stDocNo(e) || e.entry_number || "") + '</b>' + stSub(esc(stDocType(e))) + stSub(esc(e.ref || "")) + '</td>' +
         (showAcc ? '<td>' + esc((ac.code || "") + " " + (ac.name || "")) + '</td>' : '') +
         '<td>' + esc(l.label || e.narration || (l.partners && l.partners.name) || "") + stSub(fx) + '</td>' +
@@ -13424,6 +13424,26 @@
     document.documentElement.style.setProperty("--print-accent", tpl.accent || "#2f6bff");
     rep.className = "o-report wide o-stmt-sheet";
     rep.innerHTML = docHTML;
+    // Open the transaction behind a line straight from the statement. A bill or
+    // invoice opens as that document; everything else (a cash movement, a payment,
+    // a manual voucher) opens as its posted journal entry, which is the transaction.
+    // Wired on the on-screen copy only - the printed/exported copy is untouched.
+    async function openStmtDoc(e) {
+      if (e.source_type === "invoice" && e.source_id) {
+        var iv = (await sb.from("invoices").select("move_type").eq("id", e.source_id).maybeSingle()).data;
+        if (iv && iv.move_type) { renderInvoiceForm(e.source_id, iv.move_type); return; }
+      }
+      if (e.id) renderJournalEntryForm(e.id);
+      else toast("This line has no transaction to open.");
+    }
+    rep.querySelectorAll("tr[data-idx]").forEach(function (tr) {
+      var l = inP[+tr.dataset.idx]; if (!l) return;
+      var e = l.journal_entries || {}; if (!e.id && !e.source_id) return;
+      tr.style.cursor = "pointer"; tr.setAttribute("tabindex", "0"); tr.setAttribute("role", "button"); tr.title = "Open this transaction";
+      function openIt() { openStmtDoc(e); }
+      tr.onclick = openIt;
+      tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openIt(); } };
+    });
   }
 
   // ============================ CONSOLIDATION ============================

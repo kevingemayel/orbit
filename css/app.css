@@ -3000,6 +3000,9 @@ body{background:transparent}
 #je-grid tr.je-dr td{background:rgba(234,120,30,.22)}
 #je-grid tr.je-cr td{background:rgba(240,200,30,.28)}
 #je-grid tr.je-dr .je-in,#je-grid tr.je-cr .je-in{background:transparent}
+/* Statement of Account: a movement line opens its transaction when clicked (screen only). */
+#rep .st-tbl tr[data-idx]{cursor:pointer}
+#rep .st-tbl tr[data-idx]:hover td{background:var(--accent-soft)}
 /* the two cells that hold plain text rather than a full-width box are the only
    ones that could spill past their column, so they are the only ones clipped
    (a cell with overflow:hidden would cut the focus ring off an input) */
