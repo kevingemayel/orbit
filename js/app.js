@@ -5955,10 +5955,11 @@
     return {
       title: isCust ? "Customers" : "Vendors", pageSize: 80, editTable: "partners", archiveField: "is_active",
       filters: [{ label: "Archived", test: function (p) { return p.is_active === false; } }],
-      fetch: async function () { var rows = (await sb.from("partners").select("*").eq("company_id", S.company.id).eq(flag, true).order("name")).data || []; await attachThumbs(rows, "partner"); return rows; },
+      fetch: async function () { var rows = (await sb.from("partners").select("*").eq("company_id", S.company.id).eq(flag, true).order("name")).data || []; await attachThumbs(rows, "partner"); rows.forEach(function (r) { if (!r._thumb && r.logo_url) r._thumb = r.logo_url; }); return rows; },
       searchText: function (p) { return (p.name || "") + " " + (p.email || "") + " " + (p.city || "") + " " + (p.country || "") + " " + (p.industry || "") + " " + (p.specialty || "") + " " + ((p.capabilities || []).join(" ")); },
       columns: [
-        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return (p.logo_url ? '<img src="' + esc(p.logo_url) + '" alt="" loading="lazy" style="height:20px;width:20px;object-fit:contain;vertical-align:middle;margin-right:7px;border-radius:4px">' : '') + '<b>' + esc(p.name) + '</b>' + (p.is_active === false ? ' <span class="badge draft">Archived</span>' : '') + (p.specialty ? '<div class="muted u-fs11">' + esc(p.specialty) + '</div>' : ""); } },
+        { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p, "logo"); } },
+        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return '<b>' + esc(p.name) + '</b>' + (p.is_active === false ? ' <span class="badge draft">Archived</span>' : '') + (p.specialty ? '<div class="muted u-fs11">' + esc(p.specialty) + '</div>' : ""); } },
         { label: "Industry", edit: { field: "industry", type: "text" }, get: function (p) { return '<span class="muted">' + esc(p.industry || "") + '</span>'; } },
         { label: "Email", edit: { field: "email", type: "text" }, get: function (p) { return '<span class="muted">' + esc(p.email || "") + '</span>'; } },
         { label: "City", edit: { field: "city", type: "text" }, get: function (p) { return '<span class="muted">' + esc(p.city || "") + '</span>'; } },
@@ -14123,10 +14124,11 @@
     return {
       title: "Contacts", pageSize: 80, editTable: "partners", archiveField: "is_active",
       nest: { parent: "employer_id" },   // tuck employees under the company they work at
-      fetch: async function () { var rows = (await sb.from("partners").select("*").eq("company_id", S.company.id).order("name")).data || []; await attachThumbs(rows, "partner"); return rows; },
+      fetch: async function () { var rows = (await sb.from("partners").select("*").eq("company_id", S.company.id).order("name")).data || []; await attachThumbs(rows, "partner"); rows.forEach(function (r) { if (!r._thumb && r.logo_url) r._thumb = r.logo_url; }); return rows; },
       searchText: function (p) { return (p.name || "") + " " + (p.email || "") + " " + (p.city || "") + " " + (p.country || "") + " " + (p.industry || "") + " " + (p.specialty || "") + " " + (p.role_title || "") + " " + ((p.capabilities || []).join(" ")); },
       columns: [
-        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return (p.logo_url ? '<img src="' + esc(p.logo_url) + '" alt="" loading="lazy" style="height:20px;width:20px;object-fit:contain;vertical-align:middle;margin-right:7px;border-radius:4px">' : '') + '<b>' + esc(p.name) + '</b>' + (p.is_active === false ? ' <span class="badge draft">Archived</span>' : '') + (p.specialty ? '<div class="muted u-fs11">' + esc(p.specialty) + '</div>' : ""); } },
+        { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p, "logo"); } },
+        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return '<b>' + esc(p.name) + '</b>' + (p.is_active === false ? ' <span class="badge draft">Archived</span>' : '') + (p.specialty ? '<div class="muted u-fs11">' + esc(p.specialty) + '</div>' : ""); } },
         { label: "Type", get: function (p) { if (p.contact_kind === "employee") return '<span class="muted">' + esc(p.role_title || "Employee") + '</span>'; var t = []; if (p.is_customer) t.push("Customer"); if (p.is_vendor) t.push("Vendor"); if (p.contact_kind === "freelancer" && !t.length) t.push("Freelancer"); return '<span class="muted">' + (t.join(" / ") || "Contact") + '</span>'; } },
         { label: "Industry", edit: { field: "industry", type: "text" }, get: function (p) { return esc(p.industry || ""); } },
         { label: "Email", edit: { field: "email", type: "text" }, get: function (p) { return esc(p.email || ""); } },
