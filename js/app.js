@@ -13128,7 +13128,7 @@
   // or with its auxiliaries, which is how one employee, one bank account or one
   // supplier is read when the chart keeps them as auxiliaries; read that way it
   // also shows a trial balance by auxiliary.
-  var STMT_MODE = "contact", STMT_PID = "", STMT_ACCT = "", STMT_AUX = true;
+  var STMT_MODE = "contact", STMT_PID = "", STMT_ACCT = "", STMT_AUX = true, STMT_AUXPID = "";
   // The statement is built once as a document and kept here, so Print hands the printer
   // the very same markup the screen shows: paper can never drift from the screen.
   var STMT_DOC = "";
@@ -13139,16 +13139,33 @@
     var cc = S.company.currency_code, pr = periodRange(REP_PERIOD);
     // the statement is a document sent out, so the contact's own letterhead details come with it
     var partners = await allRows(function () { return sb.from("partners").select("id,name,contact_person,email,phone,mobile,vat,street,building,floor,city,country,payment_days").eq("company_id", S.company.id).order("name"); });
-    var accts = await allRows(function () { return sb.from("accounts").select("id,code,name,parent_account_id").eq("company_id", S.company.id).order("code"); });
+    var accts = await allRows(function () { return sb.from("accounts").select("id,code,name,parent_account_id,aux_kind").eq("company_id", S.company.id).order("code"); });
     var accById = {}; accts.forEach(function (a) { accById[a.id] = a; });
     function accLabel(a) { return a ? a.code + " " + a.name : ""; }
     function kidsOf(id) { return accts.filter(function (a) { return a.parent_account_id === id && String(a.code).indexOf(".") > 0; }); }
+    var partnerById = {}; partners.forEach(function (p) { partnerById[p.id] = p; });
+    // Dolphin-style numbered auxiliaries: a per-contact account (4515, 421, 44210,
+    // 4011) gives each contact a number, so one auxiliary can be opened on its own.
+    var paux = await allRows(function () { return sb.from("partner_account_aux").select("account_id,partner_id,aux_no").eq("company_id", S.company.id); });
+    var auxNoByAP = {}, auxOfAcct = {};
+    paux.forEach(function (r) { auxNoByAP[r.account_id + "|" + r.partner_id] = r.aux_no; (auxOfAcct[r.account_id] = auxOfAcct[r.account_id] || []).push({ pid: r.partner_id, no: r.aux_no }); });
+    function auxLabelOf(acctId, pid) { var no = auxNoByAP[acctId + "|" + pid], nm = (partnerById[pid] || {}).name || ""; return (no ? no + " " : "") + nm; }
     var isContact = STMT_MODE === "contact";
+    var curAcct = accById[STMT_ACCT], isContactsAcct = !!(curAcct && curAcct.aux_kind === "contacts");
+    var auxList = (auxOfAcct[STMT_ACCT] || []).map(function (r) { return { pid: r.pid, no: r.no, name: (partnerById[r.pid] || {}).name || "" }; });
+    var auxDatalist = auxList.length
+      ? auxList.map(function (a) { return '<option value="' + esc((a.no ? a.no + " " : "") + a.name) + '"></option>'; }).join("")
+      : partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("");
+    var auxPick = isContactsAcct
+      ? '<input id="st-auxno" class="o-filtbtn" list="st-auxlist" style="min-width:220px" placeholder="Auxiliary: number or name" aria-label="Auxiliary" autocomplete="off" value="' + esc(STMT_AUXPID ? auxLabelOf(STMT_ACCT, STMT_AUXPID) : "") + '"><datalist id="st-auxlist">' + auxDatalist + '</datalist>'
+        + (STMT_AUXPID ? '<button class="o-filtbtn" id="st-auxclear" title="Show the whole account">All</button>' : '')
+        + (canAdminApp("accounting") ? '<button class="o-filtbtn" id="st-auxman" title="Give each contact its auxiliary number">Auxiliary numbers</button>' : '')
+      : '';
     var modeSel = '<select id="st-mode" class="o-filtbtn" aria-label="Statement for"><option value="contact"' + (isContact ? " selected" : "") + '>For a contact</option><option value="account"' + (!isContact ? " selected" : "") + '>For an account</option></select>';
     var pick = isContact
       ? '<input id="st-pid" class="o-filtbtn" list="st-parts" style="min-width:240px" placeholder="Type a contact name" aria-label="Contact" autocomplete="off" value="' + esc((partners.filter(function (p) { return p.id === STMT_PID; })[0] || {}).name || "") + '"><datalist id="st-parts">' + partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>'
       : '<input id="st-acct" class="o-filtbtn" list="st-accts" style="min-width:240px" placeholder="Account code or name" aria-label="Account" autocomplete="off" value="' + esc(accLabel(accById[STMT_ACCT])) + '"><datalist id="st-accts">' + accts.map(function (a) { return '<option value="' + esc(accLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
-        (STMT_ACCT && kidsOf(STMT_ACCT).length ? '<label class="o-filtbtn u-ptr"><input type="checkbox" id="st-aux"' + (STMT_AUX ? " checked" : "") + '> With its auxiliaries</label>' : '');
+        (STMT_ACCT && kidsOf(STMT_ACCT).length ? '<label class="o-filtbtn u-ptr"><input type="checkbox" id="st-aux"' + (STMT_AUX ? " checked" : "") + '> With its auxiliaries</label>' : '') + auxPick;
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Statement of Account") + '<div class="gap"></div>' + modeSel + pick + periodSelect() + bookBarHTML() +
       '<button class="o-filtbtn" id="rp-export">Export</button><button class="o-filtbtn" id="rp-print">Print</button>' +
       (isContact ? '<button class="o-filtbtn" id="rp-mail">Email</button>' : '') + '</div>' +
@@ -13167,7 +13184,7 @@
     };
     function again() { renderStatement(); }
     wirePeriod(again);
-    document.getElementById("st-mode").onchange = function () { STMT_MODE = this.value; again(); };
+    document.getElementById("st-mode").onchange = function () { STMT_MODE = this.value; STMT_AUXPID = ""; again(); };
     var pe = document.getElementById("st-pid");
     if (pe) pe.onchange = function () {
       var v = pe.value.trim(), lv = v.toLowerCase();
@@ -13182,9 +13199,56 @@
       var v = ae.value.trim(), tok = v.split(/\s+/)[0];
       var a = accts.filter(function (x) { return accLabel(x) === v; })[0] || accts.filter(function (x) { return x.code === tok; })[0];
       if (!a) { if (v) toast("No account has the code or name " + v + "."); return; }
-      STMT_ACCT = a.id; again();
+      STMT_ACCT = a.id; STMT_AUXPID = ""; again();
     };
     var xe = document.getElementById("st-aux"); if (xe) xe.onchange = function () { STMT_AUX = xe.checked; again(); };
+    var axe = document.getElementById("st-auxno");
+    if (axe) axe.onchange = function () {
+      var v = axe.value.trim(); if (!v) { STMT_AUXPID = ""; again(); return; }
+      var lv = v.toLowerCase(), tok = v.split(/\s+/)[0];
+      // match "<no> <name>", or the number, or the name; fall back to any contact by name
+      var hit = auxList.filter(function (a) { return ((a.no ? a.no + " " : "") + a.name) === v; })[0]
+        || auxList.filter(function (a) { return a.no && a.no === tok; })[0]
+        || auxList.filter(function (a) { return (a.name || "").toLowerCase() === lv; })[0];
+      var pid = hit ? hit.pid : ((partners.filter(function (x) { return x.name === v; })[0] || partners.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0] || {}).id);
+      if (!pid) { toast("No auxiliary matches " + v + "."); return; }
+      STMT_AUXPID = pid; again();
+    };
+    var axc = document.getElementById("st-auxclear"); if (axc) axc.onclick = function () { STMT_AUXPID = ""; again(); };
+    var axm = document.getElementById("st-auxman"); if (axm) axm.onclick = function () { openAuxNumbersModal(STMT_ACCT); };
+    async function openAuxNumbersModal(acctId) {
+      var acc = accById[acctId]; if (!acc) return;
+      var mv = await allRows(function () { return sb.from("journal_lines").select("partner_id").eq("company_id", S.company.id).eq("account_id", acctId).not("partner_id", "is", null); });
+      var seen = {}; mv.forEach(function (r) { if (r.partner_id) seen[r.partner_id] = 1; });
+      (auxOfAcct[acctId] || []).forEach(function (r) { seen[r.pid] = 1; });
+      var rows = Object.keys(seen).map(function (pid) { return { pid: pid, name: (partnerById[pid] || {}).name || "(unknown)", no: auxNoByAP[acctId + "|" + pid] || "" }; })
+        .sort(function (a, b) { return a.name.localeCompare(b.name); });
+      var m = document.createElement("div"); m.className = "modal on";
+      var tbl = rows.length
+        ? '<table class="o-rt"><thead><tr><th>Contact</th><th style="width:150px">Auxiliary No.</th></tr></thead><tbody>' +
+          rows.map(function (r) { return '<tr><td>' + esc(r.name) + '</td><td><input class="aux-no" data-pid="' + r.pid + '" value="' + esc(r.no) + '" style="width:130px" autocomplete="off"></td></tr>'; }).join("") + '</tbody></table>'
+        : '<div class="sub">No contacts have moved on this account yet. Numbers can be added once a contact has an entry here.</div>';
+      m.innerHTML = '<div class="sheet" style="max-width:560px"><h3>Auxiliary numbers - ' + esc(accLabel(acc)) + '</h3>' +
+        '<div class="sub u-mb8">Give each contact its auxiliary number (as in Dolphin). Leave blank to remove a number. In the statement you can then open one auxiliary by its number.</div>' +
+        '<div class="form" style="max-height:52vh;overflow:auto">' + tbl + '</div>' +
+        '<div class="foot"><button class="btn" id="aux-cancel">Cancel</button><button class="btn pri u-accent" id="aux-save">Save</button></div></div>';
+      document.body.appendChild(m);
+      document.getElementById("aux-cancel").onclick = function () { m.remove(); };
+      document.getElementById("aux-save").onclick = async function () {
+        var ups = [], dels = [];
+        m.querySelectorAll(".aux-no").forEach(function (inp) {
+          var pid = inp.dataset.pid, val = inp.value.trim(), had = auxNoByAP[acctId + "|" + pid] || "";
+          if (val && val !== had) ups.push({ company_id: S.company.id, account_id: acctId, partner_id: pid, aux_no: val });
+          else if (!val && had) dels.push(pid);
+        });
+        var nums = ups.map(function (u) { return u.aux_no; });
+        if (new Set(nums).size !== nums.length) { toast("Two contacts cannot share the same auxiliary number."); return; }
+        var btn = document.getElementById("aux-save"); btn.disabled = true; btn.textContent = "Saving...";
+        if (ups.length) { var r = await sb.from("partner_account_aux").upsert(ups, { onConflict: "company_id,account_id,partner_id" }); if (r.error) { toast(errMsg(r.error)); btn.disabled = false; btn.textContent = "Save"; return; } }
+        for (var i = 0; i < dels.length; i++) { var d = await sb.from("partner_account_aux").delete().eq("company_id", S.company.id).eq("account_id", acctId).eq("partner_id", dels[i]); if (d.error) { toast(errMsg(d.error)); btn.disabled = false; btn.textContent = "Save"; return; } }
+        m.remove(); toast("Auxiliary numbers saved"); again();
+      };
+    }
 
     var subject = "", ids = [];
     if (isContact) {
@@ -13195,6 +13259,7 @@
       ids = [STMT_ACCT];
       if (STMT_AUX) kidsOf(STMT_ACCT).forEach(function (k) { ids.push(k.id); });
       subject = accLabel(accById[STMT_ACCT]) + (ids.length > 1 ? " with its auxiliaries" : "");
+      if (STMT_AUXPID) subject = accLabel(accById[STMT_ACCT]) + " - " + auxLabelOf(STMT_ACCT, STMT_AUXPID);
     }
     var rep = document.getElementById("rep");
     rep.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
@@ -13205,6 +13270,7 @@
       return allRows(function () {
         var q = sb.from("journal_lines").select(sel).eq("company_id", S.company.id).eq("journal_entries.state", "posted");
         q = isContact ? q.eq("partner_id", STMT_PID) : q.in("account_id", ids);
+        if (!isContact && STMT_AUXPID) q = q.eq("partner_id", STMT_AUXPID);   // one auxiliary of a per-contact account
         if (pr.to) q = q.lte("journal_entries.date", pr.to);
         return bookFilter(q, "journal_entries.book_id").order("id");
       });
