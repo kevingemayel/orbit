@@ -16406,14 +16406,16 @@
       sb.from("sprints").select("*").eq("project_id", AGS.proj).order("sort_order"),
       sb.from("task_checklists").select("task_id,is_done").eq("company_id", S.company.id),
       sb.from("task_comments").select("task_id").eq("company_id", S.company.id),
-      sb.from("task_stages").select("*").eq("project_id", AGS.proj).order("sequence")
+      sb.from("task_stages").select("*").eq("project_id", AGS.proj).order("sequence"),
+      sb.from("task_labels").select("name,color").eq("company_id", S.company.id)
     ]);
     var tasks = res[0].data || [], emps = res[1].data || [], sprints = res[2].data || [], stages = res[5].data || [];
     var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
     var clByTask = {}; (res[3].data || []).forEach(function (c) { var o = clByTask[c.task_id] || (clByTask[c.task_id] = { d: 0, t: 0 }); o.t++; if (c.is_done) o.d++; });
     var cmByTask = {}; (res[4].data || []).forEach(function (c) { cmByTask[c.task_id] = (cmByTask[c.task_id] || 0) + 1; });
     var subByParent = {}; tasks.forEach(function (t) { if (t.parent_task_id) subByParent[t.parent_task_id] = (subByParent[t.parent_task_id] || 0) + 1; });
-    var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints, stages: stages };
+    var labelColors = {}; (res[6].data || []).forEach(function (l) { labelColors[l.name] = l.color || "#64748b"; });
+    var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints, stages: stages, labelColors: labelColors };
     var msel = document.getElementById("ab-member");
     msel.style.display = (AGS.view === "board" || AGS.view === "lists") ? "" : "none";
     msel.innerHTML = '<option value="">All members</option><option value="__none">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
@@ -16448,6 +16450,7 @@
         (has ? '<span class="ol-caret" data-t="' + t.id + '">&#9662;</span>' : '<span class="ol-caret empty"></span>') +
         '<span class="ol-check' + (d ? " on" : "") + '" data-id="' + t.id + '" title="Mark complete"></span>' +
         '<span class="ol-name">' + esc(t.name) + '</span>' +
+        ((t.labels && t.labels.length) ? '<span class="ol-lbls">' + t.labels.slice(0, 3).map(function (l) { var col = (ctx.labelColors && ctx.labelColors[l]) || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("") + '</span>' : '') +
         '<span class="ol-meta">' + (t.priority && t.priority !== "medium" ? agPrio(t.priority) : '') + (due ? '<span class="ol-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + (emp ? agAvatar(emp, true) : '') + '</span>' +
         '<button class="ol-add" data-parent="' + t.id + '" title="Add a sub-task">+</button></div>' +
         (has ? '<div class="ol-children" data-parent="' + t.id + '">' + kids.map(function (k) { return rowHtml(k, depth + 1); }).join("") + '</div>' : '');
@@ -16459,14 +16462,16 @@
     if (!sections.length) { body.innerHTML = '<div class="ol-wrap"><div class="o-empty2"><div class="o-empty2-t">No tasks yet</div><div class="o-empty2-h">Add your first task below.</div></div><div class="ag-addwrap" style="max-width:520px;margin:6px auto 0"><input class="ag-add-root" placeholder="+ Add a task and press Enter"></div></div>'; wireOutlineAdd(); return; }
     var html = '<div class="ol-wrap pws-lists">';
     sections.forEach(function (sec) {
-      var list = sec[2], doneN = list.filter(done).length;
-      html += '<div class="pws-sec" data-sec="' + esc(sec[0]) + '"><div class="pws-sec-h"><span class="pws-sec-caret">&#9662;</span><b>' + esc(sec[1]) + '</b><span class="pws-sec-count">' + doneN + '/' + list.length + '</span></div>' +
-        '<div class="pws-sec-body">' + list.map(function (t) { return rowHtml(t, 0); }).join("") +
+      var list = sec[2], active = list.filter(function (t) { return !done(t); }), dn = list.filter(done), doneN = dn.length;
+      html += '<div class="pws-sec" data-sec="' + esc(sec[0]) + '"><div class="pws-sec-h"><span class="pws-sec-caret">&#9662;</span><b>' + esc(sec[1]) + '</b><span class="pws-sec-count">' + (list.length - doneN) + ' open</span></div>' +
+        '<div class="pws-sec-body">' + active.map(function (t) { return rowHtml(t, 0); }).join("") +
+        (doneN ? '<div class="pws-done"><div class="pws-done-h"><span class="pws-done-caret">&#9656;</span>&#10003; ' + doneN + ' completed</div><div class="pws-done-body" hidden>' + dn.map(function (t) { return rowHtml(t, 0); }).join("") + '</div></div>' : '') +
         '<div class="ag-addwrap pws-sec-add"><input class="ag-add-list" data-stage="' + esc(sec[0]) + '" placeholder="+ Add task to ' + esc(sec[1]) + '"></div></div></div>';
     });
     html += '</div>';
     body.innerHTML = html;
     body.querySelectorAll(".pws-sec-h").forEach(function (h) { h.onclick = function () { h.parentElement.classList.toggle("collapsed"); }; });
+    body.querySelectorAll(".pws-done-h").forEach(function (h) { h.onclick = function () { var bd = h.nextElementSibling; if (bd) { bd.hidden = !bd.hidden; h.parentElement.classList.toggle("open", !bd.hidden); } }; });
     body.querySelectorAll(".ol-caret[data-t]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var kids = body.querySelector('.ol-children[data-parent="' + c.dataset.t + '"]'); if (kids) { var open = kids.style.display !== "none"; kids.style.display = open ? "none" : ""; c.innerHTML = open ? "&#9656;" : "&#9662;"; } }; });
     body.querySelectorAll(".ol-check").forEach(function (cb) { cb.onclick = function (e) { e.stopPropagation(); agToggleDone(cb.dataset.id, !cb.classList.contains("on")); }; });
     body.querySelectorAll(".ol-add").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openSubQuickAdd(b.dataset.parent); }; });
@@ -16529,7 +16534,7 @@
     var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null;
     var cl = ctx.clByTask[t.id], sub = ctx.subByParent[t.id] || 0, cm = ctx.cmByTask[t.id] || 0;
     var due = t.date_deadline, over = due && due < today() && t.board_stage !== "done";
-    var labels = (t.labels || []).slice(0, 3).map(function (l) { return '<span class="ag-label">' + esc(l) + '</span>'; }).join("");
+    var labels = (t.labels || []).slice(0, 3).map(function (l) { var col = (ctx.labelColors && ctx.labelColors[l]) || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("");
     var meta = [];
     if (cl && cl.t) meta.push('<span class="ag-m" title="Checklist">&#10003; ' + cl.d + '/' + cl.t + '</span>');
     if (sub) meta.push('<span class="ag-m" title="Subtasks">&#9776; ' + sub + '</span>');
@@ -16841,7 +16846,7 @@
     // attachments on individual comments (entity "taskcmt")
     var cmtMedia = {}, cmtStage = [];
     if (comments.length) { var _cm = (await sb.from("media").select("*").eq("entity", "taskcmt").in("entity_id", comments.map(function (c) { return c.id; }))).data || []; _cm.forEach(function (m) { (cmtMedia[m.entity_id] = cmtMedia[m.entity_id] || []).push(m); }); }
-    var taskLabels = await loadTaskLabels();
+    var taskLabels = await loadTaskLabels(projectId);
     var selLabels = (t.labels || []).slice();
 
     var bg = document.createElement("div"); bg.className = "ag-panel-bg";
@@ -16885,9 +16890,23 @@
     wireAttach("task");
     function paintLabels() {
       var host = document.getElementById("tp-labels"); if (!host) return;
-      host.innerHTML = taskLabels.map(function (l) { var on = selLabels.indexOf(l.name) >= 0; var col = l.color || "#64748b"; return '<button type="button" class="ag-lbl' + (on ? " on" : "") + '" data-lbl="' + esc(l.name) + '"' + (on ? ' style="background:' + col + '22;border-color:' + col + ';color:' + col + '"' : '') + '>' + esc(l.name) + '</button>'; }).join("") + '<button type="button" class="ag-lbl ag-lbl-add" id="tp-lbl-add">+ Add</button>';
-      host.querySelectorAll(".ag-lbl[data-lbl]").forEach(function (b) { b.onclick = function () { var n = b.dataset.lbl, i = selLabels.indexOf(n); if (i >= 0) selLabels.splice(i, 1); else selLabels.push(n); paintLabels(); }; });
-      var add = document.getElementById("tp-lbl-add"); if (add) add.onclick = async function () { var nm = (window.prompt("New label name:") || "").trim(); if (!nm) return; if (!taskLabels.some(function (x) { return x.name === nm; })) { var ins = await sb.from("task_labels").insert({ company_id: S.company.id, name: nm, color: LABEL_COLORS[taskLabels.length % LABEL_COLORS.length], sort: (taskLabels.length + 1) * 10 }).select("id,name,color").single(); if (ins.error) { toast(errMsg(ins.error)); return; } taskLabels.push(ins.data); } if (selLabels.indexOf(nm) < 0) selLabels.push(nm); paintLabels(); };
+      var byName = {}; taskLabels.forEach(function (l) { byName[l.name] = l; });
+      var chips = selLabels.map(function (n) { var l = byName[n], col = l ? (l.color || "#64748b") : "#64748b"; return '<span class="ag-lbl on" style="background:' + col + '22;border-color:' + col + ';color:' + col + '">' + esc(n) + '<button type="button" class="ag-lbl-x" data-rm="' + esc(n) + '" title="Remove">&times;</button></span>'; }).join("");
+      var avail = taskLabels.filter(function (l) { return selLabels.indexOf(l.name) < 0; });
+      var opts = '<option value="">+ Add label</option>' + avail.map(function (l) { return '<option value="' + esc(l.name) + '">' + esc(l.name) + (l.project_id ? "" : "  (general)") + '</option>'; }).join("") + '<option value="__new">New label for this project...</option>';
+      host.innerHTML = '<div class="ag-lbls-sel">' + (chips || '<span class="muted" style="font-size:12px">No labels</span>') + '</div><select class="ag-lbl-dd o-filtbtn" id="tp-lbl-dd">' + opts + '</select>';
+      host.querySelectorAll(".ag-lbl-x").forEach(function (b) { b.onclick = function () { var i = selLabels.indexOf(b.dataset.rm); if (i >= 0) selLabels.splice(i, 1); paintLabels(); }; });
+      var dd = document.getElementById("tp-lbl-dd");
+      dd.onchange = async function () {
+        var v = dd.value; if (!v) return;
+        if (v === "__new") {
+          var nm = (window.prompt("New label for this project:") || "").trim(); dd.value = "";
+          if (!nm) return;
+          if (!byName[nm]) { var ins = await sb.from("task_labels").insert({ company_id: S.company.id, project_id: projectId || null, name: nm, color: LABEL_COLORS[taskLabels.length % LABEL_COLORS.length], sort: (taskLabels.length + 1) * 10 }).select("id,name,color,project_id").single(); if (ins.error) { toast(errMsg(ins.error)); return; } taskLabels.push(ins.data); }
+          if (selLabels.indexOf(nm) < 0) selLabels.push(nm);
+        } else { if (selLabels.indexOf(v) < 0) selLabels.push(v); }
+        paintLabels();
+      };
     }
     paintLabels();
     (function () {
@@ -19138,7 +19157,7 @@
     };
   }
   // ---- Task labels: a predefined set of labels for execution tasks ------------
-  async function loadTaskLabels() { return (await sb.from("task_labels").select("id,name,color,sort").eq("company_id", S.company.id).order("sort").order("name")).data || []; }
+  async function loadTaskLabels(projectId) { var q = sb.from("task_labels").select("id,name,color,sort,project_id").eq("company_id", S.company.id); q = projectId ? q.or("project_id.is.null,project_id.eq." + projectId) : q.is("project_id", null); return (await q.order("sort").order("name")).data || []; }
   var LABEL_COLORS = ["#2563eb", "#0ea66f", "#c58217", "#e11d48", "#7c3aed", "#0891b2", "#64748b"];
   async function renderTaskLabels() {
     var main = document.getElementById("o-main");
@@ -19146,8 +19165,8 @@
     wireBc();
     var rows = await loadTaskLabels();
     function rowHtml(r) { var col = r.color || LABEL_COLORS[0]; return '<tr><td><input class="tlx-name" value="' + esc(r.name || "") + '" placeholder="e.g. Fabrication"></td><td><input class="tlx-color" type="color" value="' + esc(col) + '" style="width:52px;height:30px;padding:2px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2)"></td><td><button class="del" type="button" title="Remove">&times;</button></td></tr>'; }
-    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 class="u-m0">Task Labels</h3><button class="pri" id="tlx-save" style="margin-left:auto">Save</button></div>' +
-      '<div class="sub u-m6012">The labels people can put on an execution task (Projects &rsaquo; Execution). Define them here so everyone uses the same set.</div>' +
+    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 class="u-m0">General labels</h3><button class="pri" id="tlx-save" style="margin-left:auto">Save</button></div>' +
+      '<div class="sub u-m6012">General labels show on every project\'s tasks. Project-specific labels are made inside a task (pick &ldquo;New label for this project&rdquo;) and only show on that project.</div>' +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Label</th><th style="width:70px">Colour</th><th style="width:40px"></th></tr></thead><tbody id="tlx-body">' + (rows.length ? rows.map(rowHtml).join("") : rowHtml({})) + '</tbody></table></div>' +
       '<button class="o-addln" id="tlx-add">+ Add a label</button></div></div>';
     var body = document.getElementById("tlx-body");
@@ -19155,8 +19174,8 @@
     wireDel();
     document.getElementById("tlx-add").onclick = function () { body.insertAdjacentHTML("beforeend", rowHtml({ color: LABEL_COLORS[body.querySelectorAll("tr").length % LABEL_COLORS.length] })); wireDel(); };
     document.getElementById("tlx-save").onclick = async function () {
-      var ups = Array.prototype.map.call(body.querySelectorAll("tr"), function (tr, i) { return { company_id: S.company.id, name: (tr.querySelector(".tlx-name").value || "").trim(), color: tr.querySelector(".tlx-color").value, sort: (i + 1) * 10 }; }).filter(function (x) { return x.name; });
-      await sb.from("task_labels").delete().eq("company_id", S.company.id);
+      var ups = Array.prototype.map.call(body.querySelectorAll("tr"), function (tr, i) { return { company_id: S.company.id, project_id: null, name: (tr.querySelector(".tlx-name").value || "").trim(), color: tr.querySelector(".tlx-color").value, sort: (i + 1) * 10 }; }).filter(function (x) { return x.name; });
+      await sb.from("task_labels").delete().eq("company_id", S.company.id).is("project_id", null);
       if (ups.length) { var r = await sb.from("task_labels").insert(ups); if (r.error) { toast("Save failed: " + errMsg(r.error)); return; } }
       toast("Labels saved");
     };
