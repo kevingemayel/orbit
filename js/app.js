@@ -16556,15 +16556,32 @@
       '<div class="ag-card-f"><div class="ag-card-l">' + agPrio(t.priority) + (Number(t.points) ? '<span class="ag-pts" title="Effort points">' + Number(t.points) + '</span>' : '') + (due ? '<span class="ag-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + '</div>' + agAvatar(emp) + '</div>' +
       (meta.length ? '<div class="ag-card-m">' + meta.join("") + '</div>' : '') + mv + '</div>';
   }
+  var _boardStageNames = {};
+  // The board's columns are the project's task lists (stages, like ActiveCollab);
+  // drag a card between them to change its list. Completed tasks are hidden here
+  // (they live in the Lists view's "completed" group); the circle marks done.
   function renderBoardKanban(body, shown, ctx) {
-    var cols = BOARD_STAGES.map(function (st) {
-      var ct = shown.filter(function (t) { return (t.board_stage || "backlog") === st.key; });
-      var pts = ct.reduce(function (s, t) { return s + Number(t.points || 0); }, 0);
-      return '<div class="ag-col" data-stage="' + st.key + '"><div class="ag-col-h"><span class="ag-col-t">' + st.label + '</span><span class="ag-col-n">' + ct.length + (pts ? ' &middot; ' + pts + ' pts' : '') + '</span></div>' +
-        '<div class="ag-col-b" data-stage="' + st.key + '">' + ct.map(function (t) { return boardCardHtml(t, ctx); }).join("") + '</div>' +
-        '<div class="ag-quick"><input class="ag-quick-in" data-stage="' + st.key + '" placeholder="+ Add task"></div></div>';
+    shown = shown.filter(function (t) { return t.board_stage !== "done"; });
+    var stages = (ctx.stages || []).map(function (s) { return [s.id, s.name]; });
+    if (shown.some(function (t) { return !t.stage_id; }) || !stages.length) stages.push(["__none", stages.length ? "Unsorted" : "Tasks"]);
+    _boardStageNames = {}; stages.forEach(function (s) { _boardStageNames[s[0]] = s[1]; });
+    var byStage = {}; shown.forEach(function (t) { var k = t.stage_id || "__none"; (byStage[k] = byStage[k] || []).push(t); });
+    var cols = stages.map(function (st) {
+      var sid = st[0], ct = byStage[sid] || [];
+      return '<div class="ag-col" data-stage="' + esc(sid) + '"><div class="ag-col-h"><span class="ag-col-t">' + esc(st[1]) + '</span><span class="ag-col-n">' + ct.length + '</span></div>' +
+        '<div class="ag-col-b" data-stage="' + esc(sid) + '">' + ct.map(function (t) { return boardCardHtml(t, ctx); }).join("") + '</div>' +
+        '<div class="ag-quick"><input class="ag-quick-in" data-stage="' + esc(sid) + '" placeholder="+ Add task"></div></div>';
     }).join("");
+    cols += '<div class="ag-col ag-col-add"><button class="o-filtbtn ag-addlist" id="ag-addlist">+ Add list</button></div>';
     body.innerHTML = agSprintBar(ctx.sprints) + '<div class="ag-board">' + cols + '</div>';
+    // cards carry their stage_id so drag / keyboard move changes the list
+    var stById = {}; shown.forEach(function (t) { stById[t.id] = t.stage_id || "__none"; });
+    body.querySelectorAll(".ag-card").forEach(function (c) { c.dataset.stage = stById[c.dataset.id] || "__none"; });
+    var al = document.getElementById("ag-addlist"); if (al) al.onclick = async function () {
+      var nm = (window.prompt("New list name:") || "").trim(); if (!nm) return;
+      var r = await sb.from("task_stages").insert({ company_id: S.company.id, project_id: AGS.proj, name: nm, sequence: (ctx.stages || []).length }).select("id").single();
+      if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
+    };
     document.querySelectorAll(".ag-schip").forEach(function (b) { b.onclick = function () { AGS.sprint = b.dataset.s; renderBoard(); }; });
     document.querySelectorAll(".ag-card").forEach(function (c) {
       c.addEventListener("click", function (e) { if (e.target.closest(".ag-check") || e.target.closest(".ag-mv")) return; openTaskPanel(c.dataset.id, AGS.proj); });
@@ -16589,25 +16606,25 @@
   }
   // shared stage-change persistence for drag, keyboard arrows and the move buttons (ORB-07)
   async function agPersistStage(id, newStage) {
-    var upd = { board_stage: newStage, is_agile: true, completed_at: newStage === "done" ? new Date().toISOString() : null };
+    var upd = { stage_id: newStage === "__none" ? null : newStage, is_agile: true };
     var r = await sb.from("project_tasks").update(upd).eq("id", id);
     if (r.error) { toast("Move failed: " + errMsg(r.error)); renderBoard(); return false; }
-    logTaskActivity(id, AGS.proj, "moved", "to " + agStageLabel(newStage));
+    logTaskActivity(id, AGS.proj, "moved", "to " + (_boardStageNames[newStage] || "list"));
     return true;
   }
   function agRelabelCard(card, newStage) {
-    card.setAttribute("aria-label", (card.getAttribute("aria-label") || "").replace(/, in .*?\./, ", in " + agStageLabel(newStage) + "."));
+    card.setAttribute("aria-label", (card.getAttribute("aria-label") || "").replace(/, in .*?\./, ", in " + (_boardStageNames[newStage] || "list") + "."));
   }
-  // keyboard/button move: shift a focused card to the adjacent column (the drag alternative)
+  // keyboard/button move: shift a focused card to the adjacent list column (the drag alternative)
   async function agMoveCard(id, dir) {
     var card = document.querySelector('.ag-card[data-id="' + id + '"]'); if (!card) return;
-    var cur = card.dataset.stage || "backlog", idx = -1;
-    for (var i = 0; i < BOARD_STAGES.length; i++) if (BOARD_STAGES[i].key === cur) { idx = i; break; }
-    var ni = idx + dir; if (idx < 0 || ni < 0 || ni >= BOARD_STAGES.length) return;
-    var newStage = BOARD_STAGES[ni].key;
+    var cols = [].map.call(document.querySelectorAll(".ag-col-b[data-stage]"), function (c) { return c.dataset.stage; });
+    var cur = card.dataset.stage || "__none", idx = cols.indexOf(cur);
+    var ni = idx + dir; if (idx < 0 || ni < 0 || ni >= cols.length) return;
+    var newStage = cols[ni];
     var col = document.querySelector('.ag-col-b[data-stage="' + newStage + '"]'); if (!col) return;
     col.appendChild(card); card.dataset.stage = newStage; agRelabelCard(card, newStage); agRecount(); card.focus();
-    toast("Moved to " + agStageLabel(newStage));
+    toast("Moved to " + (_boardStageNames[newStage] || "list"));
     await agPersistStage(id, newStage);
   }
   function wireBoardDnD() {
@@ -16635,7 +16652,7 @@
         if (e.key !== "Enter") return;
         var name = inp.value.trim(); if (!name) return;
         inp.value = ""; inp.disabled = true;
-        var row = { company_id: S.company.id, project_id: AGS.proj, name: name, board_stage: inp.dataset.stage, is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
+        var row = { company_id: S.company.id, project_id: AGS.proj, name: name, board_stage: "todo", stage_id: inp.dataset.stage === "__none" ? null : inp.dataset.stage, is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
         if (AGS.sprint && AGS.sprint !== "__backlog") row.sprint_id = AGS.sprint;
         if (AGS.member && AGS.member !== "__none") row.assignee_id = AGS.member;
         var r = await sb.from("project_tasks").insert(row).select("id").single();

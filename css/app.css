@@ -3187,6 +3187,9 @@ body{background:transparent}
 .tp-play:hover { background: var(--accent-soft); }
 .tp-play.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tp-time-el { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .02em; }
+/* board "+ Add list" column (stage-based kanban) */
+.ag-col-add { min-width: 150px; background: transparent !important; border: 0 !important; box-shadow: none !important; padding-top: 6px; }
+.ag-col-add .ag-addlist { white-space: nowrap; width: 100%; justify-content: center; border-style: dashed; }
 
 /* ====================================================================
    ActiveCollab-style schemes (Indigo / Cupcake / Neon / Classic)
