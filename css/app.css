@@ -3269,3 +3269,28 @@ table.pmile input.num { text-align: right; padding: 5px 7px; border: 1px solid v
 .pm-tf-add { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .pm-tf-add select, .pm-tf-add input { padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); font: inherit; }
 .pm-tf-add input { flex: 1; }
+
+/* ===== Attachment preview (in-app viewer; everything rendered client-side) ===== */
+.modal.o-pv .sheet.o-pv-sheet { max-width: 960px; width: 94vw; height: 88vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.o-pv-top { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); flex: 0 0 auto; }
+.o-pv-title { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-pv-act { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.o-pv-close { width: 28px; height: 28px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink2); border-radius: var(--r-sm); font-size: 18px; line-height: 1; cursor: pointer; }
+.o-pv-close:hover { color: var(--ink); }
+.o-pv-body { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--panel2); position: relative; }
+.o-pv-msg { padding: 44px 20px; text-align: center; color: var(--ink2); font-size: 13.5px; }
+.o-pv-msg.warn { color: var(--warn, #b45309); }
+.o-pv-img { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.o-pv-img img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: var(--sh); background: #fff; }
+.o-pv-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.o-pv-tabs { display: flex; gap: 4px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+.o-pv-tab { border: 1px solid var(--line); background: var(--panel2); color: var(--ink2); border-radius: var(--r-sm); padding: 4px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+.o-pv-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.o-pv-grid { padding: 12px; overflow: auto; }
+.o-pv-grid table { border-collapse: collapse; font-size: 12.5px; background: var(--panel); color: var(--ink); }
+.o-pv-grid td, .o-pv-grid th { border: 1px solid var(--line); padding: 4px 8px; white-space: nowrap; text-align: left; }
+.o-pv-grid tr:first-child td { background: var(--panel2); font-weight: 600; }
+.o-pv-doc { background: #fff; color: #111; max-width: 820px; margin: 16px auto; padding: 24px 28px; box-shadow: var(--sh); }
+.o-pv-doc * { max-width: 100%; }
+.o-pv-dxf { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--panel); }
+.o-pv-dxfsvg { max-width: 100%; max-height: 100%; stroke: var(--ink); fill: none; }

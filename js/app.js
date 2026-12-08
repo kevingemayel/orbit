@@ -10728,7 +10728,7 @@
     grid.innerHTML = html || (isSlot ? "" : '<div class="muted u-fs12">No photos or files yet.</div>');
     grid.querySelectorAll("[data-mid]").forEach(function (b) { b.onclick = async function (ev) { ev.stopPropagation(); if (!confirm("Remove this file? This cannot be undone.")) return; var m = existing.filter(function (x) { return x.id === b.dataset.mid; })[0]; if (m) { await mediaDelete(m); } renderAttachGrid(entity); }; });
     grid.querySelectorAll("[data-stage]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); _mediaStage = _mediaStage.filter(function (s) { return s.uid !== b.dataset.stage; }); renderAttachGrid(entity); }; });
-    grid.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = async function () { var m = existing.filter(function (x) { return x.id === b.dataset.open; })[0]; if (!m) return; var u = await mediaSignedUrl(m.path); if (u) window.open(u, "_blank"); }; });
+    grid.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = async function () { var m = existing.filter(function (x) { return x.id === b.dataset.open; })[0]; if (!m) return; openAttachmentPreview(m); }; });
     // product form only: one image is the main one; arrows set the order a storefront shows them in.
     grid.querySelectorAll("[data-main]").forEach(function (b) { b.onclick = async function (ev) { ev.stopPropagation(); await sb.from("media").update({ is_primary: false }).eq("entity", entity).eq("entity_id", eid).eq("kind", "image"); await sb.from("media").update({ is_primary: true }).eq("id", b.dataset.main); renderAttachGrid(entity); }; });
     function _moveImg(mid, dir) {
@@ -10761,6 +10761,117 @@
     for (var i = 0; i < st.length; i++) { try { await mediaUpload(entity, newId, st[i].file); } catch (e) { } }
   }
   function mediaClearStage() { _mediaStage = []; }
+
+  // ===== Attachment preview: view a file in the app without downloading it. =====
+  // Everything is rendered in the browser from the file's own bytes; nothing is
+  // ever sent to a third-party viewer (Office Online, Google, Autodesk...), so no
+  // attachment leaves the tenant. Viewer libraries load lazily from the CDN the
+  // first time a type is opened (same pattern as the QR generator below); offline,
+  // the preview degrades to Download. Supports: image, PDF, Excel/CSV, Word, DXF.
+  var _pvLib = {};
+  function loadPvLib(key, src, glob) {
+    if (_pvLib[key]) return _pvLib[key];
+    _pvLib[key] = new Promise(function (res, rej) {
+      if (glob && window[glob]) return res(window[glob]);
+      var s = document.createElement("script"); s.src = src;
+      s.onload = function () { res(glob ? window[glob] : true); };
+      s.onerror = function () { _pvLib[key] = null; rej(new Error("viewer failed to load")); };
+      document.head.appendChild(s);
+    });
+    return _pvLib[key];
+  }
+  function pvExt(m) { var p = (m.path || m.caption || "").toLowerCase().split("?")[0]; var x = p.match(/\.([a-z0-9]+)$/); return x ? x[1] : ""; }
+  function pvKind(m) {
+    if (m && m.kind === "image") return "image";
+    var e = pvExt(m), mime = (m && m.mime || "").toLowerCase();
+    if (e === "pdf" || /pdf/.test(mime)) return "pdf";
+    if (/^(xlsx|xlsm|xlsb|xls|csv|tsv)$/.test(e) || /spreadsheet|excel|ms-excel|csv/.test(mime)) return "sheet";
+    if (e === "docx" || /wordprocessingml/.test(mime)) return "word";
+    if (e === "dxf") return "dxf";
+    if (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(e) || /^image\//.test(mime)) return "image";
+    return "other";
+  }
+  async function pvBlob(m) { var r = await sb.storage.from(MEDIA_BUCKET).download(m.path); if (r.error || !r.data) throw (r.error || new Error("download failed")); return r.data; }
+  function pvNum(n) { return Math.round(n * 1000) / 1000; }
+  function pvSampleArc(cx, cy, r, a0, a1) {
+    var two = Math.PI * 2, s = a0, e = a1; while (e < s) e += two;
+    var n = Math.max(6, Math.min(72, Math.ceil((e - s) / (Math.PI / 24)))), out = [];
+    for (var i = 0; i <= n; i++) { var a = s + (e - s) * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }
+  // Turn a parsed DXF (dxf-parser output) into a self-contained SVG of its 2D geometry.
+  function pvDxfToSvg(dxf) {
+    if (!dxf || !dxf.entities || !dxf.entities.length) return "";
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    function ext(x, y) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    var segs = [], circles = [];
+    dxf.entities.forEach(function (en) {
+      try {
+        var t = en.type;
+        if (t === "LINE" && en.vertices && en.vertices.length >= 2) { var p = [[en.vertices[0].x, en.vertices[0].y], [en.vertices[1].x, en.vertices[1].y]]; ext(p[0][0], p[0][1]); ext(p[1][0], p[1][1]); segs.push({ pts: p, closed: false }); }
+        else if ((t === "LWPOLYLINE" || t === "POLYLINE") && en.vertices && en.vertices.length) { var pts = en.vertices.map(function (v) { ext(v.x, v.y); return [v.x, v.y]; }); segs.push({ pts: pts, closed: !!(en.shape || en.closed) }); }
+        else if (t === "CIRCLE" && en.center && typeof en.radius === "number") { ext(en.center.x - en.radius, en.center.y - en.radius); ext(en.center.x + en.radius, en.center.y + en.radius); circles.push({ cx: en.center.x, cy: en.center.y, r: en.radius }); }
+        else if (t === "ARC" && en.center && typeof en.radius === "number" && typeof en.startAngle === "number" && typeof en.endAngle === "number") { var ap = pvSampleArc(en.center.x, en.center.y, en.radius, en.startAngle, en.endAngle); ap.forEach(function (q) { ext(q[0], q[1]); }); segs.push({ pts: ap, closed: false }); }
+      } catch (e) { }
+    });
+    if (!(isFinite(minX) && isFinite(minY) && isFinite(maxX) && isFinite(maxY)) || (!segs.length && !circles.length)) return "";
+    var w = Math.max(maxX - minX, 1e-6), h = Math.max(maxY - minY, 1e-6), pad = Math.max(w, h) * 0.03, flip = minY + maxY, sw = Math.max(w, h) / 500;
+    var parts = [];
+    segs.forEach(function (sseg) { var d = sseg.pts.map(function (q, i) { return (i ? "L" : "M") + pvNum(q[0]) + " " + pvNum(flip - q[1]); }).join(" ") + (sseg.closed ? " Z" : ""); parts.push('<path d="' + d + '"/>'); });
+    circles.forEach(function (c) { parts.push('<circle cx="' + pvNum(c.cx) + '" cy="' + pvNum(flip - c.cy) + '" r="' + pvNum(c.r) + '"/>'); });
+    return '<svg class="o-pv-dxfsvg" viewBox="' + pvNum(minX - pad) + " " + pvNum(minY - pad) + " " + pvNum(w + pad * 2) + " " + pvNum(h + pad * 2) + '" preserveAspectRatio="xMidYMid meet" stroke-width="' + pvNum(sw) + '" stroke-linecap="round" stroke-linejoin="round">' + parts.join("") + "</svg>";
+  }
+  async function pvRenderDxf(body, m) {
+    var mod;
+    try { mod = await import("https://cdn.jsdelivr.net/npm/dxf-parser@1.1.2/+esm"); }
+    catch (e) { throw new Error("viewer failed to load"); }
+    var DxfParser = mod.default || mod.DxfParser || mod;
+    var text = await (await pvBlob(m)).text(), dxf;
+    try { dxf = new DxfParser().parseSync(text); } catch (e) { dxf = new DxfParser().parse(text); }
+    var svg = pvDxfToSvg(dxf);
+    if (!svg) { body.innerHTML = '<div class="o-pv-msg warn">This drawing has no 2D line geometry to preview. Download it to open in CAD.</div>'; return; }
+    body.innerHTML = '<div class="o-pv-dxf">' + svg + "</div>";
+  }
+  function pvRenderSheet(body, XLSX, wb) {
+    var names = wb.SheetNames || [];
+    if (!names.length) { body.innerHTML = '<div class="o-pv-msg warn">This spreadsheet is empty.</div>'; return; }
+    var tabs = names.length > 1 ? '<div class="o-pv-tabs">' + names.map(function (n, i) { return '<button class="o-pv-tab' + (i === 0 ? " on" : "") + '" data-sh="' + i + '">' + esc(n) + "</button>"; }).join("") + "</div>" : "";
+    body.innerHTML = tabs + '<div class="o-pv-grid" id="pv-grid"></div>';
+    function show(i) { try { body.querySelector("#pv-grid").innerHTML = XLSX.utils.sheet_to_html(wb.Sheets[names[i]], { editable: false }); } catch (e) { body.querySelector("#pv-grid").innerHTML = '<div class="o-pv-msg warn">Could not render this sheet.</div>'; } }
+    body.querySelectorAll(".o-pv-tab").forEach(function (b) { b.onclick = function () { body.querySelectorAll(".o-pv-tab").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); show(+b.dataset.sh); }; });
+    show(0);
+  }
+  async function openAttachmentPreview(m) {
+    if (!m) return;
+    var title = m.caption || "Attachment", kind = pvKind(m);
+    var md = document.createElement("div"); md.className = "modal on o-pv";
+    md.innerHTML = '<div class="sheet o-pv-sheet">' +
+      '<div class="o-pv-top"><div class="o-pv-title" title="' + esc(title) + '">' + esc(title) + "</div>" +
+      '<div class="o-pv-act"><button class="btn u-fs12" id="pv-tab" type="button">Open in new tab</button><button class="btn u-fs12" id="pv-dl" type="button">Download</button><button class="o-pv-close" id="pv-x" type="button" title="Close">&times;</button></div></div>' +
+      '<div class="o-pv-body" id="pv-body"><div class="o-pv-msg">Loading preview...</div></div></div>';
+    document.body.appendChild(md);
+    var body = md.querySelector("#pv-body");
+    function close() { document.removeEventListener("keydown", onKey); md.remove(); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    md.querySelector("#pv-x").onclick = close;
+    md.addEventListener("click", function (e) { if (e.target === md) close(); });
+    function msg(t, warn) { body.innerHTML = '<div class="o-pv-msg' + (warn ? " warn" : "") + '">' + esc(t) + "</div>"; }
+    var signed = ""; try { signed = await mediaSignedUrl(m.path); } catch (e) { }
+    md.querySelector("#pv-tab").onclick = function () { if (signed) window.open(signed, "_blank"); else toast("Could not open the file"); };
+    md.querySelector("#pv-dl").onclick = async function () {
+      try { var b = await pvBlob(m); var u = URL.createObjectURL(b); var a = document.createElement("a"); a.href = u; a.download = /\.[a-z0-9]+$/i.test(title) ? title : (title + "." + (pvExt(m) || "bin")); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+      catch (e) { toast("Download failed: " + errMsg(e)); }
+    };
+    try {
+      if (kind === "image") { if (!signed) return msg("Could not load the image (offline?). Use Download.", true); body.innerHTML = '<div class="o-pv-img"><img alt="' + esc(title) + '" src="' + esc(signed) + '"></div>'; }
+      else if (kind === "pdf") { if (!signed) return msg("Could not load the PDF (offline?). Use Download.", true); body.innerHTML = '<iframe class="o-pv-frame" src="' + esc(signed) + '" title="' + esc(title) + '"></iframe>'; }
+      else if (kind === "sheet") { msg("Loading spreadsheet..."); var XLSX = await loadPvLib("xlsx", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX"); var buf = await (await pvBlob(m)).arrayBuffer(); pvRenderSheet(body, XLSX, XLSX.read(buf, { type: "array" })); }
+      else if (kind === "word") { msg("Loading document..."); await loadPvLib("jszip", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", "JSZip"); var docx = await loadPvLib("docxpreview", "https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js", "docx"); var blob = await pvBlob(m); body.innerHTML = '<div class="o-pv-doc" id="pv-doc"></div>'; await docx.renderAsync(blob, body.querySelector("#pv-doc"), null, { inWrapper: false, ignoreWidth: false, ignoreHeight: false }); }
+      else if (kind === "dxf") { msg("Loading drawing..."); await pvRenderDxf(body, m); }
+      else { msg("There is no in-app preview for this file type. Use Download or Open in new tab.", true); }
+    } catch (e) { msg("Could not show this file in the app. Use Download instead.", true); }
+  }
 
   // ============================ QR LABELS (lazy CDN, like supabase-js) =========
   var _qrLoad = null;
