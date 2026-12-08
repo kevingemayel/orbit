@@ -2259,10 +2259,21 @@
     var mp = (r.permissions || {})[fa[0]]; if (!mp || !mp.f) return true;
     return mp.f[fa[1]] !== false;                  // parts are opt-out: allowed unless explicitly off
   }
+  // Governance and security screens only leadership may open (Owner, General
+  // Manager, System Administrator and the full-access roles). Hidden from the
+  // menu and blocked on direct navigation for everyone else.
+  var LEADERSHIP_ACTIONS = {
+    "settings.users": 1, "settings.audit": 1, "settings.books": 1, "approvals.rules": 1,
+    "settings.backups": 1, "settings.networks": 1, "settings.privacy": 1, "settings.api": 1,
+    "portal.admin": 1, "settings.automations": 1
+  };
   function canGo(action) {
     if (action.indexOf("help.") === 0) return true;   // help is available to everyone
     if (action === "act.all") return true;             // the combined activity app
     if (action === "approvals.inbox") return true;     // everyone may see what waits on them; deciding is checked per request
+    if (action === "settings.roles") { if (!canManageRoles()) return false; }        // the permission editor: role-managers only
+    else if (action === "settings.access") { if (!canManageTeam()) return false; }    // the access review: team-managers only
+    else if (LEADERSHIP_ACTIONS[action] && !canLeadership()) return false;            // other governance / security: leadership only
     var _fa = FEATURE_ACTIONS[action];
     if (_fa && _fa[1] === "payroll" && !canSeeSalaries()) return false;   // payroll shows salaries
     if (action.indexOf("platform.") === 0) return !!S.isPlatformAdmin;
@@ -2277,6 +2288,10 @@
   function canSeeSalaries() { return roleSees("see_salaries"); }
   function canSeeBank() { return roleSees("see_bank"); }
   function canManageRoles() { return !S.role || !!S.role.full_access || !!S.role.can_manage_roles; }
+  // Leadership = Owner, General Manager, System Administrator and the full-access
+  // roles (rank >= 80, full access, or an explicit role-manager). Gates the
+  // governance / security screens in LEADERSHIP_ACTIONS.
+  function canLeadership() { var r = S.role; return !r || !!r.full_access || !!r.can_manage_roles || (typeof r.rank === "number" && r.rank >= 80); }
   function myRoleRank() { return S.role && typeof S.role.rank === "number" ? S.role.rank : 100; }
   // resolve the current user's role for the active company's org (org-specific first, then global template)
   async function loadRole() {
