@@ -22387,6 +22387,7 @@
       fld("Project Code", '<input id="pf-code" value="' + esc(p.code || "") + '" placeholder="e.g. BTW" style="text-transform:uppercase">', "Required. A short abbreviation of the project, unique in the company. RFQs and purchase orders print this code instead of the project name, so suppliers can follow up by code without seeing the real name.") +
       fld("Customer", '<select id="pf-cust">' + custOpts + '</select>', "The client this project is delivered for.") +
       fld("Billing", '<select id="pf-bill">' + billOpts + '</select>', "How the project is billed: non-billable, fixed price, time & material, or milestones.") +
+      fld("Window billing", '<select id="pf-unit"><option value="0"' + (!p.unit_billing ? " selected" : "") + '>Off (standard BOQ)</option><option value="1"' + (p.unit_billing ? " selected" : "") + '>Bill from window schedule</option></select>', "For facade / unit jobs: the Schedule of Values and every progress certificate are generated from the window register, so you never keep a separate BOQ in sync.") +
       '</div><div>' +
       fld("Start date", '<input id="pf-start" type="date" value="' + (p.date_start || "") + '">', "When work on the project begins.") +
       fld("Deadline", '<input id="pf-deadline" type="date" value="' + (p.date_deadline || "") + '">', "Target completion date.") +
@@ -22416,7 +22417,7 @@
       var pcode = normProjCode(gv("pf-code"));
       if (!pcode) { toast("Enter a project code: a short abbreviation printed on RFQs and purchase orders instead of the project name."); document.getElementById("pf-code").focus(); return; }
       var pcTaken = await projCodeTaken(pcode, id === "new" ? null : id); if (pcTaken) { toast(pcTaken); document.getElementById("pf-code").focus(); return; }
-      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, is_active: document.getElementById("pf-active").value === "1", status: document.getElementById("pf-status").value, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0 };
+      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, is_active: document.getElementById("pf-active").value === "1", status: document.getElementById("pf-status").value, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0, unit_billing: document.getElementById("pf-unit").value === "1" };
       var cerrPj = customError("project"); if (cerrPj) { toast(cerrPj); return; }
       row.custom = collectCustom("project");
       if (id === "new") { row.company_id = S.company.id; var r = await sb.from("projects").insert(row).select("id").single(); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } await mediaFlush("project", r.data.id); }
@@ -24645,7 +24646,8 @@
   // ============================ CONTRACTOR PROJECTS ============================
   // ---- Schedule of Values (BOQ) ----
   async function renderBOQ(projectId) {
-    var proj = (await sb.from("projects").select("name,contract_value").eq("id", projectId).maybeSingle()).data || {};
+    var proj = (await sb.from("projects").select("name,contract_value,unit_billing").eq("id", projectId).maybeSingle()).data || {};
+    if (proj.unit_billing) return renderBOQUnit(projectId, proj);
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Schedule of Values", { action: "proj.list", title: "Projects" }) + '<div class="gap"></div><button class="o-new" id="boq-add">+ Add line</button><button class="o-filtbtn" id="boq-save">Save</button></div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-title">Schedule of Values &middot; ' + esc(proj.name || "") + '</div><div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:90px">Code</th><th>Description</th><th style="width:64px">Unit</th><th style="width:80px;text-align:right">Qty</th><th style="width:100px;text-align:right">Rate</th><th style="width:110px;text-align:right">Amount</th><th style="width:24px"></th></tr></thead><tbody id="boq-body"></tbody></table></div><div class="o-tot u-mt10" id="boq-tot"></div></div></div></div></div>';
     wireBc();
     var lines = (await sb.from("project_boq").select("*").eq("project_id", projectId).order("sequence")).data || [];
@@ -24662,6 +24664,33 @@
     };
     if (lines.length) lines.forEach(addRow); else addRow(null);
     recalc();
+  }
+
+  // Unit-billing projects: the Schedule of Values is generated from the window
+  // register, so it is shown read-only with a Rebuild action (never hand-edited).
+  async function renderBOQUnit(projectId, proj) {
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Schedule of Values", { action: "proj.list", title: "Projects" }) + '<div class="gap"></div><button class="o-filtbtn" id="boq-rebuild">Rebuild from windows</button><button class="o-filtbtn" id="boq-windows">Window schedule</button></div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var hbtn = document.getElementById("boq-windows"); if (hbtn) hbtn.onclick = function () { go("mfg.panels"); };
+    async function paint() {
+      var pc = await sb.from("panels").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("project_id", projectId);
+      var nUnits = pc.count || 0;
+      var lines = (await sb.from("project_boq").select("*").eq("project_id", projectId).order("sequence")).data || [];
+      var tot = lines.reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var body = lines.map(function (l) { return '<tr><td><b>' + esc(l.code || "") + '</b></td><td>' + esc(l.description || "") + '</td><td class="muted">' + esc(l.unit || "") + '</td><td class="num">' + (Number(l.quantity) || 0) + '</td><td class="num">' + money(l.rate || 0) + '</td><td class="num">' + money(l.amount || 0) + '</td></tr>'; }).join("");
+      document.querySelector(".o-form").innerHTML =
+        '<div class="o-sheet"><div class="o-title">Schedule of Values &middot; ' + esc(proj.name || "") + '</div>' +
+        '<div class="ipr-now">This schedule is <b>generated from the window register</b> for this project (' + nUnits + ' unit' + (nUnits === 1 ? "" : "s") + '). To change a price or quantity, edit the windows, then press <b>Rebuild from windows</b>. Progress certificates are valued from the windows too, so there is no separate BOQ to keep in sync.</div>' +
+        '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:120px">Group / code</th><th>Description</th><th style="width:60px">Unit</th><th style="width:90px;text-align:right">Qty</th><th style="width:110px;text-align:right">Rate</th><th style="width:120px;text-align:right">Amount</th></tr></thead><tbody>' + (body || '<tr><td colspan="6" class="muted">No windows on this project yet. Add them in the Window schedule, then press Rebuild.</td></tr>') + '</tbody></table></div>' +
+        '<div class="o-tot u-mt10"><div class="r tt"><span class="k">Contract value (from windows)</span><span>' + S.company.currency_code + " " + money(tot) + '</span></div></div></div>';
+      var rb = document.getElementById("boq-rebuild"); if (rb) rb.onclick = async function () {
+        rb.disabled = true; toast("Rebuilding from the window schedule...");
+        try { var r = await boqFromUnits(projectId); toast(r.empty ? "No windows on this project yet" : ("Rebuilt " + r.lines + " line" + (r.lines === 1 ? "" : "s") + " from the windows")); }
+        catch (e) { toast("Rebuild failed: " + errMsg(e)); }
+        rb.disabled = false; paint();
+      };
+    }
+    paint();
   }
 
   // ---- Cost budget ----
@@ -24924,10 +24953,14 @@
     var parent = { action: "pc.list", title: "Progress Certificates" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
-    var projs = (await sb.from("projects").select("id,name,contract_value,retention_pct,advance_amount,partner_id").eq("company_id", S.company.id).order("name")).data || [];
+    var projs = (await sb.from("projects").select("id,name,contract_value,retention_pct,advance_amount,partner_id,unit_billing").eq("company_id", S.company.id).order("name")).data || [];
     var cert = id === "new" ? { state: "draft", date_to: today(), project_id: presetProject || (projs[0] ? projs[0].id : null) } : (await sb.from("project_certificates").select("*").eq("id", id).maybeSingle()).data || {};
     var proj = projs.filter(function (p) { return p.id === cert.project_id; })[0] || {};
     var cc = S.company.currency_code, posted = cert.state === "certified" || cert.state === "invoiced";
+    // One-spine billing: a fresh certificate for a unit project regenerates its
+    // Schedule of Values from the current window register before seeding, so the
+    // claim always reflects the latest windows without a separate BOQ to maintain.
+    if (id === "new" && cert.project_id && proj.unit_billing) { try { await boqFromUnits(cert.project_id); } catch (e) { } }
     var boq = (await sb.from("project_boq").select("*").eq("project_id", cert.project_id).order("sequence")).data || [];
     var certLines = id === "new" ? [] : (await sb.from("project_certificate_lines").select("*").eq("certificate_id", id).order("sequence")).data || [];
     var certTaxes = liveTaxes((await sb.from("taxes").select("id,name,amount,scope,is_active").eq("company_id", S.company.id).order("amount", { ascending: false })).data || [], [cert.tax_id]).filter(function (t) { var s = (t.scope || "").toLowerCase(); return !s || s === "both" || s === "sale"; });
@@ -24999,15 +25032,15 @@
     }
     var mi = document.getElementById("pc-mat"), ai = document.getElementById("pc-adv"); if (mi) mi.addEventListener("input", paintSummary); if (ai) ai.addEventListener("input", paintSummary);
     paintSummary();
-    var fu = document.getElementById("pc-fromunits"); if (fu) fu.onclick = async function () {
+    async function valueFromUnits(silent) {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
-      if (!projId) { toast("Pick a project first"); return; }
+      if (!projId) { if (!silent) toast("Pick a project first"); return; }
       var val = await projectUnitValuation(projId);
-      if (!val.count) { toast("No units with a contract value on this project yet"); return; }
+      if (!val.count) { if (!silent) toast("No units with a contract value on this project yet"); return; }
       var codeAgg = {};
       boq.forEach(function (b) { var v = val.byBoq[b.id]; if (!v) return; var key = (b.code || "").trim(); if (!key) return; var a = codeAgg[key] = codeAgg[key] || { certified: 0, contract: 0 }; a.certified += v.certified; a.contract += v.contract; });
       var sh = ipcGrid.getSheet(), cCode = sgColByKey(sh, "code"), cPrev = sgColByKey(sh, "prevpct"), cThis = sgColByKey(sh, "thispct"), cContract = sgColByKey(sh, "contract");
-      if (cCode < 0 || cThis < 0) { toast("This sheet has no Code / This-period columns to fill"); return; }
+      if (cCode < 0 || cThis < 0) { if (!silent) toast("This sheet has no Code / This-period columns to fill"); return; }
       var comp = ipcGrid.compute(), applied = 0;
       sh.rows.forEach(function (r, ri) {
         if (comp.grp[ri]) return;
@@ -25019,8 +25052,11 @@
       });
       ipcGrid = renderSheetGrid(document.getElementById("pc-grid"), sh, { readOnly: posted, onChange: function (s, tot) { paintSummary(tot); } });
       paintSummary();
-      toast(applied ? "Valued " + applied + " line(s) from units" + (val.unassigned > 0.5 ? " - " + cc + " " + money(val.unassigned) + " sits on units with no BOQ line" : "") : "No BOQ codes matched the units' linked lines");
-    };
+      if (!silent) toast(applied ? "Valued " + applied + " line(s) from units" + (val.unassigned > 0.5 ? " - " + cc + " " + money(val.unassigned) + " sits on units with no BOQ line" : "") : "No BOQ codes matched the units' linked lines");
+    }
+    var fu = document.getElementById("pc-fromunits"); if (fu) fu.onclick = function () { valueFromUnits(false); };
+    // Unit-billing projects: value the fresh claim straight from the windows, no click needed.
+    if (proj.unit_billing && !posted && !(cert.claim_sheet && cert.claim_sheet.cols && cert.claim_sheet.cols.length)) { await valueFromUnits(true); }
     async function persist() {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
       var s = summaryFrom(ipcGrid.totals());
@@ -32637,6 +32673,44 @@
     var byBoq = {}, unassigned = 0, certTot = 0;
     panels.forEach(function (p) { var c = panelCertified(p, msBy[p.id] || [], opBy[p.id] || {}); certTot += c.certified; if (p.boq_id) { var b = byBoq[p.boq_id] = byBoq[p.boq_id] || { certified: 0, contract: 0 }; b.certified += c.certified; b.contract += c.contract; } else unassigned += c.certified; });
     return { byBoq: byBoq, unassigned: unassigned, total: certTot, count: panels.length };
+  }
+  // One-spine billing: build the Schedule of Values (project_boq) FROM the window
+  // schedule, so the window register is the single source. One BOQ line per panel
+  // group (ungrouped units get their own line); qty + rate roll up from the units,
+  // each unit is linked back to its line (boq_id), and the project's contract value
+  // is set to the total. Called by the BOQ screen's Rebuild and when a unit-billing
+  // certificate is first drawn. Returns { lines, total }.
+  async function boqFromUnits(projectId) {
+    if (!projectId) return { lines: 0, total: 0 };
+    var panels = (await sb.from("panels").select("id,group_id,code,label,pricing_basis,qty,unit_rate,contract_value,width,height").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
+    if (!panels.length) return { lines: 0, total: 0, empty: true };
+    var groups = (await sb.from("panel_groups").select("id,name,code").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
+    var gById = {}; groups.forEach(function (g) { gById[g.id] = g; });
+    var buckets = {}, order = [];
+    panels.forEach(function (p) {
+      var key = p.group_id ? ("g:" + p.group_id) : ("p:" + p.id);
+      if (!buckets[key]) { buckets[key] = { group_id: p.group_id || null, firstPanel: p, panels: [] }; order.push(key); }
+      buckets[key].panels.push(p);
+    });
+    var rows = order.map(function (key, i) {
+      var b = buckets[key], g = b.group_id ? gById[b.group_id] : null;
+      var amount = b.panels.reduce(function (s, p) { return s + Number(p.contract_value || 0); }, 0);
+      var allSqm = b.panels.every(function (p) { return p.pricing_basis === "sqm"; });
+      var qty, unit;
+      if (allSqm) { qty = b.panels.reduce(function (s, p) { return s + (Number(p.width || 0) * Number(p.height || 0) / 1e6) * Number(p.qty || 1); }, 0); unit = "m2"; }
+      else { qty = b.panels.reduce(function (s, p) { return s + Number(p.qty || 1); }, 0); unit = "nr"; }
+      var code = g ? (g.code || g.name) : (b.firstPanel.code || b.firstPanel.label || ("UNIT" + (i + 1)));
+      var desc = g ? (g.name || g.code) : (b.firstPanel.label || b.firstPanel.code || "Unit");
+      return { company_id: S.company.id, project_id: projectId, code: String(code || "").slice(0, 60), description: String(desc || "Unit"), unit: unit, quantity: Math.round(qty * 1e4) / 1e4, rate: qty ? Math.round(amount / qty * 100) / 100 : 0, amount: Math.round(amount * 100) / 100, sequence: (i + 1) * 10, _panelIds: b.panels.map(function (p) { return p.id; }) };
+    });
+    var total = rows.reduce(function (s, r) { return s + r.amount; }, 0);
+    await sb.from("project_boq").delete().eq("project_id", projectId);
+    var ins = await sb.from("project_boq").insert(rows.map(function (r) { var c = {}; Object.keys(r).forEach(function (k) { if (k.charAt(0) !== "_") c[k] = r[k]; }); return c; })).select("id,sequence");
+    if (ins.error) throw ins.error;
+    var bySeq = {}; (ins.data || []).forEach(function (c) { bySeq[c.sequence] = c.id; });
+    for (var i = 0; i < rows.length; i++) { var bid = bySeq[rows[i].sequence]; if (bid && rows[i]._panelIds.length) { await sb.from("panels").update({ boq_id: bid }).in("id", rows[i]._panelIds); } }
+    await sb.from("projects").update({ contract_value: Math.round(total * 100) / 100 }).eq("id", projectId);
+    return { lines: rows.length, total: total };
   }
   function cfgPanels() {
     var cc = S.company.currency_code;
