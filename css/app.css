@@ -3170,8 +3170,70 @@ body{background:transparent}
 .o-timer.on { color: #fff; background: #0e9f6e; border-color: transparent; }
 .o-timer-t { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px; }
 .ag-tp-timer.on { color: #fff; background: #0e9f6e; border-color: transparent; }
-.ag-tp-done { font-weight: 700; }
-.ag-tp-done.done { color: #fff; background: #0e9f6e; border-color: transparent; }
+/* AC-style complete circle at the task title */
+.ag-panel-title { display: flex; align-items: center; gap: 12px; }
+.ag-panel-title input { flex: 1; min-width: 0; }
+.tp-circle { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ink3); background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; transition: background .12s, border-color .12s; }
+.tp-circle:hover { border-color: var(--good); }
+.tp-circle.on { background: var(--good); border-color: var(--good); }
+.tp-name-done { text-decoration: line-through; color: var(--ink3); }
+/* AC-style Time Tracking card */
+.tp-time { display: flex; flex-direction: column; gap: 8px; }
+.tp-time-row { display: flex; align-items: center; justify-content: space-between; }
+.tp-time-add { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; padding: 0; }
+.tp-time-tot { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tp-time-run { display: flex; align-items: center; gap: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.tp-play { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; transition: background .12s, color .12s; }
+.tp-play:hover { background: var(--accent-soft); }
+.tp-play.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tp-time-el { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; color: var(--ink); letter-spacing: .02em; }
+
+/* ====================================================================
+   ActiveCollab-style schemes (Indigo / Cupcake / Neon / Classic)
+   Full look: palette + buttons + fields + type, applied app-wide.
+   ==================================================================== */
+:root[data-theme="indigo"], :root[data-theme="cupcake"], :root[data-theme="classic"]{
+  --bg:#f4f5f7;--panel:#ffffff;--panel2:#f6f6f9;--ink:#303037;--ink2:#6d6d73;--ink3:#89898e;
+  --line:#e4e4e9;
+  --good:#2fab6e;--good-s:#e6f7ee;--warn:#d0881a;--warn-s:#fbf0da;--bad:#ed6161;--bad-s:#fdeaea;
+  --good-t:#1f8f5f;--warn-t:#8a5a0d;--bad-t:#d6454a;--slate:#6d6d73;--slate-s:#ededf0;
+  --sh:0 2px 4px rgba(16,22,34,.04),0 14px 34px -14px rgba(16,22,34,.16);--sh-sm:0 1px 2px rgba(16,22,34,.06);
+  --sh-lg:0 4px 8px rgba(16,22,34,.05),0 30px 60px -24px rgba(16,22,34,.28);
+}
+:root[data-theme="indigo"]{ --accent:#5d2bff;--accent2:#4a21cd;--accent-soft:#efeaff;--app:#5d2bff;--app2:#4a21cd; }
+:root[data-theme="cupcake"]{ --accent:#e24d8c;--accent2:#c93b76;--accent-soft:#ffecf4;--app:#e24d8c;--app2:#c93b76; }
+:root[data-theme="classic"]{ --accent:#3b76e0;--accent2:#2f5fc0;--accent-soft:#e6effd;--app:#22314f;--app2:#182440; }
+:root[data-theme="neon"]{
+  --bg:#2c2e38;--panel:#373a44;--panel2:#2f323c;--ink:#e9ebf1;--ink2:#9aa0ad;--ink3:#7e8593;
+  --line:#454956;--accent:#2dd4bf;--accent2:#5fe3d2;--accent-soft:#223a37;
+  --good:#34d399;--good-s:#10241f;--warn:#e0a53a;--warn-s:#2a1f12;--bad:#f87171;--bad-s:#2a1514;
+  --good-t:#34d399;--warn-t:#e0a53a;--bad-t:#ff8a7a;--slate:#9aa0ad;--slate-s:#2a2d37;
+  --app:#242730;--app2:#1b1e26;
+  --sh:0 1px 2px rgba(0,0,0,.4),0 14px 34px rgba(0,0,0,.5);--sh-sm:0 1px 2px rgba(0,0,0,.45);
+  --sh-lg:0 2px 4px rgba(0,0,0,.4),0 30px 60px rgba(0,0,0,.6);
+}
+/* Neon's accent is light, so solid accent buttons take dark text */
+:root[data-theme="neon"] .btn.pri, :root[data-theme="neon"] button.pri, :root[data-theme="neon"] .o-new,
+:root[data-theme="neon"] .o-filtbtn.pri, :root[data-theme="neon"] .o-filtbtn.on, :root[data-theme="neon"] .ag-vt.on,
+:root[data-theme="neon"] .pws-tab.on, :root[data-theme="neon"] .u-app{ color:#07211b; }
+
+/* ---- AC component language, every scheme ---- */
+/* primary actions are pills */
+.btn.pri, button.pri, .o-new, .o-cp .o-new, .o-filtbtn.pri, .o-statusbar .pri{ border-radius:var(--r-pill); }
+/* fields: accent focus ring like AC */
+input:focus, select:focus, textarea:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); outline:none; }
+/* type: the native UI face with airy headings, the way ActiveCollab sets it */
+:root[data-theme="indigo"] .o-appname, :root[data-theme="indigo"] .o-title, :root[data-theme="indigo"] .o-title input,
+:root[data-theme="cupcake"] .o-appname, :root[data-theme="cupcake"] .o-title, :root[data-theme="cupcake"] .o-title input,
+:root[data-theme="neon"] .o-appname, :root[data-theme="neon"] .o-title, :root[data-theme="neon"] .o-title input,
+:root[data-theme="classic"] .o-appname, :root[data-theme="classic"] .o-title, :root[data-theme="classic"] .o-title input{
+  font-family:var(--ui);
+}
+:root[data-theme="indigo"] h1, :root[data-theme="cupcake"] h1, :root[data-theme="neon"] h1, :root[data-theme="classic"] h1,
+:root[data-theme="indigo"] .o-report h1, :root[data-theme="cupcake"] .o-report h1, :root[data-theme="neon"] .o-report h1, :root[data-theme="classic"] .o-report h1,
+:root[data-theme="indigo"] .login h1, :root[data-theme="cupcake"] .login h1, :root[data-theme="neon"] .login h1, :root[data-theme="classic"] .login h1{
+  font-family:var(--ui); font-weight:500; letter-spacing:-.02em;
+}
 /* label picker (dropdown + removable chips) */
 .ag-lbls-sel { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
 .ag-lbl-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; margin-left: 4px; opacity: .7; padding: 0; }

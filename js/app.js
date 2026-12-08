@@ -41,7 +41,7 @@
       var u = JSON.parse(localStorage.getItem("orbit_ui"));
       if (u && u.theme) {
         var th = LEGACY_THEME[u.theme] || u.theme;
-        if (["light", "dark", "colorful"].indexOf(th) < 0) th = "light";
+        if (["light", "dark", "colorful", "indigo", "cupcake", "neon", "classic"].indexOf(th) < 0) th = "indigo";
         return {
           theme: th,
           font: (u.font === "inter" ? "system" : (u.font || "system")),   // "inter" was the old default, not a choice
@@ -50,7 +50,7 @@
         };
       }
     } catch (e) { }
-    return { theme: "light", font: "system", size: "normal", accent: "" };
+    return { theme: "indigo", font: "system", size: "normal", accent: "" };
   }
   function saveUI() { try { localStorage.setItem("orbit_ui", JSON.stringify(S.ui)); } catch (e) { } }
   // "System" is the platform's own interface face: San Francisco on a Mac or an
@@ -16877,8 +16877,8 @@
     var blockOpts = '<option value="">Not blocked</option>' + siblings.map(function (s) { return '<option value="' + s.id + '"' + (t.blocked_by === s.id ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("");
 
     bg.innerHTML = '<div class="ag-panel"><div class="ag-panel-top"><span class="ag-panel-eyebrow">Execution task</span><div class="ag-panel-topbtns">' +
-      (isNew ? "" : '<button class="o-filtbtn ag-tp-done" id="ag-tp-done"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-timer" id="ag-tp-timer"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
-      '<div class="ag-panel-title"><input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
+      (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
+      '<div class="ag-panel-title">' + (isNew ? "" : '<button class="tp-circle" id="tp-circle" title="Mark complete" aria-label="Mark this task complete"></button>') + '<input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
       '<div class="ag-panel-body"><div class="ag-panel-main">' +
       '<div class="ag-fieldlabel">Description</div><textarea id="tp-desc" class="ag-desc" placeholder="What needs to be done, acceptance criteria, links...">' + esc(t.description || "") + '</textarea>' +
       '<div class="ag-att-wrap">' + attachBlockHTML("task", isNew ? "" : taskId, { label: "Attachments" }) + '</div>' +
@@ -16891,6 +16891,7 @@
       '<div class="ag-sf-2"><div class="ag-sf"><label>Start</label><input id="tp-start" type="date" value="' + (t.date_start || "") + '"></div><div class="ag-sf"><label>Due</label><input id="tp-due" type="date" value="' + (t.date_deadline || "") + '"></div></div>' +
       '<div class="ag-sf"><label>Blocked by</label><select id="tp-block">' + blockOpts + '</select></div>' +
       '<div class="ag-sf"><label>Labels</label><div id="tp-labels" class="ag-labels"></div></div>' +
+      (isNew ? "" : '<div class="ag-sf"><label>Time tracking</label><div class="tp-time" id="tp-time"></div></div>') +
       '</div></div></div>';
     document.body.appendChild(bg);
     wireAttach("task");
@@ -16966,26 +16967,45 @@
     }
     paintCollab();
 
+    // ActiveCollab-style complete circle at the title
     (function () {
-      var tb = document.getElementById("ag-tp-timer"); if (!tb) return;
-      function paint() { var run = timerGet(); var mine = run && run.taskId === taskId; tb.innerHTML = (mine ? '&#9632; Stop timer' : '&#9654; Start timer'); tb.classList.toggle("on", !!mine); }
-      paint();
-      tb.onclick = async function () { var run = timerGet(); if (run && run.taskId === taskId) { await timerStop(); } else { await timerStart({ id: taskId, project_id: projectId, name: t.name }); } paint(); };
-    })();
-    (function () {
-      var db = document.getElementById("ag-tp-done"); if (!db) return;
+      var cir = document.getElementById("tp-circle"); if (!cir) return;
       function isDone() { var sel = document.getElementById("tp-stage"); return sel ? sel.value === "done" : (t.board_stage === "done"); }
-      function paint() { var d = isDone(); db.innerHTML = d ? '&#10003; Completed' : '&#10003; Mark complete'; db.classList.toggle("done", d); }
+      function paint() { var d = isDone(); cir.classList.toggle("on", d); cir.innerHTML = d ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' : ''; var nm = document.getElementById("tp-name"); if (nm) nm.classList.toggle("tp-name-done", d); }
       paint();
-      db.onclick = async function () {
+      cir.onclick = async function () {
         var sel = document.getElementById("tp-stage"); var nowDone = !isDone();
         if (sel) sel.value = nowDone ? "done" : "todo";
         var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null, is_agile: true }).eq("id", taskId);
         if (r.error) { toast(errMsg(r.error)); return; }
         t.board_stage = nowDone ? "done" : "todo"; t.completed_at = nowDone ? new Date().toISOString() : null;
         logTaskActivity(taskId, projectId, nowDone ? "completed" : "reopened", "");
-        toast(nowDone ? "Marked complete" : "Reopened"); paint();
+        toast(nowDone ? "Completed" : "Reopened"); paint();
       };
+    })();
+    // ActiveCollab-style Time Tracking card (total + manual + play/stop stopwatch)
+    (function () {
+      var host = document.getElementById("tp-time"); if (!host) return;
+      var tpInt = null;
+      async function render() {
+        if (tpInt) { clearInterval(tpInt); tpInt = null; }
+        var tr = await sb.from("timesheets").select("hours").eq("task_id", taskId);
+        var tot = (tr.data || []).reduce(function (a, x) { return a + Number(x.hours || 0); }, 0);
+        var run = timerGet(), mine = run && run.taskId === taskId;
+        host.innerHTML =
+          '<div class="tp-time-row"><button class="tp-time-add" id="tp-time-add">+ Time</button><span class="tp-time-tot">' + tot.toFixed(2) + ' h</span></div>' +
+          '<div class="tp-time-run"><button class="tp-play' + (mine ? " on" : "") + '" id="tp-play" title="' + (mine ? "Stop and log" : "Start timer") + '">' +
+          (mine ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>') +
+          '</button><span class="tp-time-el" id="tp-time-el">' + (mine ? timerFmt(Date.now() - run.start) : "00:00") + '</span></div>';
+        document.getElementById("tp-time-add").onclick = function () { openTimesheetModal(projectId, function () { render(); }); };
+        document.getElementById("tp-play").onclick = async function () {
+          var r2 = timerGet();
+          if (r2 && r2.taskId === taskId) { await timerStop(); } else { await timerStart({ id: taskId, project_id: projectId, name: t.name }); }
+          render();
+        };
+        if (mine) { tpInt = setInterval(function () { var rr = timerGet(), el = document.getElementById("tp-time-el"); if (rr && rr.taskId === taskId && el) el.textContent = timerFmt(Date.now() - rr.start); else clearInterval(tpInt); }, 1000); }
+      }
+      render();
     })();
     document.querySelector(".ag-tp-close").onclick = close;
     var delb = document.querySelector(".ag-tp-del"); if (delb) delb.onclick = async function () { if (!confirm("Delete this task and its checklist, subtasks and comments?")) return; await sb.from("project_tasks").delete().eq("id", taskId); toast("Task deleted"); close(); };
@@ -21094,6 +21114,10 @@
     // asking the same question, and none of them let anyone use their own
     // brand colour, which is the only one a company actually wants.
     var THEMES = [
+      ["indigo", "Indigo", ["#ffffff", "#f4f5f7", "#5d2bff"]],
+      ["cupcake", "Cupcake", ["#ffffff", "#f4f5f7", "#e24d8c"]],
+      ["neon", "Neon", ["#373a44", "#2c2e38", "#2dd4bf"]],
+      ["classic", "Classic", ["#ffffff", "#22314f", "#3b76e0"]],
       ["light", "Light", ["#ffffff", "#f6f4ee", "#2f6bff"]],
       ["dark", "Dark", ["#16181f", "#0c0d12", "#6f9bff"]],
       ["colorful", "Colourful", ["#ffffff", "#f6f4ff", "#7c3aed"]]
