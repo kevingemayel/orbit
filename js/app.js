@@ -3387,7 +3387,7 @@
       '<span class="o-appname">' + esc(term(a.name)) + '</span>' +
       (APP_FLOW[S.app] ? '<button class="o-howto" id="ohowto" title="How ' + esc(term(a.name)) + ' works" aria-label="How ' + esc(term(a.name)) + ' works"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h7.6"/><path d="M13 9l3 3-3 3"/></svg><span>How this works</span></button>' : '') +
       '<div class="o-gs"><input id="o-gs-in" type="text" placeholder="Search records..." aria-label="Search records" autocomplete="off"><div class="o-gs-dd" id="o-gs-dd"></div></div>' +
-      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + themeTogHTML("app-theme", "o-help") + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
+      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + timerChipHTML() + themeTogHTML("app-theme", "o-help") + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
       '</header>' +
       '<div class="o-shell">' +
       '<nav class="o-side' + (S.sideCollapsed ? " collapsed" : "") + '" id="oside" aria-label="' + esc(a.name) + ' menu">' +
@@ -3405,6 +3405,7 @@
     var _op = document.getElementById("oprint"); if (_op) _op.onclick = printCurrentPage;
     var _lg = document.getElementById("olang"); if (_lg) _lg.onclick = ensureTranslate;
     wireBookChip();
+    timerWire(); if (_timerInt) { clearInterval(_timerInt); _timerInt = null; } if (timerGet()) { timerTick(); _timerInt = setInterval(timerTick, 1000); }
     installFormPrintButtons();
     var _gs = document.getElementById("o-gs-in");
     if (_gs) { var _gt; _gs.oninput = function () { var v = this.value; clearTimeout(_gt); _gt = setTimeout(function () { runGlobalSearch(v); }, 250); }; _gs.onblur = function () { setTimeout(function () { var d = document.getElementById("o-gs-dd"); if (d) d.style.display = "none"; }, 180); }; _gs.onfocus = function () { if (this.value.trim().length > 1) { var d = document.getElementById("o-gs-dd"); if (d && d.innerHTML) d.style.display = "block"; } }; }
@@ -16304,8 +16305,43 @@
     { key: "done", label: "Done" }
   ];
   var TASK_PRIO = { low: { label: "Low", cls: "pr-low" }, medium: { label: "Medium", cls: "pr-med" }, high: { label: "High", cls: "pr-high" }, urgent: { label: "Urgent", cls: "pr-urg" } };
-  var AGS = { proj: "", view: "list", sprint: "", member: "" };
+  var AGS = { proj: "", view: "lists", sprint: "", member: "", wsTab: "tasks" };
   var _agActor = null;
+  // ---- one-click task stopwatch (ActiveCollab-style). State lives in localStorage
+  // so it survives navigation; stopping writes a timesheet entry. ----
+  var ORB_TIMER_KEY = "orbit_timer_v1", _timerInt = null;
+  function timerGet() { try { var v = localStorage.getItem(ORB_TIMER_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function timerSet(v) { try { if (v) localStorage.setItem(ORB_TIMER_KEY, JSON.stringify(v)); else localStorage.removeItem(ORB_TIMER_KEY); } catch (e) { } }
+  function timerFmt(ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60; function p(n) { return (n < 10 ? "0" : "") + n; } return h ? (h + ":" + p(m) + ":" + p(ss)) : (m + ":" + p(ss)); }
+  function timerChipHTML() {
+    var t = timerGet();
+    return '<button class="o-help o-timer' + (t ? " on" : "") + '" id="otimer" aria-label="Time tracker" title="' + (t ? "Timing " + esc(t.taskName || "a task") + " - click to stop and log" : "Time tracker - open a task to start") + '">' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>' +
+      (t ? '<span class="o-timer-t" id="otimer-t">' + timerFmt(Date.now() - t.start) + '</span>' : '') + '</button>';
+  }
+  function timerTick() { var el = document.getElementById("otimer-t"), t = timerGet(); if (el && t) el.textContent = timerFmt(Date.now() - t.start); }
+  function timerRefreshChip() {
+    var el = document.getElementById("otimer");
+    if (el) { var h = document.createElement("div"); h.innerHTML = timerChipHTML(); el.parentNode.replaceChild(h.firstChild, el); }
+    timerWire();
+    if (_timerInt) { clearInterval(_timerInt); _timerInt = null; }
+    if (timerGet()) { timerTick(); _timerInt = setInterval(timerTick, 1000); }
+  }
+  function timerWire() { var b = document.getElementById("otimer"); if (b) b.onclick = function () { if (timerGet()) timerStop(); else toast("Open a task, then press Start timer to track time."); }; }
+  async function timerStart(task) {
+    if (!task || !task.id) return;
+    var cur = timerGet(); if (cur && cur.taskId !== task.id) await timerStop(true);
+    timerSet({ taskId: task.id, projectId: task.project_id, taskName: task.name, start: Date.now() });
+    timerRefreshChip(); toast("Timer started");
+  }
+  async function timerStop(silent) {
+    var t = timerGet(); if (!t) { if (!silent) toast("No timer running"); return; }
+    var hours = Math.round((Date.now() - t.start) / 3600000 * 100) / 100; if (hours < 0.01) hours = 0.01;
+    var me = await myEmployee();
+    var r = await sb.from("timesheets").insert({ company_id: S.company.id, project_id: t.projectId, task_id: t.taskId || null, work_date: today(), hours: hours, name: "Timer", user_id: (S.user && S.user.id) || null, employee_id: me ? me.id : null });
+    timerSet(null); timerRefreshChip();
+    if (!silent) { if (r.error) toast("Could not log time: " + errMsg(r.error)); else toast("Logged " + hours.toFixed(2) + " h"); }
+  }
   var AG_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function agInitials(name) { name = (name || "").trim(); if (!name) return "?"; var p = name.split(/\s+/); return (p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase(); }
   function agAvatar(emp, sm) { if (!emp) return '<span class="ag-ava none' + (sm ? " sm" : "") + '" title="Unassigned">?</span>'; return '<span class="ag-ava' + (sm ? " sm" : "") + '" title="' + esc(emp.name) + '">' + esc(agInitials(emp.name)) + '</span>'; }
@@ -16318,55 +16354,169 @@
   async function agActor() { if (_agActor) return _agActor; try { var u = (await sb.auth.getUser()).data.user; _agActor = (u && (u.email || u.id)) || "Team"; } catch (e) { _agActor = "Team"; } return _agActor; }
   async function logTaskActivity(taskId, projectId, verb, detail) { try { await sb.from("task_activity").insert({ company_id: S.company.id, task_id: taskId, project_id: projectId || null, actor_name: await agActor(), verb: verb, detail: detail || "" }); } catch (e) {} }
 
+  // The project workspace: click a project and land on its tasks, with a tab bar
+  // (Tasks / Files / Time / Details) across the top - the ActiveCollab feel.
   async function renderBoard(projectId) {
     if (projectId !== undefined) AGS.proj = projectId;
-    var vt = [["list", "List"], ["board", "Board"], ["sprints", "Sprints"], ["deps", "Dependencies"]].map(function (v) { return '<button class="o-filtbtn ag-vt' + (AGS.view === v[0] ? " on" : "") + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("");
+    if (!AGS.wsTab) AGS.wsTab = "tasks";
+    return renderProjectWS();
+  }
+  var WS_TABS = [["tasks", "Tasks"], ["files", "Files"], ["time", "Time"], ["details", "Details"]];
+  async function renderProjectWS() {
     document.getElementById("o-main").innerHTML =
-      '<div class="o-view"><div class="o-cp">' + bcHTML("Execution") + '<div class="gap"></div>' +
-      '<select id="ab-proj" class="o-filtbtn"></select>' + vt +
-      '<select id="ab-member" class="o-filtbtn" title="Filter by assignee"></select>' +
-      '<button class="o-filtbtn" id="ab-new">+ Task</button></div>' +
-      '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
-    wireBc();
+      '<div class="o-view"><div class="o-cp pws-cp" id="pws-cp"></div>' +
+      '<div class="o-body pws-body" id="pws-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var psel = document.getElementById("ab-proj");
-    psel.innerHTML = '<option value="">Pick a project</option>' + projs.map(function (p) { return '<option value="' + p.id + '"' + (AGS.proj === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
-    psel.onchange = function () { AGS.proj = psel.value; AGS.sprint = ""; renderBoard(); };
-    document.querySelectorAll(".ag-vt").forEach(function (b) { b.onclick = function () { AGS.view = b.dataset.v; renderBoard(); }; });
-    document.getElementById("ab-new").onclick = function () { if (!AGS.proj) { toast("Pick a project first"); return; } openTaskPanel("new", AGS.proj); };
-    var body = document.getElementById("o-body");
-    var msel = document.getElementById("ab-member");
-    if (!AGS.proj) { msel.style.display = "none"; body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Pick a project</div><div class="o-empty2-h">The Execution board is your team\'s internal workspace: assign work, move it across stages, comment, and run sprints. It is separate from the client-facing Delivery view (contract, BOQ, programme).</div></div>'; return; }
+    var cp = document.getElementById("pws-cp");
+    var body = document.getElementById("pws-body");
+    if (!AGS.proj) {
+      cp.innerHTML = bcHTML("Projects", { action: "proj.list", title: "Projects" }) + '<div class="gap"></div><select id="pws-proj" class="o-filtbtn"></select>';
+      wireBc();
+      var ps0 = document.getElementById("pws-proj");
+      ps0.innerHTML = '<option value="">Pick a project</option>' + projs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("");
+      ps0.onchange = function () { AGS.proj = ps0.value; AGS.sprint = ""; renderProjectWS(); };
+      body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Pick a project</div><div class="o-empty2-h">Open a project to work on its tasks, files and time. Pick one above, or go to Projects and click any row.</div></div>';
+      return;
+    }
+    var proj = projs.filter(function (p) { return p.id === AGS.proj; })[0];
+    if (!proj) proj = (await sb.from("projects").select("id,name").eq("id", AGS.proj).maybeSingle()).data || { id: AGS.proj, name: "Project" };
+    var psel = '<select id="pws-proj" class="pws-proj" title="Switch project">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === AGS.proj ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>';
+    var tabbar = WS_TABS.map(function (t) { return '<button class="pws-tab' + (AGS.wsTab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("");
+    cp.innerHTML = '<button class="o-filtbtn pws-back" id="pws-back" title="All projects">&#8249; Projects</button>' + psel + '<div class="gap"></div><div class="pws-tabs">' + tabbar + '</div>';
+    document.getElementById("pws-back").onclick = function () { go("proj.list"); };
+    document.getElementById("pws-proj").onchange = function () { AGS.proj = this.value; AGS.sprint = ""; renderProjectWS(); };
+    document.querySelectorAll(".pws-tab").forEach(function (b) { b.onclick = function () { AGS.wsTab = b.dataset.tab; renderProjectWS(); }; });
 
+    if (AGS.wsTab === "files") { body.innerHTML = '<div class="pws-pad">' + attachBlockHTML("project", AGS.proj, { label: "Project files" }) + '</div>'; wireAttach("project"); return; }
+    if (AGS.wsTab === "time") { return wsRenderTime(body, proj); }
+    if (AGS.wsTab === "details") { return wsRenderDetails(body, proj); }
+    return wsRenderTasks(body, proj);
+  }
+  async function wsRenderTasks(body, proj) {
+    var vt = [["lists", "Lists"], ["board", "Board"], ["list", "Outline"], ["sprints", "Sprints"], ["deps", "Dependencies"]];
+    var vtH = vt.map(function (v) { return '<button class="o-filtbtn ag-vt' + (AGS.view === v[0] ? " on" : "") + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("");
+    body.innerHTML = '<div class="pws-toolbar">' + vtH + '<select id="ab-member" class="o-filtbtn" title="Filter by assignee"></select><div class="gap"></div><button class="o-filtbtn pri" id="ab-new">+ Task</button></div>' +
+      '<div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div>';
+    document.querySelectorAll(".ag-vt").forEach(function (b) { b.onclick = function () { AGS.view = b.dataset.v; wsRenderTasks(document.getElementById("pws-body"), proj); }; });
+    document.getElementById("ab-new").onclick = function () { openTaskPanel("new", AGS.proj); };
+    var tbody = document.getElementById("o-body");
     var res = await Promise.all([
       sb.from("project_tasks").select("*").eq("project_id", AGS.proj).order("sort_order").order("created_at"),
       sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
       sb.from("sprints").select("*").eq("project_id", AGS.proj).order("sort_order"),
       sb.from("task_checklists").select("task_id,is_done").eq("company_id", S.company.id),
-      sb.from("task_comments").select("task_id").eq("company_id", S.company.id)
+      sb.from("task_comments").select("task_id").eq("company_id", S.company.id),
+      sb.from("task_stages").select("*").eq("project_id", AGS.proj).order("sequence")
     ]);
-    var tasks = res[0].data || [], emps = res[1].data || [], sprints = res[2].data || [];
+    var tasks = res[0].data || [], emps = res[1].data || [], sprints = res[2].data || [], stages = res[5].data || [];
     var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
     var clByTask = {}; (res[3].data || []).forEach(function (c) { var o = clByTask[c.task_id] || (clByTask[c.task_id] = { d: 0, t: 0 }); o.t++; if (c.is_done) o.d++; });
     var cmByTask = {}; (res[4].data || []).forEach(function (c) { cmByTask[c.task_id] = (cmByTask[c.task_id] || 0) + 1; });
     var subByParent = {}; tasks.forEach(function (t) { if (t.parent_task_id) subByParent[t.parent_task_id] = (subByParent[t.parent_task_id] || 0) + 1; });
-    var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints };
-
-    msel.style.display = AGS.view === "board" ? "" : "none";
+    var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints, stages: stages };
+    var msel = document.getElementById("ab-member");
+    msel.style.display = (AGS.view === "board" || AGS.view === "lists") ? "" : "none";
     msel.innerHTML = '<option value="">All members</option><option value="__none">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
-    msel.onchange = function () { AGS.member = msel.value; renderBoard(); };
-
-    if (AGS.view === "sprints") { renderSprintsView(body, tasks, sprints, ctx); return; }
-    if (AGS.view === "deps") { renderDepsView(body, tasks, ctx); return; }
-    if (AGS.view === "list") { renderBoardList(body, tasks, ctx); return; }
-
+    msel.onchange = function () { AGS.member = msel.value; wsRenderTasks(document.getElementById("pws-body"), proj); };
+    if (AGS.view === "sprints") { renderSprintsView(tbody, tasks, sprints, ctx); return; }
+    if (AGS.view === "deps") { renderDepsView(tbody, tasks, ctx); return; }
+    if (AGS.view === "list") { renderBoardList(tbody, tasks, ctx); return; }
+    if (AGS.view === "lists") { renderBoardLists(tbody, tasks, ctx); return; }
     var shown = tasks.filter(function (t) { return !t.parent_task_id; });
     if (AGS.member === "__none") shown = shown.filter(function (t) { return !t.assignee_id; });
     else if (AGS.member) shown = shown.filter(function (t) { return t.assignee_id === AGS.member; });
     if (AGS.sprint === "__backlog") shown = shown.filter(function (t) { return !t.sprint_id; });
     else if (AGS.sprint) shown = shown.filter(function (t) { return t.sprint_id === AGS.sprint; });
-
-    renderBoardKanban(body, shown, ctx);
+    renderBoardKanban(tbody, shown, ctx);
+  }
+  // Tasks grouped under their Task List (collapsible sections), like ActiveCollab's default.
+  function renderBoardLists(body, tasks, ctx) {
+    var stages = ctx.stages || [];
+    var childrenOf = {}; tasks.forEach(function (t) { var p = t.parent_task_id || "__root"; (childrenOf[p] = childrenOf[p] || []).push(t); });
+    Object.keys(childrenOf).forEach(function (k) { childrenOf[k].sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || ((a.created_at || "") < (b.created_at || "") ? -1 : 1); }); });
+    var roots = (childrenOf["__root"] || []).filter(function (t) {
+      if (AGS.member === "__none") return !t.assignee_id;
+      if (AGS.member) return t.assignee_id === AGS.member;
+      return true;
+    });
+    var byStage = {}; roots.forEach(function (t) { var k = t.stage_id || "__none"; (byStage[k] = byStage[k] || []).push(t); });
+    function done(t) { return t.board_stage === "done"; }
+    function rowHtml(t, depth) {
+      var kids = childrenOf[t.id] || [], has = kids.length > 0, d = done(t);
+      var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, due = t.date_deadline, over = due && due < today() && !d;
+      return '<div class="ol-row' + (d ? " done" : "") + '" data-id="' + t.id + '" style="padding-left:' + (depth * 22 + 10) + 'px">' +
+        (has ? '<span class="ol-caret" data-t="' + t.id + '">&#9662;</span>' : '<span class="ol-caret empty"></span>') +
+        '<span class="ol-check' + (d ? " on" : "") + '" data-id="' + t.id + '" title="Mark complete"></span>' +
+        '<span class="ol-name">' + esc(t.name) + '</span>' +
+        '<span class="ol-meta">' + (t.priority && t.priority !== "medium" ? agPrio(t.priority) : '') + (due ? '<span class="ol-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + (emp ? agAvatar(emp, true) : '') + '</span>' +
+        '<button class="ol-add" data-parent="' + t.id + '" title="Add a sub-task">+</button></div>' +
+        (has ? '<div class="ol-children" data-parent="' + t.id + '">' + kids.map(function (k) { return rowHtml(k, depth + 1); }).join("") + '</div>' : '');
+    }
+    var sections = [];
+    stages.forEach(function (s) { if (byStage[s.id]) sections.push([s.id, s.name, byStage[s.id]]); });
+    Object.keys(byStage).forEach(function (k) { if (k !== "__none" && !stages.some(function (s) { return s.id === k; })) sections.push([k, "List", byStage[k]]); });
+    if (byStage["__none"]) sections.push(["__none", "Unsorted", byStage["__none"]]);
+    if (!sections.length) { body.innerHTML = '<div class="ol-wrap"><div class="o-empty2"><div class="o-empty2-t">No tasks yet</div><div class="o-empty2-h">Add your first task below.</div></div><div class="ag-addwrap" style="max-width:520px;margin:6px auto 0"><input class="ag-add-root" placeholder="+ Add a task and press Enter"></div></div>'; wireOutlineAdd(); return; }
+    var html = '<div class="ol-wrap pws-lists">';
+    sections.forEach(function (sec) {
+      var list = sec[2], doneN = list.filter(done).length;
+      html += '<div class="pws-sec" data-sec="' + esc(sec[0]) + '"><div class="pws-sec-h"><span class="pws-sec-caret">&#9662;</span><b>' + esc(sec[1]) + '</b><span class="pws-sec-count">' + doneN + '/' + list.length + '</span></div>' +
+        '<div class="pws-sec-body">' + list.map(function (t) { return rowHtml(t, 0); }).join("") +
+        '<div class="ag-addwrap pws-sec-add"><input class="ag-add-list" data-stage="' + esc(sec[0]) + '" placeholder="+ Add task to ' + esc(sec[1]) + '"></div></div></div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+    body.querySelectorAll(".pws-sec-h").forEach(function (h) { h.onclick = function () { h.parentElement.classList.toggle("collapsed"); }; });
+    body.querySelectorAll(".ol-caret[data-t]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var kids = body.querySelector('.ol-children[data-parent="' + c.dataset.t + '"]'); if (kids) { var open = kids.style.display !== "none"; kids.style.display = open ? "none" : ""; c.innerHTML = open ? "&#9656;" : "&#9662;"; } }; });
+    body.querySelectorAll(".ol-check").forEach(function (cb) { cb.onclick = function (e) { e.stopPropagation(); agToggleDone(cb.dataset.id, !cb.classList.contains("on")); }; });
+    body.querySelectorAll(".ol-add").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openSubQuickAdd(b.dataset.parent); }; });
+    body.querySelectorAll(".ol-row").forEach(function (r) { r.onclick = function (e) { if (e.target.closest(".ol-check") || e.target.closest(".ol-caret[data-t]") || e.target.closest(".ol-add")) return; openTaskPanel(r.dataset.id, AGS.proj); }; });
+    body.querySelectorAll(".ag-add-list").forEach(function (inp) {
+      inp.onkeydown = async function (e) {
+        if (e.key !== "Enter") return; var n = inp.value.trim(); if (!n) return; inp.value = ""; inp.disabled = true;
+        var stage = inp.dataset.stage;
+        var row = { company_id: S.company.id, project_id: AGS.proj, name: n, board_stage: "todo", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
+        if (stage && stage !== "__none") row.stage_id = stage;
+        var r = await sb.from("project_tasks").insert(row).select("id").single(); inp.disabled = false;
+        if (r.error) { toast(errMsg(r.error)); return; } logTaskActivity(r.data.id, AGS.proj, "created", n); renderBoard();
+      };
+    });
+  }
+  async function wsRenderTime(body, proj) {
+    body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>Time on this project</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-logtime">+ Log time</button></div><div id="pws-time-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i></div></div></div>';
+    document.getElementById("pws-logtime").onclick = function () { openTimesheetModal(AGS.proj, function () { renderProjectWS(); }); };
+    var res = await Promise.all([
+      sb.from("timesheets").select("*").eq("project_id", AGS.proj).order("work_date", { ascending: false }),
+      sb.from("hr_employees").select("id,name").eq("company_id", S.company.id),
+      sb.from("project_tasks").select("id,name").eq("project_id", AGS.proj)
+    ]);
+    var ts = res[0].data || [], emps = {}, tnames = {};
+    (res[1].data || []).forEach(function (e) { emps[e.id] = e.name; });
+    (res[2].data || []).forEach(function (t) { tnames[t.id] = t.name; });
+    var total = ts.reduce(function (a, t) { return a + Number(t.hours || 0); }, 0);
+    var tb = document.getElementById("pws-time-body");
+    if (!ts.length) { tb.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">No time logged yet</div><div class="o-empty2-h">Start the stopwatch in the top bar from any task, or use + Log time.</div></div>'; return; }
+    tb.innerHTML = '<table class="o-lines"><thead><tr><th>Date</th><th>Who</th><th>Task</th><th>Notes</th><th class="u-r">Hours</th></tr></thead><tbody>' +
+      ts.map(function (t) { return '<tr><td>' + esc(t.work_date || "") + '</td><td>' + esc(emps[t.employee_id] || "") + '</td><td>' + esc(tnames[t.task_id] || "") + '</td><td class="muted">' + esc(t.name || "") + '</td><td class="num">' + Number(t.hours || 0).toFixed(2) + '</td></tr>'; }).join("") +
+      '</tbody><tfoot><tr><td colspan="4" class="u-r"><b>Total</b></td><td class="num"><b>' + total.toFixed(2) + '</b></td></tr></tfoot></table>';
+  }
+  async function wsRenderDetails(body, proj) {
+    var p = (await sb.from("projects").select("*, partners(name)").eq("id", AGS.proj).maybeSingle()).data || {};
+    var cc = S.company.currency_code;
+    function drow(k, v) { return '<div class="pws-drow"><span class="pws-dk">' + k + '</span><span class="pws-dv">' + (v || '<span class="muted">&mdash;</span>') + '</span></div>'; }
+    var sm = {}; PROJECT_STATUS.forEach(function (s) { sm[s[0]] = s[1]; });
+    body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>' + esc(p.name || "") + '</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-edit">Edit project</button></div>' +
+      '<div class="pws-details">' +
+      drow("Code", p.code ? '<b>' + esc(p.code) + '</b>' : '') +
+      drow("Customer", esc(p.partners ? p.partners.name : "")) +
+      drow("Billing", esc(BILLING[p.billing_type] || p.billing_type || "")) +
+      drow("Stage", esc(sm[p.status] || p.status || "")) +
+      drow("Status", p.is_active ? '<span class="badge paid">Active</span>' : '<span class="badge unpaid">Closed</span>') +
+      drow("Start", esc(p.date_start || "")) +
+      drow("Deadline", esc(p.date_deadline || "")) +
+      drow("Contract", cc + " " + money(p.contract_value || 0)) +
+      '</div></div>';
+    document.getElementById("pws-edit").onclick = function () { renderProjectForm(AGS.proj); };
   }
 
   function agSprintBar(sprints) {
@@ -16716,7 +16866,7 @@
     var blockOpts = '<option value="">Not blocked</option>' + siblings.map(function (s) { return '<option value="' + s.id + '"' + (t.blocked_by === s.id ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("");
 
     bg.innerHTML = '<div class="ag-panel"><div class="ag-panel-top"><span class="ag-panel-eyebrow">Execution task</span><div class="ag-panel-topbtns">' +
-      (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
+      (isNew ? "" : '<button class="o-filtbtn ag-tp-timer" id="ag-tp-timer"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
       '<div class="ag-panel-title"><input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
       '<div class="ag-panel-body"><div class="ag-panel-main">' +
       '<div class="ag-fieldlabel">Description</div><textarea id="tp-desc" class="ag-desc" placeholder="What needs to be done, acceptance criteria, links...">' + esc(t.description || "") + '</textarea>' +
@@ -16791,6 +16941,12 @@
     }
     paintCollab();
 
+    (function () {
+      var tb = document.getElementById("ag-tp-timer"); if (!tb) return;
+      function paint() { var run = timerGet(); var mine = run && run.taskId === taskId; tb.innerHTML = (mine ? '&#9632; Stop timer' : '&#9654; Start timer'); tb.classList.toggle("on", !!mine); }
+      paint();
+      tb.onclick = async function () { var run = timerGet(); if (run && run.taskId === taskId) { await timerStop(); } else { await timerStart({ id: taskId, project_id: projectId, name: t.name }); } paint(); };
+    })();
     document.querySelector(".ag-tp-close").onclick = close;
     var delb = document.querySelector(".ag-tp-del"); if (delb) delb.onclick = async function () { if (!confirm("Delete this task and its checklist, subtasks and comments?")) return; await sb.from("project_tasks").delete().eq("id", taskId); toast("Task deleted"); close(); };
     document.querySelector(".ag-tp-save").onclick = async function () {
@@ -21942,7 +22098,7 @@
       columns: [
         { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p); } },
         { label: "Code", get: function (p) { return p.code ? '<b>' + esc(p.code) + '</b>' : '<span class="muted">none</span>'; } },
-        { label: "Project", edit: { field: "name", type: "text" }, get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
+        { label: "Project", get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
         { label: "Customer", get: function (p) { return esc(p.partners ? p.partners.name : ""); } },
         { label: "Deadline", edit: { field: "date_deadline", type: "date" }, get: function (p) { return '<span class="muted">' + esc(p.date_deadline || "") + '</span>'; } },
         { label: "Billing", get: function (p) { return '<span class="muted">' + esc(BILLING[p.billing_type] || p.billing_type) + '</span>'; } },
@@ -21953,7 +22109,7 @@
       filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Closed", test: function (p) { return !p.is_active; } }],
       groupBy: [{ label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return m[p.status] || p.status || "None"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
       kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + esc(p.date_deadline || "") + '</span><b>' + Number(p._hours).toFixed(1) + ' h</b></div>'; },
-      onOpen: function (p) { renderProjectForm(p.id); },
+      onOpen: function (p) { if (canGo("proj.board")) { AGS.proj = p.id; AGS.wsTab = "tasks"; AGS.view = "lists"; AGS.sprint = ""; go("proj.board"); } else { renderProjectForm(p.id); } },
       onNew: function () { renderProjectForm("new"); }
     };
   }

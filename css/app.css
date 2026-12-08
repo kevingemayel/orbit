@@ -3108,3 +3108,49 @@ body{background:transparent}
   font-size: 11px; font-weight: 700; line-height: 15px; text-align: center;
   cursor: help; pointer-events: auto;
 }
+
+/* ============ Project workspace (ActiveCollab-style tasks-first) ============ */
+.pws-cp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pws-back { font-weight: 600; }
+.pws-proj { max-width: 260px; height: 30px; border: 1px solid var(--line); border-radius: var(--r-sm, 8px);
+  background: var(--panel2); color: var(--ink); font: inherit; font-weight: 600; padding: 0 8px; }
+.pws-tabs { display: inline-flex; gap: 2px; background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 3px; }
+.pws-tab { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600;
+  font-size: 13.5px; padding: 5px 14px; border-radius: 7px; cursor: pointer; }
+.pws-tab:hover { color: var(--ink); }
+.pws-tab.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.pws-body { padding: 0; }
+.pws-pad { padding: 14px 16px; }
+.pws-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.pws-toolbar .gap { flex: 1; }
+.pws-tasks { padding: 0; }
+/* task-list sections */
+.pws-lists { padding: 10px 14px 24px; max-width: 920px; margin: 0 auto; }
+.pws-sec { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.pws-sec-h { display: flex; align-items: center; gap: 9px; padding: 11px 14px; cursor: pointer;
+  background: var(--panel2); border-bottom: 1px solid var(--line); user-select: none; }
+.pws-sec-h b { font-size: 14px; }
+.pws-sec-caret { color: var(--muted); font-size: 11px; transition: transform .12s; }
+.pws-sec.collapsed .pws-sec-caret { transform: rotate(-90deg); }
+.pws-sec.collapsed .pws-sec-body { display: none; }
+.pws-sec-count { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--muted);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.pws-sec-body { padding: 4px 4px 8px; }
+.pws-sec-add { padding: 4px 8px 2px; }
+.pws-sec-add input { width: 100%; }
+/* details tab */
+.pws-details { max-width: 560px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.pws-drow { display: flex; justify-content: space-between; gap: 16px; padding: 11px 15px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.pws-drow:last-child { border-bottom: 0; }
+.pws-dk { color: var(--muted); font-weight: 600; }
+.pws-dv { text-align: right; }
+/* top-bar stopwatch */
+.o-timer { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 9px; }
+.o-timer.on { color: #fff; background: var(--good-t, #0e9f6e); border-color: transparent; }
+.o-timer-t { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px; }
+.ag-tp-timer.on { color: #fff; background: var(--good-t, #0e9f6e); border-color: transparent; }
+/* quieter task cards */
+.ag-card .ag-labels { gap: 4px; }
+.ag-card .ag-label { font-size: 10.5px; font-weight: 600; letter-spacing: .01em; opacity: .82; }
+.ag-card-t { font-weight: 600; }
