@@ -5215,11 +5215,13 @@
   }
   function colText(c, r) { return htmlToText(c.get(r)); }
   function numify(s) { if (s == null) return null; var t = String(s).replace(/[^0-9.\-]/g, ""); if (t === "" || t === "-" || t === "." || isNaN(Number(t))) return null; return Number(t); }
+  // natural-order compare for group headers and filter-value lists, so sizes and
+  // thicknesses read 20, 25, ... 400 (not 100, 120, ... 20) and "SHS 20" sorts before "SHS 100".
+  function keyCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }
   function colCompare(c, a, b) {
     var va = colText(c, a), vb = colText(c, b), na = numify(va), nb = numify(vb);
     if (na != null && nb != null && na !== nb) return na - nb;
-    var la = va.toLowerCase(), lb = vb.toLowerCase();
-    return la < lb ? -1 : (la > lb ? 1 : 0);
+    return va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" });
   }
   function applyRows() {
     var cfg = L.cfg, rows = L.all.slice();
@@ -5295,7 +5297,7 @@
       else { var g = cfg.groupBy[L.group]; keyFn = function (r) { return g.get(r) || "None"; }; }
       rows.forEach(function (r) { var k = keyFn(r); (groups[k] = groups[k] || []).push(r); });
       var html = listTableOpen(cfg);
-      Object.keys(groups).sort().forEach(function (k) {
+      Object.keys(groups).sort(keyCmp).forEach(function (k) {
         html += '<tr class="o-grp"><td colspan="' + (visibleCols(cfg).length + (L.selMode ? 1 : 0) + (openCol(cfg) ? 1 : 0)) + '">' + esc(k) + ' <span class="cnt">(' + groups[k].length + ')</span></td></tr>';
         groups[k].forEach(function (r) { html += rowHTML(cfg, r); });
       });
@@ -5417,7 +5419,7 @@
       if (L.colGroup != null && cfg.columns[L.colGroup]) { var gc = cfg.columns[L.colGroup]; keyFn = function (r) { return colText(gc, r) || "None"; }; }
       else { var g = cfg.groupBy[L.group]; keyFn = function (r) { return g.get(r) || "None"; }; }
       rows.forEach(function (r) { var k = keyFn(r); (groups[k] = groups[k] || []).push(r); });
-      Object.keys(groups).sort().forEach(function (k) {
+      Object.keys(groups).sort(keyCmp).forEach(function (k) {
         html += '<div class="o-rc-grp">' + esc(k) + ' <span class="cnt">' + groups[k].length + '</span></div>' + groups[k].map(function (r) { return cardHTML(cfg, r); }).join("");
       });
     } else {
@@ -5444,7 +5446,7 @@
   // it than that, and the person looking at the list knows which ones matter
   // to them. Columns lets them add any field of the record as a column, with
   // editing where the list edits, and remembers it with the widths and order.
-  function humanizeField(f) { return String(f).replace(/_id$/, "").replace(/_/g, " ").replace(/^\w/, function (c) { return c.toUpperCase(); }); }
+  function humanizeField(f) { f = String(f); var d = f.lastIndexOf("."); if (d >= 0) f = f.slice(d + 1); return f.replace(/_id$/, "").replace(/_/g, " ").replace(/^\w/, function (c) { return c.toUpperCase(); }); }
   function fieldType(rows, k) {
     for (var i = 0; i < rows.length; i++) {
       var v = rows[i][k]; if (v === null || v === undefined || v === "") continue;
@@ -5456,29 +5458,48 @@
     }
     return "text";
   }
+  // friendly labels for the short keys that live inside product spec
+  var SPEC_LABELS = { t: "Thickness", len: "Length", od: "OD", dia: "Diameter", w: "Width", h: "Height", kg_per_m: "kg/m", vol: "Volume", volunit: "Volume unit" };
+  function prettyLeaf(k) { return SPEC_LABELS[k] || humanizeField(k); }
+  function scalarColType(v) { if (typeof v === "boolean") return "checkbox"; if (typeof v === "number") return "number"; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) return "datetime"; if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return "date"; if (typeof v === "string" && v !== "" && !isNaN(Number(v))) return "number"; return "text"; }
   function fieldCandidates(cfg) {
-    var rows = (L.all || []).slice(0, 80), seen = {}, out = [], shown = {};
+    var rows = (L.all || []).slice(0, 120), seen = {}, out = [], shown = {};
     cfg.columns.forEach(function (c) { if (c.edit && c.edit.field) shown[c.edit.field] = 1; if (c.extra) shown[c.extra] = 1; });
     rows.forEach(function (r) {
       Object.keys(r).forEach(function (k) {
         if (seen[k] || shown[k]) return;
         if (k === "id" || /_id$/.test(k) || k.charAt(0) === "_" || /token|secret|password|hash/i.test(k)) return;
-        var v = r[k]; if (v !== null && typeof v === "object") return;   // joins and json stay off the table
+        var v = r[k]; if (v !== null && typeof v === "object") return;   // joins stay off the table (jsonb handled below)
         seen[k] = 1; out.push({ field: k, type: fieldType(rows, k) });
       });
     });
-    return out.sort(function (a, b) { return a.field < b.field ? -1 : 1; });
+    // Reach one level into the jsonb holders (spec, custom): their scalar keys become
+    // addable columns, so a list built on a jsonb-heavy table (the product catalogue)
+    // can show, sort, group and filter by the attributes that really live in there
+    // (shape, grade, material, size, thickness, length...). These columns are read-only.
+    ["spec", "custom"].forEach(function (holder) {
+      rows.forEach(function (r) {
+        var o = r[holder]; if (!o || typeof o !== "object" || Array.isArray(o)) return;
+        Object.keys(o).forEach(function (sk) {
+          var path = holder + "." + sk; if (seen[path] || shown[path]) return;
+          var v = o[sk]; if (v === null || v === undefined || v === "" || typeof v === "object") return;
+          seen[path] = 1; out.push({ field: path, type: scalarColType(v), label: prettyLeaf(sk) });
+        });
+      });
+    });
+    return out.sort(function (a, b) { var la = a.label || humanizeField(a.field), lb = b.label || humanizeField(b.field); return la.localeCompare(lb, undefined, { numeric: true, sensitivity: "base" }); });
   }
   function extraColumn(x) {
-    var f = x.field, t = x.type || "text";
-    var col = { label: humanizeField(f), extra: f, num: t === "number",
+    var f = x.field, t = x.type || "text", nested = f.indexOf(".") >= 0, parts = nested ? f.split(".") : null;
+    function read(r) { if (!nested) return r[f]; var v = r; for (var i = 0; i < parts.length && v != null; i++) v = v[parts[i]]; return v; }
+    var col = { label: x.label || humanizeField(f), extra: f, num: t === "number",
       get: function (r) {
-        var v = r[f]; if (v === null || v === undefined || v === "") return "";
+        var v = read(r); if (v === null || v === undefined || v === "") return "";
         if (t === "checkbox") return v ? "&#10003;" : "";
         if (t === "datetime") return '<span class="muted">' + esc(String(v).slice(0, 16).replace("T", " ")) + '</span>';
         return esc(String(v));
       } };
-    if (t !== "datetime") col.edit = { field: f, type: t };
+    if (t !== "datetime" && !nested) col.edit = { field: f, type: t };   // nested jsonb columns are read-only in the list
     return col;
   }
   // The saved extra fields become real columns before the list draws.
@@ -5489,7 +5510,7 @@
     extras.forEach(function (x) { if (!cfg.columns.some(function (c) { return c.extra === x.field; })) cfg.columns.push(extraColumn(x)); });
   }
   function addExtraCol(cfg, x) {
-    L.cols.extra = (L.cols.extra || []).filter(function (e) { return e.field !== x.field; }).concat([{ field: x.field, type: x.type }]);
+    L.cols.extra = (L.cols.extra || []).filter(function (e) { return e.field !== x.field; }).concat([{ field: x.field, type: x.type, label: x.label }]);
     cfg.columns.push(extraColumn(x)); saveColPrefs(); paintBody();
   }
   function removeExtraCol(cfg, field) {
@@ -5652,12 +5673,12 @@
       orderedCols(cfg).map(function (o) { var c = o.c, i = o.i, vis = !colHidden(c, i); return '<button class="it" data-ci="' + i + '">' + (vis ? "&#10003; " : '<span style="opacity:0">&#10003;</span> ') + esc(c.label || ("Column " + (i + 1))) + (c.extra ? ' <span class="o-colf-n">added</span>' : "") + '</button>'; }).join("") +
       (extras.length ? '<div class="sep"></div><div class="sec">Added fields</div>' + extras.map(function (c) { return '<button class="it" data-rm="' + esc(c.extra) + '">&times; Remove ' + esc(c.label) + '</button>'; }).join("") : "") +
       '<div class="sep"></div><div class="sec">Add a field from the record</div>' +
-      (cands.length ? '<div class="o-addf"><select class="o-addf-sel" aria-label="Field to add">' + cands.map(function (c) { return '<option value="' + esc(c.field) + '" data-t="' + c.type + '">' + esc(humanizeField(c.field)) + '</option>'; }).join("") + '</select><button type="button" class="btn sm o-addf-btn">Add</button></div>' : '<div class="o-addf-none">Every field of this record is already a column.</div>') +
+      (cands.length ? '<div class="o-addf"><select class="o-addf-sel" aria-label="Field to add">' + cands.map(function (c) { var lab = c.label || humanizeField(c.field); if (c.field.indexOf("spec.") === 0) lab += " (attribute)"; return '<option value="' + esc(c.field) + '" data-t="' + c.type + '" data-label="' + esc(c.label || humanizeField(c.field)) + '">' + esc(lab) + '</option>'; }).join("") + '</select><button type="button" class="btn sm o-addf-btn">Add</button></div>' : '<div class="o-addf-none">Every field of this record is already a column.</div>') +
       '<div class="sep"></div><button class="it" data-a="reset">Reset columns, widths &amp; added fields</button>';
     dd.querySelectorAll("[data-ci]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.ci, k = colKey(cfg.columns[i], i), hiding = !colHidden(cfg.columns[i], i); if (hiding && visibleCols(cfg).length <= 1) { toast("Keep at least one column showing"); return; } if (hiding) L.cols.hidden[k] = 1; else L.cols.hidden[k] = 0; saveColPrefs(); paintBody(); openColsDropdown(btn); }; });
     dd.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { removeExtraCol(cfg, b.dataset.rm); openColsDropdown(btn); }; });
     var addBtn = dd.querySelector(".o-addf-btn");
-    if (addBtn) addBtn.onclick = function (e) { e.stopPropagation(); var sel = dd.querySelector(".o-addf-sel"), op = sel.options[sel.selectedIndex]; if (!op) return; addExtraCol(cfg, { field: op.value, type: op.dataset.t }); openColsDropdown(btn); };
+    if (addBtn) addBtn.onclick = function (e) { e.stopPropagation(); var sel = dd.querySelector(".o-addf-sel"), op = sel.options[sel.selectedIndex]; if (!op) return; addExtraCol(cfg, { field: op.value, type: op.dataset.t, label: op.dataset.label }); openColsDropdown(btn); };
     var selEl = dd.querySelector(".o-addf-sel"); if (selEl) selEl.onclick = function (e) { e.stopPropagation(); };
     dd.querySelector('[data-a="reset"]').onclick = function () { L.cols.hidden = {}; L.cols.width = {}; L.cols.order = []; L.cols.extra = []; cfg.columns = cfg.columns.filter(function (c) { return !c.extra; }); L.sort = null; L.colGroup = null; L.colFilters = {}; saveColPrefs(); paintBody(); closeDropdowns(); };
     document.body.appendChild(dd);
@@ -5689,7 +5710,7 @@
     var isG = L.colGroup === i, asc = L.sort && L.sort.i === i && L.sort.dir > 0, desc = L.sort && L.sort.i === i && L.sort.dir < 0;
     var vals = {}, order = [];
     L.all.forEach(function (row) { var v = colText(c, row); if (!(v in vals)) { vals[v] = 0; order.push(v); } vals[v]++; });
-    order.sort();
+    order.sort(keyCmp);
     var cf = L.colFilters[i] || null;
     dd.innerHTML = '<div class="sec">' + esc(c.label) + '</div>' +
       '<button class="it" data-a="asc">' + (asc ? "✓ " : "") + '&#8593; Sort ascending</button>' +
@@ -6800,6 +6821,9 @@
         { label: "Series", get: function (p) { return (p._fam || []).slice(0, 2).join(" › ") || "Unclassified"; } },
         { label: "Type", get: function (p) { return (p._typ || [])[0] || "Unclassified"; } },
         { label: "Subtype", get: function (p) { return (p._typ || []).slice(0, 2).join(" › ") || "Unclassified"; } },
+        { label: "Shape", get: function (p) { return (p.spec && p.spec.shape) || "Not set"; } },
+        { label: "Material", get: function (p) { return (p.spec && p.spec.material) || "Not set"; } },
+        { label: "Grade", get: function (p) { return (p.spec && p.spec.grade) || "Not set"; } },
         { label: "Origin", get: function (p) { return p.origin_country || "Not set"; } },
         { label: "Form", get: function (p) { return matFormLabel(p.material_form) || "General"; } },
         { label: "Goods / service", get: function (p) { return PTYPE[p.type] || p.type; } }
@@ -16529,7 +16553,7 @@
   async function wsRenderDetails(body, proj) {
     var p = (await sb.from("projects").select("*, partners(name)").eq("id", AGS.proj).maybeSingle()).data || {};
     var cc = S.company.currency_code;
-    function drow(k, v) { return '<div class="pws-drow"><span class="pws-dk">' + k + '</span><span class="pws-dv">' + (v || '<span class="muted">&mdash;</span>') + '</span></div>'; }
+    function drow(k, v) { return '<div class="pws-drow"><span class="pws-dk">' + k + '</span><span class="pws-dv">' + (v || '<span class="muted">&ndash;</span>') + '</span></div>'; }
     var sm = {}; PROJECT_STATUS.forEach(function (s) { sm[s[0]] = s[1]; });
     body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>' + esc(p.name || "") + '</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-edit">Edit project</button></div>' +
       '<div class="pws-details">' +
