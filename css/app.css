@@ -3170,6 +3170,8 @@ body{background:transparent}
 .o-timer.on { color: #fff; background: #0e9f6e; border-color: transparent; }
 .o-timer-t { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px; }
 .ag-tp-timer.on { color: #fff; background: #0e9f6e; border-color: transparent; }
+.ag-tp-done { font-weight: 700; }
+.ag-tp-done.done { color: #fff; background: #0e9f6e; border-color: transparent; }
 /* label picker (dropdown + removable chips) */
 .ag-lbls-sel { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
 .ag-lbl-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; margin-left: 4px; opacity: .7; padding: 0; }

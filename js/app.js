@@ -64,10 +64,9 @@
   // brand colour and wants exactly that one.
   var THEME_MODES = [["light", "Light"], ["dark", "Dark"], ["colorful", "Colourful"]];
   var ACCENTS = [
-    ["#0F4C81", "Classic Blue"], ["#5A5B9F", "Blue Iris"], ["#6667AB", "Very Peri"],
-    ["#5F4B8B", "Ultra Violet"], ["#B163A3", "Radiant Orchid"], ["#C74375", "Fuchsia Rose"],
-    ["#9B1B30", "Chili Pepper"], ["#DD4124", "Tangerine"], ["#955251", "Marsala"],
-    ["#88B04B", "Greenery"], ["#009874", "Emerald"], ["#45B5AA", "Turquoise"]
+    ["#5b4ef5", "Indigo"], ["#7c3aed", "Grape"], ["#ec4899", "Cupcake"], ["#0ea5e9", "Ocean"], ["#10b981", "Mint"], ["#f43f5e", "Coral"],
+    ["#0F4C81", "Classic Blue"], ["#6667AB", "Very Peri"], ["#5F4B8B", "Ultra Violet"],
+    ["#C74375", "Fuchsia Rose"], ["#DD4124", "Tangerine"], ["#009874", "Emerald"]
   ];
   function hexRGB(h) {
     h = String(h || "").trim().replace(/^#/, "");
@@ -94,18 +93,22 @@
   }
   function applyAccent() {
     var s = document.documentElement.style;
-    ["--accent", "--accent2", "--accent-soft", "--bg", "--panel2", "--line"].forEach(function (p) { s.removeProperty(p); });
+    ["--accent", "--accent2", "--accent-soft", "--bg", "--panel2", "--line", "--app", "--app2"].forEach(function (p) { s.removeProperty(p); });
     if (S.ui.theme !== "colorful") return;
     if (!hexRGB(S.ui.accent)) return;
     var a = accentSafe(S.ui.accent);
     s.setProperty("--accent", a);
     s.setProperty("--accent2", shade(a, 0.18));
     s.setProperty("--accent-soft", mixWhite(a, 0.90));
-    // only the surfaces take the tint; ink and the status colours stay as the
-    // theme defines them, because those are the ones contrast was measured on
-    s.setProperty("--bg", mixWhite(a, 0.955));
-    s.setProperty("--panel2", mixWhite(a, 0.93));
-    s.setProperty("--line", mixWhite(a, 0.86));
+    // Crisp white surfaces with only the faintest tint - like ActiveCollab's
+    // Indigo scheme - so the app reads bright and clean, not washed-out.
+    s.setProperty("--bg", mixWhite(a, 0.975));
+    s.setProperty("--panel2", mixWhite(a, 0.955));
+    s.setProperty("--line", mixWhite(a, 0.89));
+    // and the brand colour runs through the chrome: a coloured top bar instead
+    // of the always-ink one, which is what makes a theme feel alive.
+    s.setProperty("--app", a);
+    s.setProperty("--app2", shade(a, 0.16));
   }
   function applyTheme() {
     var de = document.documentElement;
@@ -114,11 +117,14 @@
     applyAppColor(); applyAccent(); applyFontScale();
   }
   function applyAppColor() {
-    // Orbit brand: the navbar is always ink; app identity lives in the colorful
-    // app-switcher tiles, not the chrome. Blue (--accent) is reserved for actions/AI.
-    // Themed presets (corporate/blue/pink) still set their own --app via CSS.
+    // In Colourful mode the chosen brand colour runs through the chrome (coloured
+    // top bar), kept in sync here so it survives app switches. Otherwise the navbar
+    // is the theme's own ink; themed presets (corporate/blue/pink) set --app in CSS.
     var s = document.documentElement.style;
-    s.removeProperty("--app"); s.removeProperty("--app2");
+    if (S.ui && S.ui.theme === "colorful" && hexRGB(S.ui.accent)) {
+      var a = accentSafe(S.ui.accent);
+      s.setProperty("--app", a); s.setProperty("--app2", shade(a, 0.16));
+    } else { s.removeProperty("--app"); s.removeProperty("--app2"); }
   }
   function applyFontScale() {
     var z = ({ small: 0.92, normal: 1, large: 1.1 })[S.ui.size] || 1;
@@ -16871,7 +16877,7 @@
     var blockOpts = '<option value="">Not blocked</option>' + siblings.map(function (s) { return '<option value="' + s.id + '"' + (t.blocked_by === s.id ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("");
 
     bg.innerHTML = '<div class="ag-panel"><div class="ag-panel-top"><span class="ag-panel-eyebrow">Execution task</span><div class="ag-panel-topbtns">' +
-      (isNew ? "" : '<button class="o-filtbtn ag-tp-timer" id="ag-tp-timer"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
+      (isNew ? "" : '<button class="o-filtbtn ag-tp-done" id="ag-tp-done"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-timer" id="ag-tp-timer"></button>') + (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
       '<div class="ag-panel-title"><input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
       '<div class="ag-panel-body"><div class="ag-panel-main">' +
       '<div class="ag-fieldlabel">Description</div><textarea id="tp-desc" class="ag-desc" placeholder="What needs to be done, acceptance criteria, links...">' + esc(t.description || "") + '</textarea>' +
@@ -16965,6 +16971,21 @@
       function paint() { var run = timerGet(); var mine = run && run.taskId === taskId; tb.innerHTML = (mine ? '&#9632; Stop timer' : '&#9654; Start timer'); tb.classList.toggle("on", !!mine); }
       paint();
       tb.onclick = async function () { var run = timerGet(); if (run && run.taskId === taskId) { await timerStop(); } else { await timerStart({ id: taskId, project_id: projectId, name: t.name }); } paint(); };
+    })();
+    (function () {
+      var db = document.getElementById("ag-tp-done"); if (!db) return;
+      function isDone() { var sel = document.getElementById("tp-stage"); return sel ? sel.value === "done" : (t.board_stage === "done"); }
+      function paint() { var d = isDone(); db.innerHTML = d ? '&#10003; Completed' : '&#10003; Mark complete'; db.classList.toggle("done", d); }
+      paint();
+      db.onclick = async function () {
+        var sel = document.getElementById("tp-stage"); var nowDone = !isDone();
+        if (sel) sel.value = nowDone ? "done" : "todo";
+        var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null, is_agile: true }).eq("id", taskId);
+        if (r.error) { toast(errMsg(r.error)); return; }
+        t.board_stage = nowDone ? "done" : "todo"; t.completed_at = nowDone ? new Date().toISOString() : null;
+        logTaskActivity(taskId, projectId, nowDone ? "completed" : "reopened", "");
+        toast(nowDone ? "Marked complete" : "Reopened"); paint();
+      };
     })();
     document.querySelector(".ag-tp-close").onclick = close;
     var delb = document.querySelector(".ag-tp-del"); if (delb) delb.onclick = async function () { if (!confirm("Delete this task and its checklist, subtasks and comments?")) return; await sb.from("project_tasks").delete().eq("id", taskId); toast("Task deleted"); close(); };
