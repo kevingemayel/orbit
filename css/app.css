@@ -3248,3 +3248,24 @@ input:focus, select:focus, textarea:focus{ border-color:var(--accent); box-shado
 .ag-card .ag-labels { gap: 5px; }
 .ag-card .ag-label { font-size: 10.5px; font-weight: 700; letter-spacing: .01em; padding: 2px 9px; border-radius: 999px; border: 1px solid; }
 .ag-card-t { font-weight: 600; }
+
+/* ---- Unit milestone billing (status drives payment) ---- */
+.pm-strip { display: inline-flex; gap: 4px; align-items: center; }
+.pm-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; display: inline-block; }
+.pm-dot.on { background: var(--good); border-color: var(--good); }
+.pm-dot.warn { background: var(--warn); border-color: var(--warn); }
+table.pmile { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.pmile th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+table.pmile td { padding: 7px 8px; border-bottom: 1px solid var(--line2, var(--line)); vertical-align: middle; }
+table.pmile input.num { text-align: right; padding: 5px 7px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel2); color: var(--ink); font: inherit; }
+.pm-tf { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--panel2); }
+.pm-tf-h { font-weight: 600; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.pm-todo { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.pm-todo:last-of-type { border-bottom: 0; }
+.pm-todo.done { opacity: .55; text-decoration: line-through; }
+.pm-todo.done { text-decoration: none; }
+.pm-todo .pm-tk { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.pm-todo .pm-td { flex: 1; }
+.pm-tf-add { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.pm-tf-add select, .pm-tf-add input { padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--ink); font: inherit; }
+.pm-tf-add input { flex: 1; }

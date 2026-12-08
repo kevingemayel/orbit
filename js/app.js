@@ -1883,6 +1883,7 @@
       menus: [
         { label: "Work Orders", action: "mfg.wo" },
         { label: "Panel Tracking", action: "mfg.panels" },
+        { label: "Panel Groups", action: "mfg.panelgroups" },
         { label: "Production Runs", action: "mfg.runs" },
         { label: "Bills of Materials", action: "mfg.boms" },
         { label: "Dies", action: "mfg.dies" },
@@ -2100,7 +2101,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.trans": "site",
+    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -4542,6 +4543,7 @@
       case "est.list": return renderList(cfgTenders());
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
+      case "mfg.panelgroups": return renderList(cfgPanelGroups());
       case "mfg.boms": return renderList(cfgBoms());
       case "inst.jobs": return renderList(cfgInstallJobs());
       case "doc.search": return renderDocSearch();
@@ -24847,7 +24849,7 @@
     }
     var claimSheet = ipcSeedSheet();
     document.querySelector(".o-form").innerHTML =
-      '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="pc-save">Save</button><button id="pc-discard">Discard</button>' + (id !== "new" && !posted ? '<button id="pc-compute">Compute</button><button id="pc-certify">Certify</button>' : "") + (cert.state === "certified" ? '<button id="pc-invoice">Create client invoice</button>' : "") + (id !== "new" ? '<button id="pc-print">Print</button>' : "") + '</div>' +
+      '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="pc-save">Save</button><button id="pc-discard">Discard</button>' + (!posted && boq.length ? '<button id="pc-fromunits" title="Value each line from its units\' reached milestones, less any hold-back">Value from units</button>' : "") + (id !== "new" && !posted ? '<button id="pc-compute">Compute</button><button id="pc-certify">Certify</button>' : "") + (cert.state === "certified" ? '<button id="pc-invoice">Create client invoice</button>' : "") + (id !== "new" ? '<button id="pc-print">Print</button>' : "") + '</div>' +
       '<div class="o-stages"><span class="st ' + (!posted ? "on" : "done") + '">Draft</span><span class="st ' + (cert.state === "certified" ? "on" : cert.state === "invoiced" ? "done" : "") + '">Certified</span><span class="st ' + (cert.state === "invoiced" ? "on" : "") + '">Invoiced</span></div></div>' +
       '<div class="o-sheet"><div class="o-title">Interim Payment Certificate</div>' +
       '<div class="o-groups"><div>' +
@@ -24886,6 +24888,28 @@
     }
     var mi = document.getElementById("pc-mat"), ai = document.getElementById("pc-adv"); if (mi) mi.addEventListener("input", paintSummary); if (ai) ai.addEventListener("input", paintSummary);
     paintSummary();
+    var fu = document.getElementById("pc-fromunits"); if (fu) fu.onclick = async function () {
+      var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
+      if (!projId) { toast("Pick a project first"); return; }
+      var val = await projectUnitValuation(projId);
+      if (!val.count) { toast("No units with a contract value on this project yet"); return; }
+      var codeAgg = {};
+      boq.forEach(function (b) { var v = val.byBoq[b.id]; if (!v) return; var key = (b.code || "").trim(); if (!key) return; var a = codeAgg[key] = codeAgg[key] || { certified: 0, contract: 0 }; a.certified += v.certified; a.contract += v.contract; });
+      var sh = ipcGrid.getSheet(), cCode = sgColByKey(sh, "code"), cPrev = sgColByKey(sh, "prevpct"), cThis = sgColByKey(sh, "thispct"), cContract = sgColByKey(sh, "contract");
+      if (cCode < 0 || cThis < 0) { toast("This sheet has no Code / This-period columns to fill"); return; }
+      var comp = ipcGrid.compute(), applied = 0;
+      sh.rows.forEach(function (r, ri) {
+        if (comp.grp[ri]) return;
+        var code = String(r.cells[cCode] == null ? "" : r.cells[cCode]).trim(), agg = codeAgg[code]; if (!agg) return;
+        var contract = (cContract >= 0 && typeof comp.vals[ri][cContract] === "number" && comp.vals[ri][cContract] > 0) ? comp.vals[ri][cContract] : agg.contract;
+        if (!(contract > 0)) return;
+        var donePct = agg.certified / contract * 100, prev = cPrev >= 0 ? (parseFloat(r.cells[cPrev]) || 0) : 0;
+        r.cells[cThis] = sgNum(Math.max(0, Math.min(100 - prev, Math.round((donePct - prev) * 1e4) / 1e4))); applied++;
+      });
+      ipcGrid = renderSheetGrid(document.getElementById("pc-grid"), sh, { readOnly: posted, onChange: function (s, tot) { paintSummary(tot); } });
+      paintSummary();
+      toast(applied ? "Valued " + applied + " line(s) from units" + (val.unassigned > 0.5 ? " - " + cc + " " + money(val.unassigned) + " sits on units with no BOQ line" : "") : "No BOQ codes matched the units' linked lines");
+    };
     async function persist() {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
       var s = summaryFrom(ipcGrid.totals());
@@ -32436,22 +32460,108 @@
   var PANEL_STATES = [["fabrication", "In fabrication"], ["ready", "Ready to ship"], ["delivered", "Delivered"], ["installed", "Installed"]];
   function panelStateBadge(s) { var m = { fabrication: ["In fabrication", "badge"], ready: ["Ready", "badge"], delivered: ["Delivered", "badge paid"], installed: ["Installed", "badge paid"] }; var x = m[s] || ["", "badge"]; return '<span class="' + x[1] + '">' + esc(x[0] || s || "") + '</span>'; }
   function panelStateLabel(s) { return (PANEL_STATES.filter(function (x) { return x[0] === s; })[0] || [null, s])[1]; }
+  // ---- Unit milestone billing (status drives payment) --------------------
+  // A unit's contract value is split into milestone slices. Each milestone is
+  // ticked by the responsible team; a tick unlocks that slice for the progress
+  // certificate (IPC). Missing items sit on a per-milestone "to finish" list and
+  // hold back a % of the slice until cleared. Templates: org default (project_id
+  // null) overridable per project, then per-unit tweak.
+  var MILESTONE_DEF = [
+    { key: "material", label: "Material at factory", slice: 40, holdback: 0, app: "purchase" },
+    { key: "fabricated", label: "Fabricated", slice: 30, holdback: 0, app: "manufacturing" },
+    { key: "delivered", label: "Delivered to site", slice: 20, holdback: 0, app: "site" },
+    { key: "installed", label: "Installed", slice: 10, holdback: 0, app: "site" }
+  ];
+  function milestoneAppFor(k) { var d = MILESTONE_DEF.filter(function (x) { return x.key === k; })[0]; return d ? d.app : "site"; }
+  function milestoneLabel(k) { var d = MILESTONE_DEF.filter(function (x) { return x.key === k; })[0]; return d ? d.label : k; }
+  function panelArea(p) { var w = Number(p.width || 0), h = Number(p.height || 0); return (w > 0 && h > 0) ? w * h : 0; }
+  function panelValue(p) {
+    var qty = Number(p.qty != null ? p.qty : 1) || 0, rate = Number(p.unit_rate || 0);
+    if ((p.pricing_basis || "unit") === "sqm") return rate * panelArea(p) * (qty || 1);
+    return rate * qty;
+  }
+  // slice template for a project: per-project override -> org default -> builtin 40/30/20/10
+  async function loadSliceTemplate(projectId) {
+    var rows = [];
+    if (projectId) rows = (await sb.from("panel_slice_templates").select("*").eq("company_id", S.company.id).eq("project_id", projectId).order("seq")).data || [];
+    if (!rows.length) rows = (await sb.from("panel_slice_templates").select("*").eq("company_id", S.company.id).is("project_id", null).order("seq")).data || [];
+    if (rows.length) return rows.map(function (r) { return { milestone_key: r.milestone_key, label: r.label || milestoneLabel(r.milestone_key), slice_pct: Number(r.slice_pct || 0), holdback_pct: Number(r.holdback_pct || 0), seq: r.seq || 0 }; });
+    return MILESTONE_DEF.map(function (d, i) { return { milestone_key: d.key, label: d.label, slice_pct: d.slice, holdback_pct: d.holdback, seq: i }; });
+  }
+  // make sure a unit has its milestone rows (seed from template on first open)
+  async function seedPanelMilestones(panelId, projectId) {
+    var existing = (await sb.from("panel_milestones").select("*").eq("panel_id", panelId).order("seq")).data || [];
+    if (existing.length) return existing;
+    var tpl = await loadSliceTemplate(projectId);
+    var rows = tpl.map(function (t, i) { return { company_id: S.company.id, panel_id: panelId, milestone_key: t.milestone_key, seq: t.seq != null ? t.seq : i, label: t.label, slice_pct: t.slice_pct, holdback_pct: t.holdback_pct, reached: false, released: false }; });
+    if (rows.length) { var ins = await sb.from("panel_milestones").insert(rows).select("*"); if (!ins.error && ins.data) return ins.data; }
+    return (await sb.from("panel_milestones").select("*").eq("panel_id", panelId).order("seq")).data || [];
+  }
+  // certified value for a unit given its milestones + which milestone keys still have open to-finish items
+  function panelCertified(p, milestones, openKeys) {
+    var cv = Number(p.contract_value || 0), val = 0, held = 0;
+    (milestones || []).forEach(function (m) {
+      if (!m.reached) return;
+      var slice = cv * Number(m.slice_pct || 0) / 100;
+      var hb = (openKeys && openKeys[m.milestone_key] && !m.released) ? Number(m.holdback_pct || 0) / 100 : 0;
+      val += slice * (1 - hb); held += slice * hb;
+    });
+    return { certified: val, held: held, contract: cv };
+  }
+  // tiny milestone status strip for lists (dot per milestone: filled=reached, ring=pending, warn=reached w/ open to-finish)
+  function milestoneStrip(ms, openKeys) {
+    if (!ms || !ms.length) return '<span class="muted" style="font-size:11px">-</span>';
+    return '<span class="pm-strip">' + ms.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); }).map(function (m) {
+      var cls = m.reached ? ((openKeys && openKeys[m.milestone_key] && !m.released) ? "warn" : "on") : "";
+      return '<i class="pm-dot ' + cls + '" title="' + esc(milestoneLabel(m.milestone_key)) + (m.reached ? " - reached" : " - pending") + '"></i>';
+    }).join("") + '</span>';
+  }
+  // per-project unit valuation: certified value grouped by BOQ line id (feeds the IPC)
+  async function projectUnitValuation(projectId) {
+    var panels = (await sb.from("panels").select("id,boq_id,contract_value").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
+    var ids = panels.map(function (p) { return p.id; });
+    var ms = [], td = [];
+    for (var i = 0; i < ids.length; i += 300) { var ch = ids.slice(i, i + 300); if (!ch.length) break; ms = ms.concat((await sb.from("panel_milestones").select("panel_id,milestone_key,slice_pct,holdback_pct,reached,released").in("panel_id", ch)).data || []); td = td.concat((await sb.from("panel_todos").select("panel_id,milestone_key").eq("is_open", true).in("panel_id", ch)).data || []); }
+    var msBy = {}, opBy = {}; ms.forEach(function (m) { (msBy[m.panel_id] = msBy[m.panel_id] || []).push(m); }); td.forEach(function (t) { (opBy[t.panel_id] = opBy[t.panel_id] || {})[t.milestone_key] = true; });
+    var byBoq = {}, unassigned = 0, certTot = 0;
+    panels.forEach(function (p) { var c = panelCertified(p, msBy[p.id] || [], opBy[p.id] || {}); certTot += c.certified; if (p.boq_id) { var b = byBoq[p.boq_id] = byBoq[p.boq_id] || { certified: 0, contract: 0 }; b.certified += c.certified; b.contract += c.contract; } else unassigned += c.certified; });
+    return { byBoq: byBoq, unassigned: unassigned, total: certTot, count: panels.length };
+  }
   function cfgPanels() {
+    var cc = S.company.currency_code;
     return {
       title: "Panel Tracking", pageSize: 100,
-      fetch: function () { return sb.from("panels").select("*, projects(name), products(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
-      searchText: function (p) { return (p.code || "") + " " + (p.label || "") + " " + (p.zone || "") + " " + (p.projects ? p.projects.name : ""); },
+      fetch: async function () {
+        var rows = (await sb.from("panels").select("*, projects(name), products(name), panel_groups(name)").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
+        var ids = rows.map(function (p) { return p.id; });
+        if (ids.length) {
+          var ms = [], td = [];
+          for (var i = 0; i < ids.length; i += 300) {
+            var chunk = ids.slice(i, i + 300);
+            ms = ms.concat((await sb.from("panel_milestones").select("panel_id,milestone_key,seq,slice_pct,holdback_pct,reached,released").in("panel_id", chunk)).data || []);
+            td = td.concat((await sb.from("panel_todos").select("panel_id,milestone_key").eq("is_open", true).in("panel_id", chunk)).data || []);
+          }
+          var msBy = {}, opBy = {};
+          ms.forEach(function (m) { (msBy[m.panel_id] = msBy[m.panel_id] || []).push(m); });
+          td.forEach(function (t) { (opBy[t.panel_id] = opBy[t.panel_id] || {})[t.milestone_key] = true; });
+          rows.forEach(function (p) { p._ms = msBy[p.id] || []; p._open = opBy[p.id] || {}; p._cert = panelCertified(p, p._ms, p._open); });
+        }
+        return rows;
+      },
+      searchText: function (p) { return (p.code || "") + " " + (p.label || "") + " " + (p.zone || "") + " " + (p.projects ? p.projects.name : "") + " " + (p.panel_groups ? p.panel_groups.name : ""); },
       columns: [
         { label: "Code", get: function (p) { return '<b>' + esc(p.code || "-") + '</b>'; } },
         { label: "Mark / label", get: function (p) { return esc(p.label || ""); } },
-        { label: "Product", get: function (p) { return esc(p.products ? p.products.name : ""); } },
         { label: "Project", get: function (p) { return esc(p.projects ? p.projects.name : ""); } },
-        { label: "Zone", get: function (p) { return esc(p.zone || ""); } },
+        { label: "Group / zone", get: function (p) { return esc((p.panel_groups && p.panel_groups.name) || p.zone || ""); } },
+        { label: "Milestones", get: function (p) { return milestoneStrip(p._ms, p._open); } },
+        { label: "Contract", num: true, get: function (p) { return Number(p.contract_value) ? money(p.contract_value) : '<span class="muted">-</span>'; } },
+        { label: "Certified", num: true, get: function (p) { return (p._cert && p._cert.certified) ? money(p._cert.certified) : '<span class="muted">-</span>'; } },
         { label: "State", get: function (p) { return panelStateBadge(p.state); } }
       ],
-      filters: PANEL_STATES.map(function (x) { return { label: x[1], test: function (p) { return p.state === x[0]; } }; }),
-      groupBy: [{ label: "Project", get: function (p) { return p.projects ? p.projects.name : "None"; } }, { label: "State", get: function (p) { return panelStateLabel(p.state); } }, { label: "Zone", get: function (p) { return p.zone || "None"; } }],
-      kanbanCard: function (p) { return '<div class="t">' + esc(p.code || p.label || "Panel") + '</div><div class="muted">' + esc(p.label || "") + '</div><div class="r"><span>' + esc(p.zone || "") + '</span>' + panelStateBadge(p.state) + '</div>'; },
+      filters: PANEL_STATES.map(function (x) { return { label: x[1], test: function (p) { return p.state === x[0]; } }; }).concat([{ label: "Has to-finish", test: function (p) { return p._open && Object.keys(p._open).length > 0; } }]),
+      groupBy: [{ label: "Project", get: function (p) { return p.projects ? p.projects.name : "None"; } }, { label: "Group", get: function (p) { return (p.panel_groups && p.panel_groups.name) || "None"; } }, { label: "State", get: function (p) { return panelStateLabel(p.state); } }, { label: "Zone", get: function (p) { return p.zone || "None"; } }],
+      kanbanCard: function (p) { return '<div class="t">' + esc(p.code || p.label || "Panel") + '</div><div class="muted">' + esc(p.label || "") + '</div><div class="r"><span>' + milestoneStrip(p._ms, p._open) + '</span>' + panelStateBadge(p.state) + '</div>'; },
       onOpen: function (p) { renderPanelForm(p.id); }, onNew: function () { renderPanelForm("new"); },
       action: { label: "Generate panels", run: function () { openPanelBulk(); } }
     };
@@ -32461,15 +32571,24 @@
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     function fmtTs(t) { return t ? String(t).slice(0, 10) : "-"; }
-    var p = id === "new" ? { state: "fabrication" } : (await sb.from("panels").select("*").eq("id", id).maybeSingle()).data || {};
+    var cc = S.company.currency_code;
+    var p = id === "new" ? { state: "fabrication", pricing_basis: "unit", qty: 1 } : (await sb.from("panels").select("*").eq("id", id).maybeSingle()).data || {};
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var wos = (await sb.from("work_orders").select("id,number").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
+    var groups = (await sb.from("panel_groups").select("id,name,code,project_id").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
+    var boqLines = p.project_id ? ((await sb.from("project_boq").select("id,code,description,amount").eq("project_id", p.project_id).order("sequence")).data || []) : [];
+    // milestone billing (existing units only - new units seed on first save)
+    var milestones = [], todos = [];
+    if (id !== "new") { milestones = await seedPanelMilestones(id, p.project_id); todos = (await sb.from("panel_todos").select("*").eq("panel_id", id).order("created_at")).data || []; }
     bcTitle(id === "new" ? "New" : (p.code || p.label || "Panel"));
     var st = p.state || "fabrication", order = PANEL_STATES.map(function (y) { return y[0]; }), idx = order.indexOf(st);
     var projOpts = '<option value="">(none)</option>' + projs.map(function (x) { return '<option value="' + x.id + '"' + (p.project_id === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join("");
     var prodOpts = '<option value="">(none)</option>' + products.map(function (x) { return '<option value="' + x.id + '"' + (p.product_id === x.id ? " selected" : "") + '>' + esc((x.default_code ? "[" + x.default_code + "] " : "") + x.name) + '</option>'; }).join("");
     var woOpts = '<option value="">(none)</option>' + wos.map(function (x) { return '<option value="' + x.id + '"' + (p.work_order_id === x.id ? " selected" : "") + '>' + esc(x.number || "") + '</option>'; }).join("");
+    var grpOpts = '<option value="">(none)</option>' + groups.map(function (x) { return '<option value="' + x.id + '"' + (p.group_id === x.id ? " selected" : "") + '>' + esc(x.name || x.code || "Group") + '</option>'; }).join("");
+    var boqOpts = '<option value="">(none)</option>' + boqLines.map(function (x) { return '<option value="' + x.id + '"' + (p.boq_id === x.id ? " selected" : "") + '>' + esc((x.code ? x.code + " - " : "") + (x.description || "")) + '</option>'; }).join("");
+    var basis = p.pricing_basis || "unit";
     var btns = '<button class="pri" id="pn-save">Save</button><button id="pn-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("panels", id, "mfg.panels", "panel") : "");
     if (id !== "new") {
       btns += '<button id="pn-qr">QR label</button>';
@@ -32484,38 +32603,152 @@
       '<div class="o-groups"><div>' +
       fld("Code (QR)", '<input id="pn-code" value="' + esc(p.code || "") + '" placeholder="scannable mark / serial">', "Unique scannable code. Blank uses the mark.") +
       fld("Project", '<select id="pn-proj">' + projOpts + '</select>') +
+      fld("Group / zone", '<select id="pn-grp">' + grpOpts + '</select>', "The take-off group this unit belongs to. Material is bought and ticked per group.") +
       fld("Work order", '<select id="pn-wo">' + woOpts + '</select>', "Optional: the work order that fabricates this panel.") +
       '</div><div>' +
       fld("Product / type", '<select id="pn-prod">' + prodOpts + '</select>') +
       fld("Zone", '<input id="pn-zone" value="' + esc(p.zone || "") + '" placeholder="elevation / grid / floor">') +
       '<div class="row2"><div>' + fld("Width", '<input id="pn-w" type="number" step="0.001" value="' + (p.width != null ? p.width : "") + '">') + '</div><div>' + fld("Height", '<input id="pn-h" type="number" step="0.001" value="' + (p.height != null ? p.height : "") + '">') + '</div></div>' +
       '</div></div>' +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Pricing</div></div><div class="o-nb-pg"><div class="o-groups"><div>' +
+      fld("Pricing basis", '<select id="pn-basis"><option value="unit"' + (basis === "unit" ? " selected" : "") + '>Per unit</option><option value="sqm"' + (basis === "sqm" ? " selected" : "") + '>Per m2 (W x H)</option></select>', "Per m2 values at rate x area, from Width x Height.") +
+      fld("Quantity", '<input id="pn-qty" type="number" step="0.01" value="' + (p.qty != null ? p.qty : 1) + '">', "Normally 1. More than one identical unit can share a record.") +
+      '</div><div>' +
+      fld("Unit rate (" + cc + ")", '<input id="pn-rate" type="number" step="0.01" value="' + (p.unit_rate != null ? p.unit_rate : "") + '">', "Contract rate per unit, or per m2 if priced by area.") +
+      fld("BOQ line", '<select id="pn-boq">' + boqOpts + '</select>', "The schedule-of-values line this unit certifies against.") +
+      '</div></div><div class="o-tot u-mt10" id="pn-cv"></div></div></div>' +
+      '<div class="o-nb" id="pn-mile-box"><div class="o-nb-tabs"><div class="tb on">Milestone billing</div></div><div class="o-nb-pg"><div id="pn-mile"></div></div></div>' +
       fld("Notes", '<textarea id="pn-notes" rows="2">' + esc(p.notes || "") + '</textarea>') +
-      (id !== "new" ? '<div class="sub u-mt8">Fabricated ' + esc(fmtTs(p.fabricated_at)) + ' &middot; Ready ' + esc(fmtTs(p.ready_at)) + ' &middot; Delivered ' + esc(fmtTs(p.delivered_at)) + ' &middot; Installed ' + esc(fmtTs(p.installed_at)) + '</div>' : '') +
+      (id !== "new" ? '<div class="sub u-mt8">Material ' + esc(fmtTs(p.material_at)) + ' &middot; Fabricated ' + esc(fmtTs(p.fabricated_at)) + ' &middot; Ready ' + esc(fmtTs(p.ready_at)) + ' &middot; Delivered ' + esc(fmtTs(p.delivered_at)) + ' &middot; Installed ' + esc(fmtTs(p.installed_at)) + '</div>' : '') +
       '</div>';
     document.getElementById("pn-discard").onclick = function () { go("mfg.panels"); };
+    // ---- live contract value ----
+    function curVals() { return { pricing_basis: gv("pn-basis"), qty: parseFloat(gv("pn-qty")) || 0, unit_rate: parseFloat(gv("pn-rate")) || 0, width: parseFloat(gv("pn-w")) || 0, height: parseFloat(gv("pn-h")) || 0 }; }
+    function paintCV() {
+      var v = curVals(), cv = panelValue(v), ar = panelArea(v);
+      document.getElementById("pn-cv").innerHTML =
+        (v.pricing_basis === "sqm" ? '<div class="r"><span class="k">Area (W x H x qty)</span><span>' + (Math.round(ar * (v.qty || 1) * 1000) / 1000) + ' m2</span></div>' : '') +
+        '<div class="r tt"><span class="k">Contract value</span><span>' + cc + " " + money(cv) + '</span></div>';
+    }
+    ["pn-basis", "pn-qty", "pn-rate", "pn-w", "pn-h"].forEach(function (eid) { var el = document.getElementById(eid); if (el) el.addEventListener("input", paintCV); });
+    paintCV();
+    // ---- milestone billing section ----
+    function openKeys() { var o = {}; todos.forEach(function (t) { if (t.is_open) o[t.milestone_key] = true; }); return o; }
+    function paintMilestones() {
+      var box = document.getElementById("pn-mile"); if (!box) return;
+      if (id === "new") { box.innerHTML = '<p class="muted" style="margin:4px 0">Save the unit to set up its milestone billing (slices from the project template).</p>'; return; }
+      var ok = openKeys(), ms = milestones.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+      var cert = panelCertified(p, ms, ok);
+      var canTemplate = canManageApp(S.app);
+      var rows = ms.map(function (m) {
+        var allowed = canManageApp(milestoneAppFor(m.milestone_key));
+        var hasOpen = ok[m.milestone_key] && !m.released;
+        var badge = m.reached ? (hasOpen ? '<span class="badge partial">Reached - items open</span>' : '<span class="badge paid">Reached</span>') : '<span class="badge draft">Pending</span>';
+        var when = m.reached_at ? '<span class="muted" style="font-size:11px"> ' + esc(fmtTs(m.reached_at)) + '</span>' : '';
+        var btn = allowed
+          ? '<button class="btn sm ' + (m.reached ? "" : "pri u-app") + '" data-tick="' + esc(m.milestone_key) + '">' + (m.reached ? "Untick" : "Tick") + '</button>'
+          : '<span class="muted" style="font-size:11px" title="Needs ' + esc(milestoneAppFor(m.milestone_key)) + ' access">&#128274;</span>';
+        return '<tr><td><b>' + esc(m.label || milestoneLabel(m.milestone_key)) + '</b><div class="muted" style="font-size:11px">' + esc(milestoneAppFor(m.milestone_key)) + '</div></td>' +
+          '<td><input class="pm-slice num" data-k="' + esc(m.milestone_key) + '" type="number" step="0.1" value="' + Number(m.slice_pct || 0) + '" style="width:72px"> %</td>' +
+          '<td><input class="pm-hb num" data-k="' + esc(m.milestone_key) + '" type="number" step="0.1" value="' + Number(m.holdback_pct || 0) + '" style="width:72px"> %</td>' +
+          '<td>' + badge + when + '</td><td style="text-align:right">' + btn + '</td></tr>';
+      }).join("");
+      var sliceSum = ms.reduce(function (s, m) { return s + Number(m.slice_pct || 0); }, 0);
+      var warn = Math.abs(sliceSum - 100) > 0.01 ? '<div class="sub" style="color:var(--warn-t)">Slices total ' + (Math.round(sliceSum * 10) / 10) + '% (should be 100%).</div>' : '';
+      // to-finish
+      var openTodos = todos.filter(function (t) { return t.is_open; }), doneTodos = todos.filter(function (t) { return !t.is_open; });
+      function todoRow(t) { return '<div class="pm-todo' + (t.is_open ? "" : " done") + '"><span class="pm-tk">' + esc(milestoneLabel(t.milestone_key)) + '</span><span class="pm-td">' + esc(t.description || "") + '</span>' + (t.is_open ? '<button class="btn sm pm-todo-close" data-id="' + t.id + '">Done</button>' : '<span class="muted" style="font-size:11px">cleared ' + esc(fmtTs(t.closed_at)) + '</span>') + '</div>'; }
+      var msSel = '<select id="pn-todo-key">' + ms.map(function (m) { return '<option value="' + esc(m.milestone_key) + '">' + esc(m.label || milestoneLabel(m.milestone_key)) + '</option>'; }).join("") + '</select>';
+      box.innerHTML =
+        '<table class="pmile"><thead><tr><th>Milestone</th><th style="width:96px">Slice</th><th style="width:96px" title="Held back until the to-finish list clears">Hold-back</th><th style="width:150px">Status</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' + warn +
+        '<div class="o-tot u-mt10">' +
+        '<div class="r"><span class="k">Contract value</span><span>' + cc + " " + money(cert.contract) + '</span></div>' +
+        '<div class="r tt"><span class="k">Certified to date (reached slices less hold-back)</span><span>' + cc + " " + money(cert.certified) + '</span></div>' +
+        (cert.held > 0.005 ? '<div class="r"><span class="k">Held back (open to-finish)</span><span>' + cc + " " + money(cert.held) + '</span></div>' : '') +
+        '</div>' +
+        '<div class="pm-tf"><div class="pm-tf-h">To finish / missing components' + (openTodos.length ? ' <span class="badge partial">' + openTodos.length + ' open</span>' : '') + '</div>' +
+        (openTodos.concat(doneTodos).map(todoRow).join("") || '<div class="muted" style="font-size:12px;padding:4px 0">Nothing outstanding.</div>') +
+        '<div class="pm-tf-add">' + msSel + '<input id="pn-todo-desc" placeholder="e.g. handle back-ordered"><button class="btn sm" id="pn-todo-add">Add item</button></div></div>' +
+        (canTemplate ? '<div class="sub u-mt8"><a href="#" id="pn-slice-tpl">Edit milestone slices for this contract</a></div>' : '');
+      // wire slice/holdback inputs -> local model (saved on main Save)
+      box.querySelectorAll(".pm-slice").forEach(function (i) { i.addEventListener("input", function () { var m = milestones.filter(function (x) { return x.milestone_key === i.dataset.k; })[0]; if (m) m.slice_pct = parseFloat(i.value) || 0; }); });
+      box.querySelectorAll(".pm-hb").forEach(function (i) { i.addEventListener("input", function () { var m = milestones.filter(function (x) { return x.milestone_key === i.dataset.k; })[0]; if (m) m.holdback_pct = parseFloat(i.value) || 0; }); });
+      // tick / untick
+      box.querySelectorAll("[data-tick]").forEach(function (b) { b.onclick = async function () { await tickMilestone(b.dataset.tick); }; });
+      // to-finish add / close
+      var addb = document.getElementById("pn-todo-add"); if (addb) addb.onclick = async function () {
+        var desc = (document.getElementById("pn-todo-desc") || {}).value || ""; if (!desc.trim()) { toast("Describe the item"); return; }
+        var key = (document.getElementById("pn-todo-key") || {}).value || "";
+        var ins = await sb.from("panel_todos").insert({ company_id: S.company.id, panel_id: id, milestone_key: key, description: desc.trim(), is_open: true, created_by: S.user ? S.user.id : null }).select("*").single();
+        if (ins.error) { toast(errMsg(ins.error)); return; }
+        todos.push(ins.data);
+        // a new open item re-holds that milestone's slice
+        var m = milestones.filter(function (x) { return x.milestone_key === key; })[0];
+        if (m && m.released) { m.released = false; await sb.from("panel_milestones").update({ released: false, released_at: null }).eq("panel_id", id).eq("milestone_key", key); }
+        paintMilestones();
+      };
+      box.querySelectorAll(".pm-todo-close").forEach(function (b) { b.onclick = async function () {
+        var tid = b.dataset.id;
+        if ((await sb.from("panel_todos").update({ is_open: false, closed_at: new Date().toISOString(), closed_by: S.user ? S.user.id : null }).eq("id", tid)).error) { toast("Failed"); return; }
+        var t = todos.filter(function (x) { return x.id === tid; })[0]; if (t) { t.is_open = false; t.closed_at = new Date().toISOString(); }
+        // if no open items remain for that milestone, release the held-back slice
+        var key = t ? t.milestone_key : null;
+        if (key && !todos.some(function (x) { return x.is_open && x.milestone_key === key; })) {
+          var m = milestones.filter(function (x) { return x.milestone_key === key; })[0];
+          if (m) { m.released = true; await sb.from("panel_milestones").update({ released: true, released_at: new Date().toISOString() }).eq("panel_id", id).eq("milestone_key", key); }
+        }
+        paintMilestones();
+      }; });
+      var tpl = document.getElementById("pn-slice-tpl"); if (tpl) tpl.onclick = function (e) { e.preventDefault(); openSliceTemplate(p.project_id || null); };
+    }
+    paintMilestones();
+    async function tickMilestone(key) {
+      var m = milestones.filter(function (x) { return x.milestone_key === key; })[0]; if (!m) return;
+      var nowReached = !m.reached, nowIso = new Date().toISOString();
+      var upd = { reached: nowReached, reached_at: nowReached ? nowIso : null, reached_by: nowReached ? (S.user ? S.user.id : null) : null };
+      if ((await sb.from("panel_milestones").update(upd).eq("panel_id", id).eq("milestone_key", key)).error) { toast("Failed"); return; }
+      m.reached = upd.reached; m.reached_at = upd.reached_at; m.reached_by = upd.reached_by;
+      // keep the unit's own stamps / state in step for continuity with the workshop flow
+      var pu = {};
+      if (key === "material") { pu.material_at = upd.reached_at; pu.material_by = upd.reached_by; }
+      if (key === "fabricated") { pu.ready_at = upd.reached_at; pu.ready_by = upd.reached_by; if (nowReached && (p.state === "fabrication")) pu.state = "ready"; }
+      if (key === "delivered") { pu.delivered_at = upd.reached_at; pu.delivered_by = upd.reached_by; if (nowReached) pu.state = "delivered"; }
+      if (key === "installed") { pu.installed_at = upd.reached_at; pu.installed_by = upd.reached_by; if (nowReached) pu.state = "installed"; }
+      if (Object.keys(pu).length) { await sb.from("panels").update(pu).eq("id", id); Object.assign(p, pu); }
+      toast(nowReached ? milestoneLabel(key) + " ticked" : milestoneLabel(key) + " unticked");
+      paintMilestones();
+    }
     async function persist(extra) {
-      var row = Object.assign({ label: gv("pn-label"), code: gv("pn-code") || gv("pn-label"), project_id: (document.getElementById("pn-proj") || {}).value || null, work_order_id: (document.getElementById("pn-wo") || {}).value || null, product_id: (document.getElementById("pn-prod") || {}).value || null, zone: gv("pn-zone"), width: parseFloat(gv("pn-w")) || null, height: parseFloat(gv("pn-h")) || null, notes: (document.getElementById("pn-notes") || {}).value || "" }, extra || {});
+      var cvv = curVals();
+      var row = Object.assign({ label: gv("pn-label"), code: gv("pn-code") || gv("pn-label"), project_id: (document.getElementById("pn-proj") || {}).value || null, group_id: (document.getElementById("pn-grp") || {}).value || null, work_order_id: (document.getElementById("pn-wo") || {}).value || null, product_id: (document.getElementById("pn-prod") || {}).value || null, boq_id: (document.getElementById("pn-boq") || {}).value || null, zone: gv("pn-zone"), width: parseFloat(gv("pn-w")) || null, height: parseFloat(gv("pn-h")) || null, pricing_basis: cvv.pricing_basis, qty: cvv.qty || 1, unit_rate: cvv.unit_rate || null, contract_value: panelValue(cvv), notes: (document.getElementById("pn-notes") || {}).value || "" }, extra || {});
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.state = "fabrication"; row.fabricated_at = new Date().toISOString(); var ins = await sb.from("panels").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
-      else { if ((await sb.from("panels").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
+      else {
+        if ((await sb.from("panels").update(row).eq("id", id)).error) { toast("Save failed"); return null; }
+        // persist any per-unit slice / hold-back edits
+        for (var i = 0; i < milestones.length; i++) { var m = milestones[i]; await sb.from("panel_milestones").update({ slice_pct: Number(m.slice_pct || 0), holdback_pct: Number(m.holdback_pct || 0) }).eq("panel_id", id).eq("milestone_key", m.milestone_key); }
+      }
       return sid;
     }
     document.getElementById("pn-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderPanelForm(sid); } };
-    function adv(bid, state, tsField, msg) { var b = document.getElementById(bid); if (b) b.onclick = async function () { var ex = { state: state }; ex[tsField] = new Date().toISOString(); var sid = await persist(ex); if (sid) { toast(msg); renderPanelForm(sid); } }; }
-    adv("pn-ready", "ready", "ready_at", "Marked ready to ship");
-    adv("pn-deliver", "delivered", "delivered_at", "Marked delivered");
-    adv("pn-install", "installed", "installed_at", "Marked installed");
+    function adv(bid, state, tsField, msg, mkey) { var b = document.getElementById(bid); if (b) b.onclick = async function () { var ex = { state: state }; ex[tsField] = new Date().toISOString(); var sid = await persist(ex); if (sid) { if (mkey) { var m = milestones.filter(function (x) { return x.milestone_key === mkey; })[0]; if (m && !m.reached) { await sb.from("panel_milestones").update({ reached: true, reached_at: ex[tsField], reached_by: S.user ? S.user.id : null }).eq("panel_id", sid).eq("milestone_key", mkey); } } toast(msg); renderPanelForm(sid); } }; }
+    adv("pn-ready", "ready", "ready_at", "Marked ready to ship", "fabricated");
+    adv("pn-deliver", "delivered", "delivered_at", "Marked delivered", "delivered");
+    adv("pn-install", "installed", "installed_at", "Marked installed", "installed");
     var qr = document.getElementById("pn-qr"); if (qr) qr.onclick = function () { openQRModal(p.label || p.code || "Panel", p.code || p.id, "Panel " + (p.zone || "")); };
   }
   async function openPanelBulk() {
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var groups = (await sb.from("panel_groups").select("id,name,code").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
+    var cc = S.company.currency_code;
     var m = document.createElement("div"); m.className = "modal on"; m.id = "pbmodal";
     m.innerHTML = '<div class="sheet"><h3>Generate panels</h3><div class="form u-formpad">' +
-      '<div class="row2"><div><label>Project</label><select id="pb-proj"><option value="">(none)</option>' + projs.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join("") + '</select></div><div><label>Product / type</label><select id="pb-prod"><option value="">(none)</option>' + products.map(function (x) { return '<option value="' + x.id + '">' + esc((x.default_code ? "[" + x.default_code + "] " : "") + x.name) + '</option>'; }).join("") + '</select></div></div>' +
+      '<div class="row2"><div><label>Project</label><select id="pb-proj"><option value="">(none)</option>' + projs.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join("") + '</select></div><div><label>Group / zone</label><select id="pb-grp"><option value="">(none)</option>' + groups.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name || x.code || "Group") + '</option>'; }).join("") + '</select></div></div>' +
+      '<div class="row2"><div><label>Product / type</label><select id="pb-prod"><option value="">(none)</option>' + products.map(function (x) { return '<option value="' + x.id + '">' + esc((x.default_code ? "[" + x.default_code + "] " : "") + x.name) + '</option>'; }).join("") + '</select></div><div><label>Zone text</label><input id="pb-zone" placeholder="elevation / grid"></div></div>' +
       '<div class="row2"><div><label>Mark prefix</label><input id="pb-prefix" placeholder="e.g. P-" value="P-"></div><div><label>Start number</label><input id="pb-start" type="number" value="1"></div></div>' +
-      '<div class="row2"><div><label>How many</label><input id="pb-count" type="number" value="10"></div><div><label>Zone</label><input id="pb-zone" placeholder="elevation / grid"></div></div>' +
+      '<div class="row2"><div><label>How many</label><input id="pb-count" type="number" value="10"></div><div><label>Pricing basis</label><select id="pb-basis"><option value="unit">Per unit</option><option value="sqm">Per m2</option></select></div></div>' +
+      '<div class="row2"><div><label>Unit rate (' + cc + ')</label><input id="pb-rate" type="number" step="0.01" placeholder="optional"></div><div><label>BOQ code (optional)</label><input id="pb-boq" placeholder="match a schedule line"></div></div>' +
       '</div><div class="foot"><button class="btn" id="pb-cancel">Cancel</button><button class="btn pri u-app" id="pb-go">Generate</button></div></div>';
     document.body.appendChild(m);
     document.getElementById("pb-cancel").onclick = function () { m.remove(); };
@@ -32524,11 +32757,132 @@
       if (n < 1) { toast("Enter how many"); return; }
       if (n > 500) { toast("Max 500 at a time"); return; }
       var pad = Math.max(2, String(start + n - 1).length);
-      var proj = document.getElementById("pb-proj").value || null, prod = document.getElementById("pb-prod").value || null, zone = gv("pb-zone");
-      var rows = []; for (var i = 0; i < n; i++) { var mk = prefix + ("00000" + (start + i)).slice(-pad); rows.push({ company_id: S.company.id, project_id: proj, product_id: prod, code: mk, label: mk, zone: zone, state: "fabrication", fabricated_at: new Date().toISOString() }); }
-      var r = await sb.from("panels").insert(rows);
+      var proj = document.getElementById("pb-proj").value || null, prod = document.getElementById("pb-prod").value || null, grp = document.getElementById("pb-grp").value || null, zone = gv("pb-zone");
+      var basis = gv("pb-basis") || "unit", rate = parseFloat(gv("pb-rate")) || null, boqCode = (gv("pb-boq") || "").trim();
+      var boqId = null;
+      if (proj && boqCode) { var bl = (await sb.from("project_boq").select("id,code").eq("project_id", proj)).data || []; var hit = bl.filter(function (x) { return (x.code || "").toLowerCase() === boqCode.toLowerCase(); })[0]; if (hit) boqId = hit.id; }
+      var cv = basis === "unit" && rate ? rate : 0; // area unknown in bulk, so sqm value is set per unit later
+      var rows = []; for (var i = 0; i < n; i++) { var mk = prefix + ("00000" + (start + i)).slice(-pad); rows.push({ company_id: S.company.id, project_id: proj, product_id: prod, group_id: grp, boq_id: boqId, pricing_basis: basis, qty: 1, unit_rate: rate, contract_value: cv, code: mk, label: mk, zone: zone, state: "fabrication", fabricated_at: new Date().toISOString() }); }
+      var r = await sb.from("panels").insert(rows).select("id");
       if (r.error) { toast("Generate failed: " + errMsg(r.error)); return; }
+      // seed milestone rows for every new unit from the project template
+      try {
+        var tpl = await loadSliceTemplate(proj);
+        var ms = [];
+        (r.data || []).forEach(function (pn) { tpl.forEach(function (t, si) { ms.push({ company_id: S.company.id, panel_id: pn.id, milestone_key: t.milestone_key, seq: t.seq != null ? t.seq : si, label: t.label, slice_pct: t.slice_pct, holdback_pct: t.holdback_pct, reached: false, released: false }); }); });
+        for (var j = 0; j < ms.length; j += 500) { await sb.from("panel_milestones").insert(ms.slice(j, j + 500)); }
+      } catch (e) { }
       m.remove(); toast(n + " panels generated"); go("mfg.panels");
+    };
+  }
+  // ---- Milestone slice template editor (org default, or per-project override) ----
+  async function openSliceTemplate(projectId) {
+    var isProj = !!projectId;
+    var projName = "";
+    if (isProj) { var pr = (await sb.from("projects").select("name").eq("id", projectId).maybeSingle()).data; projName = pr ? pr.name : ""; }
+    var q = sb.from("panel_slice_templates").select("*").eq("company_id", S.company.id);
+    q = isProj ? q.eq("project_id", projectId) : q.is("project_id", null);
+    var rows = (await q.order("seq")).data || [];
+    var hasOverride = rows.length > 0;
+    if (!rows.length) rows = (await loadSliceTemplate(isProj ? projectId : null));
+    var m = document.createElement("div"); m.className = "modal on"; m.id = "stmodal";
+    function rowHtml(r, i) { return '<tr><td><input class="st-key" value="' + esc(r.milestone_key || "") + '" style="width:120px"></td><td><input class="st-label" value="' + esc(r.label || milestoneLabel(r.milestone_key)) + '"></td><td><input class="st-slice num" type="number" step="0.1" value="' + Number(r.slice_pct || 0) + '" style="width:80px"></td><td><input class="st-hb num" type="number" step="0.1" value="' + Number(r.holdback_pct || 0) + '" style="width:80px"></td><td><button class="del" data-i="' + i + '">&times;</button></td></tr>'; }
+    m.innerHTML = '<div class="sheet"><h3>Milestone slices' + (isProj ? ' - ' + esc(projName) : ' (company default)') + '</h3>' +
+      '<p class="muted" style="font-size:13px;margin:0 0 10px">' + (isProj ? 'Override for this contract. Units on this project seed from here. Leave empty to use the company default.' : 'The default split new units inherit. A contract can override it.') + '</p>' +
+      '<table class="pmile"><thead><tr><th style="width:130px">Key</th><th>Label</th><th style="width:90px">Slice %</th><th style="width:90px">Hold-back %</th><th></th></tr></thead><tbody id="st-body">' + rows.map(rowHtml).join("") + '</tbody></table>' +
+      '<button class="btn sm u-mt8" id="st-add">+ Add milestone</button>' +
+      '<div class="sub u-mt8" id="st-sum"></div>' +
+      '<div class="foot">' + (isProj && hasOverride ? '<button class="btn" id="st-clear">Use company default</button>' : '') + '<button class="btn" id="st-cancel">Cancel</button><button class="btn pri u-app" id="st-save">Save</button></div></div>';
+    document.body.appendChild(m);
+    var body = document.getElementById("st-body");
+    function sum() { var t = 0; body.querySelectorAll(".st-slice").forEach(function (i) { t += parseFloat(i.value) || 0; }); document.getElementById("st-sum").innerHTML = 'Slices total <b style="color:' + (Math.abs(t - 100) > 0.01 ? "var(--warn-t)" : "inherit") + '">' + (Math.round(t * 10) / 10) + '%</b> (should be 100%).'; }
+    function wireRow(tr) { tr.querySelector(".del").onclick = function () { tr.remove(); sum(); }; tr.querySelector(".st-slice").addEventListener("input", sum); }
+    body.querySelectorAll("tr").forEach(wireRow);
+    document.getElementById("st-add").onclick = function () { var tr = document.createElement("tr"); tr.innerHTML = rowHtml({ milestone_key: "", label: "", slice_pct: 0, holdback_pct: 0 }, 0); body.appendChild(tr); wireRow(tr); sum(); };
+    sum();
+    document.getElementById("st-cancel").onclick = function () { m.remove(); };
+    var clr = document.getElementById("st-clear"); if (clr) clr.onclick = async function () { await sb.from("panel_slice_templates").delete().eq("company_id", S.company.id).eq("project_id", projectId); m.remove(); toast("Reverted to company default"); };
+    document.getElementById("st-save").onclick = async function () {
+      var out = Array.prototype.map.call(body.querySelectorAll("tr"), function (tr, i) { return { company_id: S.company.id, project_id: isProj ? projectId : null, milestone_key: (tr.querySelector(".st-key").value || "").trim() || ("m" + i), label: tr.querySelector(".st-label").value.trim(), slice_pct: parseFloat(tr.querySelector(".st-slice").value) || 0, holdback_pct: parseFloat(tr.querySelector(".st-hb").value) || 0, seq: i }; });
+      var del = sb.from("panel_slice_templates").delete().eq("company_id", S.company.id);
+      del = isProj ? del.eq("project_id", projectId) : del.is("project_id", null);
+      await del;
+      if (out.length) { var ins = await sb.from("panel_slice_templates").insert(out); if (ins.error) { toast(errMsg(ins.error)); return; } }
+      m.remove(); toast("Milestone slices saved");
+    };
+  }
+  // ---- Panel groups (zones / material take-off) ----
+  function cfgPanelGroups() {
+    return {
+      title: "Panel Groups", pageSize: 100,
+      fetch: async function () {
+        var rows = (await sb.from("panel_groups").select("*, projects(name)").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
+        var ids = rows.map(function (g) { return g.id; });
+        if (ids.length) {
+          var cnt = {};
+          var pn = (await sb.from("panels").select("group_id").eq("company_id", S.company.id).in("group_id", ids)).data || [];
+          pn.forEach(function (x) { if (x.group_id) cnt[x.group_id] = (cnt[x.group_id] || 0) + 1; });
+          rows.forEach(function (g) { g._units = cnt[g.id] || 0; });
+        }
+        return rows;
+      },
+      searchText: function (g) { return (g.name || "") + " " + (g.code || "") + " " + (g.projects ? g.projects.name : ""); },
+      columns: [
+        { label: "Group", get: function (g) { return '<b>' + esc(g.name || g.code || "-") + '</b>'; } },
+        { label: "Code", get: function (g) { return esc(g.code || ""); } },
+        { label: "Project", get: function (g) { return esc(g.projects ? g.projects.name : ""); } },
+        { label: "Units", num: true, get: function (g) { return g._units || 0; } },
+        { label: "Material at factory", get: function (g) { return g.material_at ? '<span class="badge paid">' + esc(String(g.material_at).slice(0, 10)) + '</span>' : '<span class="badge draft">Not yet</span>'; } }
+      ],
+      groupBy: [{ label: "Project", get: function (g) { return g.projects ? g.projects.name : "None"; } }],
+      onOpen: function (g) { renderPanelGroupForm(g.id); }, onNew: function () { renderPanelGroupForm("new"); }
+    };
+  }
+  async function renderPanelGroupForm(id) {
+    var parent = { action: "mfg.panelgroups", title: "Panel Groups" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var g = id === "new" ? {} : (await sb.from("panel_groups").select("*").eq("id", id).maybeSingle()).data || {};
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var units = id === "new" ? [] : ((await sb.from("panels").select("id,code,label,state,contract_value").eq("company_id", S.company.id).eq("group_id", id).order("code")).data || []);
+    bcTitle(id === "new" ? "New" : (g.name || g.code || "Group"));
+    var projOpts = '<option value="">(none)</option>' + projs.map(function (x) { return '<option value="' + x.id + '"' + (g.project_id === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join("");
+    var canMaterial = canManageApp("purchase");
+    var matBtn = id !== "new" ? (canMaterial ? '<button id="pg-mat" class="' + (g.material_at ? "" : "pri u-app") + '">' + (g.material_at ? "Untick material at factory" : "Tick material at factory") + '</button>' : '') : '';
+    var btns = '<button class="pri" id="pg-save">Save</button><button id="pg-discard">Discard</button>' + matBtn + (id !== "new" && canManageApp(S.app) ? formDelBtn("panel_groups", id, "mfg.panelgroups", "group") : "");
+    var unitRows = units.map(function (u) { return '<tr><td>' + esc(u.code || "") + '</td><td>' + esc(u.label || "") + '</td><td>' + panelStateBadge(u.state) + '</td><td class="num">' + (Number(u.contract_value) ? money(u.contract_value) : "-") + '</td></tr>'; }).join("");
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="pg-name" value="' + esc(g.name || "") + '" placeholder="Group / zone name (e.g. L02 East)"></div>' +
+      '<div class="o-groups"><div>' +
+      fld("Code", '<input id="pg-code" value="' + esc(g.code || "") + '" placeholder="short code">') +
+      fld("Project", '<select id="pg-proj">' + projOpts + '</select>') +
+      '</div><div>' +
+      fld("Material at factory", (g.material_at ? '<span class="v">Ticked ' + esc(String(g.material_at).slice(0, 10)) + '</span>' : '<span class="v muted">Not yet</span>'), "Procurement ticks this when the group's material lands. It unlocks the material slice on every unit in the group.") +
+      '</div></div>' +
+      fld("Notes", '<textarea id="pg-notes" rows="2">' + esc(g.notes || "") + '</textarea>') +
+      (id !== "new" ? '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Units in this group (' + units.length + ')</div></div><div class="o-nb-pg"><table class="o-lines"><thead><tr><th>Code</th><th>Mark</th><th>State</th><th style="text-align:right">Contract</th></tr></thead><tbody>' + (unitRows || '<tr><td colspan="4" class="muted">No units yet. Assign units to this group from the panel form.</td></tr>') + '</tbody></table></div></div>' : '') +
+      '</div>';
+    document.getElementById("pg-discard").onclick = function () { go("mfg.panelgroups"); };
+    async function persist() {
+      var row = { name: gv("pg-name"), code: gv("pg-code"), project_id: (document.getElementById("pg-proj") || {}).value || null, notes: (document.getElementById("pg-notes") || {}).value || "" };
+      var sid = id;
+      if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("panel_groups").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
+      else { if ((await sb.from("panel_groups").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
+      return sid;
+    }
+    document.getElementById("pg-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderPanelGroupForm(sid); } };
+    var mb = document.getElementById("pg-mat"); if (mb) mb.onclick = async function () {
+      var on = !g.material_at, iso = new Date().toISOString();
+      if ((await sb.from("panel_groups").update({ material_at: on ? iso : null, material_by: on ? (S.user ? S.user.id : null) : null }).eq("id", id)).error) { toast("Failed"); return; }
+      // cascade: tick/untick the "material" milestone on every unit in the group (seed rows if missing)
+      var pns = (await sb.from("panels").select("id,project_id").eq("company_id", S.company.id).eq("group_id", id)).data || [];
+      for (var i = 0; i < pns.length; i++) {
+        await seedPanelMilestones(pns[i].id, pns[i].project_id);
+        await sb.from("panel_milestones").update({ reached: on, reached_at: on ? iso : null, reached_by: on ? (S.user ? S.user.id : null) : null }).eq("panel_id", pns[i].id).eq("milestone_key", "material");
+        await sb.from("panels").update({ material_at: on ? iso : null, material_by: on ? (S.user ? S.user.id : null) : null }).eq("id", pns[i].id);
+      }
+      toast(on ? "Material at factory ticked for " + pns.length + " unit(s)" : "Material untick"); renderPanelGroupForm(id);
     };
   }
   function cfgBoms() {
