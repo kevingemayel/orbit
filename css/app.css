@@ -1134,6 +1134,13 @@ button.pri:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
 .pinv .ptab th{text-align:left;font-size:11px;text-transform:uppercase;color:#666;border-bottom:1px solid #999;padding:8px}
 .pinv .ptab td{padding:8px;border-bottom:1px solid #e2e2e2}
 .pinv .ptab .r{text-align:right}
+/* purchase order: a wide item column, figures kept on one line */
+.pinv .ptab-po{font-size:11.5px}
+.pinv .ptab-po th,.pinv .ptab-po td{padding:6px 5px;vertical-align:top}
+.pinv .ptab-po th{white-space:nowrap;font-size:10px;letter-spacing:.02em}
+.pinv .ptab-po td.r,.pinv .ptab-po td.pu{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pinv .ptab-po td.pitem{width:42%;min-width:180px;line-height:1.35}
+.pinv .pnote-r{font-size:10.5px;color:#777;margin-top:4px}
 /* four table styles, one company-wide choice (print_settings.table_style) */
 .pinv .ptab-grid{border-collapse:collapse}
 .pinv .ptab-grid th,.pinv .ptab-grid td{border:1px solid #d5d5d5}

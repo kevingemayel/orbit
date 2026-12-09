@@ -9154,24 +9154,36 @@
       var projRec = orderProjects.filter(function (pr) { return pr.id === projSel; })[0];
       var projCode = (isPO && projRec) ? (projRec.code || "") : "";
       if (isPO && projRec && !projRec.code) toast("This order's project has no project code, so none is printed. Add one on the project.");
+      // sizes from the line editor's own fields when it is open, otherwise from the
+      // saved width/height or the size text ("2000x1000x1.8"), the same as the screen
       function dimOf(l) {
-        var w = (l.sw != null ? l.sw : ((l.width && l.height) ? l.width : null));
-        var h = (l.sh != null ? l.sh : ((l.width && l.height) ? l.height : null));
-        var len = (l.sl != null ? l.sl : ((l.width && !l.height) ? l.width : null));
-        var thk = l.thk != null ? l.thk : sizeThk(l.size);
-        var area = (l.area != null ? l.area : ((l.width && l.height) ? Number(l.width) * Number(l.height) / 1e6 : null));
+        var ld = lineDimsOf(l);
+        var w = l.sw != null ? l.sw : ld.w, h = l.sh != null ? l.sh : ld.h;
+        var len = l.sl != null ? l.sl : ((w == null && h == null) ? ld.third : null);
+        var thk = l.thk != null ? l.thk : ((w != null && h != null) ? ld.third : null);
+        var area = l.area != null ? l.area : ld.area;
         return { w: w, h: h, len: len, thk: thk, area: area };
+      }
+      // What the supplier reads on a line: no "(supplied by <them>)", and no size
+      // repeated in words when the size columns already carry it
+      function printDesc(l, d) {
+        var t = String(l.name || "");
+        if (partnerName) t = t.replace(new RegExp("\\s*\\((supplied )?by " + partnerName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\)", "i"), "");
+        if (d.w != null && d.h != null) t = t.replace(new RegExp(",?\\s*" + d.w + "\\s*[x\u00d7]\\s*" + d.h + "(\\s*[x\u00d7]\\s*[\\d.]+)?(\\s*mm)?", "i"), "");
+        return t.replace(/\s+,/g, ",").replace(/[,\s]+$/, "").trim() || String(l.name || "");
       }
       var anyDisc = (lns || []).some(function (l) { return Number(l.discount) > 0; });
       // a Tax column on a document with no tax on it is eight rows of "-"
       var anyTax = (lns || []).some(function (l) { return !!l.tax_id; });
       // metal lines print their weight and price per kg in their own columns
       var anyMetal = isPO && (lns || []).some(function (l) { return !!lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); });
+      // the four size columns only print when a line has a size
+      var anyDims = isPO && (lns || []).some(function (l) { if (l.line_type && l.line_type !== "item") return false; var d = dimOf(l); return d.w != null || d.h != null || d.len != null || d.thk != null; });
       var _ppos = 0;
       var body = lns.map(function (l, _pi) {
         // a heading or a note prints across the table: no position, no figures
         if (l.line_type === "section" || l.line_type === "note") {
-          var cols = (isPO ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0) + (anyMetal ? 2 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
+          var cols = (anyDims ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0) + (anyMetal ? 2 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
           return '<tr><td colspan="' + cols + '" style="' + (l.line_type === "section"
             ? "font-weight:700;padding-top:9px;border-bottom:1px solid #999"
             : "font-style:italic;color:#444") + '">' + esc(l.name || "") + '</td></tr>';
@@ -9183,16 +9195,16 @@
         var discTxt = disc ? (Math.round(disc * 100) / 100) + "%" : "";
         var d = dimOf(l);
         var third = (d.len != null ? d.len : (d.thk != null ? d.thk : ""));
-        var dims = isPO ? '<td class="r">' + (d.w != null ? d.w : "") + '</td><td class="r">' + (d.h != null ? d.h : "") + '</td><td class="r">' + third + '</td><td class="r">' + (d.area != null ? msFmt(d.area, 3) + " m&sup2;" : "") + '</td>' : "";
+        var dims = anyDims ? '<td class="r">' + (d.w != null ? d.w : "") + '</td><td class="r">' + (d.h != null ? d.h : "") + '</td><td class="r">' + third + '</td><td class="r">' + (d.area ? msFmt(d.area, 3) : "") + '</td>' : "";
         // every row names its item: the product, with the line's description (a mark such as GL01) under it
         var pmw = isPO ? lineMetalWeight(l, l.product_id ? pById(l.product_id) : null) : null;
-        return '<tr><td class="r">' + _ppos + '</td><td>' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+        return '<tr><td class="r">' + _ppos + '</td><td class="pitem">' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, isPO ? printDesc(l, d) : l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td class="pu">' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
       }).join("");
-      var head = '<th class="r">Pos</th><th>Item</th>' + (isPO ? '<th class="r">Size W</th><th class="r">Size H</th><th class="r">L / Thk</th><th class="r">Area</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit Price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
+      var head = '<th class="r">Pos</th><th>Item</th>' + (anyDims ? '<th class="r" title="Width, mm">W</th><th class="r" title="Height, mm">H</th><th class="r" title="Thickness for sheets, length for bars">T / L</th><th class="r">m&sup2;</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
       var html = '<div class="pinv">' + pdocHead(isSale ? (confirmed ? "Sales Order" : "Quotation") : (confirmed ? "Purchase Order" : "Request for Quotation"), (order && order.number) || "Draft") +
         '<div class="pmeta"><div><div class="pl">' + (isSale ? "Customer" : "Vendor") + '</div><div class="pv">' + esc(partnerName) + '</div>' + pdocPartyAddr(partners.filter(function (p) { return p.id === ((ps && ps.value) || (order && order.partner_id)); })[0]) + '</div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
-        '<table class="' + pdocTableClass() + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' +
+        '<table class="' + pdocTableClass() + (isPO ? ' ptab-po' : '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' + (anyDims ? '<div class="pnote-r">Sizes in mm (T = thickness of sheets, L = length of bars, in m).</div>' : '') +
         '' + metalSumHTML(lns) + '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div><div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(sub + tax) + '</span></div></div>' +
         pdocTerms(document.getElementById("o-terms") ? rtValue("o-terms") : (order && order.narration)) +
         pdocFoot() + '</div>';
