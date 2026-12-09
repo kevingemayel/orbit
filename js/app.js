@@ -1034,7 +1034,7 @@
       { t: "Progress certificates, step by step", h: "<p>A <b>progress certificate</b> (or IPC) is a claim for the work done so far. Instead of billing everything at the end, you certify progress each period and bill that.</p><ol><li>Open <b>Billing &rsaquo; Progress Certificates &rsaquo; New</b> and pick the project.</li><li>You will see the <b>BOQ</b>, line by line, with the percentage certified on the <b>previous</b> certificate already filled in. For each line, set the new <b>cumulative %</b> complete (e.g. from 30% to 45%).</li><li>Orbit works out <b>this certificate</b> = the new gross-to-date minus what was certified before, then automatically <b>holds back the retention</b> percentage and <b>recovers a slice of the advance</b>.</li><li>Pick the VAT, then <b>Certify</b> it. A certified certificate is locked.</li><li>Click <b>Create Invoice</b> to turn the certified amount into a customer invoice.</li></ol><p><b>Retention</b> is money the customer keeps back until the job is fully finished, as a guarantee; you get it released later (see the Retention report). <b>Advance</b> is money paid up front that is recovered gradually across certificates.</p>" },
       { t: "Variations (change orders)", h: "<p>A <b>variation</b> is a change to the scope after the contract is signed - extra work, a deletion, or a substitution. Recording it keeps the contract value honest and gives you a paper trail.</p><ol><li>Open <b>Billing &rsaquo; Variations &rsaquo; New</b>.</li><li>Pick the project, give it a number and description, and enter the <b>amount</b> (positive for added work, negative for removed).</li><li>Save it as a draft while it is being agreed.</li><li>When it is agreed, open it and click <b>Approve</b>. Approving <b>adds the amount to the project's contract value</b> automatically, so your certificates and P&amp;L stay correct.</li></ol>" },
       { t: "Tasks and the Execution board", h: "<p>Open <b>Projects &rsaquo; Execution</b> - your team's private workspace for getting the work done, separate from the client-facing side. Pick a project at the top, then switch between four views:</p><ul><li><b>List</b> - a simple checklist of tasks.</li><li><b>Board</b> - cards you drag between columns (Backlog, To do, In progress, Review, Done). Best for seeing the flow of work at a glance.</li><li><b>Sprints</b> - if you work in short bursts (say two weeks), a sprint is one burst, with a progress bar and points.</li><li><b>Dependencies</b> - lays tasks out in the order they must happen and flags any task stuck waiting on another (a &ldquo;bottleneck&rdquo;).</li></ul><p>Use the <b>assignee</b> filter (top right) to see just one person's work. Click any task to open it. Inside you can set the <b>assignee</b>, <b>planned hours</b> and <b>deadline</b>, add a <b>checklist</b>, write <b>comments</b> (type @ to tag a teammate so they get notified), <b>follow</b> it to get updates (watchers), and mark it <b>blocked by</b> another task. A task also carries the hours logged against it, so plan versus actual is always visible.</p>" },
-      { t: "My Work: your own task list", h: "<p><b>Projects &rsaquo; My Work</b> pulls together every task assigned to one person across <b>all</b> projects, grouped by stage (To do, In progress, Review, Backlog), with overdue items flagged. Pick your name at the top and it becomes your personal to-do list - no need to open each project's board one by one.</p>" },
+      { t: "My Work: your own task list", h: "<p><b>Projects &rsaquo; My Work</b> pulls together every task assigned to one person across <b>all</b> projects, sorted by when it is due (Overdue, Today, Tomorrow, the rest of the week, later), with a circle in front of each task to complete it. Pick your name at the top and it becomes your personal to-do list - no need to open each project's board one by one.</p>" },
       { t: "The programme (Gantt)", h: "<p><b>Projects &rsaquo; Programme</b> is the timeline of the job - a Gantt chart of <b>activities</b>, each with a start and end date, drawn as bars so you can see what overlaps and what is critical.</p><ol><li>Pick the project at the top.</li><li>Click <b>+ Activity</b> and give it a name with start and end dates.</li><li>The bars draw themselves along a calendar. Use <b>Print</b> for a copy to take to a site meeting.</li></ol><p>Set each activity's <b>Depends on</b> to say what must finish before it can start, and Orbit works out the <b>critical path</b> - the chain of activities with no spare time, drawn in <b>red</b>. Those are the ones to protect: if any red activity slips, the whole job finishes late. Activities off the red path have <b>float</b> (spare days), shown in their tooltip.</p><p>The programme is about <b>dates and sequence</b> (when things happen); the Execution board is about <b>doing</b> (who is on what right now). They complement each other.</p>" },
       { t: "Recording hours (timesheets)", h: "<p>A <b>timesheet</b> is a note of how long someone spent, on which project and task. It matters because hours turn into both <b>cost</b> and, on the right contracts, <b>billable revenue</b>.</p><ol><li>Open <b>Timesheets</b> (or a project) and click <b>Log time</b>.</li><li>Pick the <b>date</b>, <b>project</b>, optional <b>task</b>, the <b>hours</b>, and a short note.</li><li>Save.</li></ol><p>Hours add up on the task and the project. On a Time &amp; material project, hours you have not billed yet show under the <b>To invoice</b> filter and can be turned into an invoice. Encourage the team to log time daily - it is the single biggest source of truth for how a job is really going.</p><p>Hours are logged against <b>you</b>, so <b>My Desk</b> shows your week as a bar per day and a working day with no bar is a gap you can see rather than remember.</p>" },
       { t: "Approving hours before they are billed", h: "<p>Hours are money: they go into job cost and, on the right contract, onto a customer invoice. So a timesheet waits for a signature the same way a purchase order does.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">A newly logged line is <b>Awaiting approval</b>. Filter the Timesheets list by that to see everything outstanding.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Open a line to see the date, the project, the task and the hours, then <span class=\"man-key\">Approve these hours</span>.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Approved time can be billed. Unapproved time cannot: it is left out of the <b>Bill</b> button on the project, and the project header shows how many hours are still waiting.</div></div></div><div class=\"man-cal note\"><span class=\"man-ci\">{{ico:shield}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Set a rule if you want a second pair of eyes</div><p>Add an approval rule on <b>Timesheet</b> with a threshold in <b>hours</b>, and anything above it needs the named approver before it can be marked approved. Without a rule, approving is simply the manager ticking it off.</p></div></div><p>An approval can be withdrawn while the line has not been invoiced. Once it is on an invoice it is fixed.</p>" },
@@ -1872,6 +1872,7 @@
         { label: "Tasks", action: "task.list" },
         { label: "Execution", action: "proj.board" },
         { label: "My Work", action: "proj.mywork" },
+        { label: "Updates", action: "proj.updates" },
         { label: "Programme", action: "proj.schedule" },
         { label: "Timesheets", action: "ts.list" },
         { label: "Commercial & cost", action: "proj.jobcost" },
@@ -2117,7 +2118,7 @@
     "svc.tickets": "service", "svc.ticket": "service", "svc.warranties": "service", "svc.warranty": "service", "svc.schedule": "service", "svc.ppm": "service",
     "acc.einvoice": "accounting",
     "estate.stores": "kitchen", "estate.brands": "kitchen", "estate.regions": "kitchen", "estate.tables": "kitchen", "estate.docs": "kitchen", "ops.checkruns": "kitchen", "ops.checktpl": "kitchen", "ops.equipment": "kitchen", "ops.maintenance": "kitchen", "ops.audits": "kitchen", "ops.auditactions": "kitchen", "ops.exceptions": "kitchen", "ops.reasons": "kitchen", "ops.maintlog": "kitchen", "dlv.zones": "kitchen", "fr.fund": "kitchen", "sc.variance": "kitchen", "sc.waste": "kitchen", "sc.counts": "kitchen", "sc.transfers": "kitchen", "sc.availability": "kitchen", "sc.wastereasons": "kitchen", "rst.lots": "kitchen", "rst.batches": "kitchen", "rst.grinder": "kitchen", "rst.wholesale": "kitchen", "rst.courses": "kitchen", "gst.loyalty": "kitchen", "gst.accounts": "kitchen", "gst.storedvalue": "kitchen", "gst.passes": "kitchen", "rst.standing": "kitchen", "gst.subs": "kitchen", "gst.feedback": "kitchen", "dlv.payouts": "kitchen", "dlv.accounts": "kitchen", "dlv.deliveries": "kitchen", "dlv.reservations": "kitchen", "fr.franchisees": "kitchen", "fr.schemes": "kitchen", "fr.sales": "kitchen", "fr.royaltyrun": "kitchen", "fr.pipeline": "kitchen", "fr.suppliers": "kitchen", "hr.labour": "hr", "hr.forecast": "insights", "site.field": "site", "kitchen.book": "kitchen", "kitchen.counter": "kitchen", "kitchen.collect": "kitchen", "kitchen.floor": "kitchen", "kitchen.kds": "kitchen", "kitchen.times": "kitchen", "menu.list": "kitchen", "menu.modgroups": "kitchen", "menu.channels": "kitchen", "menu.prices": "kitchen", "menu.engineering": "kitchen", "pos.terminal": "pos", "pos.orders": "pos", "pos.sessions": "pos", "pos.returns": "pos", "pos.promos": "pos", "pos.vouchers": "pos",
-    "site.snags": "site", "site.insp": "site", "site.inspt": "site", "site.plant": "site", "site.plantutil": "site", "site.diary": "site", "proj.schedule": "project", "proj.board": "project", "proj.mywork": "project",
+    "site.snags": "site", "site.insp": "site", "site.inspt": "site", "site.plant": "site", "site.plantutil": "site", "site.diary": "site", "proj.schedule": "project", "proj.board": "project", "proj.updates": "project", "proj.mywork": "project",
     "dash.home": "insights", "dash.forecast": "insights", "dash.schedules": "insights",
     "tools.list": "site", "proj.materials": "site", "mfg.runs": "manufacturing", "mfg.dies": "manufacturing", "dn.list": "inventory",
     "events.list": "events", "events.new": "events",
@@ -2195,7 +2196,7 @@
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
     ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
-    ["proj.board", "proj.mywork", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
+    ["proj.board", "proj.mywork", "proj.updates", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
@@ -2931,8 +2932,7 @@
       sb.from("calendar_events").select("id,title,event_date,start_time,location,done,assigned_to")
         .eq("company_id", S.company.id).gte("event_date", today()).lte("event_date", soon).neq("done", true)
         .order("event_date").order("start_time").limit(12),
-      sb.from("notifications").select("*").eq("company_id", S.company.id).or("user_id.is.null,user_id.eq." + S.user.id)
-        .or("user_id.eq." + uid + ",user_id.is.null").eq("is_read", false)
+      sb.from("notifications").select("*").eq("company_id", S.company.id).or(notifMineOr()).eq("is_read", false)
         .order("created_at", { ascending: false }).limit(10),
       sb.from("approvals").select("*, approval_rules(approver_employee_id, hr_employees(name,user_id))")
         .eq("company_id", S.company.id).eq("status", "pending").order("created_at").limit(40),
@@ -3695,10 +3695,33 @@
     draw();
     document.body.appendChild(dd);
   }
+  // A notification is yours when it names your login, or when it names nobody
+  // at all (a company-wide notice). One aimed at a colleague is never shown to
+  // you; the database enforces the same rule (256-project-collab.sql).
+  function notifMineOr() { return "user_id.eq." + ((S.user && S.user.id) || "00000000-0000-0000-0000-000000000000") + ",and(user_id.is.null,employee_id.is.null)"; }
+  // Live bell: a new notification for you lights the bell at once instead of
+  // waiting for the 45-second poll. The poll stays as the fallback.
+  var _notifCh = null, _notifChKey = "";
+  function notifLive() {
+    if (!sb.channel || !S.user || !S.company) return;
+    var k = S.company.id + "|" + S.user.id; if (_notifCh && _notifChKey === k) return;
+    try { if (_notifCh) sb.removeChannel(_notifCh); } catch (e) { }
+    _notifChKey = k;
+    try {
+      _notifCh = sb.channel("notif-" + S.user.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "company_id=eq." + S.company.id }, function (p) {
+        var n = p && p.new; if (!n) return;
+        if (n.user_id && n.user_id !== S.user.id) return;
+        if (!n.user_id && n.employee_id) return;
+        refreshBell();
+        if (n.user_id === S.user.id && n.title) toast(n.title);
+        if (S.action === "proj.updates" && document.getElementById("upd-list")) renderUpdates();
+      }).subscribe();
+    } catch (e) { _notifCh = null; }
+  }
   function wireBell() {
     var b = document.getElementById("bell"); if (!b) return;
     b.onclick = function (e) { openNotifPanel(e.currentTarget); };
-    refreshBell();
+    refreshBell(); notifLive();
     if (window._bellIv) clearInterval(window._bellIv);
     window._bellIv = setInterval(function () { if (document.getElementById("bell")) refreshBell(); }, 45000);
   }
@@ -3708,7 +3731,7 @@
   async function refreshBell() {
     var dot = document.getElementById("bell-dot"); if (!dot) return;
     try {
-      var r = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("is_read", false).or("user_id.is.null,user_id.eq." + S.user.id);
+      var r = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("is_read", false).or(notifMineOr());
       var n = r.count || 0;
       if (n > 0) { dot.style.display = "flex"; dot.textContent = n > 9 ? "9+" : String(n); } else dot.style.display = "none"; var tb = document.getElementById("tb-dot"); if (tb) { tb.hidden = n === 0; tb.textContent = n > 9 ? "9+" : String(n); }
     } catch (e) {}
@@ -3730,13 +3753,14 @@
     dd.style.right = (window.innerWidth - r.right) + "px"; dd.style.left = "auto";
     dd.innerHTML = '<div class="o-notif-h">Notifications<button class="o-notif-all" id="nt-all">Mark all read</button></div><div class="o-notif-list" id="nt-list"><div class="o-notif-empty">Loading...</div></div>';
     document.body.appendChild(dd);
-    var rows = (await sb.from("notifications").select("*").eq("company_id", S.company.id).or("user_id.is.null,user_id.eq." + S.user.id).order("created_at", { ascending: false }).limit(40)).data || [];
+    var rows = (await sb.from("notifications").select("*").eq("company_id", S.company.id).or(notifMineOr()).order("created_at", { ascending: false }).limit(40)).data || [];
     var list = document.getElementById("nt-list");
     if (!rows.length) { list.innerHTML = '<div class="o-notif-empty">You are all caught up.</div>'; }
     else list.innerHTML = rows.map(function (n) {
       return '<button class="o-notif-i' + (n.is_read ? "" : " unread") + '" data-id="' + n.id + '" data-act="' + esc(n.link_action || "") + '" data-lid="' + (n.link_id || "") + '"><div class="o-notif-t">' + esc(n.title) + '</div>' + (n.body ? '<div class="o-notif-b">' + esc(n.body) + '</div>' : "") + '<div class="o-notif-w">' + esc(n.actor_name || "") + (n.actor_name ? " &middot; " : "") + agWhen(n.created_at) + '</div></button>';
     }).join("");
-    document.getElementById("nt-all").onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("company_id", S.company.id).eq("is_read", false); closeDropdowns(); refreshBell(); };
+    if (canGo("proj.updates")) { var _sa = document.createElement("button"); _sa.className = "o-notif-more"; _sa.textContent = "See all updates"; _sa.onclick = function () { closeDropdowns(); if (S.app !== "project") { S.app = "project"; applyAppColor(); renderShell(); } go("proj.updates"); }; dd.appendChild(_sa); }
+    document.getElementById("nt-all").onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("company_id", S.company.id).eq("is_read", false).or(notifMineOr()); closeDropdowns(); refreshBell(); };
     list.querySelectorAll(".o-notif-i").forEach(function (b) { b.onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("id", b.dataset.id); closeDropdowns(); refreshBell(); notifOpen(b.dataset.act, b.dataset.lid); }; });
   }
   async function notifOpen(act, lid) {
@@ -4786,6 +4810,7 @@
       case "proj.schedule": return renderSchedule();
       case "proj.board": return renderBoard();
       case "proj.mywork": return renderMyWork();
+      case "proj.updates": return renderUpdates();
       case "site.snags": return renderList(cfgSnags());
       case "site.insp": return renderList(cfgInspections());
       case "site.inspt": return renderList(cfgInspectionTemplates());
@@ -17097,9 +17122,9 @@
     async function save() { var n = inp.value.trim(); if (!n) { m.remove(); return; } var r = await sb.from("project_tasks").insert({ company_id: S.company.id, project_id: AGS.proj, name: n, parent_task_id: parentId, board_stage: "backlog", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 }); m.remove(); if (r.error) { toast(errMsg(r.error)); } else { toast("Added"); renderBoard(); } }
     document.getElementById("wq-s").onclick = save; inp.onkeydown = function (e) { if (e.key === "Enter") save(); };
   }
-  async function openTaskPanel(taskId, projectId, onClose) {
+  async function openTaskPanel(taskId, projectId, onClose, seed) {
     var isNew = taskId === "new";
-    var t = isNew ? { priority: "medium", board_stage: "backlog", points: 0 } : ((await sb.from("project_tasks").select("*").eq("id", taskId).maybeSingle()).data || {});
+    var t = isNew ? Object.assign({ priority: "medium", board_stage: "backlog", points: 0 }, seed || {}) : ((await sb.from("project_tasks").select("*").eq("id", taskId).maybeSingle()).data || {});
     projectId = projectId || t.project_id;
     var pre = await Promise.all([
       sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
@@ -17225,7 +17250,7 @@
       document.querySelectorAll(".tp-w-del").forEach(function (x) { x.onclick = async function () { if (!confirm("Stop this person watching the task? They will no longer be told about changes to it.")) return; await sb.from("task_watchers").delete().eq("task_id", taskId).eq("employee_id", x.dataset.id); watchers = watchers.filter(function (w) { return w.employee_id !== x.dataset.id; }); paintCollab(); }; });
       var wadd = document.getElementById("tp-w-add"); if (wadd) wadd.onchange = async function () { if (!wadd.value) return; var eid = wadd.value; if (eid === "__addp") { var np = await addPersonInline(); if (!np) { wadd.value = ""; return; } eid = np.id; } var ins = await sb.from("task_watchers").insert({ company_id: S.company.id, task_id: taskId, employee_id: eid }); if (ins.error) { toast(errMsg(ins.error)); return; } watchers.push({ employee_id: eid }); paintCollab(); };
       document.querySelectorAll(".ag-mchip").forEach(function (b) { b.onclick = function () { var ta = document.getElementById("tp-comment"); ta.value = (ta.value + (ta.value && !/\s$/.test(ta.value) ? " " : "") + "@" + b.dataset.name.split(/\s+/)[0] + " ").replace(/^\s+/, ""); ta.focus(); }; });
-      var cp = document.getElementById("tp-comment-post"); if (cp) cp.onclick = async function () { var ta = document.getElementById("tp-comment"); var v = ta.value.trim(); if (!v && !cmtStage.length) return; cp.disabled = true; var mids = agResolveMentions(v, emps); var who = await agActor(); var ins = await sb.from("task_comments").insert({ company_id: S.company.id, task_id: taskId, project_id: projectId, body: v || "(attachment)", author_name: who, mentions: mids }).select("*").single(); if (ins.error) { cp.disabled = false; toast(errMsg(ins.error)); return; } for (var i = 0; i < cmtStage.length; i++) { try { var mu = await mediaUpload("taskcmt", ins.data.id, cmtStage[i]); if (mu) (cmtMedia[ins.data.id] = cmtMedia[ins.data.id] || []).push(mu); } catch (e) { } } cmtStage = []; cp.disabled = false; comments.push(ins.data); mids.forEach(function (mid) { notify({ kind: "mention", employee_id: mid, title: who + " mentioned you", body: (v || "").slice(0, 120), link_action: "task", link_id: taskId }); }); paintCollab(); };
+      var cp = document.getElementById("tp-comment-post"); if (cp) cp.onclick = async function () { var ta = document.getElementById("tp-comment"); var v = ta.value.trim(); if (!v && !cmtStage.length) return; cp.disabled = true; var mids = agResolveMentions(v, emps); var who = await agActor(); var ins = await sb.from("task_comments").insert({ company_id: S.company.id, task_id: taskId, project_id: projectId, body: v || "(attachment)", author_name: who, mentions: mids }).select("*").single(); if (ins.error) { cp.disabled = false; toast(errMsg(ins.error)); return; } for (var i = 0; i < cmtStage.length; i++) { try { var mu = await mediaUpload("taskcmt", ins.data.id, cmtStage[i]); if (mu) (cmtMedia[ins.data.id] = cmtMedia[ins.data.id] || []).push(mu); } catch (e) { } } cmtStage = []; cp.disabled = false; comments.push(ins.data); var meE = await myEmployee(), meId = meE ? meE.id : ""; mids.forEach(function (mid) { if (mid !== meId) notify({ kind: "mention", employee_id: mid, title: who + " mentioned you", body: (v || "").slice(0, 120), link_action: "task", link_id: taskId }); }); var fol = [t.assignee_id].concat(watchers.map(function (w) { return w.employee_id; })).filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== meId && mids.indexOf(x) < 0; }); fol.forEach(function (eid) { notify({ kind: "comment", employee_id: eid, title: who + " commented on " + (t.name || "a task"), body: (v || "").slice(0, 120), link_action: "task", link_id: taskId }); }); paintCollab(); };
       var catt = document.getElementById("tp-cmt-attach"); if (catt) catt.onclick = function () { var f = document.getElementById("tp-cmt-file"); if (f) f.click(); };
       var cfile = document.getElementById("tp-cmt-file"); if (cfile) cfile.onchange = function () { Array.prototype.slice.call(cfile.files || []).forEach(function (f) { cmtStage.push(f); }); cfile.value = ""; var s = document.getElementById("tp-cmt-staged"); if (s) s.textContent = cmtStage.length ? (cmtStage.length + " file" + (cmtStage.length === 1 ? "" : "s") + " ready") : ""; };
       document.querySelectorAll(".ag-cmt-att[data-mopen]").forEach(function (b) { b.onclick = async function () { var all = []; Object.keys(cmtMedia).forEach(function (k) { all = all.concat(cmtMedia[k]); }); var m = all.filter(function (x) { return x && x.id === b.dataset.mopen; })[0]; if (!m) return; openAttachmentPreview(m); }; });
@@ -17296,8 +17321,40 @@
     };
   }
 
+  // ---- My Work: one person's open tasks across every project, by when they are due ----
+  // Overdue, Today, Tomorrow, the rest of this week, next week, later and no date:
+  // the order you would work through them. A tap on the circle completes a task;
+  // a tap on the row opens it. "Following" shows the tasks you watch instead.
+  var MW = { mode: "assigned", open: {} };
+  function mwBuckets() {
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    function add(n) { var d = new Date(d0); d.setDate(d.getDate() + n); return fmtD(d); }
+    var dow = (d0.getDay() + 6) % 7;           // Monday = 0
+    var endWeek = add(6 - dow), endNext = add(13 - dow);
+    return { today: add(0), tomorrow: add(1), endWeek: endWeek, endNext: endNext };
+  }
+  function mwBucketOf(t, b) {
+    var d = t.date_deadline;
+    if (!d) return "none";
+    if (d < b.today) return "over";
+    if (d === b.today) return "today";
+    if (d === b.tomorrow) return "tomorrow";
+    if (d <= b.endWeek) return "week";
+    if (d <= b.endNext) return "next";
+    return "later";
+  }
+  var MW_GROUPS = [["over", "Overdue"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "Rest of this week"], ["next", "Next week"], ["later", "Later"], ["none", "No due date"]];
+  function mwDueChip(d, b) {
+    if (!d) return "";
+    if (d === b.today) return '<span class="mw-due today">Today</span>';
+    if (d === b.tomorrow) return '<span class="mw-due">Tomorrow</span>';
+    var dt = parseD(d), lbl = d <= b.endWeek && d > b.today ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()] : agDate(d);
+    return '<span class="mw-due' + (d < b.today ? " over" : "") + '">' + lbl + '</span>';
+  }
   async function renderMyWork(empId) {
-    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("My Work") + '<div class="gap"></div><select id="mw-emp" class="o-filtbtn"></select></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("My Work") +
+      '<div class="gap"></div><select id="mw-emp" class="o-filtbtn" aria-label="Whose work"></select><button class="o-new" id="mw-new">+ Task</button></div>' +
+      '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>';
     wireBc();
     var emps = (await sb.from("hr_employees").select("id,name,user_id,work_email").eq("company_id", S.company.id).order("name")).data || [];
     var sel = document.getElementById("mw-emp");
@@ -17309,21 +17366,113 @@
     }
     sel.innerHTML = '<option value="">Pick a team member</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (empId === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
     sel.onchange = function () { renderMyWork(sel.value); };
+    document.getElementById("mw-new").onclick = function () { mwNewTask(empId, function () { renderMyWork(empId); }); };
     var body = document.getElementById("o-body");
-    if (!empId) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Pick a team member</div><div class="o-empty2-h">See every task assigned to a person across all projects, grouped by stage.</div></div>'; return; }
-    var tasks = (await sb.from("project_tasks").select("*, projects(name)").eq("assignee_id", empId).eq("is_agile", true).order("date_deadline", { ascending: true, nullsFirst: false })).data || [];
-    if (!tasks.length) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Nothing assigned</div><div class="o-empty2-h">This person has no execution tasks yet. Assign them work from any project board.</div></div>'; return; }
-    var open = tasks.filter(function (t) { return t.board_stage !== "done"; }), doneN = tasks.length - open.length;
-    var groups = [["todo", "To do"], ["in_progress", "In progress"], ["review", "Review"], ["backlog", "Backlog"]].map(function (g) {
-      var gt = open.filter(function (t) { return (t.board_stage || "backlog") === g[0]; });
-      if (!gt.length) return "";
-      return '<div class="ag-mw-g"><div class="ag-mw-gh">' + g[1] + ' <span class="muted">' + gt.length + '</span></div>' + gt.map(function (t) {
-        var over = t.date_deadline && t.date_deadline < today();
-        return '<div class="ag-mw-row" data-id="' + t.id + '" data-proj="' + t.project_id + '"><div class="ag-mw-t"><b>' + esc(t.name) + '</b><span class="muted"> &middot; ' + esc(t.projects ? t.projects.name : "") + '</span></div><div class="ag-mw-r">' + agPrio(t.priority) + (t.date_deadline ? '<span class="ag-due' + (over ? " over" : "") + '">' + agDate(t.date_deadline) + '</span>' : '') + '</div></div>';
-      }).join("") + '</div>';
+    if (!empId) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Pick a team member</div><div class="o-empty2-h">See every task assigned to a person across all projects, sorted by when it is due.</div></div>'; return; }
+    var q;
+    if (MW.mode === "following") {
+      var wr = (await sb.from("task_watchers").select("task_id").eq("company_id", S.company.id).eq("employee_id", empId)).data || [];
+      var ids = wr.map(function (w) { return w.task_id; }).slice(0, 300);
+      q = ids.length ? sb.from("project_tasks").select("*, projects(name)").in("id", ids) : null;
+    } else {
+      q = sb.from("project_tasks").select("*, projects(name)").eq("company_id", S.company.id).eq("assignee_id", empId);
+    }
+    var tasks = q ? ((await q.order("date_deadline", { ascending: true, nullsFirst: false }).limit(1000)).data || []) : [];
+    function isDone(t) { return t.board_stage === "done" || !!t.completed_at; }
+    var open = tasks.filter(function (t) { return !isDone(t); });
+    var doneRecent = tasks.filter(isDone).sort(function (a, b) { return (b.completed_at || "") < (a.completed_at || "") ? -1 : 1; }).slice(0, 15);
+    var cm = {};
+    if (open.length) {
+      var cr = (await sb.from("task_comments").select("task_id").in("task_id", open.slice(0, 250).map(function (t) { return t.id; }))).data || [];
+      cr.forEach(function (c) { cm[c.task_id] = (cm[c.task_id] || 0) + 1; });
+    }
+    var b = mwBuckets(), by = {};
+    open.forEach(function (t) { var k = mwBucketOf(t, b); (by[k] = by[k] || []).push(t); });
+    function row(t, done) {
+      var flag = (t.priority === "high" || t.priority === "urgent") ? '<span class="mw-flag ' + t.priority + '" title="' + TASK_PRIO[t.priority].label + ' priority">&#9873;</span>' : "";
+      var meta = (cm[t.id] ? '<span class="mw-m" title="Comments">&#9993; ' + cm[t.id] + '</span>' : "") + ((t.labels && t.labels.length) ? '<span class="mw-m">' + esc(t.labels[0]) + (t.labels.length > 1 ? " +" + (t.labels.length - 1) : "") + '</span>' : "");
+      return '<div class="mw-row' + (done ? " done" : "") + '" data-id="' + t.id + '" data-proj="' + t.project_id + '">' +
+        '<button type="button" class="mw-check' + (done ? " on" : "") + '" data-id="' + t.id + '" aria-label="' + (done ? "Reopen " : "Complete ") + esc(t.name) + '"></button>' +
+        '<div class="mw-main"><div class="mw-t">' + flag + esc(t.name) + '</div><div class="mw-s">' + esc(t.projects ? t.projects.name : "") + meta + '</div></div>' +
+        (done ? "" : mwDueChip(t.date_deadline, b)) + '</div>';
+    }
+    var html = '<div class="mw-wrap"><div class="mw-seg" role="tablist">' +
+      '<button role="tab" class="mw-sg' + (MW.mode === "assigned" ? " on" : "") + '" data-m="assigned" aria-selected="' + (MW.mode === "assigned") + '">Assigned</button>' +
+      '<button role="tab" class="mw-sg' + (MW.mode === "following" ? " on" : "") + '" data-m="following" aria-selected="' + (MW.mode === "following") + '">Following</button></div>' +
+      '<div class="mw-sum">' + open.length + ' open' + (by.over ? ' &middot; <b class="mw-over-n">' + by.over.length + ' overdue</b>' : '') + '</div>';
+    if (!open.length) html += '<div class="o-empty2"><div class="o-empty2-t">' + (MW.mode === "following" ? "Not following any open task" : "Nothing on your plate") + '</div><div class="o-empty2-h">' + (MW.mode === "following" ? "Add yourself as a watcher on a task to follow it here." : "No open task is assigned to this person. New assignments show up here and in Updates.") + '</div></div>';
+    MW_GROUPS.forEach(function (g) {
+      var list = by[g[0]]; if (!list || !list.length) return;
+      var coll = MW.open[g[0]] === false;
+      html += '<section class="mw-sec mw-' + g[0] + (coll ? " collapsed" : "") + '" data-g="' + g[0] + '"><button type="button" class="mw-sec-h" aria-expanded="' + !coll + '"><span>' + g[1] + '</span><span class="mw-n">' + list.length + '</span><span class="gap"></span><span class="mw-caret" aria-hidden="true">&#9662;</span></button>' +
+        '<div class="mw-sec-b">' + list.map(function (t) { return row(t, false); }).join("") + '</div></section>';
+    });
+    if (doneRecent.length) html += '<section class="mw-sec mw-donesec' + (MW.open.done ? "" : " collapsed") + '" data-g="done"><button type="button" class="mw-sec-h" aria-expanded="' + !!MW.open.done + '"><span>Recently completed</span><span class="mw-n">' + doneRecent.length + '</span><span class="gap"></span><span class="mw-caret" aria-hidden="true">&#9662;</span></button><div class="mw-sec-b">' + doneRecent.map(function (t) { return row(t, true); }).join("") + '</div></section>';
+    html += '</div>';
+    body.innerHTML = html;
+    body.querySelectorAll(".mw-sg").forEach(function (x) { x.onclick = function () { MW.mode = x.dataset.m; renderMyWork(empId); }; });
+    body.querySelectorAll(".mw-sec-h").forEach(function (h) { h.onclick = function () { var s = h.parentElement, g = s.dataset.g, c = !s.classList.contains("collapsed"); s.classList.toggle("collapsed", c); h.setAttribute("aria-expanded", String(!c)); MW.open[g] = !c; }; });
+    body.querySelectorAll(".mw-check").forEach(function (cb) {
+      cb.onclick = async function (e) {
+        e.stopPropagation(); var nowDone = !cb.classList.contains("on"); cb.disabled = true;
+        var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null }).eq("id", cb.dataset.id);
+        if (r.error) { cb.disabled = false; toast(errMsg(r.error)); return; }
+        var rw = cb.closest(".mw-row"); logTaskActivity(cb.dataset.id, rw && rw.dataset.proj, nowDone ? "completed" : "reopened", "");
+        toast(nowDone ? "Completed" : "Reopened"); renderMyWork(empId);
+      };
+    });
+    body.querySelectorAll(".mw-row").forEach(function (r) { r.onclick = function () { AGS.proj = r.dataset.proj; openTaskPanel(r.dataset.id, r.dataset.proj, function () { renderMyWork(empId); }); }; });
+  }
+  // New task from My Work: pick the project, then the usual task panel opens
+  // with the person already chosen as assignee.
+  async function mwNewTask(empId, after) {
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (!projs.length) { toast("Create a project first"); return; }
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>New task</h3><div class="form"><div><label for="mwn-proj">Project</label><select id="mwn-proj">' +
+      projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === AGS.proj ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div></div>' +
+      '<div class="foot"><button class="btn" id="mwn-cancel">Cancel</button><button class="btn pri u-app" id="mwn-go">Continue</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("mwn-cancel").onclick = function () { m.remove(); };
+    document.getElementById("mwn-go").onclick = function () { var pid = document.getElementById("mwn-proj").value; m.remove(); AGS.proj = pid; openTaskPanel("new", pid, after, { assignee_id: empId || null, board_stage: "todo" }); };
+  }
+
+  // ---- Updates: everything that happened that concerns you, newest first ----
+  // The same notifications as the bell, as a full page grouped by day, so a
+  // phone has somewhere to read them. Unread rows carry a dot; a tap opens the
+  // task (or screen) and marks it read.
+  var UPD_ICON = { mention: "@", comment: "&#9993;", assignment: "&#10003;", approval_request: "&#9998;", approval_result: "&#9998;", automation: "&#9889;", reminder: "&#9200;" };
+  async function renderUpdates() {
+    var main = document.getElementById("o-main");
+    if (!document.getElementById("upd-list")) {
+      main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Updates") + '<div class="gap"></div><button class="o-filtbtn" id="upd-all">Mark all read</button></div>' +
+        '<div class="o-body" id="o-body"><div class="upd-wrap" id="upd-list"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div>';
+      wireBc();
+      document.getElementById("upd-all").onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("company_id", S.company.id).eq("is_read", false).or(notifMineOr()); refreshBell(); renderUpdates(); };
+    }
+    var rows = (await sb.from("notifications").select("*").eq("company_id", S.company.id).or(notifMineOr()).order("created_at", { ascending: false }).limit(150)).data || [];
+    var host = document.getElementById("upd-list"); if (!host) return;
+    if (!rows.length) { host.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">You are all caught up</div><div class="o-empty2-h">When someone assigns you a task, mentions you or comments on a task you follow, it shows here.</div></div>'; return; }
+    var unread = rows.filter(function (n) { return !n.is_read; }).length;
+    var tdy = today(), yst = isoShift(-1), groups = [], cur = null;
+    rows.forEach(function (n) {
+      var d = fmtD(new Date(n.created_at));
+      var lbl = d === tdy ? "Today" : d === yst ? "Yesterday" : agDate(d) + " " + d.slice(0, 4);
+      if (!cur || cur.k !== d) { cur = { k: d, lbl: lbl, items: [] }; groups.push(cur); }
+      cur.items.push(n);
+    });
+    function hm(iso) { var x = new Date(iso); return ("0" + x.getHours()).slice(-2) + ":" + ("0" + x.getMinutes()).slice(-2); }
+    host.innerHTML = '<div class="upd-sum">' + (unread ? '<span class="upd-dot"></span>' + unread + ' unread' : 'All read') + '</div>' + groups.map(function (g) {
+      return '<section class="upd-g"><h2 class="upd-gh">' + esc(g.lbl) + ' <span class="muted">' + g.items.length + '</span></h2><div class="upd-card">' + g.items.map(function (n) {
+        return '<button type="button" class="upd-i' + (n.is_read ? "" : " unread") + '" data-id="' + n.id + '" data-act="' + esc(n.link_action || "") + '" data-lid="' + (n.link_id || "") + '">' +
+          '<span class="upd-ic k-' + esc(n.kind || "system") + '" aria-hidden="true"><b>' + (UPD_ICON[n.kind] || "&#8226;") + '</b><small>' + hm(n.created_at) + '</small></span>' +
+          '<span class="upd-tx"><span class="upd-t">' + esc(n.title || "") + '</span>' + (n.body ? '<span class="upd-b">' + esc(n.body) + '</span>' : '') + '</span>' +
+          (n.is_read ? '' : '<span class="upd-dot" aria-label="Unread"></span>') + '</button>';
+      }).join("") + '</div></section>';
     }).join("");
-    body.innerHTML = '<div style="padding:14px 16px"><div class="ag-mw-sum">' + open.length + ' open &middot; ' + doneN + ' done</div>' + (groups || '<div class="muted">All assigned work is done.</div>') + '</div>';
-    document.querySelectorAll(".ag-mw-row").forEach(function (r) { r.onclick = function () { AGS.proj = r.dataset.proj; openTaskPanel(r.dataset.id, r.dataset.proj, function () { renderMyWork(empId); }); }; });
+    host.querySelectorAll(".upd-i").forEach(function (b) {
+      b.onclick = async function () { if (b.classList.contains("unread")) { await sb.from("notifications").update({ is_read: true }).eq("id", b.dataset.id); refreshBell(); } notifOpen(b.dataset.act, b.dataset.lid); };
+    });
   }
 
   // ============================ SALES: PRICELISTS ============================
@@ -22418,30 +22567,62 @@
       title: "Projects", pageSize: 80, table: "projects", archiveField: "is_active",
       kanban: { groups: [{ label: "Stage", field: "status", options: PROJECT_STATUS }] },
       fetch: function () {
+        // hours and task counts page past the 1,000-row cap: a busy company has thousands
         return Promise.all([
           sb.from("projects").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }),
-          sb.from("timesheets").select("project_id,hours").eq("company_id", S.company.id)
-        ]).then(async function (res) { var h = {}; (res[1].data || []).forEach(function (t) { h[t.project_id] = (h[t.project_id] || 0) + Number(t.hours || 0); }); var rows = (res[0].data || []).map(function (p) { p._hours = h[p.id] || 0; return p; }); await attachThumbs(rows, "project"); return rows; });
+          allRows(function () { return sb.from("timesheets").select("project_id,hours").eq("company_id", S.company.id).order("id"); }),
+          allRows(function () { return sb.from("project_tasks").select("project_id,board_stage,completed_at").eq("company_id", S.company.id).is("parent_task_id", null).order("id"); }),
+          sb.from("project_favorites").select("project_id").eq("company_id", S.company.id)
+        ]).then(async function (res) {
+          var h = {}; (res[1] || []).forEach(function (t) { h[t.project_id] = (h[t.project_id] || 0) + Number(t.hours || 0); });
+          var tc = {}; (res[2] || []).forEach(function (t) { var o = tc[t.project_id] || (tc[t.project_id] = { n: 0, d: 0 }); o.n++; if (t.board_stage === "done" || t.completed_at) o.d++; });
+          var fav = {}; ((res[3] && res[3].data) || []).forEach(function (f) { fav[f.project_id] = 1; });
+          var rows = (res[0].data || []).map(function (p) { var c = tc[p.id] || { n: 0, d: 0 }; p._hours = h[p.id] || 0; p._tasks = c.n; p._open = c.n - c.d; p._pct = c.n ? Math.round(c.d / c.n * 100) : null; p._fav = !!fav[p.id]; return p; });
+          rows.sort(function (a, b) { return (b._fav ? 1 : 0) - (a._fav ? 1 : 0); });
+          await attachThumbs(rows, "project"); return rows;
+        });
       },
       searchText: function (p) { return (p.code || "") + " " + (p.name || "") + " " + (p.partners ? p.partners.name : ""); },
       columns: [
         { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p); } },
-        { label: "Code", get: function (p) { return p.code ? '<b>' + esc(p.code) + '</b>' : '<span class="muted">none</span>'; } },
-        { label: "Project", get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
+        { label: "Project", get: function (p) { return prjStar(p) + '<b>' + esc(p.name) + '</b>'; } },
         { label: "Customer", get: function (p) { return esc(p.partners ? p.partners.name : ""); } },
+        { label: "Progress", get: function (p) { return prjProgress(p); } },
+        { label: "Open tasks", num: true, get: function (p) { return p._tasks ? String(p._open) : '<span class="muted">0</span>'; } },
+        { label: "Code", get: function (p) { return p.code ? '<b>' + esc(p.code) + '</b>' : '<span class="muted">none</span>'; } },
         { label: "Deadline", edit: { field: "date_deadline", type: "date" }, get: function (p) { return '<span class="muted">' + esc(p.date_deadline || "") + '</span>'; } },
         { label: "Billing", get: function (p) { return '<span class="muted">' + esc(BILLING[p.billing_type] || p.billing_type) + '</span>'; } },
         { label: "Hours", num: true, get: function (p) { return Number(p._hours).toFixed(2); } },
         { label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return '<span class="muted">' + esc(m[p.status] || p.status || "") + '</span>'; } },
         { label: "Status", get: function (p) { return p.is_active ? '<span class="badge paid">Active</span>' : '<span class="badge unpaid">Closed</span>'; } }
       ],
-      filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Closed", test: function (p) { return !p.is_active; } }],
-      groupBy: [{ label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return m[p.status] || p.status || "None"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
+      filters: [{ label: "Favourites", test: function (p) { return p._fav; } }, { label: "Active", test: function (p) { return p.is_active; } }, { label: "Closed", test: function (p) { return !p.is_active; } }],
+      groupBy: [{ label: "Favourites", get: function (p) { return p._fav ? "Favourites" : "Other projects"; } }, { label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return m[p.status] || p.status || "None"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
       kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + esc(p.date_deadline || "") + '</span><b>' + Number(p._hours).toFixed(1) + ' h</b></div>'; },
       onOpen: function (p) { if (canGo("proj.board")) { AGS.proj = p.id; AGS.wsTab = "tasks"; AGS.view = "lists"; AGS.sprint = ""; go("proj.board"); } else { renderProjectForm(p.id); } },
       onNew: function () { renderProjectForm("new"); }
     };
   }
+  // Star a project to keep it at the top of Projects (per login, every device).
+  function prjStar(p) { return '<button type="button" class="prj-star' + (p._fav ? " on" : "") + '" data-pid="' + p.id + '" aria-pressed="' + !!p._fav + '" aria-label="' + (p._fav ? "Remove from favourites" : "Add to favourites") + '" title="' + (p._fav ? "Favourite" : "Add to favourites") + '">' + (p._fav ? "&#9733;" : "&#9734;") + '</button>'; }
+  // % of the project's top-level tasks that are done, as a bar and a number
+  function prjProgress(p) {
+    if (p._pct == null) return '<span class="muted">No tasks</span>';
+    var col = p.status === "cancelled" ? "var(--bad)" : p._pct >= 100 ? "var(--good)" : "var(--app-accent, var(--accent))";
+    return '<span class="prj-prog" title="' + (p._tasks - p._open) + ' of ' + p._tasks + ' tasks done"><span class="prj-bar"><i style="width:' + p._pct + '%;background:' + col + '"></i></span><b>' + p._pct + '%</b></span>';
+  }
+  document.addEventListener("click", async function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".prj-star") : null; if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var pid = b.dataset.pid, on = b.classList.contains("on"); b.disabled = true;
+    var r = on ? await sb.from("project_favorites").delete().eq("project_id", pid).eq("user_id", S.user.id)
+      : await sb.from("project_favorites").insert({ company_id: S.company.id, project_id: pid });
+    b.disabled = false;
+    if (r.error) { toast(errMsg(r.error)); return; }
+    var row = L && L.all ? L.all.filter(function (x) { return x.id === pid; })[0] : null; if (row) row._fav = !on;
+    b.classList.toggle("on", !on); b.innerHTML = on ? "&#9734;" : "&#9733;"; b.setAttribute("aria-pressed", String(!on)); b.setAttribute("aria-label", on ? "Add to favourites" : "Remove from favourites");
+    toast(on ? "Removed from favourites" : "Added to favourites");
+  }, true);
   var PROJECT_STATUS = [["planning", "Planning"], ["active", "Active"], ["on_hold", "On hold"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
   async function renderProjectForm(id) {
     mediaClearStage();
@@ -33527,7 +33708,7 @@
     { id: "proj-board", cat: "Projects & delivery", apps: ["project"], title: "Use the Execution board", teaser: "Plan and move the team's work.", html: "<p><b>Projects &rsaquo; Execution</b>, pick a project, then switch views: <b>List</b>, <b>Board</b> (drag cards across stages), <b>Sprints</b>, <b>Dependencies</b> (spot bottlenecks).</p><p>Open a task to set its assignee, deadline and planned hours, add a checklist, @mention teammates in comments, follow it, or mark it blocked by another task. Use the assignee filter to see one person's work.</p>" },
     { id: "proj-cert", cat: "Projects & delivery", apps: ["project"], title: "Raise a progress certificate", teaser: "Claim the work done this period.", html: "<ol><li><b>Billing &rsaquo; Progress Certificates &rsaquo; New</b>; pick the project.</li><li>Go down the BOQ and set each line's new cumulative % complete.</li><li>Orbit works out this claim, holds the retention and recovers the advance.</li><li><b>Certify</b>, then <b>Create Invoice</b>.</li></ol>" },
     { id: "proj-cost", cat: "Projects & delivery", apps: ["project"], title: "Is the job on budget?", teaser: "Budget vs committed vs actual.", html: "<p><b>Costs &rsaquo; Job Cost</b>, pick the project. It shows, per <b>cost code</b>, what you planned (budget), what you have ordered (committed), and what has been spent (actual). Red means over. Put the same cost code on the budget, POs and bills to line them up.</p><p>For procurement progress on a job (needed vs ordered vs received), see <b>Purchase &rsaquo; Procurement Status</b>.</p>" },
-    { id: "proj-mywork", cat: "Projects & delivery", apps: ["project"], title: "See your own tasks", teaser: "Everything assigned to you.", html: "<p><b>Projects &rsaquo; My Work</b> gathers every task assigned to one person across all projects, grouped by stage, with overdue items flagged. Pick your name - it is your personal to-do list.</p>" },
+    { id: "proj-mywork", cat: "Projects & delivery", apps: ["project"], title: "See your own tasks", teaser: "Everything assigned to you.", html: "<p><b>Projects &rsaquo; My Work</b> gathers every task assigned to one person across all projects, sorted by due date (Overdue, Today, Tomorrow, this week, later), with a circle to complete each one. Pick your name - it is your personal to-do list.</p>" },
     { id: "stock", cat: "Stock", apps: ["inventory"], title: "Receive stock", teaser: "Bring items into a warehouse.", html: "<p>Inventory &rsaquo; <b>On Hand</b> &rsaquo; <b>Receive</b>. Choose the products and quantities; on-hand goes up and the accounting follows automatically, as long as the company has its stock accounts set.</p>" },
     { id: "issue-vs-deliver", cat: "Stock", apps: ["inventory"], title: "Issue to Project vs Deliver vs Delivery Note", teaser: "Which one to use when material leaves stock.", html: "<p>Three different things move stock out - use the right one:</p><p><b>Issue to Project</b> (On Hand &rsaquo; Issue to Project): the material is <i>consumed</i> on one of your own jobs. Stock goes down and the cost is booked to that project; in the ledger it posts to cost of sales. Use this for anything installed or used on site.</p><p><b>Deliver</b> (On Hand &rsaquo; Deliver): a plain stock-out to a customer with no paperwork - stock goes down and cost of goods sold is booked. Use it for a quick sale/hand-over you are not documenting.</p><p><b>Delivery Note</b> (Inventory &rsaquo; Delivery Notes): a printable <i>document</i> for the customer/site listing what was delivered, with a number and status. It is paperwork - on its own it does not move stock or post accounting. Raise it to accompany goods; use Issue or Deliver to actually reduce stock.</p><p><b>Rule of thumb:</b> installing on your own project &rarr; <b>Issue to Project</b>. Handing goods to a client and you need a signed slip &rarr; <b>Delivery Note</b> (plus Issue/Deliver to move the stock).</p>" },
     { id: "custom", cat: "Your team & settings", apps: ["settings"], title: "Custom fields & renaming", teaser: "Make Orbit fit your words.", html: "<p><b>Settings &rsaquo; Custom Fields</b>: add your own fields to Contacts, Projects and Products. <b>Settings &rsaquo; Terminology</b>: rename the words the app shows - e.g. \"Vendors\" to \"Suppliers\" - for your company only.</p>" },
