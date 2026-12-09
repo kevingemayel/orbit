@@ -8491,6 +8491,19 @@
     var net = qty * (Number(l.unit_price) || 0) * (1 - (Number(l.discount) || 0) / 100);
     return { kgUnit: kgU, kg: kgU * qty, net: net, perKg: net / (kgU * qty) };
   }
+  // A saved order line's size as separate columns: width, height, then length (bars)
+  // or thickness (sheets), and the area. Reads width/height first, then the size
+  // text "WxH", "WxHxT" or "6m". The same split the line editor and the print use.
+  function lineDimsOf(l) {
+    var w = null, h = null, third = null, area = null, sz = String(l.size || "").trim();
+    var m = sz.match(/^([\d.]+)\s*x\s*([\d.]+)(?:\s*x\s*([\d.]+))?$/i);
+    if (l.width && l.height) { w = Number(l.width); h = Number(l.height); }
+    else if (m) { w = Number(m[1]); h = Number(m[2]); }
+    if (w != null && h != null) { area = w * h / 1e6; third = sizeThk(sz); }
+    else if (l.width) third = Number(l.width);
+    else if (/^[\d.]+\s*m$/i.test(sz)) third = parseFloat(sz);
+    return { w: w, h: h, third: third, area: area };
+  }
   // "56.52 kg · USD 0.861/kg" under a metal line
   function metalWeightNote(w, cc) { return w ? msFmt(w.kg) + " kg &middot; " + esc(cc || "") + " " + msFmt(w.perKg, 3) + "/kg" : ""; }
   // All metal lines together: total kg and the average price per kg
@@ -8864,10 +8877,12 @@
         var showMatch = !isSale;
         var _net = function (l) { return l.quantity * l.unit_price * (1 - (Number(l.discount) || 0) / 100); };
         var _pos = 0;
+        // weight and price per kg get their own columns when the purchase holds metal
+        var anyMetal = !isSale && linesState.some(function (l) { return !!lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); });
         var body = linesState.map(function (l, _pi) {
           // a heading or a note reads across the table, with no numbers against it
           if (l.line_type === "section" || l.line_type === "note") {
-            var wide = showMatch ? 12 : 8;
+            var wide = (showMatch ? 15 : 8) + (anyMetal ? 2 : 0);
             return '<tr><td></td><td colspan="' + wide + '" style="' + (l.line_type === "section" ? "font-weight:700;padding-top:10px" : "font-style:italic;color:var(--ink2)") + '">' + esc(l.name || "") + '</td></tr>';
           }
           _pos++;
@@ -8878,12 +8893,12 @@
             var badge = !l.product_id ? '<span class="badge" title="No product - a cost line, never stocked">Description only</span>' : ((bil > rec + 0.001) ? '<span class="badge unpaid">Billed &gt; received</span>' : (rec >= ord - 0.001 && bil >= ord - 0.001 ? '<span class="badge paid">Matched</span>' : (rec > 0.001 || bil > 0.001 ? '<span class="badge partial">In progress</span>' : '<span class="badge">Not received</span>')));
             matchCells = '<td class="num">' + rec + '</td><td class="num">' + bil + '</td><td>' + badge + '</td>';
           }
-          var dimCell = "", destCell = "";
-          if (showMatch) { var aa = (Number(l.width) || 0) * (Number(l.height) || 0) / 1e6; dimCell = '<td class="muted">' + (l.width && l.height ? esc(l.width + "x" + l.height) + (aa ? ' <span style="opacity:.7">(' + msFmt(aa, 3) + ' m&sup2;)</span>' : "") : esc(l.size || "")) + '</td>'; destCell = '<td>' + destChip(l.destination) + '</td>'; }
-          var mw = isSale ? null : lineMetalWeight(l, l.product_id ? pById(l.product_id) : null);
-          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + (mw ? '<div class="muted" style="font-size:12px">' + metalWeightNote(mw, ordCcy) + '</div>' : '') + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td><td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
+          var dimCell = "", destCell = "", kgCells = "";
+          if (showMatch) { var dd = lineDimsOf(l); dimCell = '<td class="num muted">' + (dd.w != null ? dd.w : "") + '</td><td class="num muted">' + (dd.h != null ? dd.h : "") + '</td><td class="num muted">' + (dd.third != null ? dd.third : "") + '</td><td class="num muted">' + (dd.area ? msFmt(dd.area, 3) + ' m&sup2;' : "") + '</td>'; destCell = '<td>' + destChip(l.destination) + '</td>'; }
+          if (anyMetal) { var mw = lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); kgCells = '<td class="num">' + (mw ? msFmt(mw.kg) : "") + '</td><td class="num"><b>' + (mw ? msFmt(mw.perKg, 3) : "") + '</b></td>'; }
+          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td>' + kgCells + '<td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
         }).join("");
-        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th>Size / area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th><th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + metalSumHTML(linesState) + totHTML();
+        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th class="u-r">Size W</th><th class="u-r">Size H</th><th class="u-r" title="Length for bars, thickness for sheets">L / Thk</th><th class="u-r">Area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th>' + (anyMetal ? '<th class="u-r">Kg</th><th class="u-r">' + esc(ordCcy) + '/kg</th>' : '') + '<th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + metalSumHTML(linesState) + totHTML();
         var sub0 = linesState.reduce(function (s, l) { return s + _net(l); }, 0), tax0 = linesState.reduce(function (s, l) { var a = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0; return s + _net(l) * a / 100; }, 0);
         setTot(sub0, tax0); return;
       }
@@ -9150,11 +9165,13 @@
       var anyDisc = (lns || []).some(function (l) { return Number(l.discount) > 0; });
       // a Tax column on a document with no tax on it is eight rows of "-"
       var anyTax = (lns || []).some(function (l) { return !!l.tax_id; });
+      // metal lines print their weight and price per kg in their own columns
+      var anyMetal = isPO && (lns || []).some(function (l) { return !!lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); });
       var _ppos = 0;
       var body = lns.map(function (l, _pi) {
         // a heading or a note prints across the table: no position, no figures
         if (l.line_type === "section" || l.line_type === "note") {
-          var cols = (isPO ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
+          var cols = (isPO ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0) + (anyMetal ? 2 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
           return '<tr><td colspan="' + cols + '" style="' + (l.line_type === "section"
             ? "font-weight:700;padding-top:9px;border-bottom:1px solid #999"
             : "font-style:italic;color:#444") + '">' + esc(l.name || "") + '</td></tr>';
@@ -9169,9 +9186,9 @@
         var dims = isPO ? '<td class="r">' + (d.w != null ? d.w : "") + '</td><td class="r">' + (d.h != null ? d.h : "") + '</td><td class="r">' + third + '</td><td class="r">' + (d.area != null ? msFmt(d.area, 3) + " m&sup2;" : "") + '</td>' : "";
         // every row names its item: the product, with the line's description (a mark such as GL01) under it
         var pmw = isPO ? lineMetalWeight(l, l.product_id ? pById(l.product_id) : null) : null;
-        return '<tr><td class="r">' + _ppos + '</td><td>' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, l.name) + (pmw ? '<div class="pitem-d" style="color:#555">' + metalWeightNote(pmw, cc) + '</div>' : '') + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+        return '<tr><td class="r">' + _ppos + '</td><td>' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
       }).join("");
-      var head = '<th class="r">Pos</th><th>Item</th>' + (isPO ? '<th class="r">Size W</th><th class="r">Size H</th><th class="r">L / Thk</th><th class="r">Area</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit Price</th>' + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
+      var head = '<th class="r">Pos</th><th>Item</th>' + (isPO ? '<th class="r">Size W</th><th class="r">Size H</th><th class="r">L / Thk</th><th class="r">Area</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit Price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
       var html = '<div class="pinv">' + pdocHead(isSale ? (confirmed ? "Sales Order" : "Quotation") : (confirmed ? "Purchase Order" : "Request for Quotation"), (order && order.number) || "Draft") +
         '<div class="pmeta"><div><div class="pl">' + (isSale ? "Customer" : "Vendor") + '</div><div class="pv">' + esc(partnerName) + '</div>' + pdocPartyAddr(partners.filter(function (p) { return p.id === ((ps && ps.value) || (order && order.partner_id)); })[0]) + '</div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
