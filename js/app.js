@@ -16672,7 +16672,7 @@
     return wsRenderTasks(body, proj);
   }
   async function wsRenderTasks(body, proj) {
-    var vt = [["lists", "Lists"], ["board", "Board"], ["list", "Outline"], ["sprints", "Sprints"], ["deps", "Dependencies"]];
+    var vt = [["lists", "Lists"], ["board", "Board"], ["gantt", "Gantt"], ["list", "Outline"], ["sprints", "Sprints"], ["deps", "Dependencies"]];
     var vtH = vt.map(function (v) { return '<button class="o-filtbtn ag-vt' + (AGS.view === v[0] ? " on" : "") + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("");
     body.innerHTML = '<div class="pws-toolbar">' + vtH + '<select id="ab-member" class="o-filtbtn" title="Filter by assignee"></select><div class="gap"></div><button class="o-filtbtn pri" id="ab-new">+ Task</button></div>' +
       '<div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div>';
@@ -16696,11 +16696,12 @@
     var labelColors = {}; (res[6].data || []).forEach(function (l) { labelColors[l.name] = l.color || "#64748b"; });
     var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints, stages: stages, labelColors: labelColors };
     var msel = document.getElementById("ab-member");
-    msel.style.display = (AGS.view === "board" || AGS.view === "lists") ? "" : "none";
+    msel.style.display = (AGS.view === "board" || AGS.view === "lists" || AGS.view === "gantt") ? "" : "none";
     msel.innerHTML = '<option value="">All members</option><option value="__none">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
     msel.onchange = function () { AGS.member = msel.value; wsRenderTasks(document.getElementById("pws-body"), proj); };
     if (AGS.view === "sprints") { renderSprintsView(tbody, tasks, sprints, ctx); return; }
     if (AGS.view === "deps") { renderDepsView(tbody, tasks, ctx); return; }
+    if (AGS.view === "gantt") { renderTaskGantt(tbody, tasks, ctx); return; }
     if (AGS.view === "list") { renderBoardList(tbody, tasks, ctx); return; }
     if (AGS.view === "lists") { renderBoardLists(tbody, tasks, ctx); return; }
     var shown = tasks.filter(function (t) { return !t.parent_task_id; });
@@ -16709,6 +16710,114 @@
     if (AGS.sprint === "__backlog") shown = shown.filter(function (t) { return !t.sprint_id; });
     else if (AGS.sprint) shown = shown.filter(function (t) { return t.sprint_id === AGS.sprint; });
     renderBoardKanban(tbody, shown, ctx);
+  }
+  // ---- Gantt: the project's tasks on a timeline ----
+  // A bar runs from a task's Start to its Due date. Drag a bar to move the task,
+  // drag its right edge to change the due date, tap it to open the task. A line
+  // joins a task to the one it is blocked by. Moving a task's due date moves
+  // every open task waiting on it by the same number of days (the database does
+  // it, see 256-project-collab.sql), so the chain stays in order.
+  var GANTT = { zoom: "day", edit: false };
+  function ganttDays(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+  function ganttAdd(iso, n) { var d = parseD(iso); d.setDate(d.getDate() + n); return fmtD(d); }
+  function renderTaskGantt(body, tasks, ctx) {
+    var phone = window.matchMedia && window.matchMedia("(max-width:760px)").matches;
+    var dayW = GANTT.zoom === "week" ? (phone ? 7 : 10) : (phone ? 22 : 30);
+    var rows = tasks.filter(function (t) { return !t.parent_task_id; });
+    if (AGS.member === "__none") rows = rows.filter(function (t) { return !t.assignee_id; });
+    else if (AGS.member) rows = rows.filter(function (t) { return t.assignee_id === AGS.member; });
+    function span(t) { var s = t.date_start || t.date_deadline, e = t.date_deadline || t.date_start; if (s && e && e < s) e = s; return s ? [s, e] : null; }
+    var dated = rows.filter(span).sort(function (a, b) { var x = span(a)[0], y = span(b)[0]; return x < y ? -1 : x > y ? 1 : ((a.sort_order || 0) - (b.sort_order || 0)); });
+    var undated = rows.filter(function (t) { return !span(t); });
+    var tdy = today();
+    var zbtn = '<div class="tg-tools"><div class="mw-seg"><button class="mw-sg' + (GANTT.zoom === "day" ? " on" : "") + '" data-z="day">Days</button><button class="mw-sg' + (GANTT.zoom === "week" ? " on" : "") + '" data-z="week">Weeks</button></div><button type="button" class="o-filtbtn tg-editbtn' + (GANTT.edit ? " on" : "") + '" aria-pressed="' + GANTT.edit + '">' + (GANTT.edit ? "Done moving" : "Move bars") + '</button><span class="tg-hint">Drag a bar to move it, drag its end to change the due date. Tasks that wait on it move too.</span></div>';
+    if (!dated.length) {
+      body.innerHTML = zbtn + '<div class="o-empty2"><div class="o-empty2-t">No dated tasks yet</div><div class="o-empty2-h">Give a task a Start and a Due date in its panel and it appears here as a bar.</div></div>' + ganttUndated(undated);
+      wireGanttCommon(body, tasks, ctx); return;
+    }
+    var min = dated.reduce(function (m, t) { var s = span(t)[0]; return s < m ? s : m; }, tdy);
+    var max = dated.reduce(function (m, t) { var e = span(t)[1]; return e > m ? e : m; }, tdy);
+    var d0 = parseD(ganttAdd(min, -3)); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); // start on a Monday
+    var start = fmtD(d0), nDays = Math.max(ganttDays(start, max) + 14, phone ? 21 : 42);
+    var W = nDays * dayW, RH = 40;
+    var head = "", grid = "";
+    for (var i = 0; i < nDays; i++) {
+      var dt = parseD(ganttAdd(start, i)), x = i * dayW, wd = dt.getDay();
+      if (GANTT.zoom === "day") {
+        head += '<div class="tg-day' + (wd === 0 || wd === 6 ? " we" : "") + (fmtD(dt) === tdy ? " td" : "") + '" style="left:' + x + 'px;width:' + dayW + 'px"><b>' + dt.getDate() + '</b><small>' + "SMTWTFS".charAt(wd) + '</small></div>';
+        if (wd === 0 || wd === 6) grid += '<div class="tg-we" style="left:' + x + 'px;width:' + dayW + 'px"></div>';
+      } else if (wd === 1) head += '<div class="tg-day wk" style="left:' + x + 'px;width:' + (7 * dayW) + 'px"><b>' + dt.getDate() + " " + AG_MONTHS[dt.getMonth()] + '</b></div>';
+      if (dt.getDate() === 1 || i === 0) head += '<div class="tg-month" style="left:' + x + 'px">' + AG_MONTHS[dt.getMonth()] + " " + dt.getFullYear() + '</div>';
+    }
+    var tx = ganttDays(start, tdy) * dayW;
+    var byId = {}; dated.forEach(function (t, i) { byId[t.id] = i; });
+    var labels = "", bars = "", links = "";
+    dated.forEach(function (t, i) {
+      var sp = span(t), x0 = ganttDays(start, sp[0]) * dayW, w = (ganttDays(sp[0], sp[1]) + 1) * dayW, done = t.board_stage === "done";
+      var over = !done && sp[1] < tdy, emp = t.assignee_id ? ctx.empById[t.assignee_id] : null;
+      var blk = t.blocked_by && byId[t.blocked_by] != null ? dated[byId[t.blocked_by]] : null, clash = blk && span(blk)[1] >= sp[0] && !done;
+      labels += '<button type="button" class="tg-lbl' + (done ? " done" : "") + '" data-id="' + t.id + '" style="top:' + (i * RH) + 'px;height:' + RH + 'px">' + (emp ? agAvatar(emp, true) : '<span class="ag-ava none sm">?</span>') + '<span>' + esc(t.name) + '</span></button>';
+      bars += '<div class="tg-bar' + (done ? " done" : over ? " over" : "") + (clash ? " clash" : "") + '" data-id="' + t.id + '" data-s="' + sp[0] + '" data-e="' + sp[1] + '" tabindex="0" role="button" aria-label="' + esc(t.name) + ', ' + esc(agDate(sp[0])) + ' to ' + esc(agDate(sp[1])) + (clash ? ", starts before the task it waits on ends" : "") + '" title="' + esc(t.name) + ': ' + esc(agDate(sp[0])) + ' to ' + esc(agDate(sp[1])) + (clash ? " (starts before the task it waits on ends)" : "") + '" style="left:' + x0 + 'px;width:' + w + 'px;top:' + (i * RH + 8) + 'px"><span class="tg-bt">' + esc(t.name) + '</span><span class="tg-rs" aria-hidden="true"></span></div>';
+      if (blk) {
+        var bi = byId[t.blocked_by], bx = (ganttDays(start, span(blk)[1]) + 1) * dayW, by = bi * RH + RH / 2, ay = i * RH + RH / 2, ax = x0;
+        var mx = Math.max(bx + 8, Math.min(ax - 8, bx + 8));
+        links += '<path class="tg-link' + (clash ? " clash" : "") + '" d="M' + bx + ' ' + by + ' H' + mx + ' V' + ay + ' H' + (ax - 2) + '"/><path class="tg-arw' + (clash ? " clash" : "") + '" d="M' + (ax - 7) + ' ' + (ay - 4) + ' L' + (ax - 1) + ' ' + ay + ' L' + (ax - 7) + ' ' + (ay + 4) + 'z"/>';
+      }
+    });
+    var H = dated.length * RH;
+    body.innerHTML = zbtn + '<div class="tg-wrap' + (GANTT.edit || !phone ? " tg-edit" : "") + '"><div class="tg-left"><div class="tg-lh">Task</div><div class="tg-lb" style="height:' + H + 'px">' + labels + '</div></div>' +
+      '<div class="tg-right" id="tg-right"><div class="tg-canvas" style="width:' + W + 'px"><div class="tg-head">' + head + '</div>' +
+      '<div class="tg-body" style="height:' + H + 'px">' + grid + '<div class="tg-today" style="left:' + tx + 'px" title="Today"></div>' +
+      '<svg class="tg-svg" width="' + W + '" height="' + H + '" aria-hidden="true">' + links + '</svg>' + bars + '</div></div></div></div>' + ganttUndated(undated);
+    var rt = document.getElementById("tg-right"); if (rt) rt.scrollLeft = Math.max(0, tx - (phone ? 60 : 200));
+    wireGanttCommon(body, tasks, ctx);
+    // drag to move / resize. Pointer events cover mouse, pen and touch; a press
+    // that does not move is a tap and opens the task.
+    body.querySelectorAll(".tg-bar").forEach(function (bar) {
+      bar.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTaskPanel(bar.dataset.id, AGS.proj); } };
+      bar.addEventListener("pointerdown", function (e) {
+        if (e.button && e.button !== 0) return;
+        // on a touch screen a swipe scrolls the chart unless "Move bars" is on
+        if (e.pointerType === "touch" && !GANTT.edit) { var tsx = e.clientX, tsy = e.clientY; bar.onpointerup = function (ev) { bar.onpointerup = null; if (Math.abs(ev.clientX - tsx) < 8 && Math.abs(ev.clientY - tsy) < 8) openTaskPanel(bar.dataset.id, AGS.proj); }; return; }
+        var resize = !!e.target.closest(".tg-rs"), sx = e.clientX, left0 = bar.offsetLeft, w0 = bar.offsetWidth, moved = false, dd = 0;
+        try { bar.setPointerCapture(e.pointerId); } catch (x) { }
+        function mv(ev) {
+          var dx = ev.clientX - sx; if (!moved && Math.abs(dx) < 5) return; moved = true; ev.preventDefault();
+          dd = Math.round(dx / dayW);
+          if (resize) bar.style.width = Math.max(dayW, w0 + dd * dayW) + "px"; else bar.style.left = (left0 + dd * dayW) + "px";
+          bar.classList.add("drag");
+        }
+        function cancel() { bar.removeEventListener("pointermove", mv); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", cancel); bar.classList.remove("drag"); bar.style.left = left0 + "px"; bar.style.width = w0 + "px"; }
+        async function up() {
+          bar.removeEventListener("pointermove", mv); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", cancel);
+          bar.classList.remove("drag");
+          if (!moved) { openTaskPanel(bar.dataset.id, AGS.proj); return; }
+          if (!dd) return;
+          var t = tasks.filter(function (x) { return x.id === bar.dataset.id; })[0]; if (!t) return;
+          var s = bar.dataset.s, en = bar.dataset.e, patch;
+          if (resize) { var ne = ganttAdd(en, dd); if (ne < s) ne = s; patch = { date_deadline: ne }; if (!t.date_start) patch.date_start = s; }
+          else patch = { date_start: ganttAdd(s, dd), date_deadline: ganttAdd(en, dd) };
+          var before = {}; tasks.forEach(function (x) { before[x.id] = (x.date_start || "") + "|" + (x.date_deadline || ""); });
+          var r = await sb.from("project_tasks").update(patch).eq("id", t.id);
+          if (r.error) { toast("Could not move the task: " + errMsg(r.error)); wsRenderTasks(document.getElementById("pws-body"), { id: AGS.proj }); return; }
+          logTaskActivity(t.id, AGS.proj, "rescheduled", agDate(patch.date_start || s) + " to " + agDate(patch.date_deadline || en));
+          var after = (await sb.from("project_tasks").select("id,date_start,date_deadline").eq("project_id", AGS.proj)).data || [];
+          var shifted = after.filter(function (x) { return x.id !== t.id && before[x.id] != null && before[x.id] !== (x.date_start || "") + "|" + (x.date_deadline || ""); }).length;
+          toast(shifted ? "Moved, and " + shifted + " waiting task" + (shifted > 1 ? "s" : "") + " moved with it" : "Moved");
+          wsRenderTasks(document.getElementById("pws-body"), { id: AGS.proj });
+        }
+        bar.addEventListener("pointermove", mv); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", cancel);
+      });
+    });
+  }
+  function ganttUndated(list) {
+    if (!list.length) return "";
+    return '<div class="tg-undated"><div class="tg-uh">No dates <span class="mw-n">' + list.length + '</span></div>' + list.map(function (t) { return '<button type="button" class="tg-u" data-id="' + t.id + '">' + esc(t.name) + '</button>'; }).join("") + '</div>';
+  }
+  function wireGanttCommon(body, tasks, ctx) {
+    var eb = body.querySelector(".tg-editbtn"); if (eb) eb.onclick = function () { GANTT.edit = !GANTT.edit; renderTaskGantt(body, tasks, ctx); };
+    body.querySelectorAll(".tg-tools [data-z]").forEach(function (b) { b.onclick = function () { GANTT.zoom = b.dataset.z; renderTaskGantt(body, tasks, ctx); }; });
+    body.querySelectorAll(".tg-lbl, .tg-u").forEach(function (b) { b.onclick = function () { openTaskPanel(b.dataset.id, AGS.proj); }; });
   }
   // Tasks grouped under their Task List (collapsible sections), like ActiveCollab's default.
   function renderBoardLists(body, tasks, ctx) {
