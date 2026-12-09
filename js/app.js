@@ -1874,7 +1874,7 @@
         { label: "My Work", action: "proj.mywork" },
         { label: "Updates", action: "proj.updates" },
         { label: "Programme", action: "proj.schedule" },
-        { label: "Timesheets", action: "ts.list" },
+        { label: "Time", items: [["Weekly timesheet", "ts.week"], ["Timesheets", "ts.list"], ["Workload", "proj.workload"]] },
         { label: "Commercial & cost", action: "proj.jobcost" },
         { label: "Configuration", items: [["Task Labels", "proj.labels"]] }
       ]
@@ -2107,7 +2107,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "task.list": "project", "ts.list": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2195,8 +2195,8 @@
   var FEATURE_ACTIONS = {};
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
-    ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
-    ["proj.board", "proj.mywork", "proj.updates", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
+    ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
+    ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
@@ -4799,6 +4799,8 @@
       case "proj.list": return renderList(cfgProjects());
       case "task.list": return renderList(cfgTasks());
       case "ts.list": return renderList(cfgTimesheets());
+      case "ts.week": return renderTimesheetWeek();
+      case "proj.workload": return renderWorkload();
       case "pc.list": return renderList(cfgCertificates());
       case "var.list": return renderList(cfgVariations());
       case "sc.list": return renderList(cfgSubcontracts());
@@ -16819,6 +16821,239 @@
     body.querySelectorAll(".tg-tools [data-z]").forEach(function (b) { b.onclick = function () { GANTT.zoom = b.dataset.z; renderTaskGantt(body, tasks, ctx); }; });
     body.querySelectorAll(".tg-lbl, .tg-u").forEach(function (b) { b.onclick = function () { openTaskPanel(b.dataset.id, AGS.proj); }; });
   }
+  // ---- Weekly timesheet: a person's week as a grid, and the team's week ----
+  // Rows are project (and task) lines, columns are Monday to Sunday. Type hours
+  // in a cell and it is saved when you leave it. A cell that holds an approved or
+  // invoiced entry is locked: that time may already be on a client's invoice.
+  // "Team" shows everyone's hours for the week against what they can work.
+  var TSW = { mode: "mine", week: null, emp: null };
+  function tswMonday(iso) { var d = iso ? parseD(iso) : new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return fmtD(d); }
+  function tswFmtH(h) { h = Math.round(h * 100) / 100; return h ? (h % 1 ? h.toFixed(2).replace(/0$/, "") : String(h)) : ""; }
+  function empCapacity(e) { var c = Number(e && e.capacity_hours); return c > 0 ? c : 40; }
+  async function renderTimesheetWeek() {
+    if (!TSW.week) TSW.week = tswMonday();
+    var wk = TSW.week, days = []; for (var i = 0; i < 7; i++) days.push(ganttAdd(wk, i));
+    var dEnd = days[6], tdy = today();
+    var main = document.getElementById("o-main");
+    var lbl = agDate(wk) + " to " + agDate(dEnd) + " " + dEnd.slice(0, 4);
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Weekly timesheet") +
+      '<div class="gap"></div><div class="mw-seg tsw-mode"><button class="mw-sg' + (TSW.mode === "mine" ? " on" : "") + '" data-m="mine">Person</button><button class="mw-sg' + (TSW.mode === "team" ? " on" : "") + '" data-m="team">Team</button></div>' +
+      '<div class="tsw-nav"><button class="o-filtbtn" id="tsw-prev" aria-label="Previous week">&#8249;</button><button class="o-filtbtn" id="tsw-this">This week</button><button class="o-filtbtn" id="tsw-next" aria-label="Next week">&#8250;</button><b class="tsw-lbl">' + esc(lbl) + '</b></div></div>' +
+      '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>';
+    wireBc();
+    main.querySelectorAll(".tsw-mode [data-m]").forEach(function (b) { b.onclick = function () { TSW.mode = b.dataset.m; renderTimesheetWeek(); }; });
+    document.getElementById("tsw-prev").onclick = function () { TSW.week = ganttAdd(TSW.week, -7); renderTimesheetWeek(); };
+    document.getElementById("tsw-next").onclick = function () { TSW.week = ganttAdd(TSW.week, 7); renderTimesheetWeek(); };
+    document.getElementById("tsw-this").onclick = function () { TSW.week = tswMonday(); renderTimesheetWeek(); };
+    var body = document.getElementById("o-body");
+    var res = await Promise.all([
+      sb.from("hr_employees").select("id,name,user_id,capacity_hours,is_active").eq("company_id", S.company.id).order("name"),
+      allRows(function () { return sb.from("timesheets").select("id,project_id,task_id,employee_id,user_id,work_date,hours,name,approved,is_invoiced").eq("company_id", S.company.id).gte("work_date", wk).lte("work_date", dEnd).order("id"); }),
+      sb.from("hr_leaves").select("employee_id,date_from,date_to,state,leave_type").eq("company_id", S.company.id).lte("date_from", dEnd).gte("date_to", wk)
+    ]);
+    var emps = (res[0].data || []).filter(function (e) { return e.is_active !== false; }), ts = res[1] || [], leaves = (res[2].data || []).filter(function (l) { return l.state === "approved" || l.state === "validate"; });
+    var me = await myEmployee();
+    if (TSW.emp == null) TSW.emp = me ? me.id : (emps[0] ? emps[0].id : "");
+    function leaveOn(eid, d) { return leaves.some(function (l) { return l.employee_id === eid && l.date_from <= d && l.date_to >= d; }); }
+    if (TSW.mode === "team") {
+      var by = {}; ts.forEach(function (t) { var k = t.employee_id || "__none"; var o = by[k] || (by[k] = {}); o[t.work_date] = (o[t.work_date] || 0) + Number(t.hours || 0); });
+      var people = emps.filter(function (e) { return by[e.id] || e.user_id; });
+      if (by.__none) people = people.concat([{ id: "__none", name: "Not linked to a person" }]);
+      var dayTot = {}, grand = 0;
+      var rowsH = people.map(function (e) {
+        var o = by[e.id] || {}, tot = 0;
+        var cells = days.map(function (d) { var h = o[d] || 0; tot += h; dayTot[d] = (dayTot[d] || 0) + h; return '<td class="num' + (leaveOn(e.id, d) ? " tsw-leave" : "") + '"' + (leaveOn(e.id, d) ? ' title="On leave"' : "") + '>' + (h ? tswFmtH(h) : (leaveOn(e.id, d) ? '<span class="muted">leave</span>' : '<span class="muted">-</span>')) + '</td>'; }).join("");
+        grand += tot;
+        var cap = e.id === "__none" ? 0 : empCapacity(e), pct = cap ? Math.round(tot / cap * 100) : 0;
+        return '<tr class="tsw-prow" data-emp="' + e.id + '"><th scope="row"><button type="button" class="tsw-plink" data-emp="' + e.id + '">' + esc(e.name) + '</button></th>' + cells + '<td class="num"><b>' + tswFmtH(tot) + '</b></td><td class="num">' + (cap ? '<span class="tsw-pct ' + (pct > 100 ? "hi" : pct >= 80 ? "ok" : "lo") + '">' + pct + '%</span>' : "") + '</td></tr>';
+      }).join("");
+      body.innerHTML = '<div class="tsw-wrap"><div class="tsw-scroll"><table class="o-lines tsw-tbl"><thead><tr><th>Person</th>' + days.map(function (d) { var dt = parseD(d); return '<th class="num' + (d === tdy ? " tsw-td" : "") + '">' + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()] + ' ' + dt.getDate() + '</th>'; }).join("") + '<th class="num">Total</th><th class="num" title="Hours logged against the hours this person can work in a week">Of week</th></tr></thead><tbody>' + rowsH + '</tbody>' +
+        '<tfoot><tr><th>Total</th>' + days.map(function (d) { return '<td class="num"><b>' + tswFmtH(dayTot[d] || 0) + '</b></td>'; }).join("") + '<td class="num"><b>' + tswFmtH(grand) + '</b></td><td></td></tr></tfoot></table></div>' +
+        '<p class="tsw-note">Tap a name to open that person\'s week. Hours count every entry, approved or not. A person\'s week is their Capacity in Workload (40 hours unless set).</p></div>';
+      body.querySelectorAll(".tsw-plink").forEach(function (b) { b.onclick = function () { if (b.dataset.emp === "__none") return; TSW.emp = b.dataset.emp; TSW.mode = "mine"; renderTimesheetWeek(); }; });
+      return;
+    }
+    // ---- one person's week ----
+    var empId = TSW.emp;
+    var mine = ts.filter(function (t) { return empId ? t.employee_id === empId : false; });
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var pName = {}; projs.forEach(function (p) { pName[p.id] = p.name; });
+    var tIds = mine.map(function (t) { return t.task_id; }).filter(Boolean);
+    var tName = {};
+    if (tIds.length) ((await sb.from("project_tasks").select("id,name,project_id").in("id", tIds.slice(0, 300))).data || []).forEach(function (t) { tName[t.id] = t.name; });
+    var missingP = mine.map(function (t) { return t.project_id; }).filter(function (id) { return id && !pName[id]; });
+    if (missingP.length) ((await sb.from("projects").select("id,name").in("id", missingP)).data || []).forEach(function (p) { pName[p.id] = p.name; });
+    var lines = {}, order = [];
+    mine.forEach(function (t) { var k = (t.project_id || "") + "|" + (t.task_id || ""); if (!lines[k]) { lines[k] = { p: t.project_id, t: t.task_id, cells: {} }; order.push(k); } (lines[k].cells[t.work_date] = lines[k].cells[t.work_date] || []).push(t); });
+    (TSW.extra || []).forEach(function (k) { if (!lines[k] && k.indexOf(wk + "#") === 0) { var kk = k.slice(wk.length + 1), pp = kk.split("|"); lines[kk] = { p: pp[0], t: pp[1] || null, cells: {} }; order.push(kk); } });
+    var emp = emps.filter(function (e) { return e.id === empId; })[0];
+    var empSel = '<select id="tsw-emp" class="o-filtbtn" aria-label="Whose week">' + (empId ? "" : '<option value="">Pick a person</option>') + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === empId ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("") + '</select>';
+    var dayTot = {}, grand = 0;
+    var rowsHtml = order.map(function (k) {
+      var L2 = lines[k], tot = 0;
+      var cells = days.map(function (d) {
+        var arr = L2.cells[d] || [], h = arr.reduce(function (a, x) { return a + Number(x.hours || 0); }, 0); tot += h; dayTot[d] = (dayTot[d] || 0) + h;
+        var locked = arr.some(function (x) { return x.approved || x.is_invoiced; }), multi = arr.length > 1;
+        var lv = leaveOn(empId, d);
+        if (locked || multi) return '<td class="num tsw-lock' + (lv ? " tsw-leave" : "") + '" title="' + (locked ? "Approved or invoiced: change it in Timesheets" : "Several entries on this day: change them in Timesheets") + '">' + tswFmtH(h) + (locked ? ' <span aria-hidden="true">&#128274;</span>' : ' <span aria-hidden="true">+</span>') + '</td>';
+        return '<td class="num' + (lv ? " tsw-leave" : "") + (d === tdy ? " tsw-tdc" : "") + '"><input class="tsw-in" inputmode="decimal" aria-label="Hours on ' + esc(agDate(d)) + ' for ' + esc(pName[L2.p] || "project") + '" data-k="' + esc(k) + '" data-d="' + d + '" data-id="' + (arr[0] ? arr[0].id : "") + '" value="' + tswFmtH(h) + '" placeholder="' + (lv ? "leave" : "") + '"></td>';
+      }).join("");
+      grand += tot;
+      return '<tr><th scope="row"><div class="tsw-pj">' + esc(pName[L2.p] || "(project)") + '</div>' + (L2.t ? '<div class="tsw-tk">' + esc(tName[L2.t] || "Task") + '</div>' : '<div class="tsw-tk muted">Whole project</div>') + '</th>' + cells + '<td class="num"><b>' + tswFmtH(tot) + '</b></td></tr>';
+    }).join("");
+    var cap = empCapacity(emp), pct = cap ? Math.round(grand / cap * 100) : 0;
+    body.innerHTML = '<div class="tsw-wrap"><div class="tsw-top">' + empSel + '<span class="tsw-sum"><b>' + tswFmtH(grand) + ' h</b> of ' + cap + ' h <span class="tsw-pct ' + (pct > 100 ? "hi" : pct >= 80 ? "ok" : "lo") + '">' + pct + '%</span></span><span class="gap"></span><button class="o-filtbtn pri" id="tsw-add">+ Line</button></div>' +
+      (order.length ? '<div class="tsw-scroll"><table class="o-lines tsw-tbl tsw-grid"><thead><tr><th>Project / task</th>' + days.map(function (d) { var dt = parseD(d); return '<th class="num' + (d === tdy ? " tsw-td" : "") + '">' + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()] + ' ' + dt.getDate() + '</th>'; }).join("") + '<th class="num">Total</th></tr></thead><tbody>' + rowsHtml + '</tbody>' +
+        '<tfoot><tr><th>Total</th>' + days.map(function (d) { return '<td class="num"><b>' + tswFmtH(dayTot[d] || 0) + '</b></td>'; }).join("") + '<td class="num"><b>' + tswFmtH(grand) + '</b></td></tr></tfoot></table></div>'
+        : '<div class="o-empty2"><div class="o-empty2-t">No time this week</div><div class="o-empty2-h">Press + Line, pick the project (and task if you like), then type the hours under each day.</div></div>') +
+      '<p class="tsw-note">Hours save when you leave the box. Clear a box to remove that day\'s entry. Approved or invoiced hours are locked.</p></div>';
+    var es = document.getElementById("tsw-emp"); if (es) es.onchange = function () { TSW.emp = es.value; renderTimesheetWeek(); };
+    document.getElementById("tsw-add").onclick = function () { tswAddLine(projs, wk); };
+    body.querySelectorAll(".tsw-in").forEach(function (inp) {
+      inp.onfocus = function () { inp.select(); };
+      inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
+      inp.onchange = async function () {
+        var raw = inp.value.trim().replace(",", "."), h = raw === "" ? 0 : parseFloat(raw);
+        if (raw !== "" && !(h >= 0 && h <= 24)) { toast("Hours must be between 0 and 24"); inp.value = ""; return; }
+        var L2 = lines[inp.dataset.k], id = inp.dataset.id, r;
+        inp.disabled = true;
+        if (id && !h) r = await sb.from("timesheets").delete().eq("id", id);
+        else if (id) r = await sb.from("timesheets").update({ hours: h }).eq("id", id);
+        else if (h) {
+          var e2 = emps.filter(function (x) { return x.id === empId; })[0];
+          r = await sb.from("timesheets").insert({ company_id: S.company.id, project_id: L2.p, task_id: L2.t || null, work_date: inp.dataset.d, hours: h, name: "Timesheet", employee_id: empId || null, user_id: (e2 && e2.user_id) || (me && me.id === empId ? S.user.id : null) }).select("id").single();
+        }
+        inp.disabled = false;
+        if (r && r.error) { toast("Could not save: " + errMsg(r.error)); renderTimesheetWeek(); return; }
+        renderTimesheetWeek();
+      };
+    });
+  }
+  async function tswAddLine(projs, wk) {
+    if (!projs.length) { toast("Create a project first"); return; }
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Add a line</h3><div class="form"><div><label for="tsl-p">Project</label><select id="tsl-p">' + projs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("") + '</select></div>' +
+      '<div><label for="tsl-t">Task (optional)</label><select id="tsl-t"><option value="">Whole project</option></select></div></div>' +
+      '<div class="foot"><button class="btn" id="tsl-c">Cancel</button><button class="btn pri u-app" id="tsl-ok">Add</button></div></div>';
+    document.body.appendChild(m);
+    async function loadTasks() {
+      var pid = document.getElementById("tsl-p").value;
+      var ts = (await sb.from("project_tasks").select("id,name,board_stage").eq("project_id", pid).order("name").limit(1000)).data || [];
+      document.getElementById("tsl-t").innerHTML = '<option value="">Whole project</option>' + ts.filter(function (t) { return t.board_stage !== "done"; }).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join("");
+    }
+    document.getElementById("tsl-p").onchange = loadTasks; loadTasks();
+    document.getElementById("tsl-c").onclick = function () { m.remove(); };
+    document.getElementById("tsl-ok").onclick = function () {
+      var k = document.getElementById("tsl-p").value + "|" + (document.getElementById("tsl-t").value || "");
+      TSW.extra = (TSW.extra || []).concat([wk + "#" + k]); m.remove(); renderTimesheetWeek();
+    };
+  }
+
+  // ---- Workload: who has too much, week by week ----
+  // Each open task with an Estimate (hours) is spread over the working days
+  // between its Start and Due date (or put on its Due date when it has no
+  // Start). A week's load is compared with what the person can work: their
+  // weekly capacity, less approved leave and the weekdays they said they cannot
+  // work (Availability). Tasks with no estimate are counted, not guessed.
+  var WL = { weeks: 6, start: null };
+  async function renderWorkload() {
+    if (!WL.start) WL.start = tswMonday();
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Workload") +
+      '<div class="gap"></div><div class="tsw-nav"><button class="o-filtbtn" id="wl-prev" aria-label="Earlier">&#8249;</button><button class="o-filtbtn" id="wl-this">This week</button><button class="o-filtbtn" id="wl-next" aria-label="Later">&#8250;</button></div></div>' +
+      '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>';
+    wireBc();
+    document.getElementById("wl-prev").onclick = function () { WL.start = ganttAdd(WL.start, -7); renderWorkload(); };
+    document.getElementById("wl-next").onclick = function () { WL.start = ganttAdd(WL.start, 7); renderWorkload(); };
+    document.getElementById("wl-this").onclick = function () { WL.start = tswMonday(); renderWorkload(); };
+    var weeks = []; for (var i = 0; i < WL.weeks; i++) weeks.push(ganttAdd(WL.start, i * 7));
+    var end = ganttAdd(weeks[weeks.length - 1], 6);
+    var res = await Promise.all([
+      sb.from("hr_employees").select("id,name,capacity_hours,is_active").eq("company_id", S.company.id).order("name"),
+      allRows(function () { return sb.from("project_tasks").select("id,name,project_id,assignee_id,date_start,date_deadline,planned_hours,board_stage,completed_at, projects(name)").eq("company_id", S.company.id).not("assignee_id", "is", null).neq("board_stage", "done").is("completed_at", null).order("id"); }),
+      sb.from("hr_leaves").select("employee_id,date_from,date_to,state").eq("company_id", S.company.id).lte("date_from", end).gte("date_to", WL.start),
+      sb.from("employee_availability").select("employee_id,day_of_week,on_date,from_time,to_time,is_available").eq("company_id", S.company.id).eq("is_available", false)
+    ]);
+    var emps = (res[0].data || []).filter(function (e) { return e.is_active !== false; }), tasks = res[1] || [];
+    var leaves = (res[2].data || []).filter(function (l) { return l.state === "approved" || l.state === "validate"; }), unav = res[3].data || [];
+    var tdy = today();
+    function workDay(d) { var w = parseD(d).getDay(); return w !== 0 && w !== 6; }
+    function offDay(eid, d) {
+      if (leaves.some(function (l) { return l.employee_id === eid && l.date_from <= d && l.date_to >= d; })) return "leave";
+      var w = parseD(d).getDay();
+      if (unav.some(function (a) { return a.employee_id === eid && !a.from_time && !a.to_time && ((a.on_date && a.on_date === d) || (!a.on_date && a.day_of_week != null && Number(a.day_of_week) === w)); })) return "off";
+      return "";
+    }
+    // load per person per week
+    var load = {}, noEst = {}, overdueN = {}, list = {};
+    function add(eid, wk, h, t) { var o = load[eid] || (load[eid] = {}); o[wk] = (o[wk] || 0) + h; var l = list[eid] || (list[eid] = {}); (l[wk] = l[wk] || []).push(t); }
+    tasks.forEach(function (t) {
+      var eid = t.assignee_id; if (!eid) return;
+      var due = t.date_deadline, st = t.date_start || due;
+      if (!due) { noEst[eid] = (noEst[eid] || 0) + 1; return; }
+      if (due < tdy) { overdueN[eid] = (overdueN[eid] || 0) + 1; }
+      var h = Number(t.planned_hours) || 0;
+      if (!h) { noEst[eid] = (noEst[eid] || 0) + 1; var wk0 = tswMonday(due < tdy ? tdy : due); if (wk0 >= WL.start && wk0 <= weeks[weeks.length - 1]) { var l = list[eid] || (list[eid] = {}); (l[wk0] = l[wk0] || []).push(t); } return; }
+      // overdue work still has to be done: it lands from today
+      if (due < tdy) { st = tdy; due = tdy; } else if (st < tdy) st = tdy;
+      var wd = [], d = st; while (d <= due) { if (workDay(d)) wd.push(d); d = ganttAdd(d, 1); if (wd.length > 400) break; }
+      if (!wd.length) wd = [due];
+      var per = h / wd.length;
+      wd.forEach(function (x) { var wk = tswMonday(x); if (wk >= WL.start && wk <= weeks[weeks.length - 1]) add(eid, wk, per, t); });
+    });
+    // dedupe task lists per cell
+    Object.keys(list).forEach(function (e) { Object.keys(list[e]).forEach(function (w) { var seen = {}; list[e][w] = list[e][w].filter(function (t) { if (seen[t.id]) return false; seen[t.id] = 1; return true; }); }); });
+    function capWeek(e, wk) {
+      var cap = empCapacity(e), perDay = cap / 5, c = 0, offs = 0;
+      for (var i = 0; i < 7; i++) { var d = ganttAdd(wk, i); if (!workDay(d)) continue; if (offDay(e.id, d)) offs++; else c += perDay; }
+      return { cap: Math.round(c * 10) / 10, offs: offs };
+    }
+    var people = emps.filter(function (e) { return load[e.id] || list[e.id] || noEst[e.id]; });
+    var others = emps.length - people.length;
+    var body = document.getElementById("o-body");
+    if (!people.length) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Nobody has open assigned work</div><div class="o-empty2-h">Assign tasks and give them an Estimate (hours) and a Due date in the task panel. Workload then shows each person\'s week against what they can work.</div></div>'; return; }
+    var head = '<tr><th>Person</th>' + weeks.map(function (w) { return '<th class="num' + (w === tswMonday() ? " tsw-td" : "") + '">' + esc(agDate(w)) + '</th>'; }).join("") + '</tr>';
+    var rowsH = people.map(function (e) {
+      var cells = weeks.map(function (w) {
+        var h = (load[e.id] && load[e.id][w]) || 0, cw = capWeek(e, w), pct = cw.cap ? Math.round(h / cw.cap * 100) : (h ? 999 : 0);
+        var n = (list[e.id] && list[e.id][w] ? list[e.id][w].length : 0);
+        var cls = !h ? "z" : pct > 100 ? "hi" : pct >= 80 ? "ok" : "lo";
+        return '<td class="wl-c"><button type="button" class="wl-cell ' + cls + '" data-emp="' + e.id + '" data-wk="' + w + '" aria-label="' + esc(e.name) + ', week of ' + esc(agDate(w)) + ': ' + tswFmtH(h) + ' of ' + cw.cap + ' hours"' + (n ? "" : " disabled") + '>' +
+          '<b>' + (h ? tswFmtH(Math.round(h * 10) / 10) : "0") + '<small>/' + cw.cap + ' h</small></b>' +
+          '<span class="wl-bar"><i style="width:' + Math.min(100, pct) + '%"></i></span>' +
+          '<small class="wl-sub">' + (n ? n + " task" + (n > 1 ? "s" : "") : "&nbsp;") + (cw.offs ? ' &middot; ' + cw.offs + ' day' + (cw.offs > 1 ? "s" : "") + ' off' : '') + '</small></button></td>';
+      }).join("");
+      var flags = (overdueN[e.id] ? '<span class="wl-flag over">' + overdueN[e.id] + ' overdue</span>' : '') + (noEst[e.id] ? '<span class="wl-flag" title="Open tasks with no Estimate or no Due date are not counted in the hours">' + noEst[e.id] + ' not estimated</span>' : '');
+      return '<tr><th scope="row"><div class="wl-name">' + esc(e.name) + '</div><button type="button" class="wl-capbtn" data-emp="' + e.id + '" title="Hours this person can work in a full week">' + empCapacity(e) + ' h/week</button>' + flags + '</th>' + cells + '</tr>';
+    }).join("");
+    body.innerHTML = '<div class="tsw-wrap wl-wrap"><div class="wl-legend"><span><i class="lo"></i>Room to spare</span><span><i class="ok"></i>80 to 100%</span><span><i class="hi"></i>Over capacity</span></div>' +
+      '<div class="tsw-scroll"><table class="o-lines tsw-tbl wl-tbl"><thead>' + head + '</thead><tbody>' + rowsH + '</tbody></table></div>' +
+      '<p class="tsw-note">Hours come from each open task\'s Estimate, spread over the working days from its Start to its Due date. Overdue work is counted from today. Capacity drops for approved leave and for weekdays a person said they cannot work.' + (others ? ' ' + others + ' other people have no open assigned work.' : '') + '</p></div>';
+    body.querySelectorAll(".wl-cell").forEach(function (b) {
+      b.onclick = function () {
+        var arr = (list[b.dataset.emp] && list[b.dataset.emp][b.dataset.wk]) || []; if (!arr.length) return;
+        var e = emps.filter(function (x) { return x.id === b.dataset.emp; })[0];
+        var m = document.createElement("div"); m.className = "modal on";
+        m.innerHTML = '<div class="sheet"><h3>' + esc(e ? e.name : "") + ', week of ' + esc(agDate(b.dataset.wk)) + '</h3><div class="wl-list">' + arr.map(function (t) {
+          return '<button type="button" class="mw-row" data-id="' + t.id + '" data-proj="' + t.project_id + '"><div class="mw-main"><div class="mw-t">' + esc(t.name) + '</div><div class="mw-s">' + esc(t.projects ? t.projects.name : "") + (Number(t.planned_hours) ? ' &middot; ' + tswFmtH(Number(t.planned_hours)) + ' h estimate' : ' &middot; no estimate') + '</div></div>' + (t.date_deadline ? '<span class="mw-due' + (t.date_deadline < tdy ? " over" : "") + '">' + esc(agDate(t.date_deadline)) + '</span>' : '') + '</button>';
+        }).join("") + '</div><div class="foot"><button class="btn" id="wl-close">Close</button></div></div>';
+        document.body.appendChild(m);
+        document.getElementById("wl-close").onclick = function () { m.remove(); };
+        m.querySelectorAll(".mw-row").forEach(function (r) { r.onclick = function () { m.remove(); AGS.proj = r.dataset.proj; openTaskPanel(r.dataset.id, r.dataset.proj, function () { renderWorkload(); }); }; });
+      };
+    });
+    body.querySelectorAll(".wl-capbtn").forEach(function (b) {
+      b.onclick = async function () {
+        var e = emps.filter(function (x) { return x.id === b.dataset.emp; })[0];
+        var v = window.prompt("Hours " + (e ? e.name : "this person") + " can work in a full week:", String(empCapacity(e)));
+        if (v == null) return; var n = parseFloat(String(v).replace(",", "."));
+        if (!(n >= 0 && n <= 100)) { toast("Enter hours between 0 and 100"); return; }
+        var r = await sb.from("hr_employees").update({ capacity_hours: n }).eq("id", b.dataset.emp);
+        if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
+        toast("Capacity saved"); renderWorkload();
+      };
+    });
+  }
   // Tasks grouped under their Task List (collapsible sections), like ActiveCollab's default.
   function renderBoardLists(body, tasks, ctx) {
     var stages = ctx.stages || [];
@@ -17287,6 +17522,7 @@
       '<div class="ag-sf"><label>Assignee</label><select id="tp-assignee">' + empOpts(t.assignee_id) + '</select></div>' +
       '<div class="ag-sf-2"><div class="ag-sf"><label>Priority</label><select id="tp-prio">' + prioOpts + '</select></div><div class="ag-sf"><label>Points</label><input id="tp-points" type="number" step="0.5" min="0" value="' + (Number(t.points) || 0) + '"></div></div>' +
       '<div class="ag-sf"><label>Sprint</label><select id="tp-sprint">' + sprintOpts + '</select></div>' +
+      '<div class="ag-sf"><label for="tp-est">Estimate (hours)</label><input id="tp-est" type="number" step="0.5" min="0" inputmode="decimal" value="' + (Number(t.planned_hours) || "") + '" placeholder="How long it should take"></div>' +
       '<div class="ag-sf-2"><div class="ag-sf"><label>Start</label><input id="tp-start" type="date" value="' + (t.date_start || "") + '"></div><div class="ag-sf"><label>Due</label><input id="tp-due" type="date" value="' + (t.date_deadline || "") + '"></div></div>' +
       '<div class="ag-sf"><label>Blocked by</label><select id="tp-block">' + blockOpts + '</select></div>' +
       '<div class="ag-sf"><label>Labels</label><div id="tp-labels" class="ag-labels"></div></div>' +
@@ -17396,7 +17632,7 @@
           '<div class="tp-time-run"><button class="tp-play' + (mine ? " on" : "") + '" id="tp-play" title="' + (mine ? "Stop and log" : "Start timer") + '">' +
           (mine ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>' : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>') +
           '</button><span class="tp-time-el" id="tp-time-el">' + (mine ? timerFmt(Date.now() - run.start) : "00:00") + '</span></div>';
-        document.getElementById("tp-time-add").onclick = function () { openTimesheetModal(projectId, function () { render(); }); };
+        document.getElementById("tp-time-add").onclick = function () { openTimesheetModal(projectId, function () { render(); }, taskId); };
         document.getElementById("tp-play").onclick = async function () {
           var r2 = timerGet();
           if (r2 && r2.taskId === taskId) { await timerStop(); } else { await timerStart({ id: taskId, project_id: projectId, name: t.name }); }
@@ -17411,7 +17647,7 @@
     document.querySelector(".ag-tp-save").onclick = async function () {
       var name = gv("tp-name"); if (!name) { toast("Task name required"); return; }
       var newStage = document.getElementById("tp-stage").value, newAssignee = document.getElementById("tp-assignee").value || null, newPrio = document.getElementById("tp-prio").value;
-      var row = { name: name, description: document.getElementById("tp-desc").value, board_stage: newStage, assignee_id: newAssignee, priority: newPrio, points: parseFloat(gv("tp-points")) || 0, sprint_id: document.getElementById("tp-sprint").value || null, date_start: gv("tp-start") || null, date_deadline: gv("tp-due") || null, blocked_by: document.getElementById("tp-block").value || null, labels: selLabels, is_agile: true, completed_at: newStage === "done" ? (t.completed_at || new Date().toISOString()) : null };
+      var row = { name: name, description: document.getElementById("tp-desc").value, board_stage: newStage, assignee_id: newAssignee, priority: newPrio, points: parseFloat(gv("tp-points")) || 0, sprint_id: document.getElementById("tp-sprint").value || null, date_start: gv("tp-start") || null, date_deadline: gv("tp-due") || null, blocked_by: document.getElementById("tp-block").value || null, planned_hours: parseFloat(gv("tp-est")) || null, labels: selLabels, is_agile: true, completed_at: newStage === "done" ? (t.completed_at || new Date().toISOString()) : null };
       if (isNew) {
         row.company_id = S.company.id; row.project_id = projectId;
         var ins = await sb.from("project_tasks").insert(row).select("id").single();
@@ -22955,14 +23191,14 @@
     var sv = m.querySelector(".btn.pri");
     if (sv) sv.textContent = t.is_invoiced ? "Close" : (t.approved ? "Withdraw approval" : "Approve these hours");
   }
-  async function openTimesheetModal(projectId, onDone) {
+  async function openTimesheetModal(projectId, onDone, taskId) {
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     if (!projects.length) { toast("Create a project first"); return; }
-    var tasks = (await sb.from("project_tasks").select("id,name,project_id").eq("company_id", S.company.id).order("name")).data || [];
+    var tasks = await allRows(function () { return sb.from("project_tasks").select("id,name,project_id").eq("company_id", S.company.id).order("name"); });
     var m = document.createElement("div"); m.className = "modal on"; m.id = "tsmodal";
     var pj = projectId || projects[0].id;
     var projOpts = projects.map(function (p) { return '<option value="' + p.id + '"' + (p.id === pj ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
-    function taskOptsFor(pid) { return '<option value="">(none)</option>' + tasks.filter(function (t) { return t.project_id === pid; }).map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join(""); }
+    function taskOptsFor(pid) { return '<option value="">(none)</option>' + tasks.filter(function (t) { return t.project_id === pid; }).map(function (t) { return '<option value="' + t.id + '"' + (t.id === taskId ? " selected" : "") + '>' + esc(t.name) + '</option>'; }).join(""); }
     m.innerHTML = '<div class="sheet"><h3>Log time</h3><div class="form">' +
       '<div class="row2"><div><label>Date</label>' + fhint("__tsdate", "The day the work was done.") + '<input id="ts-date" type="date" value="' + today() + '"></div><div><label>Hours</label>' + fhint("__tshours", "How many hours you spent.") + '<input id="ts-hours" type="number" step="0.25" value="1"></div></div>' +
       '<div><label>Project</label>' + fhint("__tsproj", "The project this time is charged to.") + '<select id="ts-proj">' + projOpts + '</select></div>' +
