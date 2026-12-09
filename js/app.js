@@ -1875,6 +1875,7 @@
         { label: "Updates", action: "proj.updates" },
         { label: "Programme", action: "proj.schedule" },
         { label: "Time", items: [["Weekly timesheet", "ts.week"], ["Timesheets", "ts.list"], ["Workload", "proj.workload"]] },
+        { label: "Reports", action: "proj.reports" },
         { label: "Commercial & cost", action: "proj.jobcost" },
         { label: "Configuration", items: [["Task Labels", "proj.labels"]] }
       ]
@@ -2107,7 +2108,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2196,7 +2197,7 @@
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
     ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
-    ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
+    ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
@@ -4801,6 +4802,7 @@
       case "ts.list": return renderList(cfgTimesheets());
       case "ts.week": return renderTimesheetWeek();
       case "proj.workload": return renderWorkload();
+      case "proj.reports": return renderProjectReports();
       case "pc.list": return renderList(cfgCertificates());
       case "var.list": return renderList(cfgVariations());
       case "sc.list": return renderList(cfgSubcontracts());
@@ -17053,6 +17055,114 @@
         toast("Capacity saved"); renderWorkload();
       };
     });
+  }
+  // ---- Project reports: time, task progress and what is late ----
+  // Hours only, never money, so anyone who can see Projects can read it (costs
+  // and billing stay behind the Contracting app's money switches).
+  var PREP = { tab: "time", period: "month", from: "", to: "", proj: "", emp: "" };
+  function prepRange() {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    var y = d.getFullYear(), m = d.getMonth();
+    if (PREP.period === "week") { var mon = tswMonday(); return [mon, ganttAdd(mon, 6)]; }
+    if (PREP.period === "lastmonth") return [fmtD(new Date(y, m - 1, 1)), fmtD(new Date(y, m, 0))];
+    if (PREP.period === "quarter") { var q = Math.floor(m / 3) * 3; return [fmtD(new Date(y, q, 1)), fmtD(new Date(y, q + 3, 0))]; }
+    if (PREP.period === "year") return [y + "-01-01", y + "-12-31"];
+    if (PREP.period === "custom" && PREP.from && PREP.to) return [PREP.from, PREP.to];
+    return [fmtD(new Date(y, m, 1)), fmtD(new Date(y, m + 1, 0))];
+  }
+  async function renderProjectReports() {
+    var rg = prepRange(), main = document.getElementById("o-main");
+    var periods = [["week", "This week"], ["month", "This month"], ["lastmonth", "Last month"], ["quarter", "This quarter"], ["year", "This year"], ["custom", "Custom"]];
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Project reports") + '<div class="gap"></div><button class="o-filtbtn" id="prp-csv">Export</button></div>' +
+      '<div class="o-body" id="o-body"><div class="prp-wrap"><div class="prp-filters">' +
+      '<div class="mw-seg prp-tabs" role="tablist">' + [["time", "Time"], ["tasks", "Tasks"], ["late", "Overdue"]].map(function (t) { return '<button role="tab" class="mw-sg' + (PREP.tab === t[0] ? " on" : "") + '" aria-selected="' + (PREP.tab === t[0]) + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+      '<label class="prp-f"><span>Period</span><select id="prp-per">' + periods.map(function (p) { return '<option value="' + p[0] + '"' + (PREP.period === p[0] ? " selected" : "") + '>' + p[1] + '</option>'; }).join("") + '</select></label>' +
+      (PREP.period === "custom" ? '<label class="prp-f"><span>From</span><input type="date" id="prp-from" value="' + esc(PREP.from || rg[0]) + '"></label><label class="prp-f"><span>To</span><input type="date" id="prp-to" value="' + esc(PREP.to || rg[1]) + '"></label>' : '') +
+      '<label class="prp-f"><span>Project</span><select id="prp-proj"><option value="">All projects</option></select></label>' +
+      '<label class="prp-f"><span>Person</span><select id="prp-emp"><option value="">Everyone</option></select></label></div>' +
+      '<div id="prp-out"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    main.querySelectorAll(".prp-tabs [data-t]").forEach(function (b) { b.onclick = function () { PREP.tab = b.dataset.t; renderProjectReports(); }; });
+    document.getElementById("prp-per").onchange = function () { PREP.period = this.value; if (PREP.period === "custom" && !PREP.from) { PREP.from = rg[0]; PREP.to = rg[1]; } renderProjectReports(); };
+    var pf = document.getElementById("prp-from"), pt = document.getElementById("prp-to");
+    if (pf) pf.onchange = function () { PREP.from = pf.value; renderProjectReports(); };
+    if (pt) pt.onchange = function () { PREP.to = pt.value; renderProjectReports(); };
+    var res = await Promise.all([
+      sb.from("projects").select("id,name,is_active").eq("company_id", S.company.id).order("name"),
+      sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
+      allRows(function () { var q = sb.from("timesheets").select("id,project_id,task_id,employee_id,work_date,hours,approved,is_invoiced").eq("company_id", S.company.id).gte("work_date", rg[0]).lte("work_date", rg[1]).order("id"); if (PREP.proj) q = q.eq("project_id", PREP.proj); if (PREP.emp) q = q.eq("employee_id", PREP.emp); return q; }),
+      allRows(function () { var q = sb.from("project_tasks").select("id,name,project_id,assignee_id,board_stage,completed_at,created_at,date_deadline,planned_hours,parent_task_id").eq("company_id", S.company.id).order("id"); if (PREP.proj) q = q.eq("project_id", PREP.proj); if (PREP.emp) q = q.eq("assignee_id", PREP.emp); return q; })
+    ]);
+    var projs = res[0].data || [], emps = res[1].data || [], ts = res[2] || [], tasks = res[3] || [];
+    var pName = {}, eName = {}; projs.forEach(function (p) { pName[p.id] = p.name; }); emps.forEach(function (e) { eName[e.id] = e.name; });
+    var ps = document.getElementById("prp-proj"), es = document.getElementById("prp-emp");
+    ps.innerHTML = '<option value="">All projects</option>' + projs.filter(function (p) { return p.is_active || p.id === PREP.proj; }).map(function (p) { return '<option value="' + p.id + '"' + (p.id === PREP.proj ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    es.innerHTML = '<option value="">Everyone</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === PREP.emp ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
+    ps.onchange = function () { PREP.proj = ps.value; renderProjectReports(); };
+    es.onchange = function () { PREP.emp = es.value; renderProjectReports(); };
+    var out = document.getElementById("prp-out"), tdy = today(), csv = null;
+    function H(h) { return (Math.round(h * 100) / 100).toFixed(2); }
+    function kpis(arr) { return '<div class="prp-kpis">' + arr.map(function (k) { return '<div class="prp-kpi' + (k[2] ? " " + k[2] : "") + '"><span>' + k[0] + '</span><b>' + k[1] + '</b></div>'; }).join("") + '</div>'; }
+    var periodTxt = agDate(rg[0]) + " " + rg[0].slice(0, 4) + " to " + agDate(rg[1]) + " " + rg[1].slice(0, 4);
+    if (PREP.tab === "time") {
+      var tot = 0, appr = 0, inv = 0, byP = {}, byE = {}, byPE = {};
+      ts.forEach(function (t) {
+        var h = Number(t.hours || 0); tot += h; if (t.approved) appr += h; if (t.is_invoiced) inv += h;
+        var p = t.project_id || "__none", e = t.employee_id || "__none";
+        byP[p] = (byP[p] || 0) + h; byE[e] = (byE[e] || 0) + h; var k = p + "|" + e; byPE[k] = (byPE[k] || 0) + h;
+      });
+      var pKeys = Object.keys(byP).sort(function (a, b) { return byP[b] - byP[a]; }), eKeys = Object.keys(byE).sort(function (a, b) { return byE[b] - byE[a]; });
+      function pn(k) { return k === "__none" ? "(no project)" : (pName[k] || "(project)"); }
+      function en(k) { return k === "__none" ? "Not linked to a person" : (eName[k] || "(person)"); }
+      var html = '<p class="prp-period">' + esc(periodTxt) + '</p>' + kpis([["Hours logged", H(tot)], ["Approved", H(appr)], ["Awaiting approval", H(tot - appr), tot - appr > 0 ? "warn" : ""], ["Invoiced", H(inv)]]);
+      if (!ts.length) html += '<div class="o-empty2"><div class="o-empty2-t">No time logged in this period</div><div class="o-empty2-h">Pick another period, or log time with the weekly timesheet or a task\'s stopwatch.</div></div>';
+      else {
+        var maxP = byP[pKeys[0]] || 1;
+        html += '<div class="prp-grid2"><section class="prp-card"><h2>By project</h2>' + pKeys.map(function (k) { return '<div class="prp-barrow"><span class="prp-bl">' + esc(pn(k)) + '</span><span class="prp-bb"><i style="width:' + Math.round(byP[k] / maxP * 100) + '%"></i></span><b>' + H(byP[k]) + '</b></div>'; }).join("") + '</section>' +
+          '<section class="prp-card"><h2>By person</h2>' + eKeys.map(function (k) { return '<div class="prp-barrow"><span class="prp-bl">' + esc(en(k)) + '</span><span class="prp-bb"><i style="width:' + Math.round(byE[k] / (byE[eKeys[0]] || 1) * 100) + '%"></i></span><b>' + H(byE[k]) + '</b></div>'; }).join("") + '</section></div>';
+        html += '<section class="prp-card"><h2>Project by person</h2><div class="tsw-scroll"><table class="o-lines prp-tbl"><thead><tr><th>Project</th>' + eKeys.map(function (k) { return '<th class="num">' + esc(en(k)) + '</th>'; }).join("") + '<th class="num">Total</th></tr></thead><tbody>' +
+          pKeys.map(function (p) { return '<tr><th scope="row">' + esc(pn(p)) + '</th>' + eKeys.map(function (e) { var v = byPE[p + "|" + e]; return '<td class="num">' + (v ? H(v) : '<span class="muted">-</span>') + '</td>'; }).join("") + '<td class="num"><b>' + H(byP[p]) + '</b></td></tr>'; }).join("") +
+          '</tbody></table></div></section>';
+      }
+      out.innerHTML = html;
+      csv = ["Project time " + rg[0] + " " + rg[1], ["Project", "Person", "Hours"], pKeys.reduce(function (a, p) { eKeys.forEach(function (e) { var v = byPE[p + "|" + e]; if (v) a.push([pn(p), en(e), H(v)]); }); return a; }, [])];
+    } else if (PREP.tab === "tasks") {
+      var roots = tasks.filter(function (t) { return !t.parent_task_id; });
+      function isDone(t) { return t.board_stage === "done" || !!t.completed_at; }
+      var doneIn = roots.filter(function (t) { return t.completed_at && t.completed_at.slice(0, 10) >= rg[0] && t.completed_at.slice(0, 10) <= rg[1]; });
+      var createdIn = roots.filter(function (t) { return t.created_at && t.created_at.slice(0, 10) >= rg[0] && t.created_at.slice(0, 10) <= rg[1]; });
+      var open = roots.filter(function (t) { return !isDone(t); }), late = open.filter(function (t) { return t.date_deadline && t.date_deadline < tdy; });
+      var onTime = doneIn.filter(function (t) { return t.date_deadline; }), onTimeN = onTime.filter(function (t) { return t.completed_at.slice(0, 10) <= t.date_deadline; }).length;
+      var cyc = doneIn.filter(function (t) { return t.created_at; }).map(function (t) { return (new Date(t.completed_at) - new Date(t.created_at)) / 86400000; });
+      var avg = cyc.length ? Math.round(cyc.reduce(function (a, b) { return a + b; }, 0) / cyc.length * 10) / 10 : null;
+      var html2 = '<p class="prp-period">' + esc(periodTxt) + '</p>' + kpis([["Completed", String(doneIn.length), "good"], ["Created", String(createdIn.length)], ["Open now", String(open.length)], ["Overdue now", String(late.length), late.length ? "bad" : ""], ["On time", onTime.length ? Math.round(onTimeN / onTime.length * 100) + "%" : "-"], ["Average days to finish", avg == null ? "-" : String(avg)]]);
+      var byPj = {}; roots.forEach(function (t) { var o = byPj[t.project_id] || (byPj[t.project_id] = { n: 0, d: 0, open: 0, late: 0, doneIn: 0 }); o.n++; if (isDone(t)) o.d++; else { o.open++; if (t.date_deadline && t.date_deadline < tdy) o.late++; } });
+      doneIn.forEach(function (t) { if (byPj[t.project_id]) byPj[t.project_id].doneIn++; });
+      var pk = Object.keys(byPj).sort(function (a, b) { return (pName[a] || "") < (pName[b] || "") ? -1 : 1; });
+      var byPe = {}; roots.forEach(function (t) { var k = t.assignee_id || "__none"; var o = byPe[k] || (byPe[k] = { open: 0, late: 0, doneIn: 0 }); if (!isDone(t)) { o.open++; if (t.date_deadline && t.date_deadline < tdy) o.late++; } });
+      doneIn.forEach(function (t) { var k = t.assignee_id || "__none"; (byPe[k] = byPe[k] || { open: 0, late: 0, doneIn: 0 }).doneIn++; });
+      var ek = Object.keys(byPe).sort(function (a, b) { return byPe[b].open - byPe[a].open; });
+      if (!roots.length) html2 += '<div class="o-empty2"><div class="o-empty2-t">No tasks</div><div class="o-empty2-h">No task matches these filters.</div></div>';
+      else {
+        html2 += '<section class="prp-card"><h2>By project</h2><div class="tsw-scroll"><table class="o-lines prp-tbl"><thead><tr><th>Project</th><th>Progress</th><th class="num">Tasks</th><th class="num">Open</th><th class="num">Overdue</th><th class="num">Done in period</th></tr></thead><tbody>' +
+          pk.map(function (p) { var o = byPj[p], pct = o.n ? Math.round(o.d / o.n * 100) : 0; return '<tr><th scope="row">' + esc(pName[p] || "(project)") + '</th><td>' + prjProgress({ _pct: pct, _tasks: o.n, _open: o.open }) + '</td><td class="num">' + o.n + '</td><td class="num">' + o.open + '</td><td class="num">' + (o.late ? '<b class="prp-bad">' + o.late + '</b>' : '0') + '</td><td class="num">' + o.doneIn + '</td></tr>'; }).join("") + '</tbody></table></div></section>' +
+          '<section class="prp-card"><h2>By person</h2><div class="tsw-scroll"><table class="o-lines prp-tbl"><thead><tr><th>Person</th><th class="num">Open</th><th class="num">Overdue</th><th class="num">Done in period</th></tr></thead><tbody>' +
+          ek.map(function (e) { var o = byPe[e]; return '<tr><th scope="row">' + esc(e === "__none" ? "Unassigned" : (eName[e] || "(person)")) + '</th><td class="num">' + o.open + '</td><td class="num">' + (o.late ? '<b class="prp-bad">' + o.late + '</b>' : '0') + '</td><td class="num">' + o.doneIn + '</td></tr>'; }).join("") + '</tbody></table></div></section>';
+      }
+      out.innerHTML = html2;
+      csv = ["Project tasks " + rg[0] + " " + rg[1], ["Project", "Tasks", "Done", "Open", "Overdue", "Done in period"], pk.map(function (p) { var o = byPj[p]; return [pName[p] || "", o.n, o.d, o.open, o.late, o.doneIn]; })];
+    } else {
+      var lateT = tasks.filter(function (t) { return !(t.board_stage === "done" || t.completed_at) && t.date_deadline && t.date_deadline < tdy; }).sort(function (a, b) { return a.date_deadline < b.date_deadline ? -1 : 1; });
+      function daysLate(d) { return Math.round((parseD(tdy) - parseD(d)) / 86400000); }
+      var html3 = kpis([["Overdue tasks", String(lateT.length), lateT.length ? "bad" : "good"], ["More than a week late", String(lateT.filter(function (t) { return daysLate(t.date_deadline) > 7; }).length)]]);
+      html3 += lateT.length ? '<section class="prp-card prp-late">' + lateT.map(function (t) {
+        return '<button type="button" class="mw-row" data-id="' + t.id + '" data-proj="' + t.project_id + '"><div class="mw-main"><div class="mw-t">' + esc(t.name) + '</div><div class="mw-s">' + esc(pName[t.project_id] || "") + ' &middot; ' + esc(t.assignee_id ? (eName[t.assignee_id] || "") : "Unassigned") + '</div></div><span class="mw-due over">' + daysLate(t.date_deadline) + ' d late</span></button>';
+      }).join("") + '</section>' : '<div class="o-empty2"><div class="o-empty2-t">Nothing is overdue</div><div class="o-empty2-h">Every open task is on or before its due date.</div></div>';
+      out.innerHTML = html3;
+      out.querySelectorAll(".mw-row").forEach(function (r) { r.onclick = function () { AGS.proj = r.dataset.proj; openTaskPanel(r.dataset.id, r.dataset.proj, function () { renderProjectReports(); }); }; });
+      csv = ["Overdue tasks " + tdy, ["Task", "Project", "Assignee", "Due", "Days late"], lateT.map(function (t) { return [t.name, pName[t.project_id] || "", t.assignee_id ? (eName[t.assignee_id] || "") : "", t.date_deadline, daysLate(t.date_deadline)]; })];
+    }
+    document.getElementById("prp-csv").onclick = function () { if (!csv || !csv[2].length) { toast("Nothing to export"); return; } evExportCsv(csv[0], csv[1], csv[2]); };
   }
   // Tasks grouped under their Task List (collapsible sections), like ActiveCollab's default.
   function renderBoardLists(body, tasks, ctx) {
