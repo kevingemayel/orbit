@@ -5,7 +5,7 @@
  * screenHelpHTML. Plain English, written for someone doing the job for the
  * first time. Never an em dash.
  *
- * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.updates, ts.week, proj.workload, proj.schedule,
+ * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.updates, ts.week, proj.workload, proj.reports, proj.schedule,
  * ts.list, proj.labels.
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
@@ -418,6 +418,51 @@ orbitScreenHelp({
     ],
     tips: [
       "A task with only a Due date puts all of its hours on that day's week. Give long tasks a Start date so the hours spread out."
+    ]
+  },
+
+  "proj.reports": {
+    title: "Project reports",
+    what: "Project reports answer three questions for any period, project and person: where did the time go, how is the work moving, and what is late. <b>Time</b> totals the hours logged by project and by person (approved, awaiting approval, invoiced). <b>Tasks</b> shows how many tasks were completed and created, how many are open and overdue, the share finished on time and how many days a task takes on average, per project and per person. <b>Overdue</b> lists every open task past its due date, the latest first. Reports show hours and counts only, never money.",
+    when: [
+      "At month end, to see where the team's hours went before you bill.",
+      "In a weekly review, to see which project is slipping and who has overdue work.",
+      "To send a client or a manager a spreadsheet of hours by project and person."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Reports</b>. Time is selected and Period is This month.",
+      "Read the boxes at the top, for example <i>Hours logged 312.50, Awaiting approval 41.00</i>. Amber awaiting hours are not billable until approved in Timesheets.",
+      "Look at By project and By person: the longest bar is where most time went. The table under them splits each project's hours by person.",
+      "Set <b>Project</b> to <i>Office network upgrade</i> and <b>Period</b> to Last month. Everything recalculates for that project only.",
+      "Press <b>Tasks</b>. Read Completed, Overdue now and On time, then the By project table with each project's progress bar.",
+      "Press <b>Overdue</b> and tap a task to open it; change its date or assignee and Save. The list refreshes when you close it.",
+      "Press <span class='man-key'>Export</span> to download what you are looking at as a CSV file that opens in Excel."
+    ],
+    fields: [
+      ["Period", "This week, This month, Last month, This quarter, This year or Custom (pick From and To). Time and Done in period use it; Open and Overdue are always as of today.", "optional"],
+      ["Project", "One project, or all of them.", "optional"],
+      ["Person", "One person (by the employee on the time entry, or the task's assignee), or everyone.", "optional"],
+      ["On time", "Of the tasks completed in the period that had a due date, the share completed on or before it.", "auto"],
+      ["Average days to finish", "From when a task was created to when it was completed, averaged over tasks completed in the period.", "auto"]
+    ],
+    buttons: [
+      ["Time / Tasks / Overdue", "Switches the report."],
+      ["Export", "Downloads the current report as CSV."],
+      ["A task (Overdue)", "Opens the task panel."]
+    ],
+    after: "Reports only read. Approve hours in Timesheets, and change tasks in their panel.",
+    links: [
+      { name: "Timesheets", how: "Approve the hours that show as awaiting approval.", to: "ts.list" },
+      { name: "Workload", how: "The same people, looking forward instead of back.", to: "proj.workload" },
+      { name: "Projects", how: "Each project's progress bar is the same figure as here.", to: "proj.list" }
+    ],
+    mistakes: [
+      ["No time logged in this period", "Nothing was logged between the period's dates for these filters. Widen the period or clear Project and Person."],
+      ["Not linked to a person", "Time logged without an employee, often by a login with no employee record. Link the login in Employees so new time is attributed."],
+      ["Nothing to export", "The report is empty for these filters."]
+    ],
+    tips: [
+      "Subtasks are left out of task counts so one job split into ten pieces does not count as ten."
     ]
   },
 
