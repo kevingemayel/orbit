@@ -5,7 +5,7 @@
  * screenHelpHTML. Plain English, written for someone doing the job for the
  * first time. Never an em dash.
  *
- * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.updates, proj.schedule,
+ * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.updates, ts.week, proj.workload, proj.schedule,
  * ts.list, proj.labels.
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
@@ -333,6 +333,91 @@ orbitScreenHelp({
     ],
     tips: [
       "Add yourself as a Watcher on a task to be told about every comment on it."
+    ]
+  },
+
+  "ts.week": {
+    title: "Weekly timesheet",
+    what: "The weekly timesheet is a person's week as a grid: one line per project (or per task), one column per day from Monday to Sunday. Type the hours in a box and they are saved as a timesheet entry as soon as you leave it, the same entries you see in Timesheets. <b>Team</b> shows everyone's hours for the week side by side, with each person's total against the hours they can work.",
+    when: [
+      "On Friday afternoon, to fill in your week in one go instead of one entry at a time.",
+      "As a manager, to see who has logged their week and who is short before you approve and bill.",
+      "On a phone, to put today's hours in on the way home."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Time &rsaquo; Weekly timesheet</b>. Person is selected and your own name is in the picker.",
+      "Press <span class='man-key'>+ Line</span>, pick the project <i>Office network upgrade</i>, leave Task on Whole project (or pick a task) and press <span class='man-key'>Add</span>. A new line appears with a box under each day.",
+      "Type 6 under Monday and press Enter. The box keeps 6, the line total and the day total show 6, and the top reads <i>6 h of 40 h</i>.",
+      "Type 7.5 under Tuesday. To remove a day, clear its box and leave it; that day's entry is deleted.",
+      "Press <span class='man-key'>&#8249;</span> to look at last week, <span class='man-key'>This week</span> to come back.",
+      "Switch to <b>Team</b>. Each person's hours by day, their total and the share of their week (for example 85%) are listed. Tap a name to open that person's week."
+    ],
+    fields: [
+      ["Person", "Whose week you are looking at and typing for. It starts on your own employee record.", "auto"],
+      ["Hours box", "Hours for that project or task on that day, from 0 to 24. Saved when you leave the box.", "optional"],
+      ["Locked box", "A padlock means the hours are approved or already invoiced; change them in Timesheets, where the approval lives. A + means several entries on that day; open Timesheets to see them.", "auto"],
+      ["Striped day", "The person is on approved leave that day.", "auto"],
+      ["Of week", "Hours logged against the person's weekly capacity (40 unless changed in Workload). Green from 80%, red above 100%.", "auto"]
+    ],
+    buttons: [
+      ["+ Line", "Adds a project (and optional task) line to this week."],
+      ["Person / Team", "One person's grid, or everyone's totals."],
+      ["&#8249; This week &#8250;", "Moves a week back, to the current week, or a week forward."]
+    ],
+    after: "Every box is a normal timesheet entry: it waits for approval in Timesheets, counts in job cost and the project's hours, and can be billed once approved.",
+    links: [
+      { name: "Timesheets", how: "Every entry as a list, where hours are approved and billed.", to: "ts.list" },
+      { name: "Workload", how: "Planned work against capacity, week by week.", to: "proj.workload" },
+      { name: "My Work", how: "Your open tasks by due date; each task also has a stopwatch.", to: "proj.mywork" }
+    ],
+    mistakes: [
+      ["Hours must be between 0 and 24", "One box is one day. Split a long shift across two lines if it really ran past midnight."],
+      ["Could not save: (reason)", "Usually your role cannot log time for that person or project. Ask for Work access to Projects."],
+      ["No time this week", "Not an error: press + Line to start the week."]
+    ],
+    tips: [
+      "Time logged with the stopwatch on a task appears here on its own line, under that task."
+    ]
+  },
+
+  "proj.workload": {
+    title: "Workload",
+    what: "Workload shows, week by week, how much planned work each person has against how much they can do. The planned hours come from each open task's <b>Estimate (hours)</b>, spread over the working days from its Start to its Due date. What a person can do is their weekly capacity (40 hours unless you change it) less approved leave and the weekdays they told you they cannot work in Availability. Overdue work is counted from today, because it still has to be done.",
+    when: [
+      "Before you assign a new task, to pick someone with room.",
+      "In a weekly planning meeting, to move work away from whoever is over 100%.",
+      "When someone goes on leave, to see which of their weeks now overflow."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Time &rsaquo; Workload</b>. Six weeks are shown from this week, one row per person with open assigned work.",
+      "Read a cell, for example <i>34/40 h, 5 tasks</i> with an amber bar: 34 planned hours against 40 available, between 80 and 100%. A red cell is over capacity.",
+      "Tap the cell to list its tasks. Tap a task to open it, then change its Assignee, its dates or its Estimate and Save. Workload redraws when you close the task.",
+      "Tap <i>40 h/week</i> under a name to set that person's capacity, for example 20 for someone part-time.",
+      "Look at the flags under a name: <i>2 overdue</i> and <i>3 not estimated</i>. Tasks without an Estimate or a Due date are not in the hours, so give them one to make the picture true."
+    ],
+    fields: [
+      ["Cell", "Planned hours / available hours for that week, the number of tasks, and any days off.", "auto"],
+      ["h/week", "The person's capacity for a full week. Stored on the employee record.", "optional"],
+      ["Estimate (hours)", "Set on each task, in the task panel. It is what Workload adds up.", "optional"]
+    ],
+    buttons: [
+      ["A cell", "Lists that week's tasks for the person."],
+      ["h/week", "Changes the person's weekly capacity."],
+      ["&#8249; This week &#8250;", "Moves the six-week window."]
+    ],
+    after: "Workload only reads, except for capacity. Changing a task's dates or estimate changes the picture straight away.",
+    links: [
+      { name: "Availability", how: "Days people cannot work; whole days reduce their capacity here.", to: "hr.avail" },
+      { name: "Weekly timesheet", how: "What people actually logged, against the same capacity.", to: "ts.week" },
+      { name: "Execution", how: "Where tasks are assigned and dated.", to: "proj.board" }
+    ],
+    mistakes: [
+      ["Nobody has open assigned work", "No open task has an Assignee. Assign tasks from a project's board."],
+      ["Everyone shows 0 hours", "Tasks have no Estimate (hours). Open them and fill it in."],
+      ["Could not save: (reason)", "Changing capacity edits the employee record, which needs access to Employees."]
+    ],
+    tips: [
+      "A task with only a Due date puts all of its hours on that day's week. Give long tasks a Start date so the hours spread out."
     ]
   },
 
