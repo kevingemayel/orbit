@@ -8440,9 +8440,64 @@
   function prodMat(product) {
     if (!product) return { form: "generic", basis: "each" };
     var sp = product.spec || {}, d = sp.dims || {}, form = product.material_form || "generic";
-    var dens = (d.density != null && d.density !== "") ? Number(d.density) : (MATERIAL_DENSITY[sp.material] || 0);
-    var t = Number(d.t || 0), u = d.volunit || "L", factor = u === "ml" ? 0.001 : (u === "gal" ? 3.78541 : 1);
-    return { form: form, isSheet: form === "sheet", kgm2: (t / 1000) * dens, dens: dens, t: t, wpm: Number(d.wpm || 0), liters: (Number(d.vol) || 0) * factor, rlen: Number(d.rlen || 0), rwt: Number(d.rwt || 0), basis: sp.basis || lineDefaultBasis(form), pval: sp.pval };
+    // The material sheet keeps its figures under spec.dims; catalogue imports keep
+    // thickness at spec.t, weight per metre in products.kg_per_m and name the metal
+    // as "Carbon Steel" or "Stainless 316". Read both, or a kg price works out to 0.
+    var dens = (d.density != null && d.density !== "") ? Number(d.density) : materialDensity(sp.material);
+    var t = Number(d.t || sp.t || 0), u = d.volunit || "L", factor = u === "ml" ? 0.001 : (u === "gal" ? 3.78541 : 1);
+    return { form: form, isSheet: form === "sheet", kgm2: (t / 1000) * dens, dens: dens, t: t, wpm: Number(d.wpm || product.kg_per_m || 0), liters: (Number(d.vol) || 0) * factor, rlen: Number(d.rlen || 0), rwt: Number(d.rwt || 0), basis: sp.basis || lineDefaultBasis(form), pval: sp.pval };
+  }
+  // Density (kg/m3) for a material as people write it: "Steel", "Carbon Steel",
+  // "Galvanised Steel", "Stainless 316", "Aluminium 6063". 0 when it is not known.
+  function materialDensity(name) {
+    var s = String(name || "").trim(); if (!s) return 0;
+    if (MATERIAL_DENSITY[s]) return MATERIAL_DENSITY[s];
+    var t = s.toLowerCase();
+    if (/stainless|inox/.test(t)) return 8000;
+    if (/alumin/.test(t)) return 2700;
+    if (/steel|galvan|iron/.test(t)) return 7850;
+    if (/copper/.test(t)) return 8960;
+    if (/brass/.test(t)) return 8500;
+    if (/bronze/.test(t)) return 8800;
+    if (/zinc/.test(t)) return 7140;
+    return 0;
+  }
+  function isMetalText(s) { return /stainless|inox|alumin|steel|galvan|iron|copper|brass|bronze|zinc/i.test(String(s || "")); }
+  // Weight and price per kg of one order line, for metal only: the benchmark a
+  // buyer compares metal offers on. It reads the product (kg/m for bars and
+  // profiles, thickness and material for sheets) and the line's own size. A line
+  // with no product uses its size "WxHxT" and the metal its description names.
+  // null when the weight cannot be worked out.
+  function lineMetalWeight(l, product) {
+    if (!l || (l.line_type && l.line_type !== "item")) return null;
+    var sp = (product && product.spec) || {};
+    var metal = sp.material ? isMetalText(sp.material) : isMetalText(((product && product.name) || "") + " " + (l.name || ""));
+    if (!metal) return null;
+    var info = prodMat(product), qty = Number(l.quantity) || 0;
+    var m = String(l.size || "").match(/^\s*([\d.]+)\s*x\s*([\d.]+)(?:\s*x\s*([\d.]+))?\s*$/i);
+    var kgU = 0;
+    if (info.wpm > 0 || info.form === "bar") {
+      var len = (l.width && !l.height) ? Number(l.width) : (/^\s*[\d.]+\s*m\s*$/i.test(String(l.size || "")) ? parseFloat(l.size) : 0);
+      if (!len && product) len = ((Number(product.bar_length_mm) || 0) / 1000) || Number((sp.dims || {}).len) || 0;
+      kgU = info.wpm * len;
+    } else {
+      var w = Number(l.width) || (m ? Number(m[1]) : 0) || Number(sp.w) || 0;
+      var h = Number(l.height) || (m ? Number(m[2]) : 0) || Number(sp.h) || 0;
+      var thk = (m && m[3] ? Number(m[3]) : 0) || info.t;
+      var dens = info.dens || materialDensity(sp.material || l.name);
+      kgU = (w * h / 1e6) * (thk / 1000) * dens;
+    }
+    if (!(kgU > 0) || !(qty > 0)) return null;
+    var net = qty * (Number(l.unit_price) || 0) * (1 - (Number(l.discount) || 0) / 100);
+    return { kgUnit: kgU, kg: kgU * qty, net: net, perKg: net / (kgU * qty) };
+  }
+  // "56.52 kg · USD 0.861/kg" under a metal line
+  function metalWeightNote(w, cc) { return w ? msFmt(w.kg) + " kg &middot; " + esc(cc || "") + " " + msFmt(w.perKg, 3) + "/kg" : ""; }
+  // All metal lines together: total kg and the average price per kg
+  function metalTotals(lines, prodOf) {
+    var kg = 0, net = 0;
+    (lines || []).forEach(function (l) { var w = lineMetalWeight(l, l.product_id ? prodOf(l.product_id) : null); if (w) { kg += w.kg; net += w.net; } });
+    return kg > 0 ? { kg: kg, net: net, perKg: net / kg } : null;
   }
   // ---- Typed quantity (audit P0-1) --------------------------------------------
   // A counted item is not the same as the measure it stands for. A sheet product is
@@ -8752,6 +8807,12 @@
     function totHTML() { return '<div class="o-tot" id="o-tot"></div>'; }
     function setTot(sub, tax) { var el = document.getElementById("o-tot"); if (!el) return; el.innerHTML = '<div class="r"><span class="k">Untaxed Amount</span><span>' + S.company.currency_code + " " + money(sub) + '</span></div><div class="r"><span class="k">Taxes</span><span>' + S.company.currency_code + " " + money(tax) + '</span></div><div class="r tt"><span class="k">Total</span><span>' + S.company.currency_code + " " + money(sub + tax) + '</span></div>'; }
     function pById(idv) { return products.filter(function (x) { return x.id === idv; })[0]; }
+    // "Metal: 72.38 kg, average USD 1.425/kg" under the lines of a purchase
+    function metalSumHTML(lines) {
+      if (isSale) return "";
+      var mt = metalTotals(lines, pById);
+      return mt ? '<div class="muted" style="text-align:right;font-size:12px;margin:6px 2px">Metal: ' + msFmt(mt.kg) + ' kg, average ' + esc(ordCcy) + ' ' + msFmt(mt.perKg, 3) + '/kg</div>' : "";
+    }
     function rowUnit(tr) {
       var pid = (tr.querySelector(".l-prod") || {}).value || "";
       var info = prodMat(pById(pid));
@@ -8778,7 +8839,8 @@
         var subEl = tr.querySelector(".l-sub"); if (subEl) subEl.textContent = money(ln);
         var areaEl = tr.querySelector(".l-area-cell"); if (areaEl) areaEl.textContent = (ru.form === "sheet" && ru.calc && ru.calc.measure) ? ru.calc.measure : "";
         var dEl = tr.querySelector(".l-derived");
-        if (dEl) { var showD = ru.calc && ru.calc.derived.length && (ru.d1 || ru.d2 || ru.form === "liquid" || ru.form === "roll"); dEl.innerHTML = showD ? lineDerivedHTML(ru.calc.derived) : ""; }
+        if (dEl) { var showD = ru.calc && ru.calc.derived.length && (ru.d1 || ru.d2 || ru.form === "liquid" || ru.form === "roll"); dEl.innerHTML = showD ? lineDerivedHTML(ru.calc.derived) : "";
+          if (!showD && !isSale) { var _pid = (tr.querySelector(".l-prod") || {}).value || ""; var _mw = lineMetalWeight({ name: (tr.querySelector(".l-name") || {}).value || "", quantity: q, unit_price: ru.unit, discount: disc, size: tr.dataset.size || null, width: ru.d1 || null, height: ru.d2 || null }, _pid ? pById(_pid) : null); if (_mw) dEl.innerHTML = metalWeightNote(_mw, ordCcy); } }
       });
       posRenumber(lb);
       setTot(sub, tax);
@@ -8793,7 +8855,7 @@
         }
         var q = parseFloat((tr.querySelector(".l-qty") || {}).value) || 0;
         var ru = rowUnit(tr); var ps = tr.querySelector(".l-prod"); var de = tr.querySelector(".l-dest");
-        return { id: tr.dataset.lid || null, line_type: "item", discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, name: tr.querySelector(".l-name").value.trim() || "Item", tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: ru.unit, product_id: ps ? (ps.value || null) : null, uom: (tr.querySelector(".l-uom") ? (tr.querySelector(".l-uom").value || null) : null), width: (!isSale && ru.d1) ? ru.d1 : null, height: (!isSale && ru.d2) ? ru.d2 : null, price_basis: ru.basis, size: lineSizeStr(ru.form, ru.d1, ru.d2, ru.d3), destination: (!isSale && de) ? (de.value || null) : null, sw: (ru.form === "sheet" ? (ru.d1 || null) : null), sh: (ru.form === "sheet" ? (ru.d2 || null) : null), sl: (ru.form === "bar" ? (ru.d1 || null) : null), thk: (ru.form === "sheet" ? (ru.d3 || null) : null), area: (ru.form === "sheet" && ru.d1 && ru.d2 ? ru.d1 * ru.d2 / 1e6 : null) };
+        return { id: tr.dataset.lid || null, line_type: "item", discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, name: tr.querySelector(".l-name").value.trim() || "Item", tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: ru.unit, product_id: ps ? (ps.value || null) : null, uom: (tr.querySelector(".l-uom") ? (tr.querySelector(".l-uom").value || null) : null), width: (!isSale && ru.d1) ? ru.d1 : null, height: (!isSale && ru.d2) ? ru.d2 : null, price_basis: ru.basis, size: lineSizeStr(ru.form, ru.d1, ru.d2, ru.d3) || (ru.form === "generic" ? (tr.dataset.size || null) : null), destination: (!isSale && de) ? (de.value || null) : null, sw: (ru.form === "sheet" ? (ru.d1 || null) : null), sh: (ru.form === "sheet" ? (ru.d2 || null) : null), sl: (ru.form === "bar" ? (ru.d1 || null) : null), thk: (ru.form === "sheet" ? (ru.d3 || null) : null), area: (ru.form === "sheet" && ru.d1 && ru.d2 ? ru.d1 * ru.d2 / 1e6 : null) };
       });
     }
     function renderLines() {
@@ -8818,9 +8880,10 @@
           }
           var dimCell = "", destCell = "";
           if (showMatch) { var aa = (Number(l.width) || 0) * (Number(l.height) || 0) / 1e6; dimCell = '<td class="muted">' + (l.width && l.height ? esc(l.width + "x" + l.height) + (aa ? ' <span style="opacity:.7">(' + msFmt(aa, 3) + ' m&sup2;)</span>' : "") : esc(l.size || "")) + '</td>'; destCell = '<td>' + destChip(l.destination) + '</td>'; }
-          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td><td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
+          var mw = isSale ? null : lineMetalWeight(l, l.product_id ? pById(l.product_id) : null);
+          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + (mw ? '<div class="muted" style="font-size:12px">' + metalWeightNote(mw, ordCcy) + '</div>' : '') + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td><td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
         }).join("");
-        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th>Size / area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th><th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + totHTML();
+        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th>Size / area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th><th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + metalSumHTML(linesState) + totHTML();
         var sub0 = linesState.reduce(function (s, l) { return s + _net(l); }, 0), tax0 = linesState.reduce(function (s, l) { var a = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0; return s + _net(l) * a / 100; }, 0);
         setTot(sub0, tax0); return;
       }
@@ -8865,6 +8928,7 @@
         if (l.line_type === "section" || l.line_type === "note") return addTextRow(l, afterTr);
         var tr = document.createElement("tr"); tr.className = "l-row";
         tr.dataset.ltype = "item";
+        if (l.size) tr.dataset.size = l.size;   // a line with no product keeps the size it was written with
         var sel = l.product_id ? pById(l.product_id) : null;
         var info = prodMat(sel);
         var basis = l.price_basis || (info.form ? info.basis : "each");
@@ -9062,7 +9126,7 @@
       var amB = document.getElementById("o-amend"); if (amB) amB.onclick = function () { renderOrderForm(id, kind, { amend: true }); };
     }
     function printOrder() {
-      var lns = currentLines(), cc = S.company.currency_code;
+      var lns = currentLines(), cc = ordCcy;   // the order's own currency, not the company's
       var ps = document.getElementById("o-partner");
       var partnerName = (ps && ps.value) ? ((partners.filter(function (p) { return p.id === ps.value; })[0] || {}).name || "") : (order && order.partners ? order.partners.name : "");
       var dateV = (document.getElementById("o-date") || {}).value || (order && order.date_order) || "";
@@ -9104,14 +9168,15 @@
         var third = (d.len != null ? d.len : (d.thk != null ? d.thk : ""));
         var dims = isPO ? '<td class="r">' + (d.w != null ? d.w : "") + '</td><td class="r">' + (d.h != null ? d.h : "") + '</td><td class="r">' + third + '</td><td class="r">' + (d.area != null ? msFmt(d.area, 3) + " m&sup2;" : "") + '</td>' : "";
         // every row names its item: the product, with the line's description (a mark such as GL01) under it
-        return '<tr><td class="r">' + _ppos + '</td><td>' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+        var pmw = isPO ? lineMetalWeight(l, l.product_id ? pById(l.product_id) : null) : null;
+        return '<tr><td class="r">' + _ppos + '</td><td>' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, l.name) + (pmw ? '<div class="pitem-d" style="color:#555">' + metalWeightNote(pmw, cc) + '</div>' : '') + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
       }).join("");
       var head = '<th class="r">Pos</th><th>Item</th>' + (isPO ? '<th class="r">Size W</th><th class="r">Size H</th><th class="r">L / Thk</th><th class="r">Area</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit Price</th>' + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
       var html = '<div class="pinv">' + pdocHead(isSale ? (confirmed ? "Sales Order" : "Quotation") : (confirmed ? "Purchase Order" : "Request for Quotation"), (order && order.number) || "Draft") +
         '<div class="pmeta"><div><div class="pl">' + (isSale ? "Customer" : "Vendor") + '</div><div class="pv">' + esc(partnerName) + '</div>' + pdocPartyAddr(partners.filter(function (p) { return p.id === ((ps && ps.value) || (order && order.partner_id)); })[0]) + '</div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
         '<table class="' + pdocTableClass() + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' +
-        '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div><div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(sub + tax) + '</span></div></div>' +
+        '' + metalSumHTML(lns) + '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div><div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(sub + tax) + '</span></div></div>' +
         pdocTerms(document.getElementById("o-terms") ? rtValue("o-terms") : (order && order.narration)) +
         pdocFoot() + '</div>';
       pdocPrint(html);
