@@ -5,7 +5,7 @@
  * screenHelpHTML. Plain English, written for someone doing the job for the
  * first time. Never an em dash.
  *
- * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.schedule,
+ * Projects app: proj.list, task.list, proj.board, proj.mywork, proj.updates, proj.schedule,
  * ts.list, proj.labels.
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
@@ -58,6 +58,9 @@ orbitScreenHelp({
       ["Deadline", "The target finish date. It shows in the list, can be changed straight in the list, and the bell reminds you as it approaches.", "optional"],
       ["Status", "Active or Closed. Only active projects are offered when you log time, add tasks, raise snags, inspections, diaries and document records, and only active projects appear in Project P&amp;L and the WIP Schedule. Archiving a project from the list sets it to Closed.", "optional"],
       ["Stage", "Planning, Active, On hold, Completed or Cancelled. It is the column the project sits in on the list's kanban board; dragging a card to another column changes it.", "optional"],
+      ["Star (list)", "Tap the star in front of a project's name to make it a favourite. Favourites sit at the top of the list for you on every device, and the Favourites filter or group shows only them. Each person has their own favourites.", "optional"],
+      ["Progress (list)", "The share of the project's top-level tasks that are done, as a bar and a percentage, for example 72% when 13 of 18 tasks are complete. A project with no tasks shows No tasks.", "auto"],
+      ["Open tasks (list)", "How many of the project's top-level tasks are not done yet.", "auto"],
       ["Project Code", "A short abbreviation of the project, for example BTW for Beirut Tower. It is the first field on the form and fills with the initials of the name until you type your own. It is saved in capitals and no two projects in the company can share it. RFQs and purchase orders print this code, never the project name, so a supplier can follow up by code without learning the real project. The project pickers on RFQs and orders show the code before the name.", "required"],
       ["Contract Value", "The agreed price. Job Cost, Project P&amp;L and the WIP Schedule use it. When the project has a Schedule of Values the box is read-only and equals the schedule's total.", "optional"],
       ["Retention %", "The percentage the client holds back on each progress certificate, for example 5. Every certificate for this project uses it.", "optional"],
@@ -229,7 +232,7 @@ orbitScreenHelp({
     ],
     after: "Nothing on this screen posts to the accounts. Every change is saved on the project's tasks, so Tasks, the project's Tasks tab and each person's My Work show the same work. Creating a task, moving it, assigning it, changing its priority, adding a subtask and completing it are written to the task's Activity feed. Assigning someone or mentioning them in a comment sends them a notification.",
     links: [
-      { name: "My Work", how: "Each person's open tasks from every board, grouped by stage.", to: "proj.mywork" },
+      { name: "My Work", how: "Each person's open tasks from every project, sorted by due date.", to: "proj.mywork" },
       { name: "Tasks", how: "The same tasks as a plain list with planned and logged hours.", to: "task.list" },
       { name: "Task Labels", how: "The labels offered in the task panel.", to: "proj.labels" },
       { name: "Programme", how: "The client-facing dated timeline of the project, kept separately from this board.", to: "proj.schedule" },
@@ -252,46 +255,82 @@ orbitScreenHelp({
 
   "proj.mywork": {
     title: "My Work",
-    what: "My Work lists every open task assigned to one person across all projects, grouped by stage, with its project, priority and due date. It opens on your own tasks when your employee record is linked to your login or work email, so it is your personal to-do list; a manager can pick anyone else to see their load.",
+    what: "My Work is your personal to-do list: every open task assigned to you across all projects, sorted by when it is due. The groups run Overdue, Today, Tomorrow, Rest of this week, Next week, Later and No due date, so you work from the top down. It opens on your own tasks when your employee record is linked to your login or work email; a manager can pick anyone else in the picker. The Following tab shows the tasks you watch instead of the ones assigned to you.",
     when: [
-      "At the start of the day, to see what is on your plate across every project.",
-      "As a manager, to check whether one person is overloaded before assigning more.",
-      "After being assigned a task, to find it quickly and update it."
+      "At the start of the day, to see what is due and what is already late.",
+      "On your phone, to tick off work as you finish it.",
+      "As a manager, to check one person's load before assigning more."
     ],
     how: [
-      "Open <b>Projects &rsaquo; My Work</b>. You should see your name already chosen in the picker at the top.",
-      "Read the summary line, for example <i>7 open &middot; 12 done</i>.",
-      "Work down the groups: To do, In progress, Review, then Backlog. Each row shows the task, its project, the priority and the due date; an overdue date is flagged.",
-      "Click <i>Replace floor 2 switch</i> to open its task panel without leaving My Work.",
-      "Set <b>Status</b> to In progress and click <span class='man-key'>Save</span>. The panel closes and the task moves into the In progress group.",
-      "When it is finished, open it again, set Status to Done and Save. It leaves the list and the done count goes up by one.",
-      "To check a colleague's load, pick their name in the picker."
+      "Open <b>Projects &rsaquo; My Work</b>. Your name is already chosen in the picker at the top.",
+      "Read the summary line, for example <i>9 open &middot; 2 overdue</i>. The red Overdue group sits at the top, the green Today group under it.",
+      "Tap the circle in front of <i>Replace floor 2 switch</i>. It turns green, the task is marked done and it moves to Recently completed at the bottom.",
+      "Tap the row of another task to open its panel: description, assignee, dates, checklist, files and the comments.",
+      "Press <span class='man-key'>+ Task</span>, pick the project and Continue. The task panel opens with you already chosen as assignee; type a name, set Due and Save.",
+      "Switch to <b>Following</b> to see the tasks you watch but do not own.",
+      "Tap a group's heading to fold it away. Tap again to open it."
     ],
     fields: [
       ["Team member", "Whose tasks to show. It starts on your own employee record; if none matches you, on the person last filtered on the Execution board, or the first employee.", "auto"],
-      ["Task panel", "Clicking a row opens the same panel as Execution: Status, Assignee, Priority, Points, Sprint, Start, Due, Blocked by, Labels, checklist, subtasks, watchers and comments.", "optional"]
+      ["Assigned / Following", "Assigned lists tasks where this person is the Assignee. Following lists tasks where they are a Watcher.", "auto"],
+      ["Due chip", "Today, Tomorrow, a weekday for this week, or the date. A red chip means overdue.", "auto"]
     ],
     buttons: [
-      ["Pick a team member", "Shows that person's open tasks."],
-      ["A task row", "Opens the task panel. Closing the panel refreshes My Work."],
-      ["Save (panel)", "Saves the changes to the task."],
-      ["Delete (panel)", "Deletes the task after a confirmation."]
+      ["+ Task", "Asks for the project, then opens a new task already assigned to the person shown."],
+      ["Circle", "Marks the task done (or reopens it from Recently completed). The change is logged in the task's activity."],
+      ["A task row", "Opens the task panel. Closing the panel refreshes My Work."]
     ],
-    after: "My Work only reads. Anything you change in the panel is the same change as on the Execution board, and shows there and in Tasks straight away.",
+    after: "Anything you change here is the same change as on the project's board and in Tasks. Completing a task raises the project's progress on the Projects page.",
     links: [
-      { name: "Execution", how: "Where tasks are assigned and moved; My Work shows the result for one person.", to: "proj.board" },
-      { name: "Tasks", how: "Every task in every project, assigned or not.", to: "task.list" },
+      { name: "Updates", how: "What happened on your tasks: assignments, mentions and comments.", to: "proj.updates" },
+      { name: "Execution", how: "Where a project's tasks are planned and moved.", to: "proj.board" },
       { name: "Timesheets", how: "Log the hours you spent on these tasks.", to: "ts.list" },
-      { name: "Employees", how: "The picker lists the company's employees; linking one to a login makes My Work open on that person.", to: "hr.emp" }
+      { name: "Employees", how: "Linking an employee to a login makes My Work open on that person.", to: "hr.emp" }
     ],
     mistakes: [
-      ["Nothing assigned", "This person has no tasks saved with them as Assignee on an Execution board. Assign work from a board's task panel."],
+      ["Nothing on your plate", "No open task has this person as Assignee. Assign work from a task's panel."],
       ["Pick a team member", "The company has no employees yet. Add people in Employees, or use + Add a person in a task's Assignee list."],
       ["It opens on someone else", "Your login is not linked to an employee record and your work email does not match one. Pick your name, and ask HR to link your record."],
-      ["All assigned work is done.", "Not an error: every task assigned to this person is Done."]
+      ["Create a project first", "+ Task needs an active project to put the task in."]
     ],
     tips: [
-      "Tasks created in the Tasks screen have no assignee, so they only reach My Work after someone assigns them on the board."
+      "A task with no due date sits in No due date at the bottom. Give it a date and it moves into the right group.",
+      "High and urgent tasks carry a flag in front of the name."
+    ]
+  },
+
+  "proj.updates": {
+    title: "Updates",
+    what: "Updates is your notification feed as a full page: every time someone assigns you a task, mentions you with @ in a comment, or comments on a task you are assigned to or follow. It is grouped by day, newest first, and an unread row carries a dot. Only you see your updates; a notification meant for a colleague never shows here. New updates arrive live, while the page is open.",
+    when: [
+      "When the bell shows a number and you want to read everything properly, especially on a phone.",
+      "After a day away, to catch up on what changed on your tasks."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Updates</b>, or press <b>See all updates</b> at the bottom of the bell.",
+      "Read the line at the top, for example <i>4 unread</i>.",
+      "Tap <i>Rami mentioned you</i>. The task opens on its project's board with the comment thread, and the update is marked read.",
+      "Press <span class='man-key'>Mark all read</span> to clear the dots."
+    ],
+    fields: [
+      ["Time box", "The symbol says what kind of update it is (@ for a mention, an envelope for a comment, a tick for an assignment) and the time it happened.", "auto"],
+      ["Dot", "Unread.", "auto"]
+    ],
+    buttons: [
+      ["An update", "Opens what it is about and marks it read."],
+      ["Mark all read", "Marks every one of your updates as read. Colleagues' updates are not touched."]
+    ],
+    after: "Reading an update changes nothing else. The same rows feed the bell and the Workdesk.",
+    links: [
+      { name: "My Work", how: "Your open tasks by due date.", to: "proj.mywork" },
+      { name: "Execution", how: "The project board where the comment or task lives.", to: "proj.board" }
+    ],
+    mistakes: [
+      ["You are all caught up", "Not an error: nothing has been sent to you yet."],
+      ["I was mentioned but nothing came", "Your employee record is not linked to your login, so Orbit does not know which login is you. Ask whoever manages people to link it in Employees."]
+    ],
+    tips: [
+      "Add yourself as a Watcher on a task to be told about every comment on it."
     ]
   },
 
