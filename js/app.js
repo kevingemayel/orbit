@@ -6885,29 +6885,31 @@
       // documents raised against them: one extra request for the whole list, never one
       // request per row
       fetch: async function () {
-        var rows = (await sb.from(tbl).select("*, partners(name)").eq("company_id", S.company.id).order("date_order", { ascending: false })).data || [];
+        var rows = (await sb.from(tbl).select(isSale ? "*, partners(name)" : "*, partners(name), projects(code,name)").eq("company_id", S.company.id).order("date_order", { ascending: false })).data || [];
         var fk = isSale ? "sale_order_id" : "purchase_order_id";
         var bills = await allRows(function () { return sb.from("invoices").select("id,state,move_type,amount_total,amount_residual,currency_code," + fk).eq("company_id", S.company.id).not(fk, "is", null).order("id"); });
         var by = {}; bills.forEach(function (b) { var k = b[fk]; if (!k) return; (by[k] || (by[k] = [])).push(b); });
         rows.forEach(function (o) { o._bills = by[o.id] || []; });
         return rows;
       },
-      searchText: function (o) { return (o.number || "") + " " + (o.partners ? o.partners.name : ""); },
+      searchText: function (o) { return (o.number || "") + " " + (o.partners ? o.partners.name : "") + (o.projects ? " " + (o.projects.code || "") + " " + (o.projects.name || "") : ""); },
       columns: [
         { label: "Number", get: function (o) { return '<b>' + esc(o.number || "Draft") + '</b>'; } },
+        // purchase orders only: which project the order is bought for (code, then name)
+        isSale ? null : { label: "Project", get: function (o) { return o.projects ? esc(o.projects.code || "") + (o.projects.name ? ' <span class="muted">' + esc(o.projects.name) + '</span>' : "") : ""; } },
         { label: isSale ? "Customer" : "Vendor", get: function (o) { return esc(o.partners ? o.partners.name : ""); } },
         { label: "Order Date", get: function (o) { return '<span class="muted">' + esc(o.date_order || "") + '</span>'; } },
         { label: "Total", num: true, get: function (o) { return moneyC(o.amount_total, o.currency_code); } },
         { label: "Status", get: function (o) { return soBadge(o, isSale); } },
         { label: "Payment", get: function (o) { return ordIsConfirmed(o) ? orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) : ""; } }
-      ],
+      ].filter(Boolean),
       filters: [
         { label: "Quotations", test: function (o) { return o.state === "draft" || o.state === "sent"; } },
         { label: isSale ? "Sales Orders" : "Purchase Orders", test: function (o) { return o.state === "sale" || o.state === "purchase"; } },
         { label: "Unpaid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.due > 0.005; } },
         { label: "Paid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.posted > 0 && s.due <= 0.005; } }
       ],
-      groupBy: [{ label: isSale ? "Customer" : "Vendor", get: function (o) { return o.partners ? o.partners.name : "None"; } }, { label: "Status", get: function (o) { return o.state; } }],
+      groupBy: [{ label: isSale ? "Customer" : "Vendor", get: function (o) { return o.partners ? o.partners.name : "None"; } }, { label: "Status", get: function (o) { return o.state; } }].concat(isSale ? [] : [{ label: "Project", get: function (o) { return o.projects ? (o.projects.code || o.projects.name) : "None"; } }]),
       kanbanCard: function (o) { return '<div class="t">' + esc(o.number || "Draft") + '</div><div class="muted">' + esc(o.partners ? o.partners.name : "") + '</div><div class="r"><span>' + esc(o.date_order || "") + '</span>' + soBadge(o, isSale) + '</div><div class="r"><span class="k">Total</span><b>' + moneyC(o.amount_total, o.currency_code) + '</b></div>' + (ordIsConfirmed(o) ? '<div class="r"><span class="k">Payment</span>' + orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) + '</div>' : ""); },
       emptyHint: "Orders you place with suppliers and receive from customers. Raise one from a requisition or quotation, or start it here; receiving and billing follow.",
       onOpen: function (o) { renderOrderForm(o.id, kind); },

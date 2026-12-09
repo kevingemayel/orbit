@@ -1236,6 +1236,52 @@ orbitScreenHelp({
     ]
   },
 
+  "mfg.panelgroups": {
+    title: "Panel Groups",
+    what: "<b>Panel Groups</b> gather units, such as the panels of one floor or one elevation, into a <b>group</b> or zone. A group lets procurement tick <b>Material at factory</b> once for every unit in it, instead of unit by unit. That tick unlocks the material slice of each unit's contract value for the progress certificate.",
+    when: [
+      "Material for a whole floor or zone is bought and delivered together.",
+      "You want to see how many units sit in each zone of a job.",
+      "Procurement must confirm material has arrived so the material share can be billed."
+    ],
+    how: [
+      "Open <b>Manufacturing &rsaquo; Panel Groups</b>. For this example a fabricator groups the 24 panels of level 2, east side.",
+      "Click <span class='man-key'>New</span>. Type <i>L02 East</i> in the name, <i>L02E</i> in <b>Code</b>, choose the <b>Project</b> and click <span class='man-key'>Save</span>. You should see <i>Saved</i>.",
+      "Put units in the group: in <b>Panel Tracking</b>, choose the group in <b>Group / zone</b> on each panel, or pick it in <span class='man-key'>Generate panels</span> so a whole batch joins it.",
+      "Reopen the group. The <b>Units in this group</b> tab lists each unit with its state and contract value.",
+      "When the material lands, click <span class='man-key'>Tick material at factory</span>. You should see <i>Material at factory ticked for 24 unit(s)</i>, and the list shows the date in <b>Material at factory</b>."
+    ],
+    fields: [
+      ["Group / zone name (title)", "How the group is known, such as L02 East.", "optional"],
+      ["Code", "A short code for the group.", "optional"],
+      ["Project", "The job the group belongs to. Only active projects are listed.", "optional"],
+      ["Material at factory", "Read only. The date procurement ticked it, or Not yet.", "auto"],
+      ["Notes", "Anything particular to this group.", "optional"]
+    ],
+    buttons: [
+      ["New", "Starts a blank group."],
+      ["Save / Discard", "Save the group, or return to the list without saving."],
+      ["Tick material at factory / Untick material at factory", "Shown to users who manage Purchase, on a saved group. Stamps or clears the date on the group and ticks or unticks the Material at factory milestone on every unit in it."],
+      ["Delete", "After you confirm, deletes the group."],
+      ["Group By", "Group the list by Project."]
+    ],
+    after: "Ticking material at factory marks the Material at factory milestone reached on every unit in the group, which releases that slice of each unit's value to the next progress certificate. Nothing is posted to stock or the books by the group itself.",
+    links: [
+      { name: "Panel Tracking", how: "Where each unit is given its group and moved through its states.", to: "mfg.panels" },
+      { name: "Projects", how: "Groups are filtered and grouped by project.", to: "proj.list" },
+      { name: "Work Orders", how: "The work orders that fabricate the units.", to: "mfg.wo" }
+    ],
+    mistakes: [
+      ["Save failed", "The group was not saved. Check your connection and save again."],
+      ["Failed", "The material tick did not save, so no unit was changed. Try again."],
+      ["No units yet", "No panel names this group. Choose the group on the panels in Panel Tracking."],
+      ["The material button is missing", "Only users who can manage Purchase can tick material at factory, and only on a saved group."]
+    ],
+    tips: [
+      "Untick reverses the milestone on every unit in the group, so use it only if the material had not truly arrived."
+    ]
+  },
+
   "mfg.runs": {
     title: "Production Runs",
     what: "A <b>production run</b> records a batch made without a bill of materials: you name it, say what came out and list what was consumed. Saving it with the status <b>Done</b>, or dropping its card on Done in the board view, moves the stock: the materials leave, the output arrives carrying their cost, and the output product's cost price is updated. Use it for one-off batches, or to record something already made.",

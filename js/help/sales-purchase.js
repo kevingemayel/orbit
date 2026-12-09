@@ -298,6 +298,7 @@ orbitScreenHelp({
     tips: [
       "Receive before you bill. The bill is then easy to check against what actually arrived.",
       "Set the Destination before you confirm: Site material never enters stock, so it will not show in On Hand.",
+      "The list shows a <b>Project</b> column just before Vendor, with the project's code and then its name, so you can see at a glance which job each order is for. Type a project code in the search box to find its orders, or choose <b>Group by &rsaquo; Project</b> to see every job's orders together. An order with no project leaves the column empty.",
       "To send goods back, open Receive goods from the order and choose Return to vendor. The quantity comes off the line's Received figure (you cannot return more than was received), the goods leave stock, and their value goes back against the goods-received account."
     ]
   },
