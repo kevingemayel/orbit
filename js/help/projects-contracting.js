@@ -196,7 +196,9 @@ orbitScreenHelp({
       "Click <span class='man-key'>Sprints</span>, then <span class='man-key'>+ New sprint</span>. Name it <i>Sprint 1</i>, give it a start and end date, and click <span class='man-key'>Save</span>. Open the survey task, set <b>Sprint</b> to Sprint 1 and Save.",
       "Back on Sprints, click <span class='man-key'>Start sprint</span>. The sprint card now shows Active, 1 tasks, 0 / 3 pts and the days left.",
       "Add a task <i>Install new switches</i>, open it and set <b>Blocked by</b> to <i>Survey existing cabling</i>, then Save. In <span class='man-key'>Dependencies</span> you should see the survey under <i>Do first</i> and the switches under <i>Step 2</i>, marked as waiting on the survey.",
-      "When the survey is finished, tick its circle in List or on its card. It moves to Done and the switches are no longer shown as blocked."
+      "When the survey is finished, tick its circle in List or on its card. It moves to Done and the switches are no longer shown as blocked.",
+      "Click <span class='man-key'>Gantt</span>. Every task with a Start or Due date is a bar on a day-by-day timeline, with a red line for today and a line joining the switches to the survey they wait on. Tasks with no dates are listed under the chart.",
+      "Drag the survey's bar two days to the right. You should see <i>Moved, and 1 waiting task moved with it</i>: the switches moved two days as well, so they still start after the survey ends. Drag the right edge of a bar to change only its due date. On a phone, press <span class='man-key'>Move bars</span> first, so a swipe scrolls the chart until you want to drag."
     ],
     fields: [
       ["Task name", "The name at the top of the panel.", "required"],
@@ -207,7 +209,7 @@ orbitScreenHelp({
       ["Priority", "Low, Medium, High or Urgent. New tasks start at Medium.", "optional"],
       ["Points", "An effort estimate. Column headers and sprints add the points up.", "optional"],
       ["Sprint", "The sprint the task belongs to, or Backlog (no sprint).", "optional"],
-      ["Start and Due", "The dates the task runs between. A past due date is flagged as overdue until the task is Done.", "optional"],
+      ["Start and Due", "The dates the task runs between. A past due date is flagged as overdue until the task is Done. When you move a task's Due date, here or on the Gantt, every open task that is Blocked by it moves by the same number of days, and so on down the chain. Done tasks never move.", "optional"],
       ["Blocked by", "Another task on this project's board that must finish first. The Dependencies view is built from it.", "optional"],
       ["Labels", "Tags from Task Labels. Click a label to switch it on or off, or <i>+ Add</i> to create a new one.", "optional"],
       ["Checklist and Subtasks", "Shown once the task is saved. Type an item or a subtask name and press Enter; tick checklist items as they are done.", "optional"],
