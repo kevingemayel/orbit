@@ -54,7 +54,7 @@ const MUTATIONS = {
   "an approval decision is authorised by the database":
     s => s.replace('sb.rpc("approval_decide"', 'sb.rpc("approval_decide_OFF"'),
   "an Ask request is written only through the database functions":
-    s => s.replace('sb.rpc("ask_post"', 'sb.from("ask_messages").insert'),
+    s => s.split('sb.rpc("ask_post"').join('sb.from("ask_messages").insert'),
   "a table bill charges the same tax as the register":
     s => s.replace("var due = svcR2(T.tot - takenSoFar)", "var due = svcR2(T.sub - takenSoFar)"),
   "account and ledger reads page past the 1,000-row cap":
