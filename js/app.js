@@ -2270,6 +2270,7 @@
     "settings.backups": 1, "settings.networks": 1, "settings.privacy": 1, "settings.api": 1,
     "portal.admin": 1, "settings.automations": 1
   };
+  var PRODUCT_MODS = ["inventory", "sales", "purchase", "manufacturing", "kitchen", "pos", "estimation", "projects", "site"];
   function canGo(action) {
     if (action.indexOf("help.") === 0) return true;   // help is available to everyone
     if (action === "act.all") return true;             // the combined activity app
@@ -2280,6 +2281,10 @@
     var _fa = FEATURE_ACTIONS[action];
     if (_fa && _fa[1] === "payroll" && !canSeeSalaries()) return false;   // payroll shows salaries
     if (action.indexOf("platform.") === 0) return !!S.isPlatformAdmin;
+    // The product catalogue is shared: the database lets any of these apps read and write it
+    // (rg_* policies on products), so a buyer or a technical lead with no Sales app still
+    // opens Purchase > Products, Inventory > Products or Manufacturing > Products.
+    if (action === "products") return PRODUCT_MODS.some(function (m) { return canView(m); }) && featureAllowed(action);
     var mod = moduleForAction(action);
     if (mod && !canView(mod)) return false;
     if (!featureAllowed(action)) return false;
