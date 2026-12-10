@@ -296,6 +296,21 @@
         return gone.length ? bad("missing: " + gone.join(", ")) : ok(need.length + " pieces present");
       } },
 
+    { name: "an Ask request is written only through the database functions",
+      why: "Ask requests are private to the person who asked and the administrators, and the reply label (an administrator, or their assistant) is part of the record. The database stamps the author and the status from the sign-in; a screen that inserted or updated the rows itself could post as someone else or close a request it may not.",
+      run: function (src) {
+        var need = [
+          ["a request is created by ask_create", /sb\.rpc\("ask_create"/],
+          ["a message is posted by ask_post", /sb\.rpc\("ask_post"/],
+          ["a status is changed by ask_set_status", /sb\.rpc\("ask_set_status"/],
+          ["the screen asks the database who administers the inbox", /sb\.rpc\("ask_is_manager"/]
+        ];
+        var gone = need.filter(function (p) { return !p[1].test(src); }).map(function (p) { return p[0]; });
+        if (gone.length) return bad("missing: " + gone.join(", "));
+        if (/sb\.from\("ask_(requests|messages)"\)\.(insert|update|upsert|delete)\(/.test(src)) return bad("the app writes ask_requests or ask_messages directly");
+        return ok(need.length + " functions used, no direct writes");
+      } },
+
     { name: "a table bill charges the same tax as the register",
       why: "The floor pad wrote subtotal = total and left tax at 0, so the same order rung at the table came out 11% cheaper than at the counter and the sales tax report quietly under-declared. Nothing errors when this breaks; the money is just wrong.",
       run: function (src) {

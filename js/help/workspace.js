@@ -2339,6 +2339,60 @@ orbitScreenHelp({
       "The snippet belongs to the company you are in when you copy it. Switch company first to get another company's roles.",
       "A role with an External apply link sends its Apply button to that address instead of opening the form."
     ]
+  },
+
+  "ask.inbox": {
+    title: "Requests",
+    what: "Ask is where anyone in the company sends a request to the organisation's administrators: data to enter for them, such as a purchase order or a supplier, or a question about how to do something in Orbit. Each person sees <b>only their own</b> requests and the replies to them. The administrators (the owner, admins, and roles with full access or that manage roles, who are not limited to some companies) see <b>everyone's</b> requests, reply, and mark them done. An administrator may also have an assistant answer for them: those replies are labelled <b>Assistant (Claude)</b> with the administrator's name. Nothing answers automatically; a person reads each request.",
+    when: [
+      "You need a document entered and have the paper or the PDF, for example a supplier's order or invoice.",
+      "You are stuck on a screen and want someone to show you the way.",
+      "You are an administrator and the bell shows <b>New request from</b> someone.",
+      "Someone answered your request and you want to read it, add a detail, or close it."
+    ],
+    how: [
+      "For this example, a site engineer at a joinery firm has a supplier's order for timber as a PDF and wants it in Orbit. They click the speech-bubble button in the top bar (on a phone, the <b>Ask</b> tile on the home screen). <b>Ask</b> opens on their own requests.",
+      "They click <span class='man-key'>New request</span>. In <b>What do you need?</b> they keep <i>Enter data for me</i>, type <i>Enter PO from Oak Timber dated 10 Dec</i> in <b>Title</b>, and in <b>Details</b> write which project it is for and that it should be delivered to the main store.",
+      "Under <b>Files (optional)</b> they click <span class='man-key'>Add</span> and choose the PDF, then click <span class='man-key'>Send request</span>. You should see <i>Request sent</i>, and the request opens on the right marked <b>Waiting for reply</b>.",
+      "The administrator gets <b>New request from</b> followed by the engineer's name in the bell. Clicking it opens <b>Ask</b> on that request. The list shows <b>Needs reply</b> first, and <b>Inbox of</b> picks one person's requests.",
+      "The administrator opens the PDF from <b>Files</b>, enters the purchase order in Purchase, then types <i>Done, PO-0142, delivery to Main store</i> in the reply box and clicks <span class='man-key'>Send</span>. The request is now <b>Replied</b>.",
+      "The engineer gets <b>Reply:</b> followed by the title in the bell. They read the answer and click <span class='man-key'>Mark done</span>. A line <i>Marked done by</i> their name is added to the conversation and the request moves to <b>Done</b>.",
+      "Had the engineer added a message instead, the request would go back to <b>Needs reply</b> for the administrator, with a new alert."
+    ],
+    fields: [
+      ["What do you need?", "Enter data for me, Show me how to do something, or Something else. Shown on the request so the administrator knows what kind of help it is.", "required"],
+      ["Title", "One line that says what the request is about. It is what the list and the alerts show.", "required"],
+      ["Details", "Everything needed to do it: supplier, project, items, quantities, prices, or what you tried and where you got stuck.", "optional"],
+      ["Files", "Photos, PDFs, spreadsheets or drawings. They are as private as the request: only you and the administrators can open them.", "optional"],
+      ["Reply box", "A message in the conversation. Ctrl+Enter sends it.", "optional"]
+    ],
+    buttons: [
+      ["New request", "Top right. Opens the form for a new request."],
+      ["Needs reply / Active / Done / All", "Filters the list. Needs reply is for administrators: requests waiting on them. Active is everything not yet done."],
+      ["Inbox of", "Administrators only. Shows one person's requests, or Everyone."],
+      ["Send", "Posts your message. From the person who asked, it puts the request back to Needs reply and alerts the administrators. From an administrator, it marks it Replied and alerts the person who asked."],
+      ["Mark done", "Closes the request. The person who asked and the administrators can do it. Adds a line saying who closed it."],
+      ["Reopen", "Opens a done request again, for example when something was missed."],
+      ["Back", "On a phone, returns from the conversation to the list."]
+    ],
+    after: "Ask changes nothing in the other apps by itself. Whatever an administrator enters for you, such as a purchase order, is entered in its own app as usual and follows that app's rules and approvals. Every request, message and status change is recorded in the activity log with who did it.",
+    links: [
+      { name: "Purchase Orders", how: "Where a requested supplier order is entered.", to: "po.list" },
+      { name: "Users &amp; Roles", how: "A person's role decides whether they see everyone's requests or only their own.", to: "settings.users" },
+      { name: "Approvals", how: "A different inbox: sign-off requests raised by approval rules.", to: "approvals.inbox" }
+    ],
+    mistakes: [
+      ["Give the request a short title", "The Title box is empty. Type one line that says what you need."],
+      ["Write something first", "The reply box is empty."],
+      ["I cannot see a colleague's request", "Requests are private. Only the person who asked and the administrators see one."],
+      ["I am an admin of one company and still only see my own requests", "Seeing everyone's requests needs an administrator role for the whole organisation, not one limited to some companies."]
+    ],
+    tips: [
+      "Put everything in the first message, and attach the document itself. It saves a round of questions.",
+      "A reply labelled Assistant (Claude) was written by the administrator's assistant and posted under the administrator's name, who remains responsible for it.",
+      "The list shows the 300 most recently active requests."
+    ]
   }
 
 });
+

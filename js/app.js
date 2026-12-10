@@ -2231,7 +2231,7 @@
   function canView(mod) { return permFor(mod).v; }
   // create and change records: Own, Work or Manage
   function canManage(mod) { return permFor(mod).w; }
-  function canViewApp(appKey) { return (appKey === "help" || appKey === "activity" || appKey === "desk") ? true : canView(modKey(appKey)); }
+  function canViewApp(appKey) { return (appKey === "help" || appKey === "activity" || appKey === "desk" || appKey === "ask") ? true : canView(modKey(appKey)); }
   function canManageApp(appKey) { return canManage(modKey(appKey)); }
   // delete records others depend on, archive, and change an app's configuration: Manage only
   function canAdminApp(appKey) { return permFor(modKey(appKey)).m; }
@@ -2278,6 +2278,7 @@
   function canGo(action) {
     if (action.indexOf("help.") === 0) return true;   // help is available to everyone
     if (action === "act.all") return true;             // the combined activity app
+    if (action === "ask.inbox") return true;           // anyone may ask for help; the database decides whose requests they see
     if (action === "approvals.inbox") return true;     // everyone may see what waits on them; deciding is checked per request
     if (action === "settings.roles") { if (!canManageRoles()) return false; }        // the permission editor: role-managers only
     else if (action === "settings.access") { if (!canManageTeam()) return false; }    // the access review: team-managers only
@@ -2390,6 +2391,10 @@
   ["accounting", "sales", "purchase", "crm", "estimation", "inventory", "project", "manufacturing", "site", "hr", "events", "contacts"].forEach(function (k) { if (APPS[k]) { APPS[k].menus.push({ label: "Activity", action: "act." + k }); ACTION_APP["act." + k] = k; } });
   APPS.activity = { name: "Activity", icon: "≡", color: "#0f766e", color2: "#0b544b", home: "act.all", menus: [{ label: "All activity", action: "act.all" }] };
   ACTION_APP["act.all"] = "activity";
+  // Ask: help requests to the organisation's administrators, open to everyone.
+  APP_ICONS.ask = '<svg viewBox="0 0 100 100"><path d="M18 24 H82 V66 H48 L30 82 V66 H18 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M34 40 H66 M34 52 H56" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="24" r="7" fill="#2F6BFF"/></svg>';
+  APPS.ask = { name: "Ask", icon: "?", color: "#7c3aed", color2: "#5b21b6", home: "ask.inbox", menus: [{ label: "Requests", action: "ask.inbox" }] };
+  ACTION_APP["ask.inbox"] = "ask";
 
   // ============================ AUTH ============================
   // ORB-09 sign-in bot protection: hCaptcha. The shared Supabase project's Auth captcha
@@ -2714,7 +2719,7 @@
     { title: "Procurement & Finance", apps: ["purchase", "inventory", "accounting", "counter"] },
     { title: "Execution", apps: ["project", "manufacturing", "site"] },
     { title: "HR", apps: ["hr", "recruitment"] },
-    { title: "Workspace", apps: ["desk", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
+    { title: "Workspace", apps: ["desk", "ask", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
     { title: "Specialty", apps: ["events", "appoint", "plot", "pos", "kitchen", "service"] },
     { title: "Admin", apps: ["settings", "website", "__store"] }
   ];
@@ -3419,7 +3424,7 @@
       '<span class="o-appname">' + esc(term(a.name)) + '</span>' +
       (APP_FLOW[S.app] ? '<button class="o-howto" id="ohowto" title="How ' + esc(term(a.name)) + ' works" aria-label="How ' + esc(term(a.name)) + ' works"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h7.6"/><path d="M13 9l3 3-3 3"/></svg><span>How this works</span></button>' : '') +
       '<div class="o-gs"><input id="o-gs-in" type="text" placeholder="Search records..." aria-label="Search records" autocomplete="off"><div class="o-gs-dd" id="o-gs-dd"></div></div>' +
-      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + timerChipHTML() + themeTogHTML("app-theme", "o-help") + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
+      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + timerChipHTML() + themeTogHTML("app-theme", "o-help") + '<button class="o-help" id="oask" aria-label="Ask for help" title="Ask for help: send a request to your administrators"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg></button>' + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
       '</header>' +
       '<div class="o-shell">' +
       '<nav class="o-side' + (S.sideCollapsed ? " collapsed" : "") + '" id="oside" aria-label="' + esc(a.name) + ' menu">' +
@@ -3444,6 +3449,7 @@
     document.getElementById("ava").onclick = function (e) { openAvatarMenu(e.currentTarget); };
     var _hlp = document.getElementById("ohelp"); if (_hlp) _hlp.onclick = function () { openHelp(); };
     var _how = document.getElementById("ohowto"); if (_how) _how.onclick = function () { openFlowModal(S.app); };
+    var _ask = document.getElementById("oask"); if (_ask) _ask.onclick = function () { goApp("ask.inbox"); };
     wireTheme("app-theme");
     wireBell(); root.insertAdjacentHTML("beforeend", tabbarHTML("app")); wireTabbar("app");
     wireCompanySelect("bar");
@@ -3775,6 +3781,7 @@
   }
   async function notifOpen(act, lid) {
     if (!act) return;
+    if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
   }
@@ -4006,6 +4013,147 @@
     notify({ kind: "approval_result", title: (decision === "approved" ? "Approved" : "Rejected") + ": " + (appr.doc_number || APPR_DOC_LABEL[appr.doc_type] || appr.doc_type), body: (APPR_DOC_LABEL[appr.doc_type] || appr.doc_type) + " " + S.company.currency_code + " " + money(appr.doc_amount) + (note ? " - " + note : ""), link_action: appr.link_action || "approvals.inbox" });
     toast(decision === "approved" ? "Approved - the requester can now post it" : "Rejected");
     renderApprovalsInbox();
+  }
+  // ============================ ASK (help requests to the administrators) ============================
+  // Staff post a request ("enter this PO", "how do I ..."); each person sees only
+  // their own. The organisation's administrators see everyone's, reply and mark
+  // them done. Nothing here calls an AI: an administrator may hand the queue to
+  // their own assistant (Claude), whose replies are posted through ask_post with
+  // p_as_assistant and shown labelled. Every write goes through the ask_* database
+  // functions, which stamp the author from the sign-in and alert the other side.
+  var ASK = { sel: null, filter: null, person: "", mgr: null, rows: [] };
+  var ASK_KIND = { data_entry: "Enter data", how_to: "How do I...", other: "Something else" };
+  function askStatusLabel(st, mgr) { return st === "done" ? "Done" : (st === "answered" ? "Replied" : (mgr ? "Needs reply" : "Waiting for reply")); }
+  function askChip(st, mgr) { return '<span class="ask-st ask-st-' + esc(st) + '">' + askStatusLabel(st, mgr) + '</span>'; }
+  async function renderAskInbox() {
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Requests") + '<div class="gap"></div><button class="o-new" id="ask-new">New request</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    wireBc();
+    document.getElementById("ask-new").onclick = askNewRequest;
+    if (ASK.mgr === null || ASK.mgrCo !== S.company.id) {
+      var mg = await sb.rpc("ask_is_manager", { p_company: S.company.id });
+      ASK.mgr = !mg.error && mg.data === true; ASK.mgrCo = S.company.id;
+    }
+    if (!ASK.filter) ASK.filter = ASK.mgr ? "open" : "active";
+    var q = sb.from("ask_requests").select("*").eq("company_id", S.company.id).order("last_message_at", { ascending: false }).limit(300);
+    if (!ASK.mgr) q = q.eq("requester_id", S.user.id);
+    var res = await q;
+    var body = document.getElementById("o-body"); if (!body) return;
+    if (res.error) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">The Ask inbox could not load</div><div class="o-empty2-h">' + esc(errMsg(res.error)) + '</div></div>'; return; }
+    ASK.rows = res.data || [];
+    if (!ASK.rows.length) {
+      body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">' + (ASK.mgr ? "No requests yet" : "Ask for help") + '</div><div class="o-empty2-h">' +
+        (ASK.mgr ? "When someone in " + esc(S.company.name) + " asks for data to be entered or for help with Orbit, the request lands here for you to answer." : "Need something entered, like a purchase order or a supplier, or stuck on how to do something? Send a request. You get an alert in the bell when it is answered.") +
+        '</div><button class="o-new u-mt14" id="ask-new2">New request</button></div>';
+      document.getElementById("ask-new2").onclick = askNewRequest; return;
+    }
+    if (ASK.sel && !ASK.rows.some(function (r) { return r.id === ASK.sel; })) ASK.sel = null;
+    body.innerHTML = '<div class="ask-wrap' + (ASK.sel ? " has-sel" : "") + '" id="ask-wrap"><aside class="ask-list" aria-label="Requests"><div class="ask-filters" id="ask-filters"></div><div class="ask-items" id="ask-items" role="list"></div></aside><section class="ask-thread" id="ask-thread" aria-label="Conversation"></section></div>';
+    askPaintList();
+    if (ASK.sel) askOpen(ASK.sel); else document.getElementById("ask-thread").innerHTML = '<div class="ask-none">Pick a request on the left to read it' + (ASK.mgr ? " and reply" : "") + '.</div>';
+  }
+  function askPaintList() {
+    var mgr = ASK.mgr, f = ASK.filter;
+    var opts = (mgr ? [["open", "Needs reply"]] : []).concat([["active", "Active"], ["done", "Done"], ["all", "All"]]);
+    var people = {};
+    if (mgr) ASK.rows.forEach(function (r) { people[r.requester_id] = r.requester_name || "Someone"; });
+    var pids = Object.keys(people).sort(function (a, b) { return people[a].localeCompare(people[b]); });
+    if (ASK.person && !people[ASK.person]) ASK.person = "";
+    var fEl = document.getElementById("ask-filters"); if (!fEl) return;
+    fEl.innerHTML = '<div class="ask-seg" role="group" aria-label="Show">' + opts.map(function (o) {
+      var n = ASK.rows.filter(function (r) { return askMatch(r, o[0]) && (!ASK.person || r.requester_id === ASK.person); }).length;
+      return '<button type="button" class="o-filtbtn' + (f === o[0] ? " on" : "") + '" aria-pressed="' + (f === o[0]) + '" data-f="' + o[0] + '">' + o[1] + (o[0] !== "all" ? ' <span class="ask-n">' + n + '</span>' : "") + '</button>';
+    }).join("") + '</div>' +
+      (mgr ? '<label class="ask-person"><span>Inbox of</span><select id="ask-person"><option value="">Everyone</option>' + pids.map(function (id) { return '<option value="' + id + '"' + (ASK.person === id ? " selected" : "") + '>' + esc(people[id]) + '</option>'; }).join("") + '</select></label>' : "");
+    fEl.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { ASK.filter = b.dataset.f; askPaintList(); }; });
+    var ps = document.getElementById("ask-person"); if (ps) ps.onchange = function () { ASK.person = ps.value; askPaintList(); };
+    var list = ASK.rows.filter(function (r) { return askMatch(r, f) && (!ASK.person || r.requester_id === ASK.person); });
+    var it = document.getElementById("ask-items");
+    it.innerHTML = list.length ? list.map(function (r) {
+      return '<button type="button" role="listitem" class="ask-item' + (r.id === ASK.sel ? " on" : "") + (mgr && r.status === "open" ? " ask-due" : "") + '" data-id="' + r.id + '">' +
+        '<span class="ask-item-t">' + esc(r.subject) + '</span>' +
+        '<span class="ask-item-m">' + (mgr ? esc(r.requester_name || "Someone") + ' &middot; ' : "") + esc(ASK_KIND[r.kind] || r.kind) + ' &middot; ' + agWhen(r.last_message_at) + '</span>' +
+        askChip(r.status, mgr) + '</button>';
+    }).join("") : '<div class="ask-none">Nothing here.</div>';
+    it.querySelectorAll(".ask-item").forEach(function (b) { b.onclick = function () { ASK.sel = b.dataset.id; askPaintList(); askOpen(b.dataset.id); }; });
+  }
+  function askMatch(r, f) { return f === "all" || (f === "active" ? r.status !== "done" : r.status === f); }
+  async function askOpen(id) {
+    var th = document.getElementById("ask-thread"), wrap = document.getElementById("ask-wrap"); if (!th) return;
+    if (wrap) wrap.classList.add("has-sel");
+    var r = ASK.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    th.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
+    var msgs = (await sb.from("ask_messages").select("*").eq("request_id", id).order("created_at")).data || [];
+    if (ASK.sel !== id) return;
+    var mgr = ASK.mgr, mine = r.requester_id === S.user.id;
+    function bubble(m) {
+      if (m.author_kind === "event") return '<div class="ask-ev">' + esc(m.body) + ' by ' + esc(m.author_name) + ' &middot; ' + agWhen(m.created_at) + '</div>';
+      var own = m.author_id === S.user.id && m.author_kind !== "assistant";
+      var who = m.author_kind === "assistant" ? '<b>Assistant (Claude)</b> <span class="ask-tag">for ' + esc(m.author_name) + '</span>' : '<b>' + esc(own ? "You" : m.author_name) + '</b>' + (m.author_kind === "admin" ? ' <span class="ask-tag">Admin</span>' : "");
+      return '<div class="ask-msg ask-' + esc(m.author_kind) + (own ? " ask-own" : "") + '"><div class="ask-msg-h">' + who + ' <span class="ask-when">' + agWhen(m.created_at) + '</span></div><div class="ask-msg-b">' + esc(m.body) + '</div></div>';
+    }
+    var canClose = mgr || mine;
+    th.innerHTML = '<div class="ask-th-h"><button type="button" class="o-filtbtn ask-back" id="ask-back" aria-label="Back to the list">&lsaquo; Back</button>' +
+      '<div class="ask-th-title"><h2>' + esc(r.subject) + '</h2><div class="ask-item-m">' + (mgr && !mine ? esc(r.requester_name) + ' &middot; ' : "") + esc(ASK_KIND[r.kind] || r.kind) + ' &middot; asked ' + agWhen(r.created_at) + ' ' + askChip(r.status, mgr) + '</div></div>' +
+      (canClose ? (r.status === "done" ? '<button type="button" class="o-filtbtn" id="ask-reopen">Reopen</button>' : '<button type="button" class="o-filtbtn" id="ask-done">Mark done</button>') : "") + '</div>' +
+      '<div class="ask-files">' + attachBlockHTML("ask", r.id, { label: "Files", accept: "image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf" }) + '</div>' +
+      '<div class="ask-msgs" id="ask-msgs">' + (msgs.length ? msgs.map(bubble).join("") : '<div class="ask-none">No details yet.</div>') + '</div>' +
+      '<div class="ask-reply"><label for="ask-text" class="sr-only">Your reply</label><textarea id="ask-text" rows="3" data-enter="own" placeholder="' + (mgr && !mine ? "Reply to " + esc(r.requester_name) : "Add a message") + '"></textarea>' +
+      '<div class="ask-reply-f"><span class="muted u-fs12">' + (mgr && !mine ? esc(r.requester_name) + " gets an alert in the bell." : "The administrators get an alert in the bell.") + '</span><button type="button" class="o-filtbtn pri" id="ask-send">Send</button></div></div>';
+    wireAttach("ask");
+    var ml = document.getElementById("ask-msgs"); if (ml) ml.scrollTop = ml.scrollHeight;
+    document.getElementById("ask-back").onclick = function () { ASK.sel = null; var w = document.getElementById("ask-wrap"); if (w) w.classList.remove("has-sel"); askPaintList(); };
+    var send = document.getElementById("ask-send"), ta = document.getElementById("ask-text");
+    ta.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send.click(); } };
+    send.onclick = async function () {
+      var v = ta.value.trim(); if (!v) { ta.focus(); return; }
+      send.disabled = true;
+      var p = await sb.rpc("ask_post", { p_request: id, p_body: v, p_as_assistant: false });
+      send.disabled = false;
+      if (p.error) { toast(errMsg(p.error)); return; }
+      toast("Sent"); await askReload(id);
+    };
+    async function setSt(st) {
+      var x = await sb.rpc("ask_set_status", { p_request: id, p_status: st });
+      if (x.error) { toast(errMsg(x.error)); return; }
+      toast(st === "done" ? "Marked done" : "Reopened"); await askReload(id);
+    }
+    var bd = document.getElementById("ask-done"); if (bd) bd.onclick = function () { setSt("done"); };
+    var br = document.getElementById("ask-reopen"); if (br) br.onclick = function () { setSt("open"); };
+  }
+  async function askReload(id) {
+    var q = sb.from("ask_requests").select("*").eq("company_id", S.company.id).order("last_message_at", { ascending: false }).limit(300);
+    if (!ASK.mgr) q = q.eq("requester_id", S.user.id);
+    var res = await q; if (!res.error) ASK.rows = res.data || [];
+    ASK.sel = id; askPaintList(); askOpen(id);
+  }
+  function askNewRequest() {
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ask-nh"><h3 id="ask-nh">New request</h3><div class="form">' +
+      '<div><label for="ask-kind">What do you need?</label><select id="ask-kind"><option value="data_entry">Enter data for me (an order, a bill, a supplier...)</option><option value="how_to">Show me how to do something</option><option value="other">Something else</option></select></div>' +
+      '<div><label for="ask-subj">Title</label><input id="ask-subj" maxlength="200" placeholder="e.g. Enter PO from Steel Co. dated 10 Dec"></div>' +
+      '<div><label for="ask-body">Details</label><textarea id="ask-body" rows="6" data-enter="own" placeholder="Everything needed to do it: supplier, project, items, quantities, prices, or what you tried and where you got stuck."></textarea></div>' +
+      '<div>' + attachBlockHTML("asknew", "", { label: "Files (optional)", accept: "image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf" }) + '</div>' +
+      '</div><div class="foot"><button class="btn" id="ask-cancel">Cancel</button><button class="btn pri u-accent" id="ask-save">Send request</button></div></div>';
+    document.body.appendChild(m);
+    mediaClearStage(); wireAttach("asknew");
+    document.getElementById("ask-subj").focus();
+    document.getElementById("ask-cancel").onclick = function () { mediaClearStage(); m.remove(); };
+    var sv = document.getElementById("ask-save");
+    sv.onclick = async function () {
+      var subj = gv("ask-subj"), txt = document.getElementById("ask-body").value;
+      if (!subj) { toast("Give the request a short title"); document.getElementById("ask-subj").focus(); return; }
+      sv.disabled = true; sv.textContent = "Sending...";
+      var r = await sb.rpc("ask_create", { p_company: S.company.id, p_subject: subj, p_kind: document.getElementById("ask-kind").value, p_body: txt });
+      if (r.error) { sv.disabled = false; sv.textContent = "Send request"; toast(errMsg(r.error)); return; }
+      var rid = r.data;
+      // staged files were picked before the request existed; file them under it now
+      _mediaStage.forEach(function (s) { if (s.entity === "asknew") s.entity = "ask"; });
+      await mediaFlush("ask", rid);
+      m.remove(); toast("Request sent");
+      ASK.sel = rid; if (!ASK.mgr) ASK.filter = "active"; else ASK.filter = "all";
+      if (S.action === "ask.inbox") renderAskInbox(); else goApp("ask.inbox");
+    };
   }
   function cfgApprovalRules() {
     return {
@@ -4723,6 +4871,7 @@
       case "settings.numbering": return renderNumbering();
       case "settings.api": return renderDevelopers();
       case "approvals.inbox": return renderApprovalsInbox();
+      case "ask.inbox": return renderAskInbox();
       case "approvals.rules": return renderList(cfgApprovalRules());
       case "dash.home": return renderInsights();
       case "dash.forecast": return renderForecast();
