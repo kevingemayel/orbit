@@ -10786,12 +10786,18 @@
     if (!rows || !rows.length) return;
     var ids = rows.map(function (r) { return r.id; }).filter(Boolean);
     if (!ids.length) return;
-    var med = (await sb.from("media").select("entity_id,path,is_primary,created_at").eq("entity", entity).eq("kind", "image").in("entity_id", ids).order("is_primary", { ascending: false }).order("created_at")).data || [];
+    // ask in slices: a list of 1,000+ ids in one request makes the URL too long and the whole lookup fails
+    var med = [];
+    for (var ti = 0; ti < ids.length; ti += 150) {
+      med = med.concat((await sb.from("media").select("entity_id,path,is_primary,created_at").eq("entity", entity).eq("kind", "image").in("entity_id", ids.slice(ti, ti + 150)).order("is_primary", { ascending: false }).order("created_at")).data || []);
+    }
     var byId = {}; med.forEach(function (m) { if (!byId[m.entity_id]) byId[m.entity_id] = m.path; });
     var paths = Object.keys(byId).map(function (k) { return byId[k]; });
     if (!paths.length) return;
     var urlByPath = {};
-    try { var sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600); (sg.data || []).forEach(function (s) { if (s.signedUrl) urlByPath[s.path] = s.signedUrl; }); } catch (e) { }
+    for (var si = 0; si < paths.length; si += 500) {
+      try { var sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths.slice(si, si + 500), 3600); (sg.data || []).forEach(function (s) { if (s.signedUrl) urlByPath[s.path] = s.signedUrl; }); } catch (e) { }
+    }
     rows.forEach(function (r) { var p = byId[r.id]; if (p && urlByPath[p]) r._thumb = urlByPath[p]; });
   }
   // cls "logo" puts the picture on a white ground: a company mark is usually dark
