@@ -224,7 +224,7 @@ declare
   uid uuid := auth.uid();
   r public.ask_requests;
   mgr boolean;
-  kind text;
+  v_kind text;
   nm text;
   txt text := left(trim(coalesce(p_body, '')), 20000);
   mid uuid;
@@ -239,25 +239,25 @@ begin
     raise exception 'Only an administrator can post an assistant reply.';
   end if;
   nm := public.ask_person_name(uid, r.company_id);
-  if coalesce(p_as_assistant, false) then kind := 'assistant';
-  elsif r.requester_id = uid then kind := 'requester';
-  else kind := 'admin';
+  if coalesce(p_as_assistant, false) then v_kind := 'assistant';
+  elsif r.requester_id = uid then v_kind := 'requester';
+  else v_kind := 'admin';
   end if;
   insert into public.ask_messages(company_id, request_id, author_id, author_name, author_kind, body)
-  values (r.company_id, r.id, uid, nm, kind, txt) returning id into mid;
+  values (r.company_id, r.id, uid, nm, v_kind, txt) returning id into mid;
   update public.ask_requests
-     set status = case when kind = 'requester' then 'open' else 'answered' end,
-         last_message_at = now(), last_author_kind = kind,
+     set status = case when v_kind = 'requester' then 'open' else 'answered' end,
+         last_message_at = now(), last_author_kind = v_kind,
          closed_by = null, closed_by_name = null, closed_at = null
    where id = r.id;
-  if kind = 'requester' then
+  if v_kind = 'requester' then
     for m in select public.ask_manager_ids(r.company_id) loop
       perform public.ask_notify(r.company_id, m, r.id, nm || ' replied: ' || r.subject, txt, nm);
     end loop;
   else
     perform public.ask_notify(r.company_id, r.requester_id, r.id,
-      case when kind = 'assistant' then 'Assistant reply: ' else 'Reply: ' end || r.subject, txt,
-      case when kind = 'assistant' then 'Assistant for ' || nm else nm end);
+      case when v_kind = 'assistant' then 'Assistant reply: ' else 'Reply: ' end || r.subject, txt,
+      case when v_kind = 'assistant' then 'Assistant for ' || nm else nm end);
   end if;
   return mid;
 end;
