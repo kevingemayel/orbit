@@ -5225,7 +5225,7 @@
       dd.innerHTML = '<div class="sec">Group By</div>' + L.cfg.groupBy.map(function (g, i) {
         return '<button class="it" data-i="' + i + '">' + (L.group === i ? "&#10003; " : "") + esc(g.label) + '</button>';
       }).join("");
-      dd.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.i; L.group = (L.group === i ? null : i); L.colGroup = null; paintBody(); closeDropdowns(); }; });
+      dd.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.i; L.group = (L.group === i ? null : i); L.colGroup = null; L.gopen = {}; paintBody(); closeDropdowns(); }; });
     }
     document.body.appendChild(dd);
   }
@@ -5248,6 +5248,65 @@
   function numify(s) { if (s == null) return null; var t = String(s).replace(/[^0-9.\-]/g, ""); if (t === "" || t === "-" || t === "." || isNaN(Number(t))) return null; return Number(t); }
   // natural-order compare for group headers and filter-value lists, so sizes and
   // thicknesses read 20, 25, ... 400 (not 100, 120, ... 20) and "SHS 20" sorts before "SHS 100".
+  // ---- grouping as a tree ----
+  // A groupBy entry with path(r) returns the record's place in a hierarchy, top
+  // level first (["Technal","Soleal","Fy 55"]). The list then groups level by
+  // level: brand, inside it series, inside that model, each with a caret and
+  // a count of everything under it. A plain get(r) is a one-level tree. Tree
+  // groups start folded so a 3,000-row catalogue opens as a short list of
+  // brands; a search, or a short list, opens them. The folding is remembered
+  // while the list is open, and nothing folded is drawn, which keeps it fast.
+  var GRP_NONE = { "None": 1, "Unclassified": 1, "Not set": 1, "(none)": 1 };
+  function grpCmp(a, b) { var na = !!GRP_NONE[a], nb = !!GRP_NONE[b]; return na !== nb ? (na ? 1 : -1) : keyCmp(a, b); }
+  function activeGroupPath(cfg) {
+    if (L.colGroup != null && cfg.columns[L.colGroup]) { var gc = cfg.columns[L.colGroup]; return { tree: false, fn: function (r) { return [colText(gc, r) || "None"]; } }; }
+    var g = cfg.groupBy && cfg.groupBy[L.group]; if (!g) return null;
+    if (g.path) return { tree: true, fn: function (r) { var p = (g.path(r) || []).filter(function (x) { return x != null && String(x) !== ""; }).map(String); return p.length ? p : [g.none || "Unclassified"]; } };
+    return { tree: false, fn: function (r) { var v = g.get(r); return [v == null || v === "" ? "None" : String(v)]; } };
+  }
+  function groupTreeHTML(cfg, rows, head, leaves, tools) {
+    var gp = activeGroupPath(cfg); if (!gp) return leaves(rows);
+    var root = { kids: {}, rows: [], n: 0 };
+    rows.forEach(function (r) {
+      var node = root; node.n++;
+      gp.fn(r).forEach(function (k) { node = node.kids[k] = node.kids[k] || { kids: {}, rows: [], n: 0 }; node.n++; });
+      node.rows.push(r);
+    });
+    L.gopen = L.gopen || {};
+    var openDefault = !gp.tree || !!L.query || rows.length <= 150, depthMax = 0;
+    function isOpen(key) { return key in L.gopen ? L.gopen[key] : openDefault; }
+    function walk(node, depth, prefix) {
+      var out = node.rows.length && depth ? leaves(node.rows) : "";
+      Object.keys(node.kids).sort(grpCmp).forEach(function (k) {
+        var kid = node.kids[k], key = prefix + "\u0001" + k, open = isOpen(key), hasKids = Object.keys(kid.kids).length > 0;
+        if (depth > depthMax) depthMax = depth;
+        out += head({ depth: depth, attrs: ' data-gk="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + open + '"',
+          inner: '<span class="o-gcaret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + '</span>' + esc(k) + ' <span class="cnt">(' + kid.n + ')</span>' + (hasKids ? '<span class="o-gsub">' + Object.keys(kid.kids).length + ' sub</span>' : '') });
+        if (open) out += walk(kid, depth + 1, key);
+      });
+      return out;
+    }
+    var body = walk(root, 0, String(L.group != null ? "g" + L.group : "c" + L.colGroup));
+    var top = Object.keys(root.kids).length;
+    var t = '<button type="button" class="btn sm" data-gall="1">Expand all</button><button type="button" class="btn sm" data-gall="0">Collapse all</button><span class="muted">' + top + (top === 1 ? " group" : " groups") + '</span>';
+    return tools(t) + body;
+  }
+  function wireGroupTree(body) {
+    function toggle(el, kb) { var k = el.dataset.gk; L.gopen = L.gopen || {}; L.gopen[k] = el.getAttribute("aria-expanded") !== "true"; paintBody(); if (!kb) return; var again = body.querySelector('[data-gk="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]'); if (again) again.focus(); }
+    body.querySelectorAll("[data-gk]").forEach(function (el) {
+      el.onclick = function (e) { e.stopPropagation(); toggle(el); };
+      el.onkeydown = function (e) { if (e.target !== el) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(el, true); } };
+    });
+    body.querySelectorAll("[data-gall]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation(); var on = b.dataset.gall === "1"; L.gopen = {};
+        var gp = activeGroupPath(L.cfg); if (!gp) return;
+        var pre = String(L.group != null ? "g" + L.group : "c" + L.colGroup);
+        L.all.forEach(function (r) { var key = pre; gp.fn(r).forEach(function (k) { key += "\u0001" + k; L.gopen[key] = on; }); });
+        paintBody();
+      };
+    });
+  }
   function keyCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }
   function colCompare(c, a, b) {
     var va = colText(c, a), vb = colText(c, b), na = numify(va), nb = numify(vb);
@@ -5305,7 +5364,7 @@
       return;
     }
     if (phoneCards(cfg)) {
-      body.innerHTML = cardListHTML(cfg, rows);
+      body.innerHTML = cardListHTML(cfg, rows); wireGroupTree(body);
     }
     else if (L.view === "tree" && cfg.tree) {
       body.innerHTML = treeViewHTML(cfg, rows); wireTree(cfg, rows);
@@ -5318,21 +5377,23 @@
       if (kg.length) { if (L.kanbanGroupIdx == null || L.kanbanGroupIdx >= kg.length) L.kanbanGroupIdx = 0; body.innerHTML = kanbanBoardHTML(cfg, rows, kg); wireKanban(cfg, rows, kg); }
       else { body.innerHTML = '<div class="o-kan">' + rows.map(function (r) { return '<div class="o-card" data-id="' + r.id + '">' + kanbanCardFor(cfg, r) + '</div>'; }).join("") + '</div>'; }
     }
+    else if (L.view === "thumb" && (L.colGroup != null || L.group != null)) {
+      body.innerHTML = groupTreeHTML(cfg, rows, function (h) { return '<div class="o-grp-h o-grp-d' + h.depth + '"' + h.attrs + '>' + h.inner + '</div>'; },
+        function (rs) { return '<div class="o-thumbs">' + rs.map(function (r) { return thumbTileHTML(cfg, r); }).join("") + '</div>'; },
+        function (t) { return '<div class="o-grp-tools">' + t + '</div>'; });
+      wireGroupTree(body);
+    }
     else if (L.view === "thumb") {
       var tpage = rows.slice(L.page * L.size, (L.page + 1) * L.size);
       body.innerHTML = '<div class="o-thumbs">' + tpage.map(function (r) { return thumbTileHTML(cfg, r); }).join("") + '</div>';
     }
     else if (L.colGroup != null || L.group != null) {
-      var groups = {}, keyFn;
-      if (L.colGroup != null && cfg.columns[L.colGroup]) { var gc = cfg.columns[L.colGroup]; keyFn = function (r) { return colText(gc, r) || "None"; }; }
-      else { var g = cfg.groupBy[L.group]; keyFn = function (r) { return g.get(r) || "None"; }; }
-      rows.forEach(function (r) { var k = keyFn(r); (groups[k] = groups[k] || []).push(r); });
-      var html = listTableOpen(cfg);
-      Object.keys(groups).sort(keyCmp).forEach(function (k) {
-        html += '<tr class="o-grp"><td colspan="' + (visibleCols(cfg).length + (L.selMode ? 1 : 0) + (openCol(cfg) ? 1 : 0)) + '">' + esc(k) + ' <span class="cnt">(' + groups[k].length + ')</span></td></tr>';
-        groups[k].forEach(function (r) { html += rowHTML(cfg, r); });
-      });
-      body.innerHTML = html + listTableClose(cfg);
+      var gspan = visibleCols(cfg).length + (L.selMode ? 1 : 0) + (openCol(cfg) ? 1 : 0);
+      body.innerHTML = listTableOpen(cfg) + groupTreeHTML(cfg, rows,
+        function (h) { return '<tr class="o-grp o-grp-d' + h.depth + '"' + h.attrs + '><td colspan="' + gspan + '">' + h.inner + '</td></tr>'; },
+        function (rs) { return rs.map(function (r) { return rowHTML(cfg, r); }).join(""); },
+        function (t) { return '<tr class="o-grp-tools"><td colspan="' + gspan + '">' + t + '</td></tr>'; }) + listTableClose(cfg);
+      wireGroupTree(body);
     } else if (nestOn) {
       ensureNestStyle();
       var rp = nestData.roots.slice(L.page * L.size, (L.page + 1) * L.size);
@@ -5446,13 +5507,9 @@
   function cardListHTML(cfg, rows) {
     var html = '<div class="o-rcards">';
     if (L.colGroup != null || L.group != null) {
-      var groups = {}, keyFn;
-      if (L.colGroup != null && cfg.columns[L.colGroup]) { var gc = cfg.columns[L.colGroup]; keyFn = function (r) { return colText(gc, r) || "None"; }; }
-      else { var g = cfg.groupBy[L.group]; keyFn = function (r) { return g.get(r) || "None"; }; }
-      rows.forEach(function (r) { var k = keyFn(r); (groups[k] = groups[k] || []).push(r); });
-      Object.keys(groups).sort(keyCmp).forEach(function (k) {
-        html += '<div class="o-rc-grp">' + esc(k) + ' <span class="cnt">' + groups[k].length + '</span></div>' + groups[k].map(function (r) { return cardHTML(cfg, r); }).join("");
-      });
+      html += groupTreeHTML(cfg, rows, function (h) { return '<div class="o-rc-grp o-grp-d' + h.depth + '"' + h.attrs + '>' + h.inner + '</div>'; },
+        function (rs) { return rs.map(function (r) { return cardHTML(cfg, r); }).join(""); },
+        function (t) { return '<div class="o-grp-tools">' + t + '</div>'; });
     } else {
       html += rows.slice(L.page * L.size, (L.page + 1) * L.size).map(function (r) { return cardHTML(cfg, r); }).join("");
     }
@@ -6848,10 +6905,9 @@
         { label: "No cost yet", test: function (p) { return !(Number(p.cost_price) > 0); } },
         { label: "Cost is an estimate", test: function (p) { return p.cost_source === "weight_model"; } }],
       groupBy: [
-        { label: "Family (brand)", get: function (p) { return (p._fam || [])[0] || "Unclassified"; } },
-        { label: "Series", get: function (p) { return (p._fam || []).slice(0, 2).join(" › ") || "Unclassified"; } },
-        { label: "Type", get: function (p) { return (p._typ || [])[0] || "Unclassified"; } },
-        { label: "Subtype", get: function (p) { return (p._typ || []).slice(0, 2).join(" › ") || "Unclassified"; } },
+        // Family and Type group as trees: brand > series > model, material > group > part.
+        { label: "Family (brand › series › model)", path: function (p) { return p._fam; }, get: function (p) { return (p._fam || []).join(" › ") || "Unclassified"; } },
+        { label: "Type (material › group › part)", path: function (p) { return p._typ; }, get: function (p) { return (p._typ || []).join(" › ") || "Unclassified"; } },
         { label: "Shape", get: function (p) { return (p.spec && p.spec.shape) || "Not set"; } },
         { label: "Material", get: function (p) { return (p.spec && p.spec.material) || "Not set"; } },
         { label: "Grade", get: function (p) { return (p.spec && p.spec.grade) || "Not set"; } },
