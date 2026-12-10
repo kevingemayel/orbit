@@ -10756,7 +10756,7 @@
         var w = img.naturalWidth, h = img.naturalHeight, scale = Math.min(1, maxEdge / Math.max(w, h));
         var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
         var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
-        cv.getContext("2d").drawImage(img, 0, 0, cw, ch);
+        var cx2 = cv.getContext("2d"); cx2.fillStyle = "#fff"; cx2.fillRect(0, 0, cw, ch); cx2.drawImage(img, 0, 0, cw, ch);
         URL.revokeObjectURL(url);
         cv.toBlob(function (b) { resolve({ blob: b || file, w: cw, h: ch }); }, "image/jpeg", quality || 0.82);
       };
@@ -10764,9 +10764,20 @@
       img.src = url;
     });
   }
+  // every uploaded picture is kept small so lists and forms load fast: shrink step by step
+  // (size, then quality) until it fits under MEDIA_IMG_MAX_BYTES.
+  var MEDIA_IMG_MAX_BYTES = 150 * 1024;
+  async function compressToLimit(file) {
+    var steps = [[1200, 0.8], [1200, 0.7], [1000, 0.65], [800, 0.6], [640, 0.55], [480, 0.5], [360, 0.5]], comp = null;
+    for (var i = 0; i < steps.length; i++) {
+      comp = await compressImage(file, steps[i][0], steps[i][1]);
+      if (!comp.blob || comp.blob.size <= MEDIA_IMG_MAX_BYTES) break;
+    }
+    return comp;
+  }
   async function mediaUpload(entity, entityId, file) {
     var isImg = isImageFile(file), isPdf = /pdf/.test(file.type || "") || /\.pdf$/i.test(file.name || "");
-    var comp = isImg ? await compressImage(file, 1600, 0.82) : { blob: file, w: null, h: null };
+    var comp = isImg ? await compressToLimit(file) : { blob: file, w: null, h: null };
     var ext = isImg ? "jpg" : mediaExt(file), org = S.company.org_id;
     var path = org + "/" + entity + "/" + (entityId || ("draft-" + uuid4())) + "/" + uuid4() + "." + ext;
     var up = await sb.storage.from(MEDIA_BUCKET).upload(path, comp.blob, { contentType: isImg ? "image/jpeg" : (file.type || "application/octet-stream"), upsert: false });
@@ -10787,17 +10798,20 @@
     var ids = rows.map(function (r) { return r.id; }).filter(Boolean);
     if (!ids.length) return;
     // ask in slices: a list of 1,000+ ids in one request makes the URL too long and the whole lookup fails
+    var slices = [];
+    for (var ti = 0; ti < ids.length; ti += 150) slices.push(ids.slice(ti, ti + 150));
+    var parts = await Promise.all(slices.map(function (sl) { return sb.from("media").select("entity_id,path,is_primary,created_at").eq("entity", entity).eq("kind", "image").in("entity_id", sl).order("is_primary", { ascending: false }).order("created_at"); }));
     var med = [];
-    for (var ti = 0; ti < ids.length; ti += 150) {
-      med = med.concat((await sb.from("media").select("entity_id,path,is_primary,created_at").eq("entity", entity).eq("kind", "image").in("entity_id", ids.slice(ti, ti + 150)).order("is_primary", { ascending: false }).order("created_at")).data || []);
-    }
+    parts.forEach(function (pr) { med = med.concat(pr.data || []); });
     var byId = {}; med.forEach(function (m) { if (!byId[m.entity_id]) byId[m.entity_id] = m.path; });
     var paths = Object.keys(byId).map(function (k) { return byId[k]; });
     if (!paths.length) return;
     var urlByPath = {};
-    for (var si = 0; si < paths.length; si += 500) {
-      try { var sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths.slice(si, si + 500), 3600); (sg.data || []).forEach(function (s) { if (s.signedUrl) urlByPath[s.path] = s.signedUrl; }); } catch (e) { }
-    }
+    var pslices = [];
+    for (var si = 0; si < paths.length; si += 500) pslices.push(paths.slice(si, si + 500));
+    await Promise.all(pslices.map(function (ps) {
+      return sb.storage.from(MEDIA_BUCKET).createSignedUrls(ps, 3600).then(function (sg) { (sg.data || []).forEach(function (s) { if (s.signedUrl) urlByPath[s.path] = s.signedUrl; }); }, function () { });
+    }));
     rows.forEach(function (r) { var p = byId[r.id]; if (p && urlByPath[p]) r._thumb = urlByPath[p]; });
   }
   // cls "logo" puts the picture on a white ground: a company mark is usually dark
