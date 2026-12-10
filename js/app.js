@@ -2239,12 +2239,16 @@
   function ownOnlyApp(appKey) { return permFor(modKey(appKey)).own; }
   // an app's Configuration menu holds what other records depend on: adding there is Manage
   var CONFIG_ACTIONS = null;
-  function isConfigAction(action) {
+  // Configuration is per app: Products sits under Accounting > Configuration, but in
+  // Purchase, Sales and Inventory it is everyday work, so a buyer with Work can add one there.
+  function isConfigAction(action, appKey) {
     if (!CONFIG_ACTIONS) {
       CONFIG_ACTIONS = {};
-      Object.keys(APPS).forEach(function (k) { (APPS[k].menus || []).forEach(function (mn) { if (mn.items && /^configuration$/i.test(mn.label || "")) mn.items.forEach(function (it) { CONFIG_ACTIONS[it[1]] = 1; }); }); });
+      Object.keys(APPS).forEach(function (k) { (APPS[k].menus || []).forEach(function (mn) { if (mn.items && /^configuration$/i.test(mn.label || "")) mn.items.forEach(function (it) { (CONFIG_ACTIONS[k] = CONFIG_ACTIONS[k] || {})[it[1]] = 1; }); }); });
     }
-    return !!CONFIG_ACTIONS[action];
+    var app = appKey || S.app;
+    if (app && APPS[app]) return !!(CONFIG_ACTIONS[app] && CONFIG_ACTIONS[app][action]);
+    return Object.keys(CONFIG_ACTIONS).some(function (k) { return !!CONFIG_ACTIONS[k][action]; });
   }
   function listCanNew() { return isConfigAction(S.action) ? canAdminApp(S.app) : canManageApp(S.app); }
   // a row belongs to the signed-in person: assigned to them, raised by them, or their own employee record
