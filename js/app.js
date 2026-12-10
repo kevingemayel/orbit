@@ -10139,7 +10139,16 @@
     return parts.filter(Boolean).join(" / ");
   }
   function matFormLabel(f) { if (!f || f === "generic") return ""; var m = {}; MATERIAL_FORMS.forEach(function (x) { m[x[0]] = x[1]; }); return m[f] || f; }
-  var MATERIAL_DENSITY = { "Aluminium": 2700, "Steel": 7850, "Stainless steel": 8000, "Glass": 2500, "Copper": 8960, "Brass": 8500, "Bronze": 8800, "Zinc": 7140, "Lead": 11340, "PVC": 1400, "Polycarbonate": 1200, "Acrylic": 1180, "Wood": 700, "MDF": 750, "Concrete": 2400, "Rubber": 1500, "Other": 0 };
+  // Materials offered on a product, grouped for the picker. The number is the
+  // density in kg/m3 used to work weight out (0 = not weighed). Sealants carry
+  // their chemistry as their material: neutral silicone, acrylic, PU and so on.
+  var MATERIAL_GROUPS = [
+    ["Metals", { "Aluminium": 2700, "Steel": 7850, "Galvanised steel": 7850, "Stainless steel": 8000, "Copper": 8960, "Brass": 8500, "Bronze": 8800, "Zinc": 7140, "Lead": 11340 }],
+    ["Glass, plastics and rubber", { "Glass": 2500, "PVC": 1400, "Polycarbonate": 1200, "Acrylic": 1180, "Nylon": 1140, "Polyamide (PA66 GF25)": 1300, "Plastic": 1000, "EPDM": 1150, "Rubber": 1500, "Silicone sponge": 500 }],
+    ["Sealants and adhesives", { "Neutral silicone": 0, "Acetic silicone": 0, "Structural silicone": 0, "Silicone": 0, "Acrylic sealant": 0, "Polyurethane (PU)": 0, "MS polymer (hybrid)": 0, "Polysulfide": 0, "Butyl / EPDM lap sealant": 0, "Intumescent sealant": 0, "PU foam": 0, "Epoxy": 0 }],
+    ["Boards and other", { "Aluminium composite (ACP)": 1500, "Wood": 700, "MDF": 750, "Gypsum": 900, "Fibre cement": 1500, "Mineral wool": 100, "Concrete": 2400, "Other": 0 }]
+  ];
+  var MATERIAL_DENSITY = {}; MATERIAL_GROUPS.forEach(function (g) { Object.keys(g[1]).forEach(function (k) { MATERIAL_DENSITY[k] = g[1][k]; }); });
   // --- classification tree helpers (product form cascading dropdowns + auto item code) ---
   var _prCodeAuto = false;   // while true, the Reference/item code is auto-built from the tree
   function nodePath(nodes, leafId) { var byId = {}; (nodes || []).forEach(function (n) { byId[n.id] = n; }); var path = [], cur = byId[leafId]; var guard = 0; while (cur && guard++ < 10) { path.unshift(cur); cur = cur.parent_id ? byId[cur.parent_id] : null; } return path; }
@@ -10166,7 +10175,9 @@
   function materialSpecHTML(p, nodes) {
     nodes = nodes || [];
     var sp = (p && p.spec) || {}, form = p.material_form || "generic";
-    var matOpts = '<option value="">(none)</option>' + Object.keys(MATERIAL_DENSITY).map(function (m) { return '<option' + (sp.material === m ? " selected" : "") + '>' + m + '</option>'; }).join("");
+    // a value from an import that is not in the list stays selected, so saving never drops it
+    var matOpts = '<option value="">(none)</option>' + (sp.material && !(sp.material in MATERIAL_DENSITY) ? '<option selected>' + esc(sp.material) + '</option>' : "") +
+      MATERIAL_GROUPS.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + Object.keys(g[1]).map(function (m) { return '<option' + (sp.material === m ? " selected" : "") + '>' + esc(m) + '</option>'; }).join("") + '</optgroup>'; }).join("");
     // the glass unit form is no longer offered; a product already set to it keeps it
     var formSel = '<select id="ms-form">' + MATERIAL_FORMS.filter(function (f) { return f[0] !== "glass" || form === "glass"; }).map(function (f) { return '<option value="' + f[0] + '"' + (form === f[0] ? " selected" : "") + '>' + f[1] + '</option>'; }).join("") + '</select>';
     var noTree = !nodes.length ? '<div class="sub" style="margin:2px 0 10px">No classification tree yet. Build it in <b>Inventory &rsaquo; Configuration &rsaquo; Classification</b>, then choose from it here.</div>' : "";
