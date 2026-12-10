@@ -3786,6 +3786,8 @@
     if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
+    // a notification about one record opens that record once its list has drawn
+    if (lid) { var tries = 0, t2 = setInterval(function () { var el = document.querySelector('#o-main [data-id="' + lid + '"]'); if (el || ++tries > 20) { clearInterval(t2); if (el) el.click(); } }, 150); }
   }
 
   // ============================ AUTOMATIONS (rules -> notifications) ============================
