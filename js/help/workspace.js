@@ -2351,7 +2351,7 @@ orbitScreenHelp({
       "Someone answered your request and you want to read it, add a detail, or close it."
     ],
     how: [
-      "For this example, a site engineer at a joinery firm has a supplier's order for timber as a PDF and wants it in Orbit. They click the speech-bubble button in the top bar (on a phone, the <b>Ask</b> tile on the home screen). <b>Ask</b> opens on their own requests.",
+      "For this example, a site engineer at a joinery firm has a supplier's order for timber as a PDF and wants it in Orbit. They click the speech-bubble button in the top bar, the <b>Ask</b> tile on the home screen, or <b>Ask for help</b> in the <b>Me</b> menu on a phone. <b>Ask</b> opens on their own requests.",
       "They click <span class='man-key'>New request</span>. In <b>What do you need?</b> they keep <i>Enter data for me</i>, type <i>Enter PO from Oak Timber dated 10 Dec</i> in <b>Title</b>, and in <b>Details</b> write which project it is for and that it should be delivered to the main store.",
       "Under <b>Files (optional)</b> they click <span class='man-key'>Add</span> and choose the PDF, then click <span class='man-key'>Send request</span>. You should see <i>Request sent</i>, and the request opens on the right marked <b>Waiting for reply</b>.",
       "The administrator gets <b>New request from</b> followed by the engineer's name in the bell. Clicking it opens <b>Ask</b> on that request. The list shows <b>Needs reply</b> first, and <b>Inbox of</b> picks one person's requests.",

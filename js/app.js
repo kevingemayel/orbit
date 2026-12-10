@@ -3605,6 +3605,7 @@
     dd.innerHTML = '<div class="sec">' + esc(S.user.email) + '</div>' +
       '<button class="it" id="dd-profile">My profile</button>' +
       (S.app ? '<button class="it" id="dd-home">Apps</button>' : '') +
+      '<button class="it" id="dd-ask">Ask for help</button>' +
       '<button class="it" id="dd-help">Help &amp; guides</button>' +
       (S.app && S.app !== "knowledge" && canManageApp("knowledge") ? '<button class="it" id="dd-shot">Take a screenshot for Knowledge</button>' : "") +
       (installOffer() ? '<button class="it" id="dd-install">Install Orbit on this device</button>' : "") +
@@ -3613,6 +3614,7 @@
     var pf = document.getElementById("dd-profile"); if (pf) pf.onclick = function () { closeDropdowns(); openProfileModal(); };
     var h = document.getElementById("dd-home"); if (h) h.onclick = function () { closeDropdowns(); renderHome(); };
     var hp = document.getElementById("dd-help"); if (hp) hp.onclick = function () { closeDropdowns(); openHelp(); };
+    var ak = document.getElementById("dd-ask"); if (ak) ak.onclick = function () { closeDropdowns(); goApp("ask.inbox"); };
     var ins = document.getElementById("dd-install"); if (ins) ins.onclick = function () { closeDropdowns(); installOrbit(); };
     var sh = document.getElementById("dd-shot"); if (sh) sh.onclick = function () { closeDropdowns(); captureScreenshot(); };
     document.getElementById("dd-out").onclick = signOut;
