@@ -5499,7 +5499,7 @@
     if (L.group != null || L.colGroup != null || L.view === "kanban" || L.view === "tree" || L.view === "org") { pager.innerHTML = total + (total === 1 ? " record" : " records"); }
     else {
       var from = punits ? L.page * L.size + 1 : 0, to = Math.min((L.page + 1) * L.size, punits);
-      pager.innerHTML = '<span>' + from + '-' + to + ' / ' + punits + (nestOn && total !== punits ? ' <span class="muted">(' + total + ' incl. people)</span>' : '') + '</span>' +
+      pager.innerHTML = '<span>' + from + '-' + to + ' / ' + punits + (nestOn && total !== punits ? ' <span class="muted">(' + total + ' incl. ' + esc(cfg.nest.noun || "people") + ')</span>' : '') + '</span>' +
         '<button id="pgp">&#8249;</button><button id="pgn">&#8250;</button>';
       var pgp = document.getElementById("pgp"), pgn = document.getElementById("pgn");
       pgp.disabled = L.page === 0; pgn.disabled = to >= punits;
@@ -5551,19 +5551,12 @@
       var gspan = visibleCols(cfg).length + (L.selMode ? 1 : 0) + (openCol(cfg) ? 1 : 0);
       body.innerHTML = listTableOpen(cfg) + groupTreeHTML(cfg, rows,
         function (h) { return '<tr class="o-grp o-grp-d' + h.depth + '"' + h.attrs + '><td colspan="' + gspan + '">' + h.inner + '</td></tr>'; },
-        function (rs) { return rs.map(function (r) { return rowHTML(cfg, r); }).join(""); },
+        function (rs) { return cfg.nest ? nestRowsHTML(cfg, rs) : rs.map(function (r) { return rowHTML(cfg, r); }).join(""); },
         function (t) { return '<tr class="o-grp-tools"><td colspan="' + gspan + '">' + t + '</td></tr>'; }) + listTableClose(cfg);
       wireGroupTree(body);
     } else if (nestOn) {
-      ensureNestStyle();
       var rp = nestData.roots.slice(L.page * L.size, (L.page + 1) * L.size);
-      var nh = listTableOpen(cfg);
-      rp.forEach(function (r) {
-        var ch = nestData.kids[r.id] || [], coll = !!L.ncoll[r.id];
-        nh += rowHTML(cfg, r, { depth: 0, kids: ch.length, collapsed: coll });
-        for (var i = 0; i < ch.length; i++) nh += rowHTML(cfg, ch[i], { depth: 1, kids: 0, parent: r.id, hidden: coll });
-      });
-      body.innerHTML = nh + listTableClose(cfg);
+      body.innerHTML = listTableOpen(cfg) + nestRowsHTML(cfg, rp, { roots: rp, kids: nestData.kids, hasChildren: true }) + listTableClose(cfg);
     } else {
       var page = rows.slice(L.page * L.size, (L.page + 1) * L.size);
       body.innerHTML = listTableOpen(cfg) + page.map(function (r) { return rowHTML(cfg, r); }).join("") + listTableClose(cfg);
@@ -5575,7 +5568,7 @@
     });
     if (cfg.editTable || cfg.table) { ensureEditStyle(); body.querySelectorAll("td.o-ecell").forEach(function (td) { td.onclick = function (e) { e.stopPropagation(); startCellEdit(td); }; }); }
     body.querySelectorAll(".o-open").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var r = L.all.filter(function (x) { return x.id === b.dataset.open; })[0]; if (r && cfg.onOpen) { recNavStart(cfg, r); cfg.onOpen(r); } }; });
-    if (nestOn) body.querySelectorAll(".o-nest-caret[data-np]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var pid = c.dataset.np; L.ncoll[pid] = !L.ncoll[pid]; paintBody(); }; });
+    body.querySelectorAll(".o-nest-caret[data-np]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var pid = c.dataset.np; L.ncoll[pid] = !nestFolded(cfg, pid); paintBody(); var back = document.querySelector('.o-nest-caret[data-np="' + pid + '"]'); if (back && e.detail === 0) back.focus(); }; });
     wireColResize(cfg); wireColDrag(cfg); qaWire(cfg);
     body.querySelectorAll(".o-th-menu").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openColMenu(+b.dataset.ci, b); }; });
     if (L.selMode) {
@@ -5992,6 +5985,19 @@
     };
     var cfb = dd.querySelector('[data-a="clearf"]'); if (cfb) cfb.onclick = function () { delete L.colFilters[i]; L.page = 0; paintBody(); closeDropdowns(); };
   }
+  // Folded state of a nested parent: what the user chose, else the screen's default.
+  function nestFolded(cfg, id) { return L.ncoll[id] != null ? !!L.ncoll[id] : !!(cfg.nest && cfg.nest.folded); }
+  function nestRowsHTML(cfg, rows, nd) {
+    nd = nd || buildNest(cfg, rows);
+    if (!nd.hasChildren) return rows.map(function (r) { return rowHTML(cfg, r); }).join("");
+    ensureNestStyle();
+    return nd.roots.map(function (r) {
+      var ch = nd.kids[r.id] || [], coll = nestFolded(cfg, r.id);
+      var h = rowHTML(cfg, r, { depth: 0, kids: ch.length, collapsed: coll });
+      for (var i = 0; i < ch.length; i++) h += rowHTML(cfg, ch[i], { depth: 1, kids: 0, parent: r.id, hidden: coll });
+      return h;
+    }).join("");
+  }
   function rowHTML(cfg, r, nest) {
     var et = cfg.editTable || cfg.table;
     var clsAttr = (nest && nest.depth) ? ' class="o-nest-child"' : '';
@@ -6001,7 +6007,7 @@
       var c = o.c, ci = o.i, ed = et && c.edit && canManageApp(S.app);
       var lead = "";
       if (nest && vi === 0) {
-        var inner = nest.kids ? '<span class="o-nest-caret" data-np="' + r.id + '" title="Show / hide people">' + (nest.collapsed ? "&#9656;" : "&#9662;") + '</span>' : (nest.depth ? '<span class="o-nest-twig">&#8627;</span>' : '<span class="o-nest-caret empty"></span>');
+        var inner = nest.kids ? '<span class="o-nest-caret" role="button" tabindex="0" aria-expanded="' + (nest.collapsed ? "false" : "true") + '" data-np="' + r.id + '" title="Show / hide ' + esc((cfg.nest && cfg.nest.noun) || "people") + ' (' + nest.kids + ')" aria-label="Show or hide ' + nest.kids + ' ' + esc((cfg.nest && cfg.nest.noun) || "people") + '">' + (nest.collapsed ? "&#9656;" : "&#9662;") + '</span>' : (nest.depth ? '<span class="o-nest-twig">&#8627;</span>' : '<span class="o-nest-caret empty"></span>');
         lead = '<span class="o-nest-lead" style="padding-left:' + (nest.depth * 20) + 'px">' + inner + '</span>';
       }
       return '<td class="' + (c.num ? "num" : "") + (c.cls ? " " + c.cls : "") + (ed ? " o-ecell" : "") + '"' + (ed ? ' data-eci="' + ci + '" title="Click to edit"' : "") + '>' + lead + c.get(r) + '</td>';
@@ -7033,9 +7039,16 @@
     var leaf = path[path.length - 1], up = path.slice(0, -1);
     return (up.length ? '<div class="muted u-fs11">' + esc(up.join(" › ")) + '</div>' : "") + esc(leaf);
   }
+  // "12.00 to 18.50" across a variant set's priced variants (zeros are unknown, not free).
+  function varRange(kids, f) {
+    var v = kids.map(function (k) { return Number(k[f]) || 0; }).filter(function (x) { return x > 0; });
+    if (!v.length) return '<span class="muted">-</span>';
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    return '<span class="muted" title="Range across the variants">' + (lo === hi ? money(lo) : money(lo) + " to " + money(hi)) + '</span>';
+  }
   function cfgProducts() {
     return {
-      title: "Products", pageSize: 80, editTable: "products", archiveField: "is_active", nest: { parent: "parent_product_id" },
+      title: "Products", pageSize: 80, editTable: "products", archiveField: "is_active", nest: { parent: "parent_product_id", noun: "variants", folded: true },
       fetch: async function () {
         var rows = (await sb.from("products").select("*").eq("company_id", S.company.id).order("name")).data || [];
         // Attach the classification paths so the list can show and group by them.
@@ -7043,6 +7056,10 @@
         var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
         function path(id) { var out = [], cur = byId[id], g = 0; while (cur && g++ < 8) { out.unshift(cur.name); cur = cur.parent_id ? byId[cur.parent_id] : null; } return out; }
         rows.forEach(function (p) { p._fam = path(p.family_node_id); p._typ = path(p.type_node_id); });
+        // A variant set's own row is a heading, not something bought or sold:
+        // show the price range of its variants instead of its own zero.
+        var vkids = {}; rows.forEach(function (p) { if (p.parent_product_id) (vkids[p.parent_product_id] = vkids[p.parent_product_id] || []).push(p); });
+        rows.forEach(function (p) { var k = vkids[p.id]; if (k) p._vars = k; });
         await attachThumbs(rows, "product"); return rows;
       },
       searchText: function (p) { var s = p.spec || {}; return (p.name || "") + " " + (p.default_code || "") + " " + (p.supplier_code || "") + " " + (p._fam || []).join(" ") + " " + (p._typ || []).join(" ") + " " + (s.material || "") + " " + (s.color || "") + " " + (p.origin_country || ""); },
@@ -7054,11 +7071,11 @@
         { label: "Type", get: function (p) { return clsCell(p._typ); } },
         { label: "Form", get: function (p) { return p.material_form && p.material_form !== "generic" ? '<span class="badge">' + esc(matFormLabel(p.material_form)) + '</span>' : ""; } },
         { label: "Origin", get: function (p) { return '<span class="muted">' + esc(p.origin_country || "") + '</span>'; } },
-        { label: "Sales Price", num: true, edit: { field: "list_price", type: "number" }, get: function (p) { return money(p.list_price); } },
-        { label: "Cost", num: true, edit: { field: "cost_price", type: "number" }, get: function (p) { return money(p.cost_price); } },
+        { label: "Sales Price", num: true, edit: { field: "list_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "list_price") : money(p.list_price); } },
+        { label: "Cost", num: true, edit: { field: "cost_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "cost_price") : money(p.cost_price); } },
         // A zero cost and an estimated one both look like a number in a list.
         // This says which is which, and makes the gaps findable with a filter.
-        { label: "Cost basis", get: function (p) { return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
+        { label: "Cost basis", get: function (p) { if (p._vars) return '<span class="badge draft" title="Each variant keeps its own cost">' + p._vars.length + ' variants</span>'; return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
         { label: "Status", get: function (p) { return p.is_active ? '<span class="badge">Active</span>' : '<span class="badge unpaid">Archived</span>'; } }
       ],
       filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Archived", test: function (p) { return !p.is_active; } },
