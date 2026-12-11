@@ -4225,8 +4225,33 @@
   }
   async function askUpload(rid, files) {
     var bad = 0;
-    for (var i = 0; i < files.length; i++) { try { await mediaUpload("ask", rid, files[i]); } catch (e) { bad++; } }
+    for (var i = 0; i < files.length; i++) {
+      var md = null;
+      try { md = await mediaUpload("ask", rid, files[i]); } catch (e) { bad++; }
+      if (md) await askKeepCopy(md.id, files[i]);
+    }
     if (bad) toast(bad + " file" + (bad === 1 ? "" : "s") + " could not be attached");
+  }
+  // Storage is out of reach for whoever answers the queue from the database, so
+  // each Ask file is also kept as a readable copy (migration 260). The original
+  // file, not the compressed preview. Best effort: the attachment itself is saved.
+  var ASK_COPY_MAX = 15 * 1024 * 1024;
+  function askBlobB64(blob) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(",")[1] || ""); }; fr.onerror = rej; fr.readAsDataURL(blob); });
+  }
+  async function askKeepCopy(mediaId, blob) {
+    if (!blob || blob.size > ASK_COPY_MAX) return;
+    try { await sb.rpc("ask_file_keep", { p_media: mediaId, p_b64: await askBlobB64(blob) }); } catch (e) { }
+  }
+  // an administrator opening a request fills in copies for files attached before 260
+  async function askFillCopies(rid, med) {
+    var miss = await sb.rpc("ask_files_missing", { p_request: rid });
+    if (miss.error || !miss.data || !miss.data.length) return;
+    var want = {}; miss.data.forEach(function (x) { want[typeof x === "string" ? x : (x.ask_files_missing || x.id)] = 1; });
+    for (var i = 0; i < med.length; i++) {
+      var m = med[i]; if (!want[m.id] || (m.bytes && m.bytes > ASK_COPY_MAX)) continue;
+      try { var u = await mediaSignedUrl(m.path); if (!u) continue; var b = await (await fetch(u)).blob(); await askKeepCopy(m.id, b); } catch (e) { }
+    }
   }
   // a new conversation: the first line is its title
   async function askStart(text, files) {
@@ -4326,6 +4351,7 @@
     if (ASK.sel !== id) return;
     var msgs = got[0].data || [], med = got[1] || [];
     var mgr = ASK.mgr, me = S.user.id, mine = r.requester_id === me;
+    if (mgr && med.length) askFillCopies(id, med);
     // one timeline: messages and files in the order they arrived
     var items = msgs.map(function (m) { return { t: m.created_at, m: m }; }).concat(med.map(function (f) { return { t: f.created_at, f: f }; }))
       .sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); });

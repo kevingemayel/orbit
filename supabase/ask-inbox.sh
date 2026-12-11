@@ -19,6 +19,9 @@
 #   supabase/ask-inbox.sh reply <id> <file|->   post the file's text (or stdin) as an assistant reply
 #   supabase/ask-inbox.sh done <id>       mark a request done
 #   supabase/ask-inbox.sh reopen <id>     reopen a request
+#   supabase/ask-inbox.sh file <media_id> [out]   save an attached file (the "media_id" in list)
+#                                         Files attached before migration 260 get their copy the
+#                                         next time an administrator opens the request in Orbit.
 set -euo pipefail
 REF="${SB_REF:-hlkwzbkgkwywomuvilwe}"
 : "${ASK_AS_USER:?set ASK_AS_USER to the administrator user id}"
@@ -50,6 +53,13 @@ case "${1:-}" in
   done|reopen)
     uuid "${2:-}"; st=done; [[ "$1" == "reopen" ]] && st=open
     run_sql "select public.ask_set_status('$2'::uuid, '$st') as status;" | jq . ;;
+  file)
+    uuid "${2:-}"
+    res="$(run_sql "select public.ask_file_get('$2'::uuid) as f;" | jq '.[0].f')"
+    [[ "$res" != "null" && -n "$res" ]] || { echo "no readable copy yet: open the request in Orbit as an administrator, then retry" >&2; exit 3; }
+    out="${3:-$(jq -r '.name' <<<"$res" | tr '/\\' '__')}"; [[ -n "$out" ]] || out="$2.bin"
+    jq -r '.b64' <<<"$res" | base64 -d > "$out"
+    echo "$out ($(jq -r '.bytes' <<<"$res") bytes, $(jq -r '.mime // "unknown type"' <<<"$res"))" ;;
   *)
-    sed -n '2,22p' "$0"; exit 2 ;;
+    sed -n '2,25p' "$0"; exit 2 ;;
 esac
