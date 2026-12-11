@@ -17120,7 +17120,44 @@
   function agWhen(iso) { if (!iso) return ""; var d = new Date(iso); var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2); return d.getDate() + " " + AG_MONTHS[d.getMonth()] + " " + hh + ":" + mm; }
   function agBody(s) { return esc(s || "").replace(/@([A-Za-z][A-Za-z'\-]*)/g, '<span class="ag-mention">@$1</span>').replace(/\n/g, "<br>"); }
   function agResolveMentions(text, emps) { var ids = []; (emps || []).forEach(function (e) { var fn = (e.name || "").split(/\s+/)[0]; if (fn && new RegExp("@" + fn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text)) ids.push(e.id); }); return ids; }
-  async function agActor() { if (_agActor) return _agActor; try { var u = (await sb.auth.getUser()).data.user; _agActor = (u && (u.email || u.id)) || "Team"; } catch (e) { _agActor = "Team"; } return _agActor; }
+  async function agActor() { if (_agActor) return _agActor; try { var u = (await sb.auth.getUser()).data.user; _agActor = ((S.profile && String(S.profile.full_name || "").trim()) || (u && (u.email || u.id))) || "Team"; } catch (e) { _agActor = "Team"; } return _agActor; }
+  // One line of task history, written in plain words ("Kevin changed the due date from 3 Dec to 6 Dec").
+  // Rows with a field come from the database trigger (259); older rows only carry verb + detail.
+  function agHistText(a) {
+    var f = a.field || "", o = a.old_value, n = a.new_value;
+    function q(v) { return v ? "<b>" + esc(v) + "</b>" : "<i>none</i>"; }
+    function d(v) { return v ? agDate(v) : ""; }
+    function fromTo(label, ov, nv) {
+      if (!ov && nv) return "set " + label + " to " + q(nv);
+      if (ov && !nv) return "removed " + label + " " + q(ov);
+      return "changed " + label + " from " + q(ov) + " to " + q(nv);
+    }
+    switch (f) {
+      case "created": return "created the task";
+      case "name": return "renamed the task from " + q(o) + " to " + q(n);
+      case "description": return "edited the description";
+      case "status":
+        if (n === "done") return "completed the task";
+        if (o === "done") return "reopened the task" + (n ? ", now " + q(agStageLabel(n)) : "");
+        return "changed the status from " + q(agStageLabel(o)) + " to " + q(agStageLabel(n));
+      case "list": return fromTo("the list", o, n);
+      case "assignee":
+        if (!o && n) return "assigned it to " + q(n);
+        if (o && !n) return "unassigned " + q(o);
+        return "reassigned it from " + q(o) + " to " + q(n);
+      case "priority": return fromTo("the priority", o && TASK_PRIO[o] ? TASK_PRIO[o].label : o, n && TASK_PRIO[n] ? TASK_PRIO[n].label : n);
+      case "date_start": return fromTo("the start date", d(o), d(n));
+      case "date_deadline": return fromTo("the due date", d(o), d(n));
+      case "planned_hours": return fromTo("the estimate", o ? Number(o) + " h" : "", n ? Number(n) + " h" : "");
+      case "points": return fromTo("the points", o && Number(o) ? String(Number(o)) : "", n && Number(n) ? String(Number(n)) : "");
+      case "sprint": return fromTo("the sprint", o, n);
+      case "blocked_by": return fromTo("what blocks it", o, n);
+      case "labels": return fromTo("the labels", o, n);
+      case "project": return "moved it from project " + q(o) + " to " + q(n);
+      case "attachment": return n ? "attached " + q(n) : "removed the file " + q(o);
+    }
+    return esc(a.verb || "updated") + (a.detail ? " " + esc(a.detail) : "");
+  }
   async function logTaskActivity(taskId, projectId, verb, detail) { try { await sb.from("task_activity").insert({ company_id: S.company.id, task_id: taskId, project_id: projectId || null, actor_name: await agActor(), verb: verb, detail: detail || "" }); } catch (e) {} }
 
   // The project workspace: click a project and land on its tasks, with a tab bar
@@ -17290,7 +17327,6 @@
           var before = {}; tasks.forEach(function (x) { before[x.id] = (x.date_start || "") + "|" + (x.date_deadline || ""); });
           var r = await sb.from("project_tasks").update(patch).eq("id", t.id);
           if (r.error) { toast("Could not move the task: " + errMsg(r.error)); wsRenderTasks(document.getElementById("pws-body"), { id: AGS.proj }); return; }
-          logTaskActivity(t.id, AGS.proj, "rescheduled", agDate(patch.date_start || s) + " to " + agDate(patch.date_deadline || en));
           var after = (await sb.from("project_tasks").select("id,date_start,date_deadline").eq("project_id", AGS.proj)).data || [];
           var shifted = after.filter(function (x) { return x.id !== t.id && before[x.id] != null && before[x.id] !== (x.date_start || "") + "|" + (x.date_deadline || ""); }).length;
           toast(shifted ? "Moved, and " + shifted + " waiting task" + (shifted > 1 ? "s" : "") + " moved with it" : "Moved");
@@ -17702,7 +17738,7 @@
         var row = { company_id: S.company.id, project_id: AGS.proj, name: n, board_stage: "todo", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
         if (stage && stage !== "__none") row.stage_id = stage;
         var r = await sb.from("project_tasks").insert(row).select("id").single(); inp.disabled = false;
-        if (r.error) { toast(errMsg(r.error)); return; } logTaskActivity(r.data.id, AGS.proj, "created", n); renderBoard();
+        if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
       };
     });
   }
@@ -17822,7 +17858,6 @@
     var upd = { stage_id: newStage === "__none" ? null : newStage, is_agile: true };
     var r = await sb.from("project_tasks").update(upd).eq("id", id);
     if (r.error) { toast("Move failed: " + errMsg(r.error)); renderBoard(); return false; }
-    logTaskActivity(id, AGS.proj, "moved", "to " + (_boardStageNames[newStage] || "list"));
     return true;
   }
   function agRelabelCard(card, newStage) {
@@ -17871,7 +17906,6 @@
         var r = await sb.from("project_tasks").insert(row).select("id").single();
         inp.disabled = false;
         if (r.error) { toast(errMsg(r.error)); return; }
-        logTaskActivity(r.data.id, AGS.proj, "created", name);
         renderBoard();
       });
     });
@@ -17915,7 +17949,7 @@
         if (e.key !== "Enter") return; var n = inp.value.trim(); if (!n) return; inp.value = ""; inp.disabled = true;
         var row = { company_id: S.company.id, project_id: AGS.proj, name: n, board_stage: "todo", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
         var r = await sb.from("project_tasks").insert(row).select("id").single(); inp.disabled = false;
-        if (r.error) { toast(errMsg(r.error)); return; } logTaskActivity(r.data.id, AGS.proj, "created", n); renderBoard();
+        if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
       };
     });
   }
@@ -17923,7 +17957,6 @@
     var upd = { board_stage: done ? "done" : "todo", completed_at: done ? new Date().toISOString() : null, is_agile: true };
     var r = await sb.from("project_tasks").update(upd).eq("id", id);
     if (r.error) { toast(errMsg(r.error)); return; }
-    logTaskActivity(id, AGS.proj, done ? "completed" : "reopened", "");
     renderBoard();
   }
   function renderSprintsView(body, tasks, sprints, ctx) {
@@ -18074,13 +18107,13 @@
       isNew ? Promise.resolve({ data: [] }) : sb.from("project_tasks").select("id,name,board_stage,assignee_id").eq("parent_task_id", taskId).order("created_at"),
       isNew ? Promise.resolve({ data: [] }) : sb.from("task_comments").select("*").eq("task_id", taskId).order("created_at"),
       isNew ? Promise.resolve({ data: [] }) : sb.from("task_watchers").select("employee_id").eq("task_id", taskId),
-      isNew ? Promise.resolve({ data: [] }) : sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at", { ascending: false }).limit(40)
+      isNew ? Promise.resolve({ data: [] }) : sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500)
     ]);
     var emps = pre[0].data || [], sprints = pre[1].data || [], siblings = (pre[2].data || []).filter(function (x) { return x.id !== taskId; });
     var checklist = pre[3].data || [], subtasks = pre[4].data || [], comments = pre[5].data || [], watchers = pre[6].data || [], activity = pre[7].data || [];
     var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
     // attachments on individual comments (entity "taskcmt")
-    var cmtMedia = {}, cmtStage = [];
+    var cmtMedia = {}, cmtStage = [], actFilter = "all", actAll = false;
     if (comments.length) { var _cm = (await sb.from("media").select("*").eq("entity", "taskcmt").in("entity_id", comments.map(function (c) { return c.id; }))).data || []; _cm.forEach(function (m) { (cmtMedia[m.entity_id] = cmtMedia[m.entity_id] || []).push(m); }); }
     var taskLabels = await loadTaskLabels(projectId);
     var selLabels = (t.labels || []).slice();
@@ -18174,15 +18207,33 @@
       var wHtml = '<div class="ag-sec"><div class="ag-sec-h">Watchers</div><div class="ag-wtags">' + (wTags || '<span class="muted u-fs125">No one is following this task yet.</span>') + '</div>' + wAdd + '</div>';
       var mchips = emps.slice(0, 10).map(function (e) { return '<button class="ag-mchip" data-name="' + esc(e.name) + '">@' + esc(e.name.split(/\s+/)[0]) + '</button>'; }).join("");
       function cmtAttHtml(cid) { var arr = cmtMedia[cid] || []; if (!arr.length) return ""; return '<div class="ag-cmt-atts">' + arr.map(function (m) { return '<button class="ag-cmt-att" type="button" data-mopen="' + m.id + '">' + (m.kind === "image" ? "&#128247; " : "&#128206; ") + esc((m.caption || (m.path || "").split("/").pop() || "file").slice(0, 26)) + '</button>'; }).join("") + '</div>'; }
-      var cHtml = '<div class="ag-sec"><div class="ag-sec-h">Comments</div>' +
-        (comments.length ? comments.map(function (c) { return '<div class="ag-comment"><div class="ag-comment-h"><b>' + esc(c.author_name || "Team") + '</b> <span class="muted">' + agWhen(c.created_at) + '</span></div><div class="ag-comment-b">' + agBody(c.body) + '</div>' + cmtAttHtml(c.id) + '</div>'; }).join("") : '<div class="muted" style="font-size:12.5px;margin-bottom:8px">No comments yet.</div>') +
-        '<div class="ag-comment-new"><textarea id="tp-comment" placeholder="Write a comment. Use @ to mention a teammate."></textarea>' + (mchips ? '<div class="ag-mchips">' + mchips + '</div>' : '') + '<div class="ag-cmt-tools"><input type="file" id="tp-cmt-file" accept="image/*,application/pdf" multiple style="display:none"><button class="o-filtbtn" type="button" id="tp-cmt-attach">&#128206; Attach</button><span id="tp-cmt-staged" class="muted u-fs12"></span><button class="o-filtbtn pri" id="tp-comment-post" style="margin-left:auto">Comment</button></div></div></div>';
-      var aHtml = activity.length ? '<div class="ag-sec"><div class="ag-sec-h">Activity</div>' + activity.map(function (a) { return '<div class="ag-act"><span class="ag-act-dot"></span><span>' + esc(a.actor_name || "Team") + ' <b>' + esc(a.verb) + '</b> ' + esc(a.detail || "") + ' <span class="muted">&middot; ' + agWhen(a.created_at) + '</span></span></div>'; }).join("") + '</div>' : "";
+      // ActiveCollab-style activity: comments and history in one stream, oldest first,
+      // with All / Comments / History filters. History lines are compact, comments are full.
+      var stream = comments.map(function (c) { return { k: "c", at: c.created_at, r: c }; }).concat(activity.map(function (a) { return { k: "h", at: a.created_at, r: a }; }));
+      stream.sort(function (x, y) { return String(x.at || "").localeCompare(String(y.at || "")); });
+      var shown = stream.filter(function (x) { return actFilter === "all" || (actFilter === "comments" ? x.k === "c" : x.k === "h"); });
+      var hidden = 0;
+      if (!actAll && shown.length > 30) { hidden = shown.length - 30; shown = shown.slice(hidden); }
+      function segB(key, label, n) { return '<button type="button" class="mw-sg tp-actf' + (actFilter === key ? " on" : "") + '" data-f="' + key + '" aria-pressed="' + (actFilter === key) + '">' + label + (n ? ' <span class="tp-act-n">' + n + '</span>' : '') + '</button>'; }
+      var rows = shown.map(function (x) {
+        if (x.k === "c") { var c = x.r; return '<div class="ag-comment"><div class="ag-comment-h"><b>' + esc(c.author_name || "Team") + '</b> <span class="muted">' + agWhen(c.created_at) + '</span></div><div class="ag-comment-b">' + agBody(c.body) + '</div>' + cmtAttHtml(c.id) + '</div>'; }
+        var a = x.r; return '<div class="ag-act tp-hist"><span class="ag-act-dot"></span><span class="tp-hist-t"><b>' + esc(a.actor_name || "Team") + '</b> ' + agHistText(a) + ' <span class="muted">&middot; ' + agWhen(a.created_at) + '</span></span></div>';
+      }).join("");
+      var empty = actFilter === "comments" ? "No comments yet." : actFilter === "history" ? "No changes recorded yet." : "Nothing here yet.";
+      var cHtml = '<div class="ag-sec tp-act"><div class="tp-act-h"><div class="ag-sec-h">Activity</div><div class="mw-seg" role="group" aria-label="Show">' + segB("all", "All", 0) + segB("comments", "Comments", comments.length) + segB("history", "History", activity.length) + '</div></div>' +
+        (hidden ? '<button type="button" class="o-filtbtn tp-act-more">Show ' + hidden + ' earlier</button>' : '') +
+        (rows || '<div class="muted" style="font-size:12.5px;margin-bottom:8px">' + empty + '</div>') +
+        '<div class="ag-comment-new"><textarea id="tp-comment" aria-label="Write a comment" placeholder="Write a comment. Use @ to mention a teammate."></textarea>' + (mchips ? '<div class="ag-mchips">' + mchips + '</div>' : '') + '<div class="ag-cmt-tools"><input type="file" id="tp-cmt-file" accept="image/*,application/pdf" multiple style="display:none"><button class="o-filtbtn" type="button" id="tp-cmt-attach">&#128206; Attach</button><span id="tp-cmt-staged" class="muted u-fs12"></span><button class="o-filtbtn pri" id="tp-comment-post" style="margin-left:auto">Comment</button></div></div></div>';
+      var aHtml = "";
       host.innerHTML = clHtml + subHtml + wHtml + cHtml + aHtml;
       wireCollab();
     }
+    // re-read the history after a change made from this page (the database writes it)
+    async function reloadActivity() { var r = await sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500); if (r.error || !document.getElementById("tp-collab")) return; activity = r.data || []; var draft = (document.getElementById("tp-comment") || {}).value || ""; paintCollab(); var ta = document.getElementById("tp-comment"); if (ta) ta.value = draft; }
     function wireCollab() {
       if (isNew) return;
+      document.querySelectorAll(".tp-actf").forEach(function (b) { b.onclick = function () { actFilter = b.dataset.f; actAll = false; var draft = (document.getElementById("tp-comment") || {}).value || ""; paintCollab(); var ta = document.getElementById("tp-comment"); if (ta) ta.value = draft; }; });
+      var more = document.querySelector(".tp-act-more"); if (more) more.onclick = function () { actAll = true; var draft = (document.getElementById("tp-comment") || {}).value || ""; paintCollab(); var ta = document.getElementById("tp-comment"); if (ta) ta.value = draft; };
       document.querySelectorAll(".tp-cl-tog").forEach(function (x) { x.onclick = async function () { var it = checklist.filter(function (c) { return c.id === x.dataset.id; })[0]; it.is_done = x.checked; await sb.from("task_checklists").update({ is_done: x.checked }).eq("id", x.dataset.id); paintCollab(); }; });
       document.querySelectorAll(".tp-cl-del").forEach(function (x) { x.onclick = async function () { if (!confirm("Delete this checklist item? This cannot be undone.")) return; await sb.from("task_checklists").delete().eq("id", x.dataset.id); checklist = checklist.filter(function (c) { return c.id !== x.dataset.id; }); paintCollab(); }; });
       var cln = document.getElementById("tp-cl-new"); if (cln) cln.onkeydown = async function (e) { if (e.key !== "Enter") return; var v = cln.value.trim(); if (!v) return; cln.value = ""; var ins = await sb.from("task_checklists").insert({ company_id: S.company.id, task_id: taskId, title: v, sort_order: (checklist.length + 1) * 10 }).select("*").single(); if (ins.error) { toast(errMsg(ins.error)); return; } checklist.push(ins.data); paintCollab(); document.getElementById("tp-cl-new").focus(); };
@@ -18210,7 +18261,7 @@
         var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null, is_agile: true }).eq("id", taskId);
         if (r.error) { toast(errMsg(r.error)); return; }
         t.board_stage = nowDone ? "done" : "todo"; t.completed_at = nowDone ? new Date().toISOString() : null;
-        logTaskActivity(taskId, projectId, nowDone ? "completed" : "reopened", "");
+        reloadActivity();
         toast(nowDone ? "Completed" : "Reopened"); paint();
       };
     })();
@@ -18249,15 +18300,12 @@
         var ins = await sb.from("project_tasks").insert(row).select("id").single();
         if (ins.error) { toast(errMsg(ins.error)); return; }
         await mediaFlush("task", ins.data.id);
-        logTaskActivity(ins.data.id, projectId, "created", name);
         if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: ins.data.id });
         toast("Task created"); bg.remove(); document.removeEventListener("keydown", onKey); openTaskPanel(ins.data.id, projectId, onClose); return;
       }
       var r = await sb.from("project_tasks").update(row).eq("id", taskId);
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
-      if ((newAssignee || null) !== (t.assignee_id || null)) { logTaskActivity(taskId, projectId, "assigned", newAssignee ? ("to " + (empById[newAssignee] ? empById[newAssignee].name : "someone")) : "unassigned"); if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: taskId }); }
-      if (newStage !== (t.board_stage || "backlog")) logTaskActivity(taskId, projectId, "moved", "to " + agStageLabel(newStage));
-      if (newPrio !== (t.priority || "medium")) logTaskActivity(taskId, projectId, "set priority", TASK_PRIO[newPrio].label);
+      if ((newAssignee || null) !== (t.assignee_id || null)) { if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: taskId }); }
       toast("Saved"); close();
     };
   }
@@ -18358,7 +18406,7 @@
         e.stopPropagation(); var nowDone = !cb.classList.contains("on"); cb.disabled = true;
         var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null }).eq("id", cb.dataset.id);
         if (r.error) { cb.disabled = false; toast(errMsg(r.error)); return; }
-        var rw = cb.closest(".mw-row"); logTaskActivity(cb.dataset.id, rw && rw.dataset.proj, nowDone ? "completed" : "reopened", "");
+        var rw = cb.closest(".mw-row");
         toast(nowDone ? "Completed" : "Reopened"); renderMyWork(empId);
       };
     });
@@ -40317,7 +40365,7 @@
   function plotLive(q) { return q.is("deleted_at", null); }
 
   // tests/smoke.html only: inert unless that page set window.__ORBIT_SMOKE__ before this file loaded
-  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS };
+  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS, openTask: openTaskPanel };
   // ---- start ----
   applyTheme();
   sb.auth.onAuthStateChange(function (_e, session) { if (_e === "PASSWORD_RECOVERY") { renderSetNewPassword(); return; } if (!session) renderLogin("in"); });
