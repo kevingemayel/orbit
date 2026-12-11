@@ -19,6 +19,128 @@
   var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sb-hlkwzbkgkwywomuvilwe-auth-token", storage: _authStore } });
   var root = document.getElementById("root");
   var S = { user: null, profile: null, org: null, companies: [], company: null, app: null, action: null, types: [], ui: loadUI() };
+  // ---- browser Back / Forward ----
+  // Orbit swaps screens in place, so without this the browser had a single entry for
+  // the whole app and Back left Orbit. Every screen change now adds an entry: go()
+  // for menu screens, and the screen functions wrapped below (home, record pages,
+  // workspaces). The entry keeps how to redraw the screen for this visit; after a
+  // reload only the app and menu screen survive, so Back falls back to those.
+  // A re-render of the same record (after a save, a tab, a prev/next step) replaces
+  // the entry instead of adding one. Back with a popup open closes the popup.
+  var NAV = { sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seq: 0, cur: null, booted: false, lock: 0, ignore: 0, replace: 0, replay: {} };
+  function navWrite(entry, redraw) {
+    if (NAV.lock) return;
+    var st = history.state, cur = st && st.orbitNav ? st : NAV.cur;
+    var same = cur && NAV.booted && cur.k === entry.k && (cur.id === entry.id || cur.id == null || entry.id == null || NAV.replace);
+    var rec = { orbitNav: 1, sid: NAV.sid, seq: ++NAV.seq, n: cur && NAV.booted ? cur.n + (same ? 0 : 1) : 0, k: entry.k, id: entry.id == null ? null : entry.id, app: S.app || null, action: S.action || null };
+    if (redraw) NAV.replay[rec.seq] = redraw;
+    try { if (!NAV.booted || same) history.replaceState(rec, ""); else history.pushState(rec, ""); } catch (e) { }
+    NAV.booted = true;
+  }
+  // wrap a function that draws a whole screen so calling it records a history entry
+  function navScreen(name, fn) {
+    return function () {
+      var self = this, args = arguments;
+      if (!NAV.lock) {
+        var a0 = args[0];
+        navWrite({ k: name, id: (typeof a0 === "string" || typeof a0 === "number") ? String(a0) : null }, function () { return fn.apply(self, args); });
+      }
+      NAV.lock++;
+      try { return fn.apply(self, args); } finally { NAV.lock--; }
+    };
+  }
+  window.addEventListener("popstate", function (e) {
+    if (NAV.ignore) { NAV.ignore--; return; }
+    if (!S.user || !S.company) return;
+    var to = e.state && e.state.orbitNav ? e.state : null;
+    var from = NAV.cur || null;
+    // put the browser back where it was without redrawing anything
+    function stay() { if (from && to && from.n !== to.n) { NAV.ignore++; history.go(from.n - to.n); } else if (from) { try { history.pushState(from, ""); } catch (x) { } } }
+    var modals = document.querySelectorAll(".modal");
+    if (modals.length) {
+      if (__modalDirty && !confirm("Discard your changes?")) { stay(); return; }
+      __modalDirty = false; modals[modals.length - 1].remove(); stay(); return;
+    }
+    if (__dirty && !confirm("You have unsaved changes on this page. Leave without saving?")) { stay(); return; }
+    __dirty = false; __modalDirty = false;
+    NAV.cur = to;
+    NAV.lock++;
+    try {
+      var redraw = to && to.sid === NAV.sid && NAV.replay[to.seq];   // redraws are only known for this page load
+      var needShell = to && to.app && (to.app !== S.app || !document.getElementById("o-main"));
+      if (to && to.app) { S.app = to.app; applyAppColor(); }
+      if (to && to.k.indexOf("go:") === 0) { if (needShell) renderShell(); go(to.k.slice(3)); }
+      else if (redraw) { if (to.app && needShell) { S.action = to.action; renderShell(); } else if (to.app) S.action = to.action; redraw(); }
+      else if (to && to.action) { if (needShell) renderShell(); go(to.action); }
+      else renderHome();
+    } catch (x) { try { renderHome(); } catch (y) { } }
+    finally { NAV.lock--; }
+  });
+  // record pages and whole-page screens each get a browser history entry (see navScreen)
+  renderHome = navScreen("renderHome", renderHome);
+  renderWorkdesk = navScreen("renderWorkdesk", renderWorkdesk);
+  renderAppStore = navScreen("renderAppStore", renderAppStore);
+  renderRecurringForm = navScreen("renderRecurringForm", renderRecurringForm);
+  renderJournalEntryForm = navScreen("renderJournalEntryForm", renderJournalEntryForm);
+  renderInvoiceForm = navScreen("renderInvoiceForm", renderInvoiceForm);
+  renderOrderForm = navScreen("renderOrderForm", renderOrderForm);
+  renderReceiptForm = navScreen("renderReceiptForm", renderReceiptForm);
+  renderReceiptView = navScreen("renderReceiptView", renderReceiptView);
+  renderPartnerForm = navScreen("renderPartnerForm", renderPartnerForm);
+  renderAccountForm = navScreen("renderAccountForm", renderAccountForm);
+  renderProductForm = navScreen("renderProductForm", renderProductForm);
+  renderToolForm = navScreen("renderToolForm", renderToolForm);
+  renderProjectItemForm = navScreen("renderProjectItemForm", renderProjectItemForm);
+  renderRunForm = navScreen("renderRunForm", renderRunForm);
+  renderDeliveryNoteForm = navScreen("renderDeliveryNoteForm", renderDeliveryNoteForm);
+  renderEventForm = navScreen("renderEventForm", renderEventForm);
+  renderEventWorkspace = navScreen("renderEventWorkspace", renderEventWorkspace);
+  renderAppraisalForm = navScreen("renderAppraisalForm", renderAppraisalForm);
+  renderSignForm = navScreen("renderSignForm", renderSignForm);
+  renderApplicantForm = navScreen("renderApplicantForm", renderApplicantForm);
+  renderArticleView = navScreen("renderArticleView", renderArticleView);
+  renderArticleForm = navScreen("renderArticleForm", renderArticleForm);
+  renderSiteDiaryForm = navScreen("renderSiteDiaryForm", renderSiteDiaryForm);
+  renderProjectWS = navScreen("renderProjectWS", renderProjectWS);
+  renderPricelistForm = navScreen("renderPricelistForm", renderPricelistForm);
+  renderQuoteTemplateForm = navScreen("renderQuoteTemplateForm", renderQuoteTemplateForm);
+  renderAssetForm = navScreen("renderAssetForm", renderAssetForm);
+  renderBudgetForm = navScreen("renderBudgetForm", renderBudgetForm);
+  renderShipmentForm = navScreen("renderShipmentForm", renderShipmentForm);
+  renderRFQForm = navScreen("renderRFQForm", renderRFQForm);
+  renderDrawingForm = navScreen("renderDrawingForm", renderDrawingForm);
+  renderSubmittalForm = navScreen("renderSubmittalForm", renderSubmittalForm);
+  renderRfiForm = navScreen("renderRfiForm", renderRfiForm);
+  renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
+  renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
+  renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
+  renderTaskForm = navScreen("renderTaskForm", renderTaskForm);
+  renderLeadForm = navScreen("renderLeadForm", renderLeadForm);
+  renderEmployeeForm = navScreen("renderEmployeeForm", renderEmployeeForm);
+  renderContractForm = navScreen("renderContractForm", renderContractForm);
+  renderPayslipRunForm = navScreen("renderPayslipRunForm", renderPayslipRunForm);
+  renderPayslipForm = navScreen("renderPayslipForm", renderPayslipForm);
+  renderCertificateForm = navScreen("renderCertificateForm", renderCertificateForm);
+  renderJobForm = navScreen("renderJobForm", renderJobForm);
+  renderModifierGroupForm = navScreen("renderModifierGroupForm", renderModifierGroupForm);
+  renderMenuForm = navScreen("renderMenuForm", renderMenuForm);
+  renderTicketForm = navScreen("renderTicketForm", renderTicketForm);
+  renderWarrantyForm = navScreen("renderWarrantyForm", renderWarrantyForm);
+  renderSiteForm = navScreen("renderSiteForm", renderSiteForm);
+  renderSitePageForm = navScreen("renderSitePageForm", renderSitePageForm);
+  renderRequisitionForm = navScreen("renderRequisitionForm", renderRequisitionForm);
+  renderSubcontractCertForm = navScreen("renderSubcontractCertForm", renderSubcontractCertForm);
+  renderTenderForm = navScreen("renderTenderForm", renderTenderForm);
+  renderPanelForm = navScreen("renderPanelForm", renderPanelForm);
+  renderPanelGroupForm = navScreen("renderPanelGroupForm", renderPanelGroupForm);
+  renderBomForm = navScreen("renderBomForm", renderBomForm);
+  renderWorkOrderForm = navScreen("renderWorkOrderForm", renderWorkOrderForm);
+  renderInstallJobForm = navScreen("renderInstallJobForm", renderInstallJobForm);
+  // keep NAV.cur in step with the entry on screen (popstate reads it to undo a refused Back)
+  (function () { var ps = history.pushState, rs = history.replaceState;
+    history.pushState = function (s) { var r = ps.apply(history, arguments); NAV.cur = s && s.orbitNav ? s : NAV.cur; return r; };
+    history.replaceState = function (s) { var r = rs.apply(history, arguments); NAV.cur = s && s.orbitNav ? s : NAV.cur; return r; };
+  })();
   var L = null; // current list state
   var LIST_VIEW = {}; // per-screen (keyed by S.action) view prefs: {view, kanbanGroupIdx, kwidth} - keeps list/kanban/thumb sticky per screen
   // Per-screen column prefs (which columns show + their widths), remembered across sessions.
@@ -4783,7 +4905,9 @@
     if (!S.app) { S.app = ACTION_APP[action] || "accounting"; applyAppColor(); }
     if (!document.getElementById("o-main")) renderShell();
     else { /* keep shell, but ensure menu highlights current app */ }
-    routeAction(action);
+    navWrite({ k: "go:" + action });   // a browser history entry, so Back returns here
+    NAV.lock++;
+    try { routeAction(action); } finally { NAV.lock--; }
     highlightSide();
   }
   // Re-render the current view (used by modals to refresh the list after a save).
@@ -5156,7 +5280,9 @@
     var next = n.ids[i], r = (n.rows || []).filter(function (x) { return x.id === next; })[0];
     if (!r) return;
     document.querySelectorAll(".modal").forEach(function (m) { m.remove(); });
-    n.cur = next; n.armed = true; n.onOpen(r);
+    n.cur = next; n.armed = true;
+    NAV.replace++;   // stepping through a list replaces the history entry, Back still returns to the list
+    try { n.onOpen(r); } finally { NAV.replace--; }
   }
   function wireRecNav(root) {
     if (!root) return;
