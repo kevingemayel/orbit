@@ -23709,10 +23709,13 @@
     var leads = (await sb.from("crm_leads").select("*, partners(name)").eq("company_id", S.company.id).eq("is_active", true).order("created_at", { ascending: false })).data || [];
     await attachThumbs(leads, "lead");
     var byStage = {}; leads.forEach(function (l) { (byStage[l.stage_id] = byStage[l.stage_id] || []).push(l); });
+    // columns are the company's pipeline stages: a role that manages CRM adds and renames them right here
+    var canStg = canAdminApp("crm");
     var cols = stages.map(function (s) {
       var ls = byStage[s.id] || [], amt = ls.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
       var cards = ls.map(function (l) { return '<div class="o-lead" data-id="' + l.id + '">' + (l._thumb ? '<div class="o-card-img"><img alt="" src="' + l._thumb + '"></div>' : "") + '<div class="t">' + esc(l.name) + '</div><div class="m">' + esc(l.partners ? l.partners.name : (l.contact_name || "")) + '</div><div class="rev">' + S.company.currency_code + ' ' + money(l.expected_revenue) + ' &middot; ' + Number(l.probability || 0) + '%</div></div>'; }).join("");
-      return '<div class="o-pcol"><div class="hd"><span>' + esc(s.name) + '</span><span class="amt">' + ls.length + ' &middot; ' + S.company.currency_code + ' ' + money(amt) + '</span></div><div class="cards">' + (cards || '<div class="muted" style="font-size:12px;padding:6px">Empty</div>') + '</div></div>';
+      var nm = canStg ? '<button type="button" class="o-pcol-nm" data-stg="' + s.id + '" title="Rename or move this column" aria-label="Rename column ' + esc(s.name) + '">' + esc(s.name) + '</button>' : '<span>' + esc(s.name) + '</span>';
+      return '<div class="o-pcol"><div class="hd">' + nm + '<span class="amt">' + ls.length + ' &middot; ' + S.company.currency_code + ' ' + money(amt) + '</span></div><div class="cards">' + (cards || '<div class="muted" style="font-size:12px;padding:6px">Empty</div>') + '</div></div>';
     }).join("");
     // a lead in a stage flagged won is won business, not pipeline: it leaves the open figures and counts under Won
     var wonStage = {}; stages.forEach(function (s) { if (s.is_won) wonStage[s.id] = 1; });
@@ -23721,8 +23724,14 @@
     var weighted = openLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0) * (Math.max(0, Math.min(100, Number(l.probability || 0))) / 100); }, 0);
     var wonTot = wonLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
     var fc = '<div class="o-hd" style="margin-bottom:12px"><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(totalPipe) + '</div><div class="o-hd-l">Open pipeline (' + openLeads.length + ')</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(weighted) + '</div><div class="o-hd-l">Weighted forecast</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(wonTot) + '</div><div class="o-hd-l">Won (' + wonLeads.length + ')</div></button></div>';
-    document.getElementById("o-body").innerHTML = fc + '<div class="o-pipe">' + cols + '</div>';
+    var addCol = canStg ? '<button type="button" class="o-pcol o-pcol-add" id="crm-addcol">+ New column</button>' : "";
+    document.getElementById("o-body").innerHTML = fc + '<div class="o-pipe">' + cols + addCol + '</div>';
     document.querySelectorAll(".o-lead[data-id]").forEach(function (el) { el.onclick = function () { renderLeadForm(el.dataset.id); }; });
+    if (canStg) {
+      var maxSeq = stages.reduce(function (a, s) { return Math.max(a, Number(s.sequence) || 0); }, 0);
+      document.getElementById("crm-addcol").onclick = function () { openStageModal(null, maxSeq + 10); };
+      document.querySelectorAll(".o-pcol-nm[data-stg]").forEach(function (el) { el.onclick = function () { openStageModal(stages.filter(function (s) { return s.id === el.dataset.stg; })[0]); }; });
+    }
   }
   var ACT_TYPES = [["call", "Call"], ["email", "Email"], ["meeting", "Meeting"], ["note", "Note"], ["task", "Task"]];
   function actTypeLabel(t) { return (ACT_TYPES.filter(function (x) { return x[0] === t; })[0] || [null, t])[1] || "Note"; }
@@ -24081,12 +24090,12 @@
     };
   }
   // Add a stage, or open one to rename it, move it, change its won flag or delete it.
-  function openStageModal(stg) {
+  function openStageModal(stg, nextSeq) {
     stg = stg || null;
     var m = document.createElement("div"); m.className = "modal on"; m.id = "stgmodal";
     m.innerHTML = '<div class="sheet"><h3>' + (stg ? "Edit pipeline stage" : "New pipeline stage") + '</h3><div class="form">' +
       '<div><label>Name</label>' + fhint("__stgname", "The stage name, e.g. Qualified or Negotiation.") + '<input id="stg-name" value="' + esc(stg ? (stg.name || "") : "") + '"></div>' +
-      '<div class="row2"><div><label>Order</label>' + fhint("__stgseq", "Position in the pipeline (lower shows first).") + '<input id="stg-seq" type="number" value="' + (stg && stg.sequence != null ? Number(stg.sequence) : 50) + '"></div><div><label>Won stage</label>' + fhint("__stgwon", "A lead moved into a won stage is marked won: its probability goes to 100% and the Pipeline counts it under Won instead of the open pipeline.") + '<select id="stg-won"><option value="0">No</option><option value="1"' + (stg && stg.is_won ? " selected" : "") + '>Yes</option></select></div></div>' +
+      '<div class="row2"><div><label>Order</label>' + fhint("__stgseq", "Position in the pipeline (lower shows first).") + '<input id="stg-seq" type="number" value="' + (stg && stg.sequence != null ? Number(stg.sequence) : (nextSeq || 50)) + '"></div><div><label>Won stage</label>' + fhint("__stgwon", "A lead moved into a won stage is marked won: its probability goes to 100% and the Pipeline counts it under Won instead of the open pipeline.") + '<select id="stg-won"><option value="0">No</option><option value="1"' + (stg && stg.is_won ? " selected" : "") + '>Yes</option></select></div></div>' +
       '</div><div class="foot">' + (stg ? '<button class="btn" id="stg-del" style="color:var(--bad);margin-right:auto">Delete</button>' : '') + '<button class="btn" id="stg-cancel">Cancel</button><button class="btn pri u-app" id="stg-save">Save</button></div></div>';
     document.body.appendChild(m);
     document.getElementById("stg-cancel").onclick = function () { m.remove(); };

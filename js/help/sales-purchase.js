@@ -908,9 +908,11 @@ orbitScreenHelp({
     ],
     buttons: [
       ["New", "Opens a blank lead."],
-      ["A card", "Opens the lead. Cards cannot be dragged; change the stage by clicking it in the stage bar on the lead."]
+      ["A card", "Opens the lead. Cards cannot be dragged; change the stage by clicking it in the stage bar on the lead."],
+      ["A column name", "Opens that stage so you can rename it, move it left or right with Order, or mark it as a won stage. Only roles that manage CRM can click it; for others the name is plain text."],
+      ["+ New column", "Adds a stage at the right end of the board, for example To follow up. Give it a name and click Save. Shown only to roles that manage CRM."]
     ],
-    after: "The Pipeline only reads. Everything is changed on the lead itself, and nothing here touches your accounts.",
+    after: "Apart from adding and renaming columns, the Pipeline only reads. Leads are changed on the lead itself, and nothing here touches your accounts.",
     links: [
       { name: "Leads", how: "The same leads as a table you can filter, group and edit in place.", to: "crm.leads" },
       { name: "Stages", how: "The columns of the pipeline and their order.", to: "crm.stages" },
