@@ -148,8 +148,9 @@
         w.__orbitSmoke.go("rep.stmt");
       }],
       ["chosen", function (w) {
+        // the contact box is a type-ahead input now (it was a select)
         var sel = w.document.getElementById("st-pid");
-        if (sel && sel.options.length > 1) { sel.selectedIndex = 1; sel.dispatchEvent(new w.Event("change")); }
+        if (sel) { sel.value = "Smoke Customer"; sel.dispatchEvent(new w.Event("change")); }
       }],
       ["and the fixtures put back", function (w) {
         delete w.__smoke.fixtures.tables.partners;
