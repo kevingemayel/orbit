@@ -6115,7 +6115,7 @@
     var first = document.querySelector("#o-body .o-qa .o-qa-in"); if (first) first.focus();
     toast("Added");
   }
-  function listTableOpen(cfg) { ensureColStyle(); return '<table class="o-list">' + colgroupHTML(cfg) + '<thead>' + headRow(cfg) + '</thead><tbody>'; }
+  function listTableOpen(cfg) { ensureColStyle(); return '<table class="o-list' + (cfg.tableClass ? ' ' + cfg.tableClass : '') + '">' + colgroupHTML(cfg) + '<thead>' + headRow(cfg) + '</thead><tbody>'; }
   function headRow(cfg) {
     return '<tr>' + (L.selMode ? '<th class="o-selcol"><input type="checkbox" class="o-selall" title="Select all on this page"></th>' : "") + (openCol(cfg) ? '<th class="o-opencol"></th>' : "") + visibleCols(cfg).map(function (o) {
       var c = o.c, i = o.i;
@@ -18938,22 +18938,8 @@
 
   // ============================ AUDIT LOG (ORB-18) ============================
   function auditTableLabel(t) { return ({ invoices: "Invoice", projects: "Project", payments: "Payment", purchase_orders: "Purchase order" })[t] || (t || "Record"); }
-  function cfgAuditLog() {
-    return {
-      title: "Audit Log", pageSize: 100,
-      fetch: function () { return sb.from("audit_log").select("*").eq("company_id", S.company.id).order("at", { ascending: false }).limit(500).then(function (r) { return r.data || []; }); },
-      searchText: function (a) { return (a.actor_email || "") + " " + (a.table_name || "") + " " + (a.action || ""); },
-      columns: [
-        { label: "When", get: function (a) { return esc((a.at || "").slice(0, 16).replace("T", " ")); } },
-        { label: "Who", get: function (a) { return esc(a.actor === S.user.id ? "You" : (a.actor_email || "-")); } },
-        { label: "Action", get: function (a) { var c = a.action === "DELETE" ? "--bad" : (a.action === "INSERT" ? "--good" : "--accent"); var t = ({ INSERT: "Created", UPDATE: "Updated", DELETE: "Deleted" })[a.action] || a.action; return '<span style="font-weight:600;color:var(' + c + ')">' + esc(t) + '</span>'; } },
-        { label: "Record", get: function (a) { return '<b>' + esc(auditTableLabel(a.table_name)) + '</b> <span class="muted u-fs11">' + esc((a.row_id || "").slice(0, 8)) + '</span>'; } }
-      ],
-      filters: [{ label: "Created", test: function (a) { return a.action === "INSERT"; } }, { label: "Updated", test: function (a) { return a.action === "UPDATE"; } }, { label: "Deleted", test: function (a) { return a.action === "DELETE"; } }],
-      groupBy: [{ label: "Record type", get: function (a) { return auditTableLabel(a.table_name); } }, { label: "Who", get: function (a) { return a.actor === S.user.id ? "You" : (a.actor_email || "-"); } }],
-      emptyHint: "Every create, update and delete on the main business records - contacts, leads, orders, invoices, payments, projects, stock moves, employees and more - is recorded here, with who did it and when."
-    };
-  }
+  // Settings > Audit log is the same trail as the combined Activity log, with the same columns.
+  function cfgAuditLog() { var c = cfgActivity(null); c.title = "Audit Log"; c.emptyHint = "Every create, update and delete on the main business records - contacts, leads, orders, invoices, payments, projects, stock moves, employees and more - is recorded here, with who did it and when."; return c; }
   // Which app each audited table belongs to, for the Activity log.
   var AUDIT_TABLES = {
     partners: { app: "contacts", label: "Contact" }, crm_leads: { app: "crm", label: "Opportunity" },
@@ -18976,28 +18962,112 @@
   function auditApp(a) { var m = AUDIT_TABLES[a.table_name]; return m ? m.app : null; }
   function auditRecordLabel(a) { var m = AUDIT_TABLES[a.table_name]; return m ? m.label : auditTableLabel(a.table_name); }
   function actAppBadge(appKey) { var ap = APPS[appKey]; if (!ap) return '<span class="act-appb" style="background:var(--panel2);color:var(--ink3);border-color:var(--line)">Other</span>'; return '<span class="act-appb" style="background:' + ap.color + '22;color:' + ap.color + ';border-color:' + ap.color + '66">' + esc(ap.name) + '</span>'; }
+  // What to read from each audited table so a log row can name its record: f = the fields
+  // that make up the reference, p / c = the table carries project_id / partner_id.
+  var AUDIT_REF = {
+    partners: { f: "name" }, crm_leads: { f: "name", c: 1 }, event_events: { f: "name", p: 1, c: 1 },
+    hr_employees: { f: "name" }, products: { f: "name" }, project_items: { f: "name", p: 1 },
+    project_tasks: { f: "name", p: 1, c: 1 }, timesheets: { f: "name,work_date", p: 1 },
+    projects: { f: "code,name", c: 1 }, invoices: { f: "number,ref,move_type", p: 1, c: 1 },
+    material_requisitions: { f: "number", p: 1 }, purchase_orders: { f: "number", p: 1, c: 1 },
+    rfqs: { f: "number,title", p: 1 }, sale_orders: { f: "number", p: 1, c: 1 },
+    tenders: { f: "number,name", p: 1, c: 1 }, work_orders: { f: "number", p: 1 },
+    payments: { f: "reference,date", c: 1 }, stock_moves: { f: "date", p: 1 },
+    site_incidents: { f: "incident_date,description", p: 1 }, ask_requests: { f: "subject" }
+  };
+  function auditRefText(t, r) {
+    if (!r) return "";
+    if (t === "projects") return [r.code, r.name].filter(Boolean).join(" ");
+    if (t === "invoices") return r.number || r.ref || "Draft";
+    if (t === "rfqs" || t === "tenders") return [r.number, r.title || r.name].filter(Boolean).join(" ");
+    if (t === "payments") return r.reference || r.date || "";
+    if (t === "stock_moves") return r.date || "";
+    if (t === "timesheets") return [r.work_date, r.name].filter(Boolean).join(" ");
+    if (t === "site_incidents") return [r.incident_date, (r.description || "").slice(0, 60)].filter(Boolean).join(" ");
+    return r.number || r.name || r.subject || "";
+  }
+  // Reads the records a page of log rows points at (and their project and contact names) in
+  // batches, and hangs them on each row as a._rec / a._ref / a._proj / a._partner. A record
+  // that no longer exists, or that this person cannot read, simply stays unnamed.
+  async function auditHydrate(rows) {
+    var byT = {};
+    rows.forEach(function (a) { if (AUDIT_REF[a.table_name] && a.row_id) (byT[a.table_name] = byT[a.table_name] || {})[a.row_id] = 1; });
+    function chunks(ids) { var out = []; for (var i = 0; i < ids.length; i += 100) out.push(ids.slice(i, i + 100)); return out; }
+    var recs = {}, jobs = [];
+    Object.keys(byT).forEach(function (t) {
+      var sp = AUDIT_REF[t], sel = "id," + sp.f + (sp.p ? ",project_id" : "") + (sp.c ? ",partner_id" : "");
+      chunks(Object.keys(byT[t])).forEach(function (ids) {
+        jobs.push(sb.from(t).select(sel).in("id", ids).then(function (r) { (r.data || []).forEach(function (x) { recs[t + ":" + x.id] = x; }); }, function () { }));
+      });
+    });
+    await Promise.all(jobs);
+    var pIds = {}, cIds = {};
+    Object.keys(recs).forEach(function (k) { var x = recs[k]; if (x.project_id) pIds[x.project_id] = 1; if (x.partner_id) cIds[x.partner_id] = 1; });
+    rows.forEach(function (a) { if (a.row_id && a.table_name === "projects") pIds[a.row_id] = 1; });
+    var pN = {}, cN = {}, jobs2 = [];
+    chunks(Object.keys(pIds)).forEach(function (ids) { jobs2.push(sb.from("projects").select("id,code,name").in("id", ids).then(function (r) { (r.data || []).forEach(function (x) { pN[x.id] = [x.code, x.name].filter(Boolean).join(" "); }); }, function () { })); });
+    chunks(Object.keys(cIds)).forEach(function (ids) { jobs2.push(sb.from("partners").select("id,name").in("id", ids).then(function (r) { (r.data || []).forEach(function (x) { cN[x.id] = x.name || ""; }); }, function () { })); });
+    await Promise.all(jobs2);
+    var team = {};
+    try { ((await sb.rpc("org_team", { p_org: S.company.org_id })).data || []).forEach(function (m) { if (m.email && m.full_name) team[m.email.toLowerCase()] = m.full_name; }); } catch (e) { }
+    rows.forEach(function (a) {
+      var x = recs[a.table_name + ":" + a.row_id] || null;
+      a._rec = x; a._ref = auditRefText(a.table_name, x);
+      a._proj = a.table_name === "projects" ? "" : (x && x.project_id ? (pN[x.project_id] || "") : "");
+      a._partner = x && x.partner_id ? (cN[x.partner_id] || "") : "";
+      a._who = a.actor === S.user.id ? "You" : (team[(a.actor_email || "").toLowerCase()] || a.actor_email || "-");
+      var d = a.at ? new Date(a.at) : null, p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+      a._date = d ? d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) : "";
+      a._time = d ? p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()) : "";
+      a._day = d ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] : "";
+    });
+    return rows;
+  }
+  // Opens the record a log row points at, where Orbit has a form for it.
+  function auditOpen(a) {
+    var x = a._rec, t = a.table_name;
+    if (!x) { toast(a.action === "DELETE" ? "That record was deleted." : "That record can no longer be opened from here."); return; }
+    var types = { partners: "partner", projects: "project", purchase_orders: "po", products: "product", crm_leads: "lead", hr_employees: "employee", event_events: "event", work_orders: "wo", tenders: "tender" };
+    if (t === "invoices") openRecord("invoice", x.id, x.move_type || "out_invoice");
+    else if (t === "project_tasks") openRecord("task", x.id, x.project_id || "");
+    else if (t === "sale_orders") { S.recNav = null; if (S.app !== "sales") { S.app = "sales"; applyAppColor(); renderShell(); } renderOrderForm(x.id, "sale"); }
+    else if (types[t]) openRecord(types[t], x.id);
+    else toast("The log records this " + auditRecordLabel(a).toLowerCase() + ", but it has no form of its own to open.");
+  }
+  function auditActionHTML(a) { var c = a.action === "DELETE" ? "--bad" : (a.action === "INSERT" ? "--good" : "--accent"); var t = ({ INSERT: "Created", UPDATE: "Updated", DELETE: "Deleted" })[a.action] || a.action; return '<span style="font-weight:600;color:var(' + c + ')">' + esc(t) + '</span>'; }
   // Activity log: who created / updated / deleted what. appKey null = combined (all apps).
+  // Laid out as a dense spreadsheet grid (tableClass o-xl): short rows, ruled cells.
   function cfgActivity(appKey) {
+    var appName = function (a) { return APPS[auditApp(a)] ? APPS[auditApp(a)].name : "Other"; };
     return {
       title: appKey ? ((APPS[appKey] ? APPS[appKey].name : "") + " activity") : "All activity",
-      pageSize: 100,
+      pageSize: 100, tableClass: "o-xl",
       fetch: function () {
         return sb.from("audit_log").select("*").eq("company_id", S.company.id).order("at", { ascending: false }).limit(1000).then(function (r) {
           var rows = r.data || [];
           if (appKey) rows = rows.filter(function (a) { return auditApp(a) === appKey; });
-          return rows;
+          return auditHydrate(rows);
         });
       },
-      searchText: function (a) { return (a.actor_email || "") + " " + auditRecordLabel(a) + " " + (a.action || "") + " " + (APPS[auditApp(a)] ? APPS[auditApp(a)].name : ""); },
+      searchText: function (a) { return [a._who, a.actor_email, auditRecordLabel(a), a.action, appName(a), a._ref, a._proj, a._partner, a.row_id, a._date].join(" "); },
       columns: [
-        { label: "When", get: function (a) { return '<span class="muted">' + esc((a.at || "").slice(0, 16).replace("T", " ")) + '</span>'; } },
-        { label: "Who", get: function (a) { return esc(a.actor === S.user.id ? "You" : (a.actor_email || "-")); } },
-        { label: "Action", get: function (a) { var c = a.action === "DELETE" ? "--bad" : (a.action === "INSERT" ? "--good" : "--accent"); var t = ({ INSERT: "Created", UPDATE: "Updated", DELETE: "Deleted" })[a.action] || a.action; return '<span style="font-weight:600;color:var(' + c + ')">' + esc(t) + '</span>'; } },
-        { label: "Record", get: function (a) { return '<b>' + esc(auditRecordLabel(a)) + '</b>'; } }
-      ].concat(appKey ? [] : [{ label: "App", get: function (a) { return actAppBadge(auditApp(a)); } }]),
-      filters: [{ label: "Created", test: function (a) { return a.action === "INSERT"; } }, { label: "Updated", test: function (a) { return a.action === "UPDATE"; } }, { label: "Deleted", test: function (a) { return a.action === "DELETE"; } }],
-      groupBy: (appKey ? [] : [{ label: "App", get: function (a) { return APPS[auditApp(a)] ? APPS[auditApp(a)].name : "Other"; } }]).concat([{ label: "Who", get: function (a) { return a.actor === S.user.id ? "You" : (a.actor_email || "-"); } }, { label: "Record type", get: function (a) { return auditRecordLabel(a); } }, { label: "Day", get: function (a) { return (a.at || "").slice(0, 10); } }]),
-      emptyHint: appKey ? ("Every create, update and delete in " + (APPS[appKey] ? APPS[appKey].name : "this app") + " is recorded here - who did it and when.") : "Who did what across every app - creates, updates and deletes, newest first. Group or filter by app."
+        { label: "Date", get: function (a) { return esc(a._date); } },
+        { label: "Time", get: function (a) { return '<span class="muted">' + esc(a._time) + '</span>'; } },
+        { label: "Day", hide: true, get: function (a) { return '<span class="muted">' + esc(a._day) + '</span>'; } },
+        { label: "User", get: function (a) { return '<span title="' + esc(a.actor_email || "") + '">' + esc(a._who) + '</span>'; } },
+        { label: "Email", hide: true, get: function (a) { return '<span class="muted">' + esc(a.actor_email || "") + '</span>'; } },
+        { label: "Action", get: auditActionHTML }
+      ].concat(appKey ? [] : [{ label: "App", get: function (a) { return actAppBadge(auditApp(a)); } }]).concat([
+        { label: "Record type", get: function (a) { return '<b>' + esc(auditRecordLabel(a)) + '</b>'; } },
+        { label: "Reference", get: function (a) { return a._ref ? esc(a._ref) : '<span class="muted">' + (a._rec ? "-" : (a.action === "DELETE" ? "(deleted)" : "(not found)")) + '</span>'; } },
+        { label: "Project", get: function (a) { return esc(a._proj || ""); } },
+        { label: "Contact", get: function (a) { return esc(a._partner || ""); } },
+        { label: "Record ID", hide: true, get: function (a) { return '<span class="muted xl-id" title="' + esc(a.row_id || "") + '">' + esc((a.row_id || "").slice(0, 8)) + '</span>'; } }
+      ]),
+      filters: [{ label: "Created", test: function (a) { return a.action === "INSERT"; } }, { label: "Updated", test: function (a) { return a.action === "UPDATE"; } }, { label: "Deleted", test: function (a) { return a.action === "DELETE"; } }, { label: "By me", test: function (a) { return a.actor === S.user.id; } }, { label: "Today", test: function (a) { var d = new Date(), p2 = function (n) { return (n < 10 ? "0" : "") + n; }; return a._date === d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); } }],
+      groupBy: (appKey ? [] : [{ label: "App", get: appName }]).concat([{ label: "User", get: function (a) { return a._who; } }, { label: "Record type", get: function (a) { return auditRecordLabel(a); } }, { label: "Project", get: function (a) { return a._proj || "(no project)"; } }, { label: "Day", get: function (a) { return a._date; } }]),
+      emptyHint: appKey ? ("Every create, update and delete in " + (APPS[appKey] ? APPS[appKey].name : "this app") + " is recorded here - who did it and when.") : "Who did what across every app - creates, updates and deletes, newest first. Group or filter by app.",
+      onOpen: auditOpen
     };
   }
 
