@@ -1,4 +1,4 @@
--- 258: task history, recorded by the database.
+-- 259: task history, recorded by the database.
 -- Every change to a project task (status, task list, assignee, dates, priority, estimate, sprint,
 -- blocked by, labels, name, description) and every file attached to or removed from a
 -- task is written to task_activity, whichever screen made it (task page, board drag,

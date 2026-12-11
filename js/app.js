@@ -17122,7 +17122,7 @@
   function agResolveMentions(text, emps) { var ids = []; (emps || []).forEach(function (e) { var fn = (e.name || "").split(/\s+/)[0]; if (fn && new RegExp("@" + fn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text)) ids.push(e.id); }); return ids; }
   async function agActor() { if (_agActor) return _agActor; try { var u = (await sb.auth.getUser()).data.user; _agActor = ((S.profile && String(S.profile.full_name || "").trim()) || (u && (u.email || u.id))) || "Team"; } catch (e) { _agActor = "Team"; } return _agActor; }
   // One line of task history, written in plain words ("Kevin changed the due date from 3 Dec to 6 Dec").
-  // Rows with a field come from the database trigger (258); older rows only carry verb + detail.
+  // Rows with a field come from the database trigger (259); older rows only carry verb + detail.
   function agHistText(a) {
     var f = a.field || "", o = a.old_value, n = a.new_value;
     function q(v) { return v ? "<b>" + esc(v) + "</b>" : "<i>none</i>"; }
