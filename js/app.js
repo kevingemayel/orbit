@@ -2719,7 +2719,7 @@
     { title: "Procurement & Finance", apps: ["purchase", "inventory", "accounting", "counter"] },
     { title: "Execution", apps: ["project", "manufacturing", "site"] },
     { title: "HR", apps: ["hr", "recruitment"] },
-    { title: "Workspace", apps: ["desk", "ask", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
+    { title: "Workspace", apps: ["desk", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
     { title: "Specialty", apps: ["events", "appoint", "plot", "pos", "kitchen", "service"] },
     { title: "Admin", apps: ["settings", "website", "__store"] }
   ];
@@ -2783,7 +2783,8 @@
       }
       return '<button class="o-tile" data-key="' + k + '"' + (isStore ? ' data-store-tile="1"' : ' data-app="' + k + '"') + ' aria-label="Open ' + esc(term(a.name)) + '">' + body + '</button>';
     }
-    var viewable = Object.keys(APPS).filter(function (k) { return k !== "help" && canViewApp(k) && (HOME_EDIT || !hid[k]); });
+    // Ask is the prompt bar above the tiles, not a tile
+    var viewable = Object.keys(APPS).filter(function (k) { return k !== "help" && k !== "ask" && canViewApp(k) && (HOME_EDIT || !hid[k]); });
     viewable.push(STORE_TILE);
     // The user's own arrangement wins; anything they have never moved falls back
     // to the group it was designed into.
@@ -2808,6 +2809,7 @@
     root.innerHTML =
       '<div class="o-home' + (HOME_EDIT ? " editing" : "") + '">' + supportBarHTML() + homeTop(null, rightBtns) +
       (HOME_EDIT ? '<div class="o-home-edithint">Drag an app anywhere, including into another group. Tap &times; to take one off the home, + to put it back. Nothing is lost: everything stays in the App Store and in search.</div>' : '') +
+      (HOME_EDIT ? "" : askHomeHTML()) +
       '<div class="o-home-groups">' + tiles + soon + '</div></div>';
     root.querySelectorAll(".o-tile-tog[data-edit]").forEach(function (t) {
       t.onclick = function (e) { e.stopPropagation(); var k = t.dataset.edit; homeSetHidden(k, !((homePref().hidden || {})[k])); renderHome(); };
@@ -2816,7 +2818,7 @@
     homeWireTiles(root);
     var _ed = document.getElementById("home-edit"); if (_ed) _ed.onclick = function () { HOME_EDIT = !HOME_EDIT; renderHome(); };
     root.querySelectorAll(".o-tile[data-app]").forEach(function (t) { t.onclick = function () { openApp(t.dataset.app); }; });
-    wireTheme("home-theme"); wireBell(); wireHomeSearch(); root.insertAdjacentHTML("beforeend", tabbarHTML("home")); wireTabbar("home");
+    wireTheme("home-theme"); wireBell(); wireHomeSearch(); askWireHome(); root.insertAdjacentHTML("beforeend", tabbarHTML("home")); wireTabbar("home");
     wireCompanySelect("home");
     document.getElementById("ava").onclick = function (e) { openAvatarMenu(e.currentTarget); };
     applyFontScale();
@@ -4018,44 +4020,154 @@
     toast(decision === "approved" ? "Approved - the requester can now post it" : "Rejected");
     renderApprovalsInbox();
   }
-  // ============================ ASK (help requests to the administrators) ============================
-  // Staff post a request ("enter this PO", "how do I ..."); each person sees only
-  // their own. The organisation's administrators see everyone's, reply and mark
-  // them done. Nothing here calls an AI: an administrator may hand the queue to
-  // their own assistant (Claude), whose replies are posted through ask_post with
-  // p_as_assistant and shown labelled. Every write goes through the ask_* database
-  // functions, which stamp the author from the sign-in and alert the other side.
-  var ASK = { sel: null, filter: null, person: "", mgr: null, rows: [] };
-  var ASK_KIND = { data_entry: "Enter data", how_to: "How do I...", other: "Something else" };
+  // ============================ ASK (help requests, as a chat) ============================
+  // Staff type a request in the prompt bar on Home (or open Ask from the Me menu)
+  // and attach files in the box, like a chat. Each person sees only their own
+  // conversations. The organisation's administrators see everyone's and reply.
+  // Nothing here calls an AI and nothing answers instantly: replies are written
+  // later by an administrator, or posted for them by their assistant (Claude)
+  // through ask_post with p_as_assistant, and each reply says which of the two
+  // wrote it. Every write goes through the ask_* database functions, which stamp
+  // the author from the sign-in and alert the other side.
+  var ASK = { sel: null, filter: null, person: "", mgr: null, rows: [], files: {} };
+  var ASK_REPLY_NOTE = "Replies come from Kevin or his assistant, Claude, usually the same working day. You get an alert in the bell.";
+  var ASK_CLIP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>';
+  var ASK_SEND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
   function askStatusLabel(st, mgr) { return st === "done" ? "Done" : (st === "answered" ? "Replied" : (mgr ? "Needs reply" : "Waiting for reply")); }
   function askChip(st, mgr) { return '<span class="ask-st ask-st-' + esc(st) + '">' + askStatusLabel(st, mgr) + '</span>'; }
-  async function renderAskInbox() {
-    var main = document.getElementById("o-main");
-    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Requests") + '<div class="gap"></div><button class="o-new" id="ask-new">New request</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
-    wireBc();
-    document.getElementById("ask-new").onclick = askNewRequest;
+  // the chat box: a text area with the attach and send buttons inside it, and the
+  // picked files shown as chips above the text until the message is sent
+  function askComposerHTML(id, placeholder, big) {
+    return '<div class="ask-box' + (big ? " big" : "") + '" id="' + id + '">' +
+      '<div class="ask-chips" id="' + id + '-chips" hidden></div>' +
+      '<label for="' + id + '-t" class="sr-only">' + esc(placeholder) + '</label>' +
+      '<textarea id="' + id + '-t" rows="' + (big ? 2 : 1) + '" data-enter="own" placeholder="' + esc(placeholder) + '"></textarea>' +
+      '<div class="ask-box-f"><label class="ask-clip" title="Attach photos, PDFs or spreadsheets" aria-label="Attach files"><input type="file" multiple id="' + id + '-f" accept="image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf">' + ASK_CLIP + '</label>' +
+      '<span class="gap"></span><button type="button" class="ask-go" id="' + id + '-s" aria-label="Send" title="Send (Enter)" disabled>' + ASK_SEND + '</button></div></div>';
+  }
+  // Example requests shown in an empty box, one every 10 seconds, picked for the
+  // apps this person works in, so the box teaches what can be asked.
+  function askHints() {
+    var h = ["Drop your Excel file here and tell me where to log it", "Tell me what happened today", "Show me a new transaction so I can help", "How do I ...? Ask about any screen in Orbit", "Attach a photo of the paper and say what it is"];
+    if (canView("purchase")) h.push("Enter this supplier order for me (attach the PDF)", "Add a new supplier: name, phone, what they sell");
+    if (canView("inventory")) h.push("We received these items today, please book them into stock", "Count sheet attached, please update the stock");
+    if (canView("sales")) h.push("Make a quotation for this customer from my notes");
+    if (canView("accounting")) h.push("Log this bill and the payment we made", "Here is the bank statement, match what is missing");
+    if (canView("projects")) h.push("Add these tasks to the project and assign them");
+    if (canView("hr")) h.push("Record these attendance sheets");
+    return h;
+  }
+  var _askHintTimer = null;
+  function askRotateHints(ta) {
+    var hints = askHints(), i = Math.floor(Math.random() * hints.length);
+    ta.placeholder = hints[i];
+    if (_askHintTimer) clearInterval(_askHintTimer);
+    _askHintTimer = setInterval(function () {
+      var live = document.querySelectorAll(".ask-box.big textarea");
+      if (!live.length) { clearInterval(_askHintTimer); _askHintTimer = null; return; }
+      i = (i + 1) % hints.length;
+      live.forEach(function (t) { if (!t.value) { t.classList.add("ask-fade"); setTimeout(function () { t.placeholder = hints[i]; t.classList.remove("ask-fade"); }, 250); } });
+    }, 10000);
+  }
+  // wires a box; onSend(text, files) returns a promise, true when it went through
+  function askWireComposer(id, onSend) {
+    var box = document.getElementById(id); if (!box) return;
+    var ta = document.getElementById(id + "-t"), fi = document.getElementById(id + "-f"), go2 = document.getElementById(id + "-s"), chips = document.getElementById(id + "-chips");
+    var files = [], busy = false;
+    function paint() {
+      chips.hidden = !files.length;
+      chips.innerHTML = files.map(function (f, i) { return '<span class="ask-chip"><span class="ask-chip-n">' + esc(f.name || "file") + '</span><button type="button" data-i="' + i + '" aria-label="Remove ' + esc(f.name || "file") + '">&times;</button></span>'; }).join("");
+      chips.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { files.splice(+b.dataset.i, 1); paint(); }; });
+      go2.disabled = busy || (!ta.value.trim() && !files.length);
+    }
+    function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 220) + "px"; }
+    ta.oninput = function () { grow(); paint(); };
+    fi.onchange = function () { Array.prototype.forEach.call(fi.files || [], function (f) { files.push(f); }); fi.value = ""; paint(); ta.focus(); };
+    async function send() {
+      var v = ta.value.trim(); if (busy || (!v && !files.length)) return;
+      busy = true; paint(); box.classList.add("busy");
+      var ok = await onSend(v, files.slice());
+      busy = false; box.classList.remove("busy");
+      if (ok) { ta.value = ""; files = []; grow(); }
+      paint();
+    }
+    ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+    go2.onclick = send;
+    // files can be dropped onto the box, or pasted (a screenshot from the clipboard)
+    box.ondragover = function (e) { e.preventDefault(); box.classList.add("drop"); };
+    box.ondragleave = function () { box.classList.remove("drop"); };
+    box.ondrop = function (e) { e.preventDefault(); box.classList.remove("drop"); Array.prototype.forEach.call((e.dataTransfer && e.dataTransfer.files) || [], function (f) { files.push(f); }); paint(); ta.focus(); };
+    ta.onpaste = function (e) { var fl = (e.clipboardData && e.clipboardData.files) || []; if (fl.length) { e.preventDefault(); Array.prototype.forEach.call(fl, function (f) { files.push(f); }); paint(); } };
+    if (box.classList.contains("big")) askRotateHints(ta);
+    paint();
+  }
+  async function askUpload(rid, files) {
+    var bad = 0;
+    for (var i = 0; i < files.length; i++) { try { await mediaUpload("ask", rid, files[i]); } catch (e) { bad++; } }
+    if (bad) toast(bad + " file" + (bad === 1 ? "" : "s") + " could not be attached");
+  }
+  // a new conversation: the first line is its title
+  async function askStart(text, files) {
+    var first = (text || "").split("\n")[0].trim() || (files[0] && files[0].name) || "Request";
+    var subj = first.length > 90 ? first.slice(0, 87) + "..." : first;
+    var r = await sb.rpc("ask_create", { p_company: S.company.id, p_subject: subj, p_kind: "other", p_body: text || "(files attached)" });
+    if (r.error) { toast(errMsg(r.error)); return false; }
+    await askUpload(r.data, files);
+    ASK.sel = r.data; ASK.filter = ASK.mgr ? "all" : "active";
+    if (S.action === "ask.inbox") renderAskInbox(); else goApp("ask.inbox");
+    return true;
+  }
+  // the prompt bar on Home
+  function askHomeHTML() {
+    return '<section class="ask-home" aria-label="Ask for help"><div class="ask-home-h">What do you need help with?</div>' +
+      askComposerHTML("askh", "Ask anything: enter this PO, add a supplier, how do I ...", true) +
+      '<div class="ask-home-f"><span>' + esc(ASK_REPLY_NOTE) + '</span><button type="button" class="ask-link" id="askh-all">Your requests</button></div></section>';
+  }
+  function askWireHome() {
+    if (!document.getElementById("askh")) return;
+    askWireComposer("askh", askStart);
+    document.getElementById("askh-all").onclick = function () { ASK.sel = null; goApp("ask.inbox"); };
+  }
+  async function askLoadRows() {
     if (ASK.mgr === null || ASK.mgrCo !== S.company.id) {
       var mg = await sb.rpc("ask_is_manager", { p_company: S.company.id });
       ASK.mgr = !mg.error && mg.data === true; ASK.mgrCo = S.company.id;
     }
-    if (!ASK.filter) ASK.filter = ASK.mgr ? "open" : "active";
     var q = sb.from("ask_requests").select("*").eq("company_id", S.company.id).order("last_message_at", { ascending: false }).limit(300);
     if (!ASK.mgr) q = q.eq("requester_id", S.user.id);
     var res = await q;
-    var body = document.getElementById("o-body"); if (!body) return;
-    if (res.error) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">The Ask inbox could not load</div><div class="o-empty2-h">' + esc(errMsg(res.error)) + '</div></div>'; return; }
-    ASK.rows = res.data || [];
-    if (!ASK.rows.length) {
-      body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">' + (ASK.mgr ? "No requests yet" : "Ask for help") + '</div><div class="o-empty2-h">' +
-        (ASK.mgr ? "When someone in " + esc(S.company.name) + " asks for data to be entered or for help with Orbit, the request lands here for you to answer." : "Need something entered, like a purchase order or a supplier, or stuck on how to do something? Send a request. You get an alert in the bell when it is answered.") +
-        '</div><button class="o-new u-mt14" id="ask-new2">New request</button></div>';
-      document.getElementById("ask-new2").onclick = askNewRequest; return;
-    }
-    if (ASK.sel && !ASK.rows.some(function (r) { return r.id === ASK.sel; })) ASK.sel = null;
-    body.innerHTML = '<div class="ask-wrap' + (ASK.sel ? " has-sel" : "") + '" id="ask-wrap"><aside class="ask-list" aria-label="Requests"><div class="ask-filters" id="ask-filters"></div><div class="ask-items" id="ask-items" role="list"></div></aside><section class="ask-thread" id="ask-thread" aria-label="Conversation"></section></div>';
-    askPaintList();
-    if (ASK.sel) askOpen(ASK.sel); else document.getElementById("ask-thread").innerHTML = '<div class="ask-none">Pick a request on the left to read it' + (ASK.mgr ? " and reply" : "") + '.</div>';
+    if (!res.error) ASK.rows = res.data || [];
+    return res;
   }
+  async function renderAskInbox() {
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-body ask-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    var res = await askLoadRows();
+    var body = document.getElementById("o-body"); if (!body) return;
+    if (res.error) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Ask could not load</div><div class="o-empty2-h">' + esc(errMsg(res.error)) + '</div></div>'; return; }
+    if (!ASK.filter) ASK.filter = ASK.mgr ? "open" : "active";
+    if (ASK.sel && !ASK.rows.some(function (r) { return r.id === ASK.sel; })) ASK.sel = null;
+    body.innerHTML = '<div class="ask-wrap' + (ASK.sel ? " has-sel" : "") + '" id="ask-wrap">' +
+      '<aside class="ask-list" aria-label="Conversations"><div class="ask-list-h"><button type="button" class="ask-newbtn" id="ask-new">+ New request</button></div><div class="ask-filters" id="ask-filters"></div><div class="ask-items" id="ask-items" role="list"></div></aside>' +
+      '<section class="ask-thread" id="ask-thread" aria-label="Conversation"></section></div>';
+    document.getElementById("ask-new").onclick = function () { ASK.sel = null; askPaintList(); askPaintNew(); };
+    askPaintList();
+    if (ASK.sel) askOpen(ASK.sel); else askPaintNew();
+  }
+  function askPaintNew() {
+    var th = document.getElementById("ask-thread"), wrap = document.getElementById("ask-wrap"); if (!th) return;
+    // on a phone the new-request screen takes the place of the list, like an open conversation
+    if (wrap) wrap.classList.toggle("has-sel", window.innerWidth <= 760);
+    th.innerHTML = '<div class="ask-new">' + (ASK.rows.length ? '<button type="button" class="o-filtbtn ask-back" id="ask-back">&lsaquo; Conversations</button>' : "") +
+      '<div class="ask-new-c"><div class="ask-hello">How can we help, ' + esc(((S.user && (S.user.user_metadata || {}).full_name) || "").split(" ")[0] || "there") + '?</div>' +
+      '<div class="ask-new-s">Describe what you need and attach the paper, a photo or the PDF. Data entry, like a purchase order or a new supplier, or how to do something in Orbit.</div>' +
+      askComposerHTML("askn", "Ask anything: enter this PO, add a supplier, how do I ...", true) +
+      '<div class="ask-note">' + esc(ASK_REPLY_NOTE) + '</div></div></div>';
+    askWireComposer("askn", askStart);
+    var bk = document.getElementById("ask-back"); if (bk) bk.onclick = askBackToList;
+    var t = document.getElementById("askn-t"); if (t && window.innerWidth > 760) t.focus();
+  }
+  function askBackToList() { ASK.sel = null; var w = document.getElementById("ask-wrap"); if (w) w.classList.remove("has-sel"); askPaintList(); }
   function askPaintList() {
     var mgr = ASK.mgr, f = ASK.filter;
     var opts = (mgr ? [["open", "Needs reply"]] : []).concat([["active", "Active"], ["done", "Done"], ["all", "All"]]);
@@ -4066,7 +4178,7 @@
     var fEl = document.getElementById("ask-filters"); if (!fEl) return;
     fEl.innerHTML = '<div class="ask-seg" role="group" aria-label="Show">' + opts.map(function (o) {
       var n = ASK.rows.filter(function (r) { return askMatch(r, o[0]) && (!ASK.person || r.requester_id === ASK.person); }).length;
-      return '<button type="button" class="o-filtbtn' + (f === o[0] ? " on" : "") + '" aria-pressed="' + (f === o[0]) + '" data-f="' + o[0] + '">' + o[1] + (o[0] !== "all" ? ' <span class="ask-n">' + n + '</span>' : "") + '</button>';
+      return '<button type="button" class="ask-segb' + (f === o[0] ? " on" : "") + '" aria-pressed="' + (f === o[0]) + '" data-f="' + o[0] + '">' + o[1] + (o[0] !== "all" && n ? ' <span class="ask-n">' + n + '</span>' : "") + '</button>';
     }).join("") + '</div>' +
       (mgr ? '<label class="ask-person"><span>Inbox of</span><select id="ask-person"><option value="">Everyone</option>' + pids.map(function (id) { return '<option value="' + id + '"' + (ASK.person === id ? " selected" : "") + '>' + esc(people[id]) + '</option>'; }).join("") + '</select></label>' : "");
     fEl.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { ASK.filter = b.dataset.f; askPaintList(); }; });
@@ -4076,47 +4188,62 @@
     it.innerHTML = list.length ? list.map(function (r) {
       return '<button type="button" role="listitem" class="ask-item' + (r.id === ASK.sel ? " on" : "") + (mgr && r.status === "open" ? " ask-due" : "") + '" data-id="' + r.id + '">' +
         '<span class="ask-item-t">' + esc(r.subject) + '</span>' +
-        '<span class="ask-item-m">' + (mgr ? esc(r.requester_name || "Someone") + ' &middot; ' : "") + esc(ASK_KIND[r.kind] || r.kind) + ' &middot; ' + agWhen(r.last_message_at) + '</span>' +
+        '<span class="ask-item-m">' + (mgr ? esc(r.requester_name || "Someone") + ' &middot; ' : "") + agWhen(r.last_message_at) + '</span>' +
         askChip(r.status, mgr) + '</button>';
-    }).join("") : '<div class="ask-none">Nothing here.</div>';
+    }).join("") : '<div class="ask-none">' + (ASK.rows.length ? "Nothing here." : "No conversations yet.") + '</div>';
     it.querySelectorAll(".ask-item").forEach(function (b) { b.onclick = function () { ASK.sel = b.dataset.id; askPaintList(); askOpen(b.dataset.id); }; });
   }
   function askMatch(r, f) { return f === "all" || (f === "active" ? r.status !== "done" : r.status === f); }
+  function askFileName(m) { return m.caption || (m.kind === "pdf" ? "PDF" : (m.kind === "image" ? "Photo" : "File")); }
   async function askOpen(id) {
     var th = document.getElementById("ask-thread"), wrap = document.getElementById("ask-wrap"); if (!th) return;
     if (wrap) wrap.classList.add("has-sel");
     var r = ASK.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     th.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
-    var msgs = (await sb.from("ask_messages").select("*").eq("request_id", id).order("created_at")).data || [];
+    var got = await Promise.all([sb.from("ask_messages").select("*").eq("request_id", id).order("created_at"), mediaList("ask", id)]);
     if (ASK.sel !== id) return;
-    var mgr = ASK.mgr, mine = r.requester_id === S.user.id;
-    function bubble(m) {
-      if (m.author_kind === "event") return '<div class="ask-ev">' + esc(m.body) + ' by ' + esc(m.author_name) + ' &middot; ' + agWhen(m.created_at) + '</div>';
-      var own = m.author_id === S.user.id && m.author_kind !== "assistant";
-      var who = m.author_kind === "assistant" ? '<b>Assistant (Claude)</b> <span class="ask-tag">for ' + esc(m.author_name) + '</span>' : '<b>' + esc(own ? "You" : m.author_name) + '</b>' + (m.author_kind === "admin" ? ' <span class="ask-tag">Admin</span>' : "");
-      return '<div class="ask-msg ask-' + esc(m.author_kind) + (own ? " ask-own" : "") + '"><div class="ask-msg-h">' + who + ' <span class="ask-when">' + agWhen(m.created_at) + '</span></div><div class="ask-msg-b">' + esc(m.body) + '</div></div>';
+    var msgs = got[0].data || [], med = got[1] || [];
+    var mgr = ASK.mgr, me = S.user.id, mine = r.requester_id === me;
+    // one timeline: messages and files in the order they arrived
+    var items = msgs.map(function (m) { return { t: m.created_at, m: m }; }).concat(med.map(function (f) { return { t: f.created_at, f: f }; }))
+      .sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); });
+    var thumbs = {};
+    await Promise.all(med.filter(function (f) { return f.kind === "image"; }).map(function (f) { return mediaSignedUrl(f.path).then(function (u) { thumbs[f.id] = u; }); }));
+    if (ASK.sel !== id) return;
+    function who(m) {
+      if (m.author_kind === "assistant") return '<span class="ask-av ask-av-ai" aria-hidden="true">C</span><b>Claude</b> <span class="ask-tag">assistant for ' + esc(m.author_name) + '</span>';
+      if (m.author_kind === "admin") return '<span class="ask-av" aria-hidden="true">' + esc((m.author_name || "?").charAt(0).toUpperCase()) + '</span><b>' + esc(m.author_name) + '</b>';
+      return "";
     }
+    function row(x) {
+      if (x.f) {
+        var f = x.f, own = f.created_by ? f.created_by === r.requester_id : true;
+        var inner = f.kind === "image" && thumbs[f.id] ? '<img alt="' + esc(askFileName(f)) + '" src="' + thumbs[f.id] + '">' : '<span class="ask-file-ic" aria-hidden="true">' + (f.kind === "pdf" ? "PDF" : "FILE") + '</span><span class="ask-file-n">' + esc(askFileName(f)) + '</span>';
+        return '<div class="ask-row ' + (own ? "q" : "a") + '"><button type="button" class="ask-file' + (f.kind === "image" ? " img" : "") + '" data-file="' + f.id + '" aria-label="Open ' + esc(askFileName(f)) + '">' + inner + '</button></div>';
+      }
+      var m = x.m;
+      if (m.author_kind === "event") return '<div class="ask-ev">' + esc(m.body) + ' by ' + esc(m.author_id === me ? "you" : m.author_name) + ' &middot; ' + agWhen(m.created_at) + '</div>';
+      if (m.author_kind === "requester") return '<div class="ask-row q"><div class="ask-q">' + (mgr && !mine ? '<div class="ask-q-who">' + esc(m.author_name) + '</div>' : "") + '<div class="ask-msg-b">' + esc(m.body) + '</div></div><div class="ask-when">' + agWhen(m.created_at) + '</div></div>';
+      return '<div class="ask-row a"><div class="ask-a"><div class="ask-a-h">' + who(m) + ' <span class="ask-when">' + agWhen(m.created_at) + '</span></div><div class="ask-msg-b">' + esc(m.body) + '</div></div></div>';
+    }
+    var waiting = r.status === "open" && !mgr;
     var canClose = mgr || mine;
-    th.innerHTML = '<div class="ask-th-h"><button type="button" class="o-filtbtn ask-back" id="ask-back" aria-label="Back to the list">&lsaquo; Back</button>' +
-      '<div class="ask-th-title"><h2>' + esc(r.subject) + '</h2><div class="ask-item-m">' + (mgr && !mine ? esc(r.requester_name) + ' &middot; ' : "") + esc(ASK_KIND[r.kind] || r.kind) + ' &middot; asked ' + agWhen(r.created_at) + ' ' + askChip(r.status, mgr) + '</div></div>' +
+    th.innerHTML = '<div class="ask-th-h"><button type="button" class="o-filtbtn ask-back" id="ask-back" aria-label="Back to conversations">&lsaquo;</button>' +
+      '<div class="ask-th-title"><h2>' + esc(r.subject) + '</h2><div class="ask-item-m">' + (mgr && !mine ? esc(r.requester_name) + ' &middot; ' : "") + 'started ' + agWhen(r.created_at) + ' ' + askChip(r.status, mgr) + '</div></div>' +
       (canClose ? (r.status === "done" ? '<button type="button" class="o-filtbtn" id="ask-reopen">Reopen</button>' : '<button type="button" class="o-filtbtn" id="ask-done">Mark done</button>') : "") + '</div>' +
-      '<div class="ask-files">' + attachBlockHTML("ask", r.id, { label: "Files", accept: "image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf" }) + '</div>' +
-      '<div class="ask-msgs" id="ask-msgs">' + (msgs.length ? msgs.map(bubble).join("") : '<div class="ask-none">No details yet.</div>') + '</div>' +
-      '<div class="ask-reply"><label for="ask-text" class="sr-only">Your reply</label><textarea id="ask-text" rows="3" data-enter="own" placeholder="' + (mgr && !mine ? "Reply to " + esc(r.requester_name) : "Add a message") + '"></textarea>' +
-      '<div class="ask-reply-f"><span class="muted u-fs12">' + (mgr && !mine ? esc(r.requester_name) + " gets an alert in the bell." : "The administrators get an alert in the bell.") + '</span><button type="button" class="o-filtbtn pri" id="ask-send">Send</button></div></div>';
-    wireAttach("ask");
+      '<div class="ask-msgs" id="ask-msgs"><div class="ask-col">' + items.map(row).join("") +
+      (waiting ? '<div class="ask-wait"><span class="ask-dots" aria-hidden="true"><i></i><i></i><i></i></span>Sent. ' + esc(ASK_REPLY_NOTE) + '</div>' : "") + '</div></div>' +
+      '<div class="ask-foot"><div class="ask-col">' + askComposerHTML("askr", mgr && !mine ? "Reply to " + r.requester_name : "Add a message or a file", false) +
+      '<div class="ask-note">' + (mgr && !mine ? esc(r.requester_name) + " gets an alert in the bell. Enter sends, Shift+Enter adds a line." : "Enter sends, Shift+Enter adds a line.") + '</div></div></div>';
     var ml = document.getElementById("ask-msgs"); if (ml) ml.scrollTop = ml.scrollHeight;
-    document.getElementById("ask-back").onclick = function () { ASK.sel = null; var w = document.getElementById("ask-wrap"); if (w) w.classList.remove("has-sel"); askPaintList(); };
-    var send = document.getElementById("ask-send"), ta = document.getElementById("ask-text");
-    ta.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send.click(); } };
-    send.onclick = async function () {
-      var v = ta.value.trim(); if (!v) { ta.focus(); return; }
-      send.disabled = true;
-      var p = await sb.rpc("ask_post", { p_request: id, p_body: v, p_as_assistant: false });
-      send.disabled = false;
-      if (p.error) { toast(errMsg(p.error)); return; }
-      toast("Sent"); await askReload(id);
-    };
+    document.getElementById("ask-back").onclick = askBackToList;
+    th.querySelectorAll("[data-file]").forEach(function (b) { b.onclick = function () { var f = med.filter(function (x) { return x.id === b.dataset.file; })[0]; if (f) openAttachmentPreview(f); }; });
+    askWireComposer("askr", async function (v, files) {
+      if (v) { var p = await sb.rpc("ask_post", { p_request: id, p_body: v, p_as_assistant: false }); if (p.error) { toast(errMsg(p.error)); return false; } }
+      else if (files.length) { var p2 = await sb.rpc("ask_post", { p_request: id, p_body: "(files attached)", p_as_assistant: false }); if (p2.error) { toast(errMsg(p2.error)); return false; } }
+      await askUpload(id, files);
+      await askReload(id); return true;
+    });
     async function setSt(st) {
       var x = await sb.rpc("ask_set_status", { p_request: id, p_status: st });
       if (x.error) { toast(errMsg(x.error)); return; }
@@ -4125,40 +4252,7 @@
     var bd = document.getElementById("ask-done"); if (bd) bd.onclick = function () { setSt("done"); };
     var br = document.getElementById("ask-reopen"); if (br) br.onclick = function () { setSt("open"); };
   }
-  async function askReload(id) {
-    var q = sb.from("ask_requests").select("*").eq("company_id", S.company.id).order("last_message_at", { ascending: false }).limit(300);
-    if (!ASK.mgr) q = q.eq("requester_id", S.user.id);
-    var res = await q; if (!res.error) ASK.rows = res.data || [];
-    ASK.sel = id; askPaintList(); askOpen(id);
-  }
-  function askNewRequest() {
-    var m = document.createElement("div"); m.className = "modal on";
-    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ask-nh"><h3 id="ask-nh">New request</h3><div class="form">' +
-      '<div><label for="ask-kind">What do you need?</label><select id="ask-kind"><option value="data_entry">Enter data for me (an order, a bill, a supplier...)</option><option value="how_to">Show me how to do something</option><option value="other">Something else</option></select></div>' +
-      '<div><label for="ask-subj">Title</label><input id="ask-subj" maxlength="200" placeholder="e.g. Enter PO from Steel Co. dated 10 Dec"></div>' +
-      '<div><label for="ask-body">Details</label><textarea id="ask-body" rows="6" data-enter="own" placeholder="Everything needed to do it: supplier, project, items, quantities, prices, or what you tried and where you got stuck."></textarea></div>' +
-      '<div>' + attachBlockHTML("asknew", "", { label: "Files (optional)", accept: "image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf" }) + '</div>' +
-      '</div><div class="foot"><button class="btn" id="ask-cancel">Cancel</button><button class="btn pri u-accent" id="ask-save">Send request</button></div></div>';
-    document.body.appendChild(m);
-    mediaClearStage(); wireAttach("asknew");
-    document.getElementById("ask-subj").focus();
-    document.getElementById("ask-cancel").onclick = function () { mediaClearStage(); m.remove(); };
-    var sv = document.getElementById("ask-save");
-    sv.onclick = async function () {
-      var subj = gv("ask-subj"), txt = document.getElementById("ask-body").value;
-      if (!subj) { toast("Give the request a short title"); document.getElementById("ask-subj").focus(); return; }
-      sv.disabled = true; sv.textContent = "Sending...";
-      var r = await sb.rpc("ask_create", { p_company: S.company.id, p_subject: subj, p_kind: document.getElementById("ask-kind").value, p_body: txt });
-      if (r.error) { sv.disabled = false; sv.textContent = "Send request"; toast(errMsg(r.error)); return; }
-      var rid = r.data;
-      // staged files were picked before the request existed; file them under it now
-      _mediaStage.forEach(function (s) { if (s.entity === "asknew") s.entity = "ask"; });
-      await mediaFlush("ask", rid);
-      m.remove(); toast("Request sent");
-      ASK.sel = rid; if (!ASK.mgr) ASK.filter = "active"; else ASK.filter = "all";
-      if (S.action === "ask.inbox") renderAskInbox(); else goApp("ask.inbox");
-    };
-  }
+  async function askReload(id) { await askLoadRows(); ASK.sel = id; askPaintList(); askOpen(id); }
   function cfgApprovalRules() {
     return {
       title: "Approval Rules", pageSize: 80,
