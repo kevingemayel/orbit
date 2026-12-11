@@ -556,6 +556,42 @@ orbitScreenHelp({
     ]
   },
 
+  "acc.branches": {
+    title: "Branches",
+    what: "A <b>branch</b> is a site, workshop or office that a cost belongs to. Once a company has at least one branch, every journal voucher line has a <b>Branch</b> column, so you can later read, for example, all transport spent at each workshop. An account can be set to <b>need</b> a branch: a voucher line on it cannot be saved without one.",
+    when: [
+      "Setting up the places your costs are spent: workshops, project sites, offices.",
+      "A new site opens, or one closes (archive it so it is no longer offered)."
+    ],
+    how: [
+      "Open <b>Accounting &rsaquo; Configuration &rsaquo; Branches</b>. For this example, a bakery chain tracks costs per shop.",
+      "Click <span class='man-key'>New</span>, type <i>Downtown shop</i> in <b>Name</b> and <i>DT</i> in <b>Code</b>, then click <span class='man-key'>Save</span>. You should see <i>Branch added</i>.",
+      "Open <b>Accounting &rsaquo; Accounting &rsaquo; Journal Entries</b> and start a new voucher. A <b>Branch</b> column now shows right after <b>Account No.</b>",
+      "Pick an account, choose <i>Downtown shop</i> in <b>Branch</b>, and finish the voucher as usual."
+    ],
+    fields: [
+      ["Name", "How the branch reads in the Branch column.", "required"],
+      ["Code", "A short code for your own reference.", "optional"],
+      ["Status", "Archived branches are not offered on new lines; lines already booked keep them.", "optional"]
+    ],
+    buttons: [
+      ["New", "Adds a branch. Needs Work or Manage in Accounting."],
+      ["A row", "Opens the branch to rename or archive it."]
+    ],
+    after: "Each voucher line keeps the branch chosen. A line copies the branch of the line above when added. Accounts marked as needing a branch refuse to save a line without one, with a message naming the line.",
+    links: [
+      { name: "Journal Entries", how: "Where the Branch column appears.", to: "moves" },
+      { name: "Chart of Accounts", how: "Where an account is marked as needing a branch.", to: "accounts" }
+    ],
+    mistakes: [
+      ["Line 2: choose the branch", "The account on that line needs a branch. Pick one in the Branch column, or add the branch here first."],
+      ["There is no Branch column on vouchers", "The company has no active branch yet. Add one here."]
+    ],
+    tips: [
+      "Archive a branch instead of deleting it: lines already booked to it stay readable."
+    ]
+  },
+
   "rates": {
     title: "Exchange Rates",
     what: "The <b>exchange rates</b> list holds what one unit of each currency is worth in your organisation's reference currency (US dollars unless set otherwise), by date and type. Documents and vouchers in another currency are converted into your company's books with these rates. Rates are shared by every company in the organisation.",

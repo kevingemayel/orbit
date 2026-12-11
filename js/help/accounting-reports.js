@@ -597,13 +597,14 @@ orbitScreenHelp({
       "Under the table, <b>What is due, and what is late</b>: the same balance split into <i>Not yet due</i>, <i>1 to 30 days</i>, <i>31 to 60 days</i>, <i>61 to 90 days</i> and <i>Over 90 days</i>, so the client can see what is late.",
       "Click <span class='man-key'>Print</span>. The printer gets this same sheet, full page width, with the column headings repeated at the top of every page and no row cut in half. Choose Save as PDF, then email it to the client.",
       "Press <span class='man-key'>Email</span> to send it to the contact instead of printing it. The box shows the address on their record, a subject, and a cover note if you want one, above a preview of the email itself. The <b>Document</b> column in the email names the paper the customer holds: the invoice number as it is printed on their invoice, and the receipt number for a payment once a receipt has been issued, so they can tick your statement off against their own file.",
-      "To read an account instead, switch the first list to <b>For an account</b> and type its code or name. If it has sub-accounts, tick <b>With its auxiliaries</b> to include them; a <b>Trial balance by auxiliary</b> table then shows each one's brought forward, debit, credit and carried forward."
+      "To read an account instead, switch the first list to <b>For an account</b> and type its code or name (only main accounts are listed). The <b>Auxiliary</b> list next to it offers the account's auxiliaries, for example <i>02 Accessory</i>: leave it on <b>All auxiliaries</b> to include them all, in which case a <b>Trial balance by auxiliary</b> table shows each one's brought forward, debit, credit and carried forward, or pick one to read it alone. Typing an auxiliary code such as 6011.02 opens its account with that auxiliary picked. Then choose the <b>Currency</b> and click <span class='man-key'>Search</span>."
     ],
     fields: [
       ["For a contact / For an account", "Whether the statement is about a customer or supplier, or about an account in your chart.", "auto"],
       ["Contact", "The customer or supplier. Lists every contact of the company. The statement shows the posted lines that carry this contact: the customer or supplier line of each invoice, bill and credit note, and each registered payment.", "required"],
       ["Account", "Shown with For an account. Type the account's code or name and pick it from the suggestions.", "required"],
-      ["With its auxiliaries", "Shown only when the chosen account has sub-accounts. Ticked, the statement includes them, adds an Account column to the table so the lines can be told apart, and prints a Trial balance by auxiliary under it. Ticked by default.", "optional"],
+      ["Auxiliary", "Always shown. For an account with sub-accounts: All auxiliaries (the default, with an Account column and a Trial balance by auxiliary) or one of them. For an account kept per contact (421 employees, 4515 owners): a contact by its auxiliary number or name. Otherwise it reads No auxiliaries.", "optional"],
+      ["Currency", "The ledger currency shows every line converted to it. Another currency (for example LBP or EUR) shows only the lines booked in that currency, at their own amounts. The list is the company's Currencies used.", "optional"],
       ["Period", "The dates of the statement. Anything before the start becomes the balance brought forward. With All time there is nothing before the start, so the brought forward line reads 0.00.", "auto"],
       ["From and To (Custom range only)", "The first and last day of the statement. Leave To empty for today.", "optional"],
       ["Book", "Which set of entries is read.", "optional"]
@@ -630,7 +631,7 @@ orbitScreenHelp({
       ["The contact block has no address", "The contact's own form has none. Add the street, city and country on the customer or vendor, and they print here."],
       ["The ageing total is not the same as the balance", "Ageing reads the open invoices, bills and credit notes today, while the balance is the ledger at the end of the period. A payment not yet matched to a document, or a period that ended in the past, makes them differ."],
       ["A contact's invoice is missing", "It is still a draft, or it is dated after the end of the period."],
-      ["With its auxiliaries does not appear", "The account has no sub-accounts under it."]
+      ["The Auxiliary list reads No auxiliaries", "The account has no sub-accounts and is not kept per contact."]
     ],
     tips: [
       "For a customer, a positive balance means they owe you; for a supplier, a minus balance means you owe them. The sentence in the balance box says it in words.",
