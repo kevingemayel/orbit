@@ -586,7 +586,7 @@ orbitScreenHelp({
     ],
     how: [
       "Open <b>Accounting &rsaquo; Reporting &rsaquo; Statement of Account</b>. You should see <i>Choose a contact and a period above.</i> For this example, a law firm sends a client its statement for April to June 2026.",
-      "Leave the first list on <b>For a contact</b>. In the next list choose the client, <i>Meridian Shipping Ltd</i>.",
+      "Switch <b>Type</b> to <b>Contact</b>. In the next list choose the client, <i>Meridian Shipping Ltd</i>.",
       "Choose <b>Custom range&hellip;</b> and set From to 1 April 2026 and To to 30 June 2026. The sheet appears: your company name, address and tax number at the top left (from Company Profile, with your logo if you loaded one) and <b>STATEMENT OF ACCOUNT</b> at the top right with <i>As at 2026-06-30</i>.",
       "Under the letterhead, on the left, <b>Statement for</b> and the client: name, street, city and country, who you deal with there, their phone, email and tax number. On the right a small panel of facts: <b>Statement date</b>, <b>Period</b>, <b>Currency</b>, and their <b>Payment terms</b> when the contact has any.",
       "Below that, in a box with a coloured border, <b>Balance carried forward at 2026-06-30</b>, the sentence <i>Meridian Shipping Ltd owes you USD 4,500.00</i>, and the figure <b>USD 4,500.00</b> large on the right. That box is the first thing the client reads.",
@@ -597,13 +597,14 @@ orbitScreenHelp({
       "Under the table, <b>What is due, and what is late</b>: the same balance split into <i>Not yet due</i>, <i>1 to 30 days</i>, <i>31 to 60 days</i>, <i>61 to 90 days</i> and <i>Over 90 days</i>, so the client can see what is late.",
       "Click <span class='man-key'>Print</span>. The printer gets this same sheet, full page width, with the column headings repeated at the top of every page and no row cut in half. Choose Save as PDF, then email it to the client.",
       "Press <span class='man-key'>Email</span> to send it to the contact instead of printing it. The box shows the address on their record, a subject, and a cover note if you want one, above a preview of the email itself. The <b>Document</b> column in the email names the paper the customer holds: the invoice number as it is printed on their invoice, and the receipt number for a payment once a receipt has been issued, so they can tick your statement off against their own file.",
-      "To read an account instead, switch the first list to <b>For an account</b> and type its code or name (only main accounts are listed). The <b>Auxiliary</b> list next to it offers the account's auxiliaries, for example <i>02 Accessory</i>: leave it on <b>All auxiliaries</b> to include them all, in which case a <b>Trial balance by auxiliary</b> table shows each one's brought forward, debit, credit and carried forward, or pick one to read it alone. Typing an auxiliary code such as 6011.02 opens its account with that auxiliary picked. Then choose the <b>Currency</b> and click <span class='man-key'>Search</span>."
+      "To read an account instead, leave <b>Type</b> on <b>Account</b> and type its code or name (only main accounts are listed). The <b>Auxiliary</b> list next to it offers the account's auxiliaries, for example <i>02 Accessory</i>: leave it on <b>All auxiliaries</b> to include them all, in which case a <b>Trial balance by auxiliary</b> table shows each one's brought forward, debit, credit and carried forward, or pick one to read it alone. Typing an auxiliary code such as 6011.02 opens its account with that auxiliary picked. Then choose the <b>Currency</b> and click <span class='man-key'>Search</span>."
     ],
     fields: [
-      ["For a contact / For an account", "Whether the statement is about a customer or supplier, or about an account in your chart.", "auto"],
+      ["Type (Account / Contact)", "Whether the statement is about a customer or supplier, or about an account in your chart.", "auto"],
       ["Contact", "The customer or supplier. Lists every contact of the company. The statement shows the posted lines that carry this contact: the customer or supplier line of each invoice, bill and credit note, and each registered payment.", "required"],
-      ["Account", "Shown with For an account. Type the account's code or name and pick it from the suggestions.", "required"],
+      ["Account", "Shown with Type Account. Type the account's code or name and pick it from the suggestions.", "required"],
       ["Auxiliary", "Always shown. For an account with sub-accounts: All auxiliaries (the default, with an Account column and a Trial balance by auxiliary) or one of them. For an account kept per contact (421 employees, 4515 owners): a contact by its auxiliary number or name. Otherwise it reads No auxiliaries.", "optional"],
+      ["+ New auxiliary", "Shown for an account kept per contact (421, 4011, 4111, 4515 ...). Creates an auxiliary under it: its number and a contact, an existing one by name or a new one. A number or contact already used under the account is refused with <i>This auxiliary number already exists</i>. The same + is on each voucher line.", "optional"],
       ["Currency", "The ledger currency shows every line converted to it. Another currency (for example LBP or EUR) shows only the lines booked in that currency, at their own amounts. The list is the company's Currencies used.", "optional"],
       ["Period", "The dates of the statement. Anything before the start becomes the balance brought forward. With All time there is nothing before the start, so the brought forward line reads 0.00.", "auto"],
       ["From and To (Custom range only)", "The first and last day of the statement. Leave To empty for today.", "optional"],
@@ -624,7 +625,7 @@ orbitScreenHelp({
       { name: "General Ledger", how: "Every account's lines for a period, without a brought forward.", to: "rep.gl" }
     ],
     mistakes: [
-      ["Choose a contact and a period above.", "No contact is chosen yet. Pick one in the contact list. With For an account the message asks you to choose an account."],
+      ["Choose a contact and a period above.", "No contact is chosen yet. Pick one in the contact list. With Type Account the message asks you to choose an account."],
       ["No account has the code or name (what you typed).", "The text does not match an account. Type the code, such as 5100, or pick from the suggestions."],
       ["No posted movements in this period.", "Nothing was posted for this contact or account in the period. The brought forward and carried forward lines still show the balance."],
       ["The letterhead has no logo or address", "Company Profile has none. Fill in the address, tax number and logo there and every printed document, this one included, picks them up."],
@@ -718,7 +719,7 @@ orbitScreenHelp({
       "Read the coloured banner. Green says <i>All checks passed - the books are internally consistent.</i>, or <i>No integrity problems</i> with a number of items to review. Red says how many checks need attention and to <i>see the red rows below</i>.",
       "Read the table: <b>Check</b>, <b>Result</b> and <b>Detail</b>. Here most rows are PASS, one is FAIL and one is REVIEW.",
       "The FAIL row is <i>Receivables (4100) tie to open invoices</i> with the detail <i>Ledger 12,400.00 vs open invoices less open credit notes 11,900.00</i>; 4100 is this company's receivable account. The ledger has 500.00 more than the open invoices explain.",
-      "Find the difference: open Statement of Account, choose For an account, type 4100 and look for a line that is not an invoice or payment, such as an imported opening balance or a manual journal entry of 500.00.",
+      "Find the difference: open Statement of Account, leave Type on Account, type 4100 and look for a line that is not an invoice or payment, such as an imported opening balance or a manual journal entry of 500.00.",
       "The REVIEW row is <i>No forgotten draft invoices / bills</i> with <i>3 still in draft (not in the ledger or on statements)</i>. Open Invoices and Bills, then post the ones that are real and delete the rest.",
       "Fix what you found, then open Data Health Check again from the menu to run the checks afresh. There is no refresh button.",
       "When the banner is green, your reports are built on consistent data.",

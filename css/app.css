@@ -816,10 +816,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .o-list tbody tr{cursor:pointer;transition:background .08s}
 .o-list tbody tr:hover{background:var(--accent-soft)}
 .o-list tbody tr:last-child td{border-bottom:1px solid var(--line)}
-/* journal vouchers: tighter rows and a clear rule between one voucher and the next (accountants scan long runs) */
-.o-list.o-jvlist td{padding:6px 14px;border-bottom:1px solid color-mix(in srgb,var(--ink3) 45%,var(--line))}
-.o-list.o-jvlist tbody tr:nth-child(even){background:var(--panel2)}
-.o-list.o-jvlist tbody tr:hover{background:var(--accent-soft)}
+/* dense lists (vouchers, chart of accounts, orders, stock): tighter rows and a clear rule between one voucher and the next (accountants scan long runs) */
+.o-list.o-dense td{padding:6px 14px;border-bottom:1px solid color-mix(in srgb,var(--ink3) 45%,var(--line))}
+.o-list.o-dense tbody tr:nth-child(even){background:var(--panel2)}
+.o-list.o-dense tbody tr:hover{background:var(--accent-soft)}
 .o-grp{background:var(--panel2);font-weight:700;font-size:12px;color:var(--ink2)}
 .o-grp td{padding:9px 16px}
 .o-grp .cnt{color:var(--ink3);font-weight:500;margin-left:6px}
@@ -2992,6 +2992,12 @@ body{background:transparent}
 .je-hf-book{flex:0 0 156px}
 .je-hf-ref{flex:0 0 200px}
 .je-hf-narr{flex:1 1 260px;min-width:180px}
+.je-head.je-head-col{display:grid;grid-template-columns:minmax(280px,400px) 1fr;align-items:start;gap:12px 24px}
+.je-hcol{display:flex;flex-direction:column;gap:5px}
+.je-hcol .je-hf{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;flex:none}
+.je-hcol .je-hf input,.je-hcol .je-hf select{padding:5px 8px}
+.je-head-col .je-hf-narr{align-self:stretch}
+@media(max-width:720px){.je-head.je-head-col{grid-template-columns:1fr}}
 @media(max-width:720px){.je-head{gap:8px 10px;margin-bottom:10px;padding-bottom:10px}.je-hf-date,.je-hf-jrn,.je-hf-book,.je-hf-ref{flex:1 1 150px}.je-hf-narr{flex:1 1 100%}}
 @media(max-width:460px){.je-hf{flex:1 1 100%}}
 /* The lines. table-layout:fixed with a <colgroup> is what keeps a header and the
@@ -3026,6 +3032,9 @@ body{background:transparent}
 #je-grid tr.je-dr td{background:rgba(234,120,30,.22)}
 #je-grid tr.je-cr td{background:rgba(240,200,30,.28)}
 #je-grid tr.je-dr .je-in,#je-grid tr.je-cr .je-in{background:transparent}
+.je-auxcell{display:flex;align-items:center;gap:4px}.je-auxcell .je-in{flex:1;min-width:0}
+.je-newaux{flex:none;width:24px;height:24px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink2);font:inherit;font-weight:700;cursor:pointer;line-height:1}
+.je-newaux:hover{border-color:var(--ink3);color:var(--ink)}.je-newaux:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 /* Statement of Account: a movement line opens its transaction when clicked (screen only). */
 #rep .st-tbl tr[data-idx]{cursor:pointer}
 #rep .st-tbl tr[data-idx]:hover td{background:var(--accent-soft)}
@@ -3676,3 +3685,12 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .ag-act.tp-hist .ag-act-dot{width:6px;height:6px;margin-top:5px}
 .tp-hist-t b{color:var(--ink);font-weight:600}
 .tp-hist-t i{color:var(--ink3)}
+
+/* Statement of Account on screen: debit lines orange, credit lines yellow, as on the voucher (not printed) */
+@media screen{#rep tr.st-dr td{background:rgba(234,120,30,.14)}#rep tr.st-cr td{background:rgba(240,200,30,.18)}}
+
+/* accounting reports on screen (Trial Balance, P&L, Balance Sheet, ledgers): compact rows,
+   a rule under each account, and section headlines that stand out */
+#rep .o-rt td{padding:5px 10px;border-bottom:1px solid color-mix(in srgb,var(--ink3) 35%,var(--line))}
+#rep .o-rt .sec td{background:color-mix(in srgb,var(--ink) 12%,var(--panel));color:var(--ink);font-weight:800;border-top:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);padding:7px 10px}
+#rep .o-rt tr.tot td{font-weight:700;border-top:1px solid var(--ink3)}
