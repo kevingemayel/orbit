@@ -6649,7 +6649,7 @@
   function cfgAccounts() {
     var tName = {}; S.types.forEach(function (t) { tName[t.code] = t.name; });
     return {
-      title: "Chart of Accounts", pageSize: 200, editTable: "accounts", archiveField: "is_active",
+      title: "Chart of Accounts", pageSize: 200, editTable: "accounts", archiveField: "is_active", tableClass: "o-dense",
       fetch: function () { return allRows(function () { return sb.from("accounts").select("*").eq("company_id", S.company.id).order("code"); }); },
       searchText: function (a) { return (a.code || "") + " " + (a.name || ""); },
       columns: [
@@ -6670,6 +6670,76 @@
   // becomes a group: the account itself, then its auxiliaries as "02 Accessory".
   // The stored value is still the sub-account, so nothing changes in the ledger.
   function isAuxAcct(a) { return !!(a && a.parent_account_id && String(a.code).indexOf(".") > 0); }
+  // Auxiliaries of an account kept per contact (421 employees, 4011 suppliers, 4111
+  // customers, 4515 owners ...): the contacts numbered under it plus those that already
+  // have entries on it (265). Only an account with neither falls back to the contacts of
+  // its kind: customers on a receivable, suppliers on a payable, everyone otherwise.
+  async function loadAuxContacts(partners) {
+    var partById = {}; partners.forEach(function (p) { partById[p.id] = p; });
+    var nums = await allRows(function () { return sb.from("partner_account_aux").select("account_id,partner_id,aux_no").eq("company_id", S.company.id); });
+    var noBy = {}; nums.forEach(function (x) { noBy[x.account_id + "|" + x.partner_id] = x.aux_no; });
+    var r = await sb.rpc("account_aux_contacts", { p_company: S.company.id });
+    var pairs = (!r.error && r.data) ? r.data : nums;
+    var map = {}, seen = {};
+    pairs.forEach(function (x) {
+      var p = partById[x.partner_id], k = x.account_id + "|" + x.partner_id; if (!p || seen[k]) return; seen[k] = 1;
+      (map[x.account_id] = map[x.account_id] || []).push({ pid: p.id, no: noBy[k] || "", name: p.name || "" });
+    });
+    Object.keys(map).forEach(function (k) { map[k].sort(auxSort); });
+    return map;
+  }
+  function auxSort(a, b) { if (a.no && b.no) return String(a.no).localeCompare(String(b.no), undefined, { numeric: true }); if (a.no || b.no) return a.no ? -1 : 1; return a.name.localeCompare(b.name); }
+  function auxChoices(map, acct, partners) {
+    if (!acct) return [];
+    if (map[acct.id] && map[acct.id].length) return map[acct.id];
+    var t = acct.type_code || "";
+    var pick = /receivable/.test(t) ? partners.filter(function (p) { return p.is_customer; }) : /payable/.test(t) ? partners.filter(function (p) { return p.is_vendor; }) : partners;
+    return pick.map(function (p) { return { pid: p.id, no: "", name: p.name || "" }; });
+  }
+  // an auxiliary box opens its whole list on click, the way a drop-down does (searchable by typing)
+  function auxOpenOnClick(el) { if (!el) return; el.addEventListener("click", function () { try { if (el.showPicker && !el.disabled) el.showPicker(); } catch (e) { } }); }
+  function auxText(a) { return (a.no ? a.no + " " : "") + a.name; }
+  // "1829 Joseph Metri", "1829" or "joseph metri"
+  function auxMatch(list, v) {
+    v = String(v || "").trim(); if (!v) return null;
+    var lv = v.toLowerCase(), tok = v.split(/\s+/)[0];
+    return list.filter(function (a) { return auxText(a) === v; })[0] || list.filter(function (a) { return a.no && a.no === tok; })[0]
+      || list.filter(function (a) { return a.name.toLowerCase() === lv; })[0] || list.filter(function (a) { return auxText(a).toLowerCase() === lv; })[0] || null;
+  }
+  // Create an auxiliary under a per-contact account: a number and a contact (an existing one
+  // by name, or a new contact). A number or contact already used under the account is refused.
+  function openNewAuxModal(acct, partners, list, onDone) {
+    var m = document.createElement("div"); m.className = "modal on";
+    var kind = /receivable/.test(acct.type_code || "") ? "customer" : (/payable/.test(acct.type_code || "") ? "supplier" : "");
+    m.innerHTML = '<div class="sheet" style="max-width:480px"><h3>New auxiliary - ' + esc(acct.code + " " + acct.name) + '</h3><div class="form">' +
+      '<div><label for="na-no">Auxiliary number</label><input id="na-no" autocomplete="off" inputmode="numeric" placeholder="e.g. 1984"></div>' +
+      '<div><label for="na-name">Name</label><input id="na-name" list="na-parts" autocomplete="off" placeholder="An existing contact, or a new name"><datalist id="na-parts">' + partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist></div>' +
+      '<div class="muted u-fs12">A new name is created as a contact' + (kind ? " (" + kind + ")" : "") + '.</div>' +
+      '</div><div class="foot"><button class="btn" id="na-cancel">Cancel</button><button class="btn pri u-app" id="na-save">Create</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("na-no").focus();
+    document.getElementById("na-cancel").onclick = function () { m.remove(); };
+    document.getElementById("na-save").onclick = async function () {
+      var no = gv("na-no"), name = gv("na-name");
+      if (!no) { toast("Enter the auxiliary number."); return; }
+      if (!name) { toast("Enter the name."); return; }
+      if (list.some(function (a) { return a.no && a.no === no; })) { toast("This auxiliary number already exists under " + acct.code + "."); return; }
+      var lv = name.toLowerCase(), p = partners.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0];
+      if (p && list.some(function (a) { return a.pid === p.id && a.no; })) { toast(p.name + " is already an auxiliary of " + acct.code + "."); return; }
+      var btn = document.getElementById("na-save"); btn.disabled = true;
+      if (!p) {
+        var ins = await sb.from("partners").insert({ org_id: S.company.org_id, company_id: S.company.id, name: name, is_company: kind !== "", is_customer: kind === "customer", is_vendor: kind === "supplier", is_active: true }).select("id,name,is_customer,is_vendor").single();
+        if (ins.error) { toast("Could not create the contact: " + errMsg(ins.error)); btn.disabled = false; return; }
+        p = ins.data; partners.push(p);
+      }
+      var r = await sb.from("partner_account_aux").insert({ company_id: S.company.id, account_id: acct.id, partner_id: p.id, aux_no: no });
+      if (r.error) { toast(/duplicate|unique/i.test(r.error.message || "") ? "This auxiliary number already exists under " + acct.code + "." : "Could not save: " + errMsg(r.error)); btn.disabled = false; return; }
+      var it = { pid: p.id, no: no, name: p.name }, at = list.filter(function (a) { return a.pid === p.id; })[0];
+      if (at) at.no = no; else list.push(it);
+      list.sort(auxSort);
+      m.remove(); toast("Auxiliary " + no + " " + p.name + " created"); if (onDone) onDone(it);
+    };
+  }
   function acctOptionsHTML(accts) {
     var kids = {}, byId = {};
     accts.forEach(function (a) { byId[a.id] = a; });
@@ -6713,7 +6783,7 @@
   }
   function cfgMoves() {
     return {
-      title: "Journal Entries", pageSize: 80, tableClass: "o-jvlist",
+      title: "Journal Entries", pageSize: 80, tableClass: "o-dense",
       // The list obeys the selected book, so it never shows entries that the
       // reports on the same book are excluding.
       fetch: function () { return bookFilter(sb.from("journal_entries").select("*, journals(code,name), books(name,code,is_primary)").eq("company_id", S.company.id), "book_id").order("date", { ascending: false }).then(function (r) { return r.data || []; }); },
@@ -6900,22 +6970,23 @@
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent, id) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var base = S.company.currency_code || "USD";
-    var accts = (await allRows(function () { return sb.from("accounts").select("id,code,name,currency_code,parent_account_id,is_active,aux_kind,requires_branch").eq("company_id", S.company.id).order("code"); }));
-    if (!accts.length) accts = (await allRows(function () { return sb.from("accounts").select("id,code,name,currency_code,parent_account_id,is_active,aux_kind").eq("company_id", S.company.id).order("code"); }));
+    var accts = (await allRows(function () { return sb.from("accounts").select("id,code,name,type_code,currency_code,parent_account_id,is_active,aux_kind,requires_branch").eq("company_id", S.company.id).order("code"); }));
+    if (!accts.length) accts = (await allRows(function () { return sb.from("accounts").select("id,code,name,type_code,currency_code,parent_account_id,is_active,aux_kind").eq("company_id", S.company.id).order("code"); }));
     // branches (263): the site or workshop a line belongs to; the column shows once a company has any
     var branches = ((await sb.from("branches").select("id,code,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
     var jrns = (await sb.from("journals").select("id,code,name").eq("company_id", S.company.id).order("code")).data || [];
     var ccyRows = (await sb.from("currencies").select("code").eq("org_id", S.company.org_id).order("code")).data || [];
     // an account whose auxiliaries are contacts (4011 suppliers, 4515 other partners)
     // offers the company's contacts in the Auxiliary column
-    var parts = accts.some(function (a) { return a.aux_kind === "contacts"; }) ? (await allRows(function () { return sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name"); })) : [];
+    var parts = accts.some(function (a) { return a.aux_kind === "contacts"; }) ? (await allRows(function () { return sb.from("partners").select("id,name,is_customer,is_vendor").eq("company_id", S.company.id).order("name"); })) : [];
     var partById = {}; parts.forEach(function (p) { partById[p.id] = p; });
-    // numbered auxiliaries (249): an account that has them (421 employees, 4515 owners)
-    // offers only its own, shown and searchable as "1829 Joseph Metri"
-    var jeAux = parts.length ? await allRows(function () { return sb.from("partner_account_aux").select("account_id,partner_id,aux_no").eq("company_id", S.company.id); }) : [];
-    var auxByAcct = {}; jeAux.forEach(function (r) { if (partById[r.partner_id]) (auxByAcct[r.account_id] = auxByAcct[r.account_id] || []).push({ pid: r.partner_id, no: r.aux_no, name: partById[r.partner_id].name }); });
-    Object.keys(auxByAcct).forEach(function (k) { auxByAcct[k].sort(function (a, b) { return String(a.no).localeCompare(String(b.no), undefined, { numeric: true }); }); });
-    function partLabel(acctId, pid) { var r = (auxByAcct[acctId] || []).filter(function (x) { return x.pid === pid; })[0]; return r ? r.no + " " + r.name : ((partById[pid] || {}).name || ""); }
+    // a per-contact account offers only its own auxiliaries, shown and searchable as "1829 Joseph Metri"
+    var auxMap = parts.length ? await loadAuxContacts(parts) : {}, auxByAcct = {};
+    function auxListOf(acctId) { if (!auxByAcct[acctId]) auxByAcct[acctId] = auxChoices(auxMap, byIdA[acctId], parts).slice(); return auxByAcct[acctId]; }
+    var byIdA = {}; accts.forEach(function (a) { byIdA[a.id] = a; });
+    accts.forEach(function (a) { if (a.aux_kind === "contacts") auxListOf(a.id); });
+    function partLabel(acctId, pid) { var r = auxListOf(acctId).filter(function (x) { return x.pid === pid; })[0]; return r ? auxText(r) : ((partById[pid] || {}).name || ""); }
+    function auxDatalistHTML(acctId) { return '<datalist id="je-aux-' + acctId + '">' + auxListOf(acctId).map(function (r) { return '<option value="' + esc(auxText(r)) + '"></option>'; }).join("") + '</datalist>'; }
     // a new voucher opens on the Journal Voucher journal, then Miscellaneous where a company has no JV yet
     var genJ = jrns.filter(function (j) { return j.code === "JV"; })[0] || jrns.filter(function (j) { return j.code === "MISC" || j.code === "GEN"; })[0] || jrns[0];
     var byId = {}, kids = {};
@@ -7000,7 +7071,8 @@
         '<td><input class="je-in je-acct" list="je-accts" data-i="' + i + '" value="' + esc(acctLabel(byId[l.acct])) + '" placeholder="Code or name" autocomplete="off"' + dis + '></td>' +
         (branches.length ? '<td><select class="je-in" data-i="' + i + '" data-f="branch" aria-label="Branch"' + dis + '><option value="">' + (needsBranch(l) ? "Choose..." : "None") + '</option>' + branches.map(function (b) { return '<option value="' + b.id + '"' + (l.branch === b.id ? " selected" : "") + '>' + esc(b.name) + '</option>'; }).join("") + '</select></td>' : '') +
         (byId[l.acct] && byId[l.acct].aux_kind === "contacts"
-          ? '<td><input class="je-in" list="' + (auxByAcct[l.acct] ? "je-aux-" + l.acct : "je-parts") + '" data-i="' + i + '" data-f="partner" value="' + esc(l.partner && partById[l.partner] ? partLabel(l.acct, l.partner) : "") + '" placeholder="' + (auxByAcct[l.acct] ? "Number or name" : "Contact") + '" autocomplete="off"' + dis + '></td>'
+          ? '<td><div class="je-auxcell"><input class="je-in" list="je-aux-' + l.acct + '" data-i="' + i + '" data-f="partner" value="' + esc(l.partner && partById[l.partner] ? partLabel(l.acct, l.partner) : "") + '" placeholder="Number or name" autocomplete="off"' + dis + '>' +
+            (!posted && canManageApp("accounting") ? '<button type="button" class="je-newaux" data-i="' + i + '" title="New auxiliary" aria-label="New auxiliary">+</button>' : '') + '</div></td>'
           : '<td><select class="je-in" data-i="' + i + '" data-f="aux"' + (ks.length && !posted ? "" : " disabled") + '>' +
             (ks.length ? '<option value="">None</option>' + ks.map(function (k) { return '<option value="' + k.id + '"' + (l.aux === k.id ? " selected" : "") + '>' + esc(k.code.split(".").pop() + " " + k.name) + '</option>'; }).join("") : '<option value="">' + (l.acct ? "None" : "") + '</option>') +
             '</select></td>') +
@@ -7063,18 +7135,24 @@
         };
         enterKey(inp, i);
       });
+      grid.querySelectorAll(".je-newaux").forEach(function (bt) {
+        bt.onclick = function () {
+          var i = +bt.dataset.i, acct = byId[lines[i].acct]; if (!acct) return;
+          openNewAuxModal(acct, parts, auxListOf(acct.id), function (it) {
+            if (!partById[it.pid]) { var np = parts.filter(function (x) { return x.id === it.pid; })[0]; if (np) partById[np.id] = np; }
+            var box = document.getElementById("je-auxlists"); if (box) box.innerHTML = Object.keys(auxByAcct).map(auxDatalistHTML).join("");
+            lines[i].partner = it.pid; __dirty = true; paint({ row: i, f: "label" });
+          });
+        };
+      });
       grid.querySelectorAll("[data-f]").forEach(function (el) {
         var i = +el.dataset.i, f = el.dataset.f;
+        if (f === "partner") auxOpenOnClick(el);
         if (f === "partner") el.onchange = function () {
-          var v = el.value.trim(), lv = v.toLowerCase(), own = auxByAcct[lines[i].acct], tok = v.split(/\s+/)[0], p = null;
-          if (own) {
-            // this account's own auxiliaries only: "1829 Joseph Metri", the number, or the name
-            var h = own.filter(function (x) { return (x.no + " " + x.name) === v; })[0] || own.filter(function (x) { return x.no === tok; })[0] || own.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0];
-            p = h ? partById[h.pid] : null;
-            if (!p && v) { toast("No auxiliary of this account matches " + v + ". Type its number or name."); el.value = ""; lines[i].partner = ""; return; }
-          } else p = parts.filter(function (x) { return x.name === v; })[0] || parts.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0];
-          if (!p && v) { toast("No contact is called " + v + ". Pick one from the list."); el.value = ""; lines[i].partner = ""; return; }
-          if (p && own) el.value = partLabel(lines[i].acct, p.id);
+          // this account's own auxiliaries only: "1829 Joseph Metri", the number, or the name
+          var v = el.value.trim(), h = auxMatch(auxListOf(lines[i].acct), v), p = h ? partById[h.pid] : null;
+          if (!p && v) { toast("No auxiliary of " + ((byId[lines[i].acct] || {}).code || "this account") + " matches " + v + ". Type its number or name, or create it with +."); el.value = ""; lines[i].partner = ""; return; }
+          if (p) el.value = partLabel(lines[i].acct, p.id);
           lines[i].partner = p ? p.id : ""; __dirty = true;
         };
         else if (f === "aux") el.onchange = async function () { var l = lines[i], k = byId[el.value]; l.aux = el.value; __dirty = true; if (k && k.currency_code && k.currency_code !== l.ccy) await setCcy(l, k.currency_code); paint({ row: i, f: "label" }); };
@@ -7137,11 +7215,15 @@
       revisionNoteHTML(revs, !isPosted, "voucher") +
       (!manual && !owner && !isPosted && id !== "new" ? '<div class="ob-banner" style="margin:0 0 12px">Orbit created this entry for ' + esc(jeSourceLabel(ent.source_type)) + '. Changing it here changes the accounting only; that record keeps its own figures.</div>' : '') +
       '<div class="o-title">Journal voucher ' + (number ? '<b>' + esc(number) + '</b>' : '<span class="muted">' + (copyFrom ? "copied, numbered when saved" : "numbered when saved") + '</span>') + '</div>' +
-      '<div class="je-head">' +
+      // header fields one beneath the other, Date and Number first, the description beside them
+      '<div class="je-head je-head-col"><div class="je-hcol">' +
       jeHead("Date", '<input id="je-date" type="date" value="' + esc(ent.date || today()) + '"' + dis + '>', "je-hf-date") +
+      jeHead("Number", '<input id="je-num" value="' + esc(number || "") + '" placeholder="Given when saved" disabled>', "je-hf-num", "The voucher number, given when it is first saved.") +
       jeHead("Journal", '<select id="je-journal"' + dis + '>' + jrns.map(function (j) { return '<option value="' + j.id + '"' + (ent.journal_id === j.id ? " selected" : "") + '>' + esc(j.name) + '</option>'; }).join("") + '</select>', "je-hf-jrn") +
       (S.books && S.books.length > 1 ? jeHead("Book", '<select id="je-book"' + dis + '>' + S.books.map(function (b) { return '<option value="' + b.id + '"' + ((ent.book_id || (S.book && S.book.id)) === b.id ? " selected" : "") + '>' + esc(b.name) + '</option>'; }).join("") + '</select>', "je-hf-book", "Which set of books this voucher belongs to.") : '') +
       jeHead("Reference", '<input id="je-ref" value="' + esc(ent.ref || "") + '" placeholder="Invoice or receipt number"' + dis + '>', "je-hf-ref", "The number of the paper behind this voucher.") +
+      jeHead("Status", '<input id="je-status" value="' + (isPosted ? "Posted" : "Draft") + '" disabled>', "je-hf-st", "Draft vouchers are not in the accounts until posted.") +
+      '</div>' +
       jeHead("Description", '<input id="je-narr" value="' + esc(ent.narration || "") + '" placeholder="What this voucher is for"' + dis + '>', "je-hf-narr", "Copied to every line whose line description you leave blank.") +
       '</div>' +
       // the entries are the working area of a voucher: one framed, compact block with
@@ -7152,7 +7234,7 @@
       '<div class="je-wrap"><table class="o-list je-grid" data-enter="own">' + gridColsHTML(jeCols) + '<tbody id="je-grid"></tbody></table></div>' +
       '<datalist id="je-accts">' + mains.map(function (a) { return '<option value="' + esc(acctLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
       (parts.length ? '<datalist id="je-parts">' + parts.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>' : '') +
-      Object.keys(auxByAcct).map(function (k) { return '<datalist id="je-aux-' + k + '">' + auxByAcct[k].map(function (r) { return '<option value="' + esc(r.no + " " + r.name) + '"></option>'; }).join("") + '</datalist>'; }).join("") +
+      '<div id="je-auxlists">' + Object.keys(auxByAcct).map(auxDatalistHTML).join("") + '</div>' +
       (posted ? '' : '<div class="je-box-f"><button type="button" id="je-add" class="je-addline">+ Add line</button><span class="muted je-hint">Enter moves to the next line. A new line copies the line description above it and offers the amount that balances.</span></div>') +
       '</section>' +
       attachBlockHTML("journal_entry", id === "new" ? "" : id, { label: "Related documents: the scanned invoice, receipt or contract behind this voucher", accept: "image/*,application/pdf" }) +
@@ -7472,7 +7554,7 @@
   function cfgOrders(kind) {
     var isSale = kind === "sale", tbl = isSale ? "sale_orders" : "purchase_orders";
     return {
-      title: isSale ? "Quotations" : "Purchase Orders", pageSize: 80,
+      title: isSale ? "Quotations" : "Purchase Orders", pageSize: 80, tableClass: "o-dense",
       emptyHint: isSale ? "Use a quotation for a straightforward product or service sale. For a priced construction bid with a cost breakdown and margin, use Estimation → Tenders instead, then turn the won tender into a project." : "Raise a purchase order to buy materials or subcontract work from a vendor.",
       // the list says whether each confirmed order is paid, which means reading the
       // documents raised against them: one extra request for the whole list, never one
@@ -9363,13 +9445,10 @@
       (bsum.drafts ? '<div class="om-note">' + bsum.drafts + ' draft ' + (isSale ? "invoice" : "bill") + (bsum.drafts === 1 ? " is" : "s are") + ' not posted yet, so ' + (bsum.drafts === 1 ? "it is" : "they are") + ' not counted here.</div>' : "") + '</div>' : "";
 
     var partnerField = editable ? '<select id="o-partner">' + partners.map(function (p) { return '<option value="' + p.id + '"' + ((order && order.partner_id === p.id) ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>' : '<span class="v">' + esc(order && order.partners ? order.partners.name : "") + '</span>';
+    // Date, Number, Reference and Status first, one beneath the other; the partner column beside them
     var groups = '<div class="o-groups"><div>' +
-      fld(isSale ? "Customer" : "Vendor", partnerField) +
-      fld("Project", editable ? '<div class="o-projrow"><select id="o-proj"><option value="">(none)</option>' + orderProjects.map(function (pr) { return '<option value="' + pr.id + '"' + ((order && order.project_id === pr.id) ? " selected" : "") + '>' + esc(projLabel(pr)) + '</option>'; }).join("") + '</select><button type="button" id="o-newproj" class="o-newbtn" title="Start a new project for this order">+ New</button></div>' : '<span class="v">' + esc(projLabel(orderProjects.filter(function (pr) { return order && pr.id === order.project_id; })[0]) || "-") + '</span>', "Tag this order to a project/site so open POs show as committed cost in the Project P&L. Use <b>+ New</b> to open a project on the spot without leaving this order.") +
-      (isSale ? "" : fld("Cost Code", editable ? '<select id="o-costcode"><option value="">(none)</option>' + orderCosts.map(function (c) { return '<option value="' + c.id + '"' + ((order && order.cost_code_id === c.id) ? " selected" : "") + '>' + esc(c.code) + (c.name ? " - " + esc(c.name) : "") + '</option>'; }).join("") + '</select>' : '<span class="v">' + esc((orderCosts.filter(function (c) { return order && c.id === order.cost_code_id; })[0] || {}).code || "-") + '</span>', "Cost bucket for job costing - this PO rolls up under this code in the Job Cost report.")) +
-      fld("Currency", '<input readonly value="' + esc(S.company.currency_code) + '">') +
-      '</div><div>' +
       fld("Order Date", editable ? '<input id="o-date" type="date" value="' + (order ? order.date_order || today() : today()) + '">' : '<span class="v">' + esc(order.date_order || "") + '</span>') +
+      fld("Number", '<span class="v">' + esc((order && order.number) || "Given when saved") + '</span>', "The order number, given when it is first saved.") +
       // the promised date: when the goods are due (on-time scores) or, on a blanket agreement, when it expires
       (isSale ? "" : (function () { var _isBpo = !!(order && /^BPO\//.test(order.number || "")); return fld(_isBpo ? "Valid until" : "Expected delivery", editable ? '<input id="o-dplan" type="date" value="' + esc((order && order.date_planned) || "") + '">' : '<span class="v">' + esc((order && order.date_planned) || "-") + '</span>', _isBpo ? "The last day releases can be drawn against this agreement. After it, Blanket Orders shows it as Expired." : "The date the supplier promised the goods. Vendor Scorecards count a delivery as on time when it is received by this date."); })()) +
       (isSale ? fld("Valid until", editable
@@ -9378,6 +9457,12 @@
         + ((order && order.validity_date && !confirmed && order.validity_date < today()) ? ' <span class="badge unpaid">Expired</span>' : ""),
         "The last day the customer can accept these prices. A quotation made from a template takes the template's validity.") : "") +
       fld("Reference / Note", editable ? '<input id="o-ref" value="' + esc(order ? order.note || "" : "") + '" placeholder="optional">' : '<span class="v">' + esc(order ? order.note || "" : "") + '</span>') +
+      fld("Status", '<span class="v">' + esc(order ? ({ draft: isSale ? "Quotation" : "Request for quotation", sent: "Sent", purchase: "Confirmed", sale: "Confirmed", done: "Locked", cancel: "Cancelled" }[order.state] || order.state || "") : "New") + '</span>', "Where this order stands: a request, confirmed, locked or cancelled.") +
+      '</div><div>' +
+      fld(isSale ? "Customer" : "Vendor", partnerField) +
+      fld("Project", editable ? '<div class="o-projrow"><select id="o-proj"><option value="">(none)</option>' + orderProjects.map(function (pr) { return '<option value="' + pr.id + '"' + ((order && order.project_id === pr.id) ? " selected" : "") + '>' + esc(projLabel(pr)) + '</option>'; }).join("") + '</select><button type="button" id="o-newproj" class="o-newbtn" title="Start a new project for this order">+ New</button></div>' : '<span class="v">' + esc(projLabel(orderProjects.filter(function (pr) { return order && pr.id === order.project_id; })[0]) || "-") + '</span>', "Tag this order to a project/site so open POs show as committed cost in the Project P&L. Use <b>+ New</b> to open a project on the spot without leaving this order.") +
+      (isSale ? "" : fld("Cost Code", editable ? '<select id="o-costcode"><option value="">(none)</option>' + orderCosts.map(function (c) { return '<option value="' + c.id + '"' + ((order && order.cost_code_id === c.id) ? " selected" : "") + '>' + esc(c.code) + (c.name ? " - " + esc(c.name) : "") + '</option>'; }).join("") + '</select>' : '<span class="v">' + esc((orderCosts.filter(function (c) { return order && c.id === order.cost_code_id; })[0] || {}).code || "-") + '</span>', "Cost bucket for job costing - this PO rolls up under this code in the Job Cost report.")) +
+      fld("Currency", '<input readonly value="' + esc(S.company.currency_code) + '">') +
       '</div></div>';
     var title = order ? (order.number || (isSale ? "Draft Quotation" : "Request for Quotation")) : "New";
     document.querySelector(".o-form").innerHTML =
@@ -14017,7 +14102,7 @@
   // or with its auxiliaries, which is how one employee, one bank account or one
   // supplier is read when the chart keeps them as auxiliaries; read that way it
   // also shows a trial balance by auxiliary.
-  var STMT_MODE = "contact", STMT_PID = "", STMT_ACCT = "", STMT_AUX = true, STMT_AUXPID = "", STMT_SUB = "", STMT_CCY = "";
+  var STMT_MODE = "account", STMT_PID = "", STMT_ACCT = "", STMT_AUX = true, STMT_AUXPID = "", STMT_SUB = "", STMT_CCY = "";
   // The statement is built once as a document and kept here, so Print hands the printer
   // the very same markup the screen shows: paper can never drift from the screen.
   var STMT_DOC = "";
@@ -14031,8 +14116,8 @@
     if (!STMT_CCY || stCcys.indexOf(STMT_CCY) < 0) STMT_CCY = base;
     var cc = STMT_CCY, foreignStmt = cc !== base, pr = periodRange(REP_PERIOD);
     // the statement is a document sent out, so the contact's own letterhead details come with it
-    var partners = await allRows(function () { return sb.from("partners").select("id,name,contact_person,email,phone,mobile,vat,street,building,floor,city,country,payment_days").eq("company_id", S.company.id).order("name"); });
-    var accts = await allRows(function () { return sb.from("accounts").select("id,code,name,parent_account_id,aux_kind").eq("company_id", S.company.id).order("code"); });
+    var partners = await allRows(function () { return sb.from("partners").select("id,name,contact_person,email,phone,mobile,vat,street,building,floor,city,country,payment_days,is_customer,is_vendor").eq("company_id", S.company.id).order("name"); });
+    var accts = await allRows(function () { return sb.from("accounts").select("id,code,name,type_code,parent_account_id,aux_kind").eq("company_id", S.company.id).order("code"); });
     var accById = {}; accts.forEach(function (a) { accById[a.id] = a; });
     function accLabel(a) { return a ? a.code + " " + a.name : ""; }
     function kidsOf(id) { return accts.filter(function (a) { return a.parent_account_id === id && String(a.code).indexOf(".") > 0; }); }
@@ -14045,22 +14130,23 @@
     function auxLabelOf(acctId, pid) { var no = auxNoByAP[acctId + "|" + pid], nm = (partnerById[pid] || {}).name || ""; return (no ? no + " " : "") + nm; }
     var isContact = STMT_MODE === "contact";
     var curAcct = accById[STMT_ACCT], isContactsAcct = !!(curAcct && curAcct.aux_kind === "contacts");
-    var auxList = (auxOfAcct[STMT_ACCT] || []).map(function (r) { return { pid: r.pid, no: r.no, name: (partnerById[r.pid] || {}).name || "" }; });
-    var auxDatalist = auxList.length
-      ? auxList.map(function (a) { return '<option value="' + esc((a.no ? a.no + " " : "") + a.name) + '"></option>'; }).join("")
-      : partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("");
+    // the account's own auxiliaries only (numbered, or with entries on it), never every contact
+    var auxList = isContactsAcct ? auxChoices(await loadAuxContacts(partners), curAcct, partners) : [];
+    if (!document.getElementById("o-main")) return;
+    var auxDatalist = auxList.map(function (a) { return '<option value="' + esc(auxText(a)) + '"></option>'; }).join("");
     // the Auxiliary field is always there: a per-contact account picks a numbered contact,
     // an account with sub-accounts picks one of them (or all), any other account has none
     var subKids = (!isContactsAcct && STMT_ACCT) ? kidsOf(STMT_ACCT) : [];
     var auxPick = isContactsAcct
       ? '<input id="st-auxno" class="o-filtbtn" list="st-auxlist" style="min-width:220px" placeholder="Auxiliary: number or name" aria-label="Auxiliary" autocomplete="off" value="' + esc(STMT_AUXPID ? auxLabelOf(STMT_ACCT, STMT_AUXPID) : "") + '"><datalist id="st-auxlist">' + auxDatalist + '</datalist>'
         + (STMT_AUXPID ? '<button class="o-filtbtn" id="st-auxclear" title="Show the whole account">All</button>' : '')
+        + (canManageApp("accounting") ? '<button class="o-filtbtn" id="st-newaux" title="Create a new auxiliary under this account">+ New auxiliary</button>' : '')
         + (canAdminApp("accounting") ? '<button class="o-filtbtn" id="st-auxman" title="Give each contact its auxiliary number">Auxiliary numbers</button>' : '')
       : (subKids.length
         ? '<select id="st-sub" class="o-filtbtn" aria-label="Auxiliary"><option value="">All auxiliaries</option>' + subKids.map(function (k) { return '<option value="' + k.id + '"' + (STMT_SUB === k.id ? " selected" : "") + '>' + esc(k.code.split(".").pop() + " " + k.name) + '</option>'; }).join("") + '</select>'
         : '<select class="o-filtbtn" aria-label="Auxiliary" disabled><option>' + (STMT_ACCT ? "No auxiliaries" : "Auxiliary") + '</option></select>');
     var ccyPick = '<select id="st-ccy" class="o-filtbtn" aria-label="Currency">' + stCcys.map(function (c) { return '<option' + (c === cc ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select>';
-    var modeSel = '<select id="st-mode" class="o-filtbtn" aria-label="Statement for"><option value="contact"' + (isContact ? " selected" : "") + '>For a contact</option><option value="account"' + (!isContact ? " selected" : "") + '>For an account</option></select>';
+    var modeSel = '<select id="st-mode" class="o-filtbtn" aria-label="Type" title="Type"><option value="account"' + (!isContact ? " selected" : "") + '>Account</option><option value="contact"' + (isContact ? " selected" : "") + '>Contact</option></select>';
     var pick = isContact
       ? '<input id="st-pid" class="o-filtbtn" list="st-parts" style="min-width:240px" placeholder="Type a contact name" aria-label="Contact" autocomplete="off" value="' + esc((partners.filter(function (p) { return p.id === STMT_PID; })[0] || {}).name || "") + '"><datalist id="st-parts">' + partners.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>'
       : '<input id="st-acct" class="o-filtbtn" list="st-accts" style="min-width:240px" placeholder="Account code or name" aria-label="Account" autocomplete="off" value="' + esc(accLabel(accById[STMT_ACCT])) + '"><datalist id="st-accts">' + accts.filter(function (a) { return !(isAuxAcct(a) && accById[a.parent_account_id]); }).map(function (a) { return '<option value="' + esc(accLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
@@ -14111,16 +14197,14 @@
     var axe = document.getElementById("st-auxno");
     if (axe) axe.onchange = function () {
       var v = axe.value.trim(); if (!v) { STMT_AUXPID = ""; again(); return; }
-      var lv = v.toLowerCase(), tok = v.split(/\s+/)[0];
-      // match "<no> <name>", or the number, or the name; fall back to any contact by name
-      var hit = auxList.filter(function (a) { return ((a.no ? a.no + " " : "") + a.name) === v; })[0]
-        || auxList.filter(function (a) { return a.no && a.no === tok; })[0]
-        || auxList.filter(function (a) { return (a.name || "").toLowerCase() === lv; })[0];
-      var pid = hit ? hit.pid : ((partners.filter(function (x) { return x.name === v; })[0] || partners.filter(function (x) { return (x.name || "").toLowerCase() === lv; })[0] || {}).id);
-      if (!pid) { toast("No auxiliary matches " + v + "."); return; }
-      STMT_AUXPID = pid; again();
+      // "<no> <name>", the number, or the name, among this account's auxiliaries only
+      var hit = auxMatch(auxList, v);
+      if (!hit) { toast("No auxiliary of " + curAcct.code + " matches " + v + ". Type its number or name, or create it with + New auxiliary."); return; }
+      STMT_AUXPID = hit.pid; again();
     };
     var axc = document.getElementById("st-auxclear"); if (axc) axc.onclick = function () { STMT_AUXPID = ""; again(); };
+    auxOpenOnClick(document.getElementById("st-auxno"));
+    var axn = document.getElementById("st-newaux"); if (axn) axn.onclick = function () { openNewAuxModal(curAcct, partners, auxList, function (it) { STMT_AUXPID = it.pid; again(); }); };
     var axm = document.getElementById("st-auxman"); if (axm) axm.onclick = function () { openAuxNumbersModal(STMT_ACCT); };
     async function openAuxNumbersModal(acctId) {
       var acc = accById[acctId]; if (!acc) return;
@@ -14251,7 +14335,7 @@
       var e = l.journal_entries || {}, d = Number(l.debit) || 0, c = Number(l.credit) || 0, ac = l.accounts || {};
       bal = r2(bal + d - c); td += d; tc += c;
       var fx = l.currency_code && l.currency_code !== cc && Number(l.amount_currency) ? moneyC(Math.abs(Number(l.amount_currency)), l.currency_code) : "";
-      body += '<tr data-idx="' + _i + '"><td>' + esc(e.date || "") + '</td>' +
+      body += '<tr data-idx="' + _i + '" class="' + (d > 0 ? "st-dr" : (c > 0 ? "st-cr" : "")) + '"><td>' + esc(e.date || "") + '</td>' +
         '<td><b>' + esc(stDocNo(e) || e.entry_number || "") + '</b>' + stSub(esc(stDocType(e))) + stSub(esc(e.ref || "")) + '</td>' +
         (showAcc ? '<td>' + esc((ac.code || "") + " " + (ac.name || "")) + '</td>' : '') +
         '<td>' + esc(l.label || e.narration || (l.partners && l.partners.name) || "") + stSub(fx) + '</td>' +
@@ -22949,7 +23033,7 @@
     var lotoh = await lotOnHand(), soon = isoShift(30);
     var expCount = lots.filter(function (l) { return l.expiry_date && l.expiry_date <= soon && (lotoh[l.id] || 0) > 0; }).length;
     var kpis = '<div class="kpis" style="padding:14px 14px 2px">' + kpi("Total stock value", S.company.currency_code + " " + money(totalAll)) + kpi("Low-stock items", "" + lowCount) + kpi("Expiring / expired lots", "" + expCount) + '</div>';
-    body.innerHTML = kpis + '<table class="o-list"><thead><tr><th>Reference</th><th>Product</th><th>Type</th><th class="num">On Hand</th><th>Unit</th><th class="num">Unit Cost</th><th class="num">Value</th></tr></thead><tbody>' + rows +
+    body.innerHTML = kpis + '<table class="o-list o-dense"><thead><tr><th>Reference</th><th>Product</th><th>Type</th><th class="num">On Hand</th><th>Unit</th><th class="num">Unit Cost</th><th class="num">Value</th></tr></thead><tbody>' + rows +
       "<tr style='font-weight:700'><td></td><td>Total stock value" + (OH_LOC !== "all" ? " (this location)" : "") + "</td><td></td><td></td><td></td><td></td><td class='num'>" + S.company.currency_code + " " + money(totVal) + "</td></tr></tbody></table>";
   }
   function wireInvBtns(prods) {
