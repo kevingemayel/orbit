@@ -1,4 +1,4 @@
--- 258: least privilege for sales roles (audit of the ALGECO sales representative, 2026-12-11).
+-- 259: least privilege for sales roles (audit of the ALGECO sales representative, 2026-12-11).
 --
 -- 1. Supplier bills and supplier payments were readable through the Sales app gate
 --    (invoices / invoice_lines / payments rg_sel listed 'sales' for every row). Now:
