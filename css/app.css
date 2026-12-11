@@ -3660,3 +3660,15 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .o-view:has(> .ask-body){grid-template-rows:1fr}
 .ask-body{min-height:0}
 .ask-new .ask-back{align-self:flex-start}
+
+/* ===== Projects: task page activity stream, comments + history (258) ===== */
+.tp-act-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tp-act-h .ag-sec-h{margin:0}
+.tp-act-h .mw-seg{margin:0}
+.tp-act-h .mw-sg{padding:4px 11px;font-size:12.5px}
+.tp-act-n{font-weight:500;color:var(--ink3);margin-left:2px}
+.tp-act-more{margin:4px 0 6px}
+.ag-act.tp-hist{padding:3px 0;font-size:12px}
+.ag-act.tp-hist .ag-act-dot{width:6px;height:6px;margin-top:5px}
+.tp-hist-t b{color:var(--ink);font-weight:600}
+.tp-hist-t i{color:var(--ink3)}
