@@ -8104,14 +8104,15 @@
       '<div class="prparty"><div class="plab">Received from</div><div class="pname">' + esc(pt.name || "") + '</div>' + pdocPartyAddr(pt) + '</div>' +
       '<div class="prbig"><div class="prbigl">Received with thanks</div><div class="prbigv">' + moneyC(p.amount, cc) + '</div></div>' +
       '<table class="prmeta">' + rows + '</table>' + against +
-      '<p class="prstand">' + esc(standing) + '</p>' + pdocFoot() + '</div>';
+      '<p class="prstand">' + esc(standing) + '</p>' +
+      pdocSign([["Received by", "For " + pfDisplayName(printTplData())]]) + pdocFoot() + '</div>';
   }
   async function printReceipt(payment) {
     var no = await issueReceiptNo(payment.id);
     if (!no) return;
     var d = await receiptDoc(payment.id);
     if (!d) return;
-    pdocPrint(receiptDocHTML(d));
+    pdocPrint(receiptDocHTML(d), { party: (d.partner && d.partner.name) || "" });
   }
 
   // One send box for both documents. It asks the server to render the email and
@@ -8551,8 +8552,26 @@
   // letterhead, the one chosen in Settings, Company Profile, and the one the live
   // preview there shows. It used to be a sixth layout of its own, so changing the
   // template moved the preview and changed nothing a customer ever received.
+  // buildPrintHeader remembers the title and number for pdocPrint: the PDF's file
+  // name, the reference printed at the foot of every page, and whether it is a draft
   function pdocHead(docTitle, docNum) {
     return buildPrintHeader(printTplData(), docTitle, docNum || "");
+  }
+  var __pdocLast = null;
+  // Somewhere to sign: one box per party, a line, who signs it, and what they
+  // write under it. A purchase order the supplier never countersigned, or a
+  // delivery nobody signed for, is a dispute waiting to happen.
+  function pdocSign(boxes) {
+    return '<div class="psign">' + (boxes || []).map(function (b) {
+      b = Array.isArray(b) ? b : [b, "Name, signature and date"];
+      return '<div class="psign-b"><div class="psign-l"></div><div class="psign-t">' + esc(b[0]) + '</div>' + (b[1] ? '<div class="psign-s">' + esc(b[1]) + '</div>' : '') + '</div>';
+    }).join("") + '</div>';
+  }
+  // The total written out, under the totals: a figure can be altered, a sentence
+  // cannot, and a commercial document here is expected to carry both.
+  function pdocWords(amount, ccy) {
+    if (!(Math.abs(Number(amount) || 0) >= 0.005)) return "";
+    return '<div class="pwords">Amount in words: <b>' + esc(amountInWords(amount, ccy, "en")) + '</b></div>';
   }
   // ===========================================================================
   // RICH TEXT, for the one field on a document that is a document in its own
@@ -8987,11 +9006,33 @@
     return hit ? "The project " + hit.name + " already uses the code " + code + ". Choose another code." : "";
   }
   function projLabel(p) { return p ? ((p.code ? p.code + " · " : "") + (p.name || "")) : ""; }
-  function pdocPrint(html) {
-    document.documentElement.style.setProperty("--print-accent", printTplData().accent || "#2f6bff");
-    var wrap = document.createElement("div"); wrap.className = "o-print"; wrap.innerHTML = html;
+  // The foot of every printed page: the company and the document's reference on
+  // the left, "Page 2 of 3" on the right (the right is a fixed rule in app.css).
+  // A page margin box only takes a string, so the text is written into a rule.
+  function pdocPageFoot(text) {
+    var st = document.getElementById("pdoc-page");
+    if (!st) { st = document.createElement("style"); st.id = "pdoc-page"; document.head.appendChild(st); }
+    var q = String(text || "").replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ");
+    st.textContent = q ? '@page{@bottom-left{content:"' + q + '";font-family:Arial,Helvetica,sans-serif;font-size:7.5pt;color:#777;vertical-align:top;padding-top:4mm}}' : "";
+  }
+  function pdocPrint(html, opts) {
+    opts = opts || {};
+    var t = printTplData(), last = __pdocLast || {};
+    __pdocLast = null;
+    document.documentElement.style.setProperty("--print-accent", t.accent || "#2f6bff");
+    var num = String(last.num || "").trim(), title = String(last.title || "").trim();
+    // a document with no number yet has not been issued, and says so on every page
+    var draft = opts.draft != null ? !!opts.draft : /^draft$/i.test(num);
+    var wrap = document.createElement("div"); wrap.className = "o-print";
+    wrap.innerHTML = (draft ? '<div class="pwm" aria-hidden="true">Draft</div>' : "") + html;
+    var ref = [title, draft ? "" : num].filter(Boolean).join(" ");
+    pdocPageFoot([pfDisplayName(t), ref].filter(Boolean).join("  \u00b7  "));
+    // "Save as PDF" names the file after the page title: make it the document's
+    var oldTitle = document.title;
+    var fname = [title, draft ? "Draft" : num, opts.party || ""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "-").trim();
+    if (fname) document.title = fname;
     document.body.appendChild(wrap); document.body.classList.add("printing"); window.print();
-    setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); }, 400);
+    setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); document.title = oldTitle; pdocPageFoot(""); }, 400);
   }
   function printInvoice(inv, lines, isSale, taxes) {
     var co = S.company, cc = inv.currency_code || co.currency_code;
@@ -9027,9 +9068,11 @@
       '<div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div>' +
       '<div class="pr ptt"><span>Total</span><span>' + cc + " " + money(tot) + '</span></div>' +
       '<div class="pr"><span>Amount Due</span><span>' + cc + " " + money(due) + '</span></div></div>' +
+      pdocWords(tot, cc) +
       pdocTerms(inv.narration) +
+      (isSale ? pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], ["Received by " + (partner || "the customer"), "Name, signature and date"]]) : "") +
       pdocFoot() + '</div>';
-    pdocPrint(html);
+    pdocPrint(html, { party: partner });
   }
   function printPayslip(slip, lines, empName) {
     var co = S.company, cc = slip.currency_code || co.currency_code;
@@ -9049,8 +9092,10 @@
       '<div class="pr"><span>Total deductions</span><span>' + cc + " " + money(slip.total_deductions) + '</span></div>' +
       '<div class="pr ptt"><span>Net pay</span><span>' + cc + " " + money(slip.net) + '</span></div>' +
       (empTot ? '<div class="pr"><span>Cost to company</span><span>' + cc + " " + money((Number(slip.gross) || 0) + empTot) + '</span></div>' : "") + '</div>' +
+      pdocWords(slip.net, cc) +
+      pdocSign([["Employer", "Authorised signature"], ["Employee", "Received, signature and date"]]) +
       pdocFoot() + '</div>';
-    pdocPrint(html);
+    pdocPrint(html, { party: empName });
   }
   // collision-safe sequence: highest existing numeric suffix + 1 (count-based numbering repeats a number after any deletion)
   function maxSeq(rows, prefixYear) { var mx = 0; (rows || []).forEach(function (r) { var num = r.number || ""; if (prefixYear && num.indexOf(prefixYear) !== 0) return; var m = /(\d+)\s*$/.exec(num); if (m) { var n = parseInt(m[1], 10); if (n > mx) mx = n; } }); return mx; }
@@ -9914,9 +9959,13 @@
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
         '<table class="' + pdocTableClass() + (isPO ? ' ptab-po' : '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' + (anyDims ? '<div class="pnote-r">Sizes in mm (T = thickness of sheets, L = length of bars, in m).</div>' : '') +
         '' + metalSumHTML(lns) + '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div><div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(sub + tax) + '</span></div></div>' +
+        pdocWords(sub + tax, cc) +
         pdocTerms(document.getElementById("o-terms") ? rtValue("o-terms") : (order && order.narration)) +
+        pdocSign(isSale
+          ? [["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], [(confirmed ? "Confirmed by " : "Accepted by ") + (partnerName || "the customer"), "Name, signature, stamp and date"]]
+          : [["Prepared by", "Name, signature and date"], ["Approved by", "For " + pfDisplayName(printTplData())], ["Accepted by " + (partnerName || "the supplier"), "Signature, stamp and date"]]) +
         pdocFoot() + '</div>';
-      pdocPrint(html);
+      pdocPrint(html, { party: partnerName });
     }
     var _oprintb = document.getElementById("o-print"); if (_oprintb) _oprintb.onclick = printOrder;
   }
@@ -12358,11 +12407,9 @@
         (prj.name ? '<div class="pl u-mt8">Project</div><div class="pv">' + esc(prj.name) + '</div>' : "") + ship + '</div></div>' +
         '<table class="' + pdocTableClass() + '"><thead><tr><th class="r">Pos</th><th>Item</th><th class="r">Qty</th><th>Unit</th></tr></thead><tbody>' + (body || '<tr><td colspan="4">No items</td></tr>') + '</tbody></table>' +
         (gv("dn-notes") ? '<div style="margin-top:10px;font-size:11.5px;color:#444">' + esc(gv("dn-notes")) + '</div>' : "") +
-        '<div style="display:flex;gap:40px;margin-top:34px;font-size:11.5px;color:#444">' +
-        '<div style="flex:1"><div style="border-top:1px solid #999;padding-top:4px">Delivered by (name, signature, date)</div></div>' +
-        '<div style="flex:1"><div style="border-top:1px solid #999;padding-top:4px">Received by (name, signature, date)</div></div></div>' +
+        pdocSign([["Delivered by", "Name, signature and date"], ["Received in good condition by", "Name, signature, stamp and date"]]) +
         pdocFoot() + '</div>';
-      pdocPrint(html);
+      pdocPrint(html, { party: cust.name || "" });
     };
     // picking a method offers its standard charge, and leaves a typed-in one alone
     var dnMeth = document.getElementById("dn-method");
@@ -20540,6 +20587,7 @@
           '<div class="pmeta"><div><div class="pl">Subject</div><div class="pv">' + esc(rfq.title || "") + '</div>' + (rfqCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(rfqCode) + '</div>' : '') + '</div><div><div class="pl">Reply by</div><div class="pv">' + esc(rfq.deadline || "-") + '</div></div></div>' +
           '<div style="margin:2px 0 12px;color:#444;font-size:12px">Please quote your best price for each item below' + (rfq.note ? '. ' + esc(rfq.note) : '') + '.</div>' +
           '<table class="' + pdocTableClass() + '"><thead><tr><th class="r">Pos</th><th>Item</th><th>Size / measure</th><th class="r">Qty</th><th>Unit</th><th class="r" style="width:130px">Your price</th></tr></thead><tbody>' + body + '</tbody></table>' +
+          pdocSign([["Issued by", "For " + pfDisplayName(printTplData())], ["Supplier", "Company stamp, signature and date"]]) +
           pdocFoot() + '</div>';
         pdocPrint(html);
       }
@@ -20991,6 +21039,7 @@
   // The five letterheads. "sub" is what prints under the title: today's date on a
   // page or a report, the document's own number on a quotation or an invoice.
   function buildPrintHeader(t, title, sub) {
+    __pdocLast = { title: title || "", num: sub || "" };
     var hf = t.header_fields || ["tagline", "address", "contact"];
     var has = function (k) { return hf.indexOf(k) >= 0; };
     var logo = (t.show_logo && t.logo) ? '<img alt="" class="ph-logo ph-logo-' + (t.logo_size || "medium") + '" src="' + t.logo + '">' : "";
@@ -21036,8 +21085,115 @@
     document.documentElement.style.setProperty("--print-accent", t.accent || "#2f6bff");
     document.getElementById("print-header").innerHTML = buildPrintHeader(t, title || currentPrintTitle());
     document.getElementById("print-footer").innerHTML = buildPrintFooter(t);
+    pdocPageFoot([pfDisplayName(t), title || currentPrintTitle()].filter(Boolean).join("  \u00b7  "));
   }
   function printCurrentPage() { applyPrintFrame(currentPrintTitle()); window.print(); }
+  // ---- any form, as a document -------------------------------------------------
+  // A form with no document of its own (a contact, a product, a project, an
+  // employee, a leave request...) used to print as a picture of the screen: input
+  // boxes, grey placeholders, "?" chips, the help text under every label and an
+  // "Add photo" tile, over three pages. This reads the form the way a person
+  // reads it, label and value, skips what is empty, keeps the tables, and lays it
+  // out on the company letterhead like every other document. A screen that is not
+  // built from the standard fields falls back to the page print it always had.
+  function pfVisible(el) { return !!(el && el.getClientRects && el.getClientRects().length); }
+  function pfSingular(t) {
+    t = String(t || "").trim();
+    if (/ies$/i.test(t)) return t.replace(/ies$/i, "y");
+    if (/[^s]s$/i.test(t) && !/(ss|us|is|ws|SS|US)$/.test(t)) return t.slice(0, -1);
+    return t;
+  }
+  // what a field shows: the chosen option, the typed value, never a placeholder
+  function pfValueOf(box) {
+    if (!box) return "";
+    var ed = box.querySelector(".rt-ed,.rtb");
+    if (ed && pfVisible(ed)) { var rh = rtHTML(ed.innerHTML); return rh ? { html: '<div class="rtb">' + rh + '</div>' } : ""; }
+    var ctl = [].slice.call(box.querySelectorAll("input,select,textarea")).filter(function (c) { return c.type !== "hidden" && c.type !== "file" && pfVisible(c); });
+    if (!ctl.length) {
+      var c2 = box.cloneNode(true);
+      [].slice.call(c2.querySelectorAll("button,.fld-q,svg,script,style")).forEach(function (x) { x.remove(); });
+      return String(c2.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    var bits = [];
+    ctl.forEach(function (c) {
+      if (c.tagName === "SELECT") {
+        var o = [].slice.call(c.selectedOptions || []).filter(function (x) { return x.value !== ""; }).map(function (x) { return x.textContent.trim(); });
+        if (o.length) bits.push(o.join(", "));
+      } else if (c.type === "checkbox" || c.type === "radio") {
+        if (c.checked) { var lb = c.closest("label"); bits.push(lb && lb.textContent.trim() && ctl.length > 1 ? lb.textContent.trim() : "Yes"); }
+      } else if (String(c.value || "").trim()) {
+        // a picker that shows a list ("datalist") prints what was picked
+        bits.push(String(c.value).trim());
+      }
+    });
+    return bits.join(pfJoin(ctl));
+  }
+  function pfJoin(ctl) { return ctl.length > 1 && ctl.every(function (c) { return c.tagName !== "TEXTAREA"; }) && ctl.some(function (c) { return c.type === "checkbox"; }) ? ", " : " "; }
+  function pfTableHTML(tb) {
+    var rows = [].slice.call(tb.rows || []).filter(pfVisible);
+    if (!rows.length) return "";
+    var head = tb.tHead && tb.tHead.rows.length ? tb.tHead.rows[tb.tHead.rows.length - 1] : (rows[0].querySelector("th") ? rows[0] : null);
+    var body = rows.filter(function (r) { return r !== head && !(tb.tHead && tb.tHead.contains(r)); });
+    var cellsOf = function (r) { return [].slice.call(r.cells); };
+    var hcells = head ? cellsOf(head).map(function (c) { return String(c.textContent || "").replace(/\s+/g, " ").trim(); }) : [];
+    // a table that only says it is empty ("No supplier prices yet") has nothing to print
+    var hcount = head ? head.cells.length : 0;
+    body = body.filter(function (r) { return !(hcount > 1 && r.cells.length === 1 && r.cells[0].colSpan > 1 && !r.cells[0].querySelector("input,select,textarea")); });
+    if (!body.length) return "";
+    var data = body.map(function (r) { return cellsOf(r).map(function (c) { var v = pfValueOf(c); return typeof v === "object" ? v.html : esc(v); }); })
+      // the empty line at the bottom for adding a new one is not a line
+      .filter(function (cs) { return cs.some(function (x) { return x && x !== "-"; }); });
+    if (!data.length) return "";
+    var n = Math.max(hcells.length, data.reduce(function (m, r) { return Math.max(m, r.length); }, 0));
+    var keep = [];
+    for (var i = 0; i < n; i++) if ((hcells[i] || "") || data.some(function (r) { return r[i]; })) keep.push(i);
+    var numCol = keep.map(function (i) { return data.every(function (r) { return !r[i] || /^[-(]?\d[\d,]*(\.\d+)?%?\)?$|^[A-Z]{3}\s?-?\d[\d,]*(\.\d+)?$/.test(String(r[i]).replace(/<[^>]*>/g, "")); }); });
+    return '<table class="' + pdocTableClass() + '">' + (hcells.length ? '<thead><tr>' + keep.map(function (i, k) { return '<th' + (numCol[k] ? ' class="r"' : '') + '>' + esc(hcells[i] || "") + '</th>'; }).join("") + '</tr></thead>' : "") +
+      '<tbody>' + data.map(function (r) { return '<tr>' + keep.map(function (i, k) { return '<td' + (numCol[k] ? ' class="r"' : '') + '>' + (r[i] || "") + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table>';
+  }
+  function printFormDoc() {
+    var sheet = document.querySelector("#o-main .o-sheet");
+    if (!sheet || !sheet.querySelector(".o-fld")) { printCurrentPage(); return; }
+    var out = [], grid = [], nFields = 0;
+    function flush() { if (grid.length) out.push('<div class="pfields">' + grid.join("") + '</div>'); grid = []; }
+    var SKIP = ".o-smart,.o-att,.o-titlerow,.o-statusbar,.o-sb-btns,.o-addln,.o-chatter,.o-nb-tabs,button,script,style,template,.modal";
+    function walk(el) {
+      if (el.nodeType !== 1 || !pfVisible(el) || el.matches(SKIP)) return;
+      if (el.classList.contains("o-fld")) {
+        var lab = el.querySelector(".lbl label") || el.querySelector(".lbl");
+        var name = lab ? String(lab.textContent || "").replace(/\s+/g, " ").replace(/\?$/, "").trim() : "";
+        var v = pfValueOf(el.querySelector(".v"));
+        if (!v) return;
+        nFields++;
+        if (typeof v === "object") { flush(); out.push('<div class="pterms"><div class="ptermsh">' + esc(name) + '</div><div class="ptermsb">' + v.html + '</div></div>'); return; }
+        grid.push('<div class="pfr"><div class="pfk">' + esc(name) + '</div><div class="pfv">' + esc(v) + '</div></div>');
+        return;
+      }
+      if (el.tagName === "TABLE") { var th = pfTableHTML(el); if (th) { flush(); out.push(th); } return; }
+      if (/^H[1-4]$/.test(el.tagName) || el.classList.contains("o-sep") || el.classList.contains("cp-sub")) {
+        var ht = String(el.textContent || "").replace(/\s+/g, " ").trim();
+        if (ht) { flush(); out.push('<div class="pfsec">' + esc(ht) + '</div>'); }
+        return;
+      }
+      [].slice.call(el.children).forEach(walk);
+    }
+    [].slice.call(sheet.children).forEach(walk);
+    flush();
+    if (!nFields && out.length < 2) { printCurrentPage(); return; }
+    // the record's own name, the screen it came from, and where it stands
+    var tIn = sheet.querySelector(".o-title input,.o-title textarea"), tEl = sheet.querySelector(".o-title");
+    var recName = (tIn ? tIn.value : (tEl ? tEl.textContent : "")) || currentPrintTitle();
+    recName = String(recName || "").replace(/\s+/g, " ").trim();
+    var ups = document.querySelectorAll(".o-bc .up"), kind = ups.length ? String(ups[ups.length - 1].textContent || "").trim() : "";
+    if (!kind || /^home$/i.test(kind)) kind = currentPrintTitle();
+    var stage = document.querySelector("#o-main .o-stages .st.on");
+    var head = pdocHead(pfSingular(kind), today());
+    __pdocLast = { title: pfSingular(kind), num: recName };
+    var html = '<div class="pinv pform">' + head +
+      '<div class="pfhead"><div class="pfname">' + esc(recName) + '</div>' + (stage ? '<span class="pfstage">' + esc(stage.textContent.trim()) + '</span>' : "") + '</div>' +
+      out.join("") + pdocFoot() + '</div>';
+    pdocPrint(html, { draft: false });
+  }
   // any print path (our Print buttons OR the browser's Ctrl+P) gets the branded header/footer
   // Brand raw page/report prints with the header/footer frame - but NOT the purpose-built
   // documents (printInvoice/printPayslip use body.printing and draw their own branded head).
@@ -21061,7 +21217,7 @@
       var pb = document.createElement("button");
       pb.className = "o-inl-print"; pb.type = "button"; pb.title = "Print / save as PDF";
       pb.innerHTML = printerSvg() + "<span>Print</span>";
-      pb.onclick = function () { printCurrentPage(); };
+      pb.onclick = function () { printFormDoc(); };
       saveBtn.insertAdjacentElement("afterend", pb);
     }
   }
@@ -21280,6 +21436,8 @@
         '</tbody></table>' +
         '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>USD 8,000.00</span></div>' +
         '<div class="pr ptt"><span>Total</span><span>USD 8,000.00</span></div></div>' +
+        pdocWords(8000, "USD") +
+        pdocSign([["For " + pfDisplayName(t), "Authorised signature and stamp"], ["Accepted by the customer", "Name, signature, stamp and date"]]) +
         pdocFoot(t) + '</div>';
     }
     function paintPreview() {
@@ -21876,19 +22034,15 @@
     var pr = document.getElementById("tr-print"); if (pr) pr.onclick = function () { printTransmittal(t, readItems(), (t.projects ? t.projects.name : "")); };
   }
   function printTransmittal(t, items, projName) {
-    var co = S.company;
-    var body = items.map(function (it, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.description) + '</td><td>' + esc(it.doc_ref || "") + '</td><td>' + esc(it.revision || "") + '</td><td class="r">' + (it.copies || 1) + '</td></tr>'; }).join("");
-    var html = '<div class="pinv">' +
-      '<div class="phead"><div class="pfrom"><div class="pname">' + esc(co.name) + '</div><div class="pmuted">' + esc(co.legal_name || "") + (co.country ? "<br>" + esc(co.country) : "") + '</div></div>' +
-      '<div class="pdoc"><div class="pdt">Transmittal</div><div class="pnum">' + esc(t.number || "Draft") + '</div></div></div>' +
+    var body = items.map(function (it, i) { return '<tr><td class="r">' + (i + 1) + '</td><td>' + esc(it.description) + '</td><td>' + esc(it.doc_ref || "") + '</td><td>' + esc(it.revision || "") + '</td><td class="r">' + (it.copies || 1) + '</td></tr>'; }).join("");
+    var html = '<div class="pinv">' + pdocHead("Transmittal", t.number || "Draft") +
       '<div class="pmeta"><div><div class="pl">To</div><div class="pv">' + esc(t.to_party || "") + '</div>' + (projName ? '<div class="pl u-mt8">Project</div><div class="pv">' + esc(projName) + '</div>' : '') + '</div>' +
-      '<div><div class="pl">Date</div><div class="pv">' + esc(t.transmittal_date || "") + '</div><div class="pl u-mt8">Purpose</div><div class="pv">' + esc(t.purpose || "") + '</div></div></div>' +
-      '<table class="' + pdocTableClass() + '"><thead><tr><th>#</th><th>Document</th><th>Ref</th><th>Rev</th><th class="r">Copies</th></tr></thead><tbody>' + (body || '<tr><td colspan="5">No documents listed</td></tr>') + '</tbody></table>' +
-      (t.notes ? '<div class="pmuted u-mt12">' + esc(t.notes) + '</div>' : '') +
-      '<div class="pfoot">' + esc(co.name) + ' &middot; Generated by Orbit</div></div>';
-    var wrap = document.createElement("div"); wrap.className = "o-print"; wrap.innerHTML = html;
-    document.body.appendChild(wrap); document.body.classList.add("printing"); window.print();
-    setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); }, 400);
+      '<div><div class="pl">Date</div><div class="pv">' + esc(t.transmittal_date || "") + '</div><div class="pl">Purpose</div><div class="pv">' + esc(t.purpose || "-") + '</div></div></div>' +
+      '<table class="' + pdocTableClass() + '"><thead><tr><th class="r">#</th><th>Document</th><th>Ref</th><th>Rev</th><th class="r">Copies</th></tr></thead><tbody>' + (body || '<tr><td colspan="5">No documents listed</td></tr>') + '</tbody></table>' +
+      (t.notes ? '<div class="pterms"><div class="ptermsh">Notes</div><div class="ptermsb" style="white-space:pre-wrap">' + esc(t.notes) + '</div></div>' : '') +
+      pdocSign([["Sent by", "For " + pfDisplayName(printTplData())], ["Received by " + (t.to_party || ""), "Name, signature and date"]]) +
+      pdocFoot() + '</div>';
+    pdocPrint(html, { party: t.to_party || "" });
   }
 
   // ============================ EXECUTIVE COCKPIT (group-wide) ============================
@@ -26693,8 +26847,10 @@
         '<div class="pmeta"><div><div class="pl">Project</div><div class="pv">' + esc((proj && proj.name) || "") + '</div></div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(gv("pc-date") || cert.date_to || "") + '</div></div></div>' +
         '<table class="' + pdocTableClass() + '"><thead><tr><th>Ref</th><th>Description</th><th class="r">Contract</th><th class="r">Complete</th><th class="r">To date</th><th class="r">This period</th></tr></thead><tbody>' + body + '</tbody></table>' +
-        '<div class="psum">' + summaryRows + '</div>' + pdocFoot() + '</div>';
-      pdocPrint(html);
+        '<div class="psum">' + summaryRows + '</div>' + pdocWords(s.current, cc2) +
+        pdocSign([["Submitted by", "For " + pfDisplayName(printTplData())], ["Checked by", "Consultant / engineer"], ["Certified by", "Client, signature and stamp"]]) +
+        pdocFoot() + '</div>';
+      pdocPrint(html, { party: (proj && proj.name) || "" });
     }
     var _pcp = document.getElementById("pc-print"); if (_pcp) _pcp.onclick = printCertificate;
     var cert2 = document.getElementById("pc-certify"); if (cert2) cert2.onclick = async function () { var sid = await persist(); if (!sid) return; await sb.from("project_certificates").update({ state: "certified" }).eq("id", sid); toast("Certified"); renderCertificateForm(sid); };
@@ -34165,8 +34321,10 @@
         '<div><div class="pl">Date</div><div class="pv">' + esc(gv("tn-date") || "") + '</div>' + (gv("tn-valid") ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(gv("tn-valid")) + '</div>' : "") + '</div></div>' +
         '<table class="' + pdocTableClass() + '"><thead><tr><th>Code</th><th>Description</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' + body + '</tbody></table>' +
         '<div class="psum"><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(total) + '</span></div></div>' +
+        pdocWords(total, cc) +
+        pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], ["Accepted by " + (clientName || "the client"), "Name, signature, stamp and date"]]) +
         pdocFoot() + '</div>';
-      pdocPrint(html);
+      pdocPrint(html, { party: clientName });
     }
     var _tnp = document.getElementById("tn-print"); if (_tnp) _tnp.onclick = printTender;
   }
@@ -37428,20 +37586,18 @@
     renderJournalEntryForm(eid);
   }
   function printCashReceipt(m) {
-    var t = printTplData();
-    var logo = (t.show_logo && t.logo) ? '<img alt="" src="' + t.logo + '" style="max-height:54px;max-width:210px;object-fit:contain;display:block">' : "";
-    var rows = [["Date", m.move_date], ["Type", cashKindLabel(m.kind)], ["On behalf of", m.payee_name], [(m.direction === "in" ? "Received from" : "Paid to"), m.handler_name], ["Method", m.method], ["Reference", m.reference], ["Memo", m.memo]].filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td style="color:#666;padding:5px 16px 5px 0;white-space:nowrap;vertical-align:top">' + esc(r[0]) + '</td><td class="u-sb">' + esc(String(r[1])) + '</td></tr>'; }).join("");
-    var amt = '<div style="margin:20px 0;padding:15px 18px;border:1px solid #ddd;border-radius:var(--r);display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;color:#666">' + (m.direction === "in" ? "Amount received" : "Amount paid") + '</span><span style="font-size:24px;font-weight:800;font-variant-numeric:tabular-nums">' + esc(moneyC(m.amount, m.currency_code)) + '</span></div>';
-    var tender = (m.direction === "in" && Number(m.tendered) > 0) ? '<table style="font-size:13px;margin:-8px 0 4px"><tr><td style="color:#666;padding:2px 16px 2px 0">Cash tendered</td><td class="u-sb">' + esc(moneyC(m.tendered, m.currency_code)) + '</td></tr><tr><td style="color:#666;padding:2px 16px 2px 0">Change given</td><td class="u-sb">' + esc(moneyC(m.change_given, m.currency_code)) + '</td></tr></table>' : '';
-    var html = '<div style="max-width:520px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">'
-      + '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #222;padding-bottom:12px;margin-bottom:18px">'
-      + '<div>' + logo + '<div style="font-size:17px;font-weight:800;margin-top:6px">' + esc(pfDisplayName(t)) + '</div>'
-      + (t.tagline ? '<div style="font-size:11px;color:#666;font-style:italic;margin-top:2px">' + esc(t.tagline) + '</div>' : "") + '</div>'
-      + '<div class="u-r"><div style="font-size:20px;font-weight:800;letter-spacing:.03em">' + (m.direction === "in" ? "RECEIPT" : "PAYMENT VOUCHER") + '</div><div style="font-size:12px;color:#666;font-family:monospace">' + esc(m.number || "") + '</div></div></div>'
-      + '<table style="font-size:13.5px;border-collapse:collapse">' + rows + '</table>' + amt + tender
-      + '<div style="margin-top:44px;display:flex;justify-content:space-between;font-size:12px;color:#666"><div>_____________________<br>' + (m.direction === "in" ? "Received by" : "Received by") + '</div><div class="u-r">_____________________<br>Cashier</div></div>'
-      + pdocFoot() + '</div>';
-    pdocPrint(html);
+    var isIn = m.direction === "in";
+    var rows = [["Date", m.move_date], ["Type", cashKindLabel(m.kind)], ["On behalf of", m.payee_name], [(isIn ? "Received from" : "Paid to"), m.handler_name], ["Method", m.method], ["Reference", m.reference], ["Memo", m.memo]]
+      .filter(function (r) { return r[1]; })
+      .map(function (r) { return '<tr><td class="prk">' + esc(r[0]) + '</td><td class="prv">' + esc(String(r[1])) + '</td></tr>'; }).join("");
+    var tender = (isIn && Number(m.tendered) > 0) ? '<tr><td class="prk">Cash tendered</td><td class="prv">' + esc(moneyC(m.tendered, m.currency_code)) + '</td></tr><tr><td class="prk">Change given</td><td class="prv">' + esc(moneyC(m.change_given, m.currency_code)) + '</td></tr>' : '';
+    var html = '<div class="pinv">' + pdocHead(isIn ? "Receipt" : "Payment Voucher", m.number || "") +
+      '<div class="prbig"><div class="prbigl">' + (isIn ? "Amount received" : "Amount paid") + '</div><div class="prbigv">' + esc(moneyC(m.amount, m.currency_code)) + '</div></div>' +
+      '<table class="prmeta">' + rows + tender + '</table>' +
+      pdocWords(m.amount, m.currency_code) +
+      pdocSign(isIn ? [["Received by", "Cashier"], ["Paid by", m.handler_name || "Name and signature"]] : [["Paid by", "Cashier"], ["Received by", m.handler_name || "Name and signature"]]) +
+      pdocFoot() + '</div>';
+    pdocPrint(html, { party: m.handler_name || m.payee_name || "" });
   }
 
   // ---- handovers ----
@@ -38993,18 +39149,13 @@
     var c = S.company || {};
     var when = mt.meeting_date ? new Date(mt.meeting_date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
     var sec = function (h, b) { return b ? '<h3 style="font-size:14px;margin:16px 0 4px">' + esc(h) + '</h3><div style="white-space:pre-wrap">' + esc(b) + '</div>' : ""; };
-    var inner = '<div style="max-width:660px;margin:0 auto">' +
-      '<div style="border-bottom:2px solid #16171c;padding-bottom:10px;margin-bottom:18px"><div style="font-size:20px;font-weight:800">' + esc(c.name || "") + '</div></div>' +
-      '<h1 style="font-size:19px;margin:0 0 4px">' + esc(mt.title || "Minutes") + '</h1>' +
+    var inner = '<div class="pinv pletter">' + pdocHead("Minutes", when) +
+      '<h1 style="font-size:17px;margin:0 0 4px">' + esc(mt.title || "Minutes") + '</h1>' +
       '<div style="color:#555;font-size:13px;margin-bottom:14px">' + esc(({ agm: "General assembly", committee: "Committee meeting", extraordinary: "Extraordinary meeting" })[mt.kind] || "") +
       (when ? ' &middot; ' + esc(when) : '') + (mt.location ? ' &middot; ' + esc(mt.location) : '') + (mt.session_no === 2 ? ' &middot; second call' : '') + '</div>' +
       sec("Present", mt.attendees) + sec("Agenda", mt.agenda) + sec("Decisions", mt.decisions) + sec("Notes", mt.notes) +
-      '<div style="margin-top:44px;display:flex;justify-content:space-between">' +
-      '<div><div style="border-top:1px solid #333;width:200px;padding-top:6px;color:#555;font-size:12.5px">Chair</div></div>' +
-      '<div><div style="border-top:1px solid #333;width:200px;padding-top:6px;color:#555;font-size:12.5px">Secretary</div></div></div></div>';
-    var w = window.open("", "_blank");
-    w.document.write('<html><head><title>' + esc(mt.title || "Minutes") + '</title><style>body{font-family:Georgia,\'Times New Roman\',serif;padding:40px;color:#16171c;line-height:1.6}</style></head><body>' + inner + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}</scr' + 'ipt></body></html>');
-    w.document.close();
+      pdocSign(["Chair", "Secretary"]) + pdocFoot() + '</div>';
+    pdocPrint(inner, { party: mt.title || "" });
   }
 
   // Agenda items and motions inside a meeting, with the owner-vote tally.
@@ -40318,18 +40469,16 @@
   function plotReceiptDoc(p) {
     var c = S.company || {};
     var when = new Date(p.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    var inner = '<div style="max-width:520px;margin:0 auto">' +
-      '<div style="border-bottom:2px solid #16171c;padding-bottom:10px;margin-bottom:18px"><div style="font-size:20px;font-weight:800">' + esc(c.name || "") + '</div><div style="color:#555;font-size:13px">Receipt</div></div>' +
+    var inner = '<div class="pinv pletter">' + pdocHead("Receipt", when) +
       '<p>Received with thanks from <b>' + esc(p.who || "the owner") + '</b> the sum of</p>' +
       '<div style="font-size:30px;font-weight:800;margin:6px 0 14px">' + esc(moneyC(p.amount)) + '</div>' +
       '<table style="border-collapse:collapse;font-size:13px"><tr><td style="padding:4px 16px 4px 0;color:#555">Date</td><td>' + esc(when) + '</td></tr>' +
       '<tr><td style="padding:4px 16px 4px 0;color:#555">For</td><td>' + esc(p.doc || "building charges") + '</td></tr>' +
       '<tr><td style="padding:4px 16px 4px 0;color:#555">Method</td><td>' + esc(p.method || "") + (p.ref ? " - " + esc(p.ref) : "") + '</td></tr>' +
       '<tr><td style="padding:4px 16px 4px 0;color:#555">Balance remaining</td><td>' + esc(moneyC(p.left)) + '</td></tr></table>' +
-      '<div style="margin-top:40px"><div style="border-top:1px solid #333;width:210px;padding-top:6px;color:#555;font-size:12.5px">For the syndicate</div></div></div>';
-    var w = window.open("", "_blank");
-    w.document.write('<html><head><title>Receipt</title><style>body{font-family:Georgia,serif;padding:40px;color:#16171c;line-height:1.6}</style></head><body>' + inner + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}</scr' + 'ipt></body></html>');
-    w.document.close();
+      pdocWords(p.amount, (S.company && S.company.currency_code) || "") +
+      pdocSign([["For the syndicate", "Signature and stamp"]]) + pdocFoot() + '</div>';
+    pdocPrint(inner, { party: p.who || "" });
   }
 
   // ---- Owner statement: every charge and payment for one owner ----
@@ -40358,15 +40507,12 @@
     pays.forEach(function (p) { rows.push({ d: p.date, t: "Payment received", r: (p.method || "") + (p.reference ? " " + p.reference : ""), dr: 0, cr: Number(p.amount || 0) }); });
     rows.sort(function (a, b) { return (a.d || "") > (b.d || "") ? 1 : -1; });
     var body = rows.map(function (r) { bal += r.dr - r.cr; return '<tr><td style="padding:5px 8px;border-bottom:1px solid #eee">' + esc(r.d || "") + '</td><td style="padding:5px 8px;border-bottom:1px solid #eee">' + esc(r.t) + '</td><td style="padding:5px 8px;border-bottom:1px solid #eee;color:#555">' + esc(r.r) + '</td><td style="padding:5px 8px;border-bottom:1px solid #eee;text-align:right">' + (r.dr ? money(r.dr) : "") + '</td><td style="padding:5px 8px;border-bottom:1px solid #eee;text-align:right">' + (r.cr ? money(r.cr) : "") + '</td><td style="padding:5px 8px;border-bottom:1px solid #eee;text-align:right">' + money(bal) + '</td></tr>'; }).join("");
-    var inner = '<div style="max-width:760px;margin:0 auto">' +
-      '<div style="border-bottom:2px solid #16171c;padding-bottom:10px;margin-bottom:16px"><div style="font-size:20px;font-weight:800">' + esc(c.name || "") + '</div><div style="color:#555;font-size:13px">Statement of account</div></div>' +
+    var inner = '<div class="pinv pletter">' + pdocHead("Statement of account", new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })) +
       '<div style="margin-bottom:12px"><b>' + esc(who) + '</b><div style="color:#555;font-size:12.5px">As at ' + esc(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })) + '</div></div>' +
       '<table style="border-collapse:collapse;width:100%;font-size:12.5px"><thead><tr>' +
       ["Date", "Item", "Reference", "Charged", "Paid", "Balance"].map(function (h) { return '<th style="text-align:' + (["Charged", "Paid", "Balance"].indexOf(h) >= 0 ? "right" : "left") + ';border-bottom:1px solid #333;padding:6px 8px">' + h + '</th>'; }).join("") + '</tr></thead><tbody>' + body + '</tbody></table>' +
-      '<div style="margin-top:14px;font-size:15px;text-align:right"><b>Balance due: ' + esc(moneyC(bal)) + '</b></div></div>';
-    var w = window.open("", "_blank");
-    w.document.write('<html><head><title>Statement - ' + esc(who) + '</title><style>body{font-family:Arial,Helvetica,sans-serif;padding:32px;color:#16171c}</style></head><body>' + inner + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}</scr' + 'ipt></body></html>');
-    w.document.close();
+      '<div class="psum"><div class="pr ptt"><span>Balance due</span><span>' + esc(moneyC(bal)) + '</span></div></div>' + pdocFoot() + '</div>';
+    pdocPrint(inner, { party: who });
   }
 
   // ---- Committee & roles (per building, which company roles cannot express) ----
@@ -40501,9 +40647,7 @@
     var when = new Date(dt || today()).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     var clear = !(remaining > 0.005);
     var docTitle = clear ? "Certificate of clearance" : "Statement of balance at transfer";
-    var inner = '<div style="max-width:640px;margin:0 auto">' +
-      '<div style="border-bottom:2px solid #16171c;padding-bottom:10px;margin-bottom:22px"><div style="font-size:20px;font-weight:800">' + esc(c.name || "") + '</div></div>' +
-      '<h1 style="font-size:19px;margin:0 0 14px">' + docTitle + '</h1>' +
+    var inner = '<div class="pinv pletter">' + pdocHead(docTitle, when) +
       '<p>This is to certify that in respect of unit <b>' + esc(unit.code) + '</b>' + (unit.lot_number ? ' (lot ' + esc(unit.lot_number) + ')' : '') + ', transferred on <b>' + esc(when) + '</b>' +
       (seller ? ' from <b>' + esc(seller) + '</b>' : '') + (buyer ? ' to <b>' + esc(buyer) + '</b>' : '') + ':</p>' +
       (clear
@@ -40513,12 +40657,8 @@
           : '<p style="font-size:15px"><b>An outstanding balance of ' + esc(moneyC(remaining)) + ' remains unpaid on this unit</b> and, by agreement recorded at transfer, is to be settled by the outgoing owner' + (seller ? ', <b>' + esc(seller) + '</b>' : '') + '.</p>' +
             '<p style="font-size:15px">The unit is <b>not</b> clear of charges. A certificate of clearance can be issued once this balance has been paid.</p>') +
       '<p style="color:#333">This document is issued for the purpose of the transfer above and reflects the syndicate\'s records as at the date of issue.</p>' +
-      '<div style="margin-top:40px;display:flex;justify-content:space-between">' +
-      '<div><div style="border-top:1px solid #333;width:200px;padding-top:6px;color:#555;font-size:12.5px">Committee head</div></div>' +
-      '<div><div style="border-top:1px solid #333;width:200px;padding-top:6px;color:#555;font-size:12.5px">Treasurer</div></div></div></div>';
-    var w = window.open("", "_blank");
-    w.document.write('<html><head><title>' + docTitle + '</title><style>body{font-family:Georgia,\'Times New Roman\',serif;padding:40px;color:#16171c;line-height:1.65}p{margin:10px 0}</style></head><body>' + inner + '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},250);}</scr' + 'ipt></body></html>');
-    w.document.close();
+      pdocSign([["Committee head", "Signature and stamp"], ["Treasurer", "Signature"]]) + pdocFoot() + '</div>';
+    pdocPrint(inner, { party: unit.code || "" });
   }
 
   // ---- Archive: restore or permanently remove what was deleted ----
