@@ -9189,6 +9189,26 @@
     (lines || []).forEach(function (l) { var w = lineMetalWeight(l, l.product_id ? prodOf(l.product_id) : null); if (w) { kg += w.kg; net += w.net; } });
     return kg > 0 ? { kg: kg, net: net, perKg: net / kg } : null;
   }
+  // Square metres and price per m2 of one order line, for glass only: glass is
+  // bought and compared by the m2. A line with a size counts W x H x qty; a line
+  // kept in m2 (a supplier's per-type total) counts its quantity; otherwise the
+  // product's own unit size. null when it is not glass or no area is known.
+  function lineGlassArea(l, product) {
+    if (!l || (l.line_type && l.line_type !== "item")) return null;
+    if (!product || product.material_form !== "glass") return null;
+    var qty = Number(l.quantity) || 0, d = lineDimsOf(l), m2 = 0, u = String(l.uom || "").toLowerCase();
+    if (d.area) m2 = d.area * qty;
+    else if (/^(m2|m\u00b2|sqm|sq\.? ?m)$/.test(u)) m2 = qty;
+    else { var pd = (product.spec && product.spec.dims) || {}; if (pd.w && pd.h) m2 = (Number(pd.w) * Number(pd.h) / 1e6) * qty; }
+    if (!(m2 > 0)) return null;
+    var net = qty * (Number(l.unit_price) || 0) * (1 - (Number(l.discount) || 0) / 100);
+    return { m2: m2, net: net, perM2: net / m2 };
+  }
+  function glassTotals(lines, prodOf) {
+    var m2 = 0, net = 0;
+    (lines || []).forEach(function (l) { var g = lineGlassArea(l, l.product_id ? prodOf(l.product_id) : null); if (g) { m2 += g.m2; net += g.net; } });
+    return m2 > 0 ? { m2: m2, net: net, perM2: net / m2 } : null;
+  }
   // ---- Typed quantity (audit P0-1) --------------------------------------------
   // A counted item is not the same as the measure it stands for. A sheet product is
   // bought and counted in SHEETS but stocked/valued in m2; "3 sheets" must never be
@@ -9504,7 +9524,9 @@
     function metalSumHTML(lines) {
       if (isSale) return "";
       var mt = metalTotals(lines, pById);
-      return mt ? '<div class="muted" style="text-align:right;font-size:12px;margin:6px 2px">Metal: ' + msFmt(mt.kg) + ' kg, average ' + esc(ordCcy) + ' ' + msFmt(mt.perKg, 3) + '/kg</div>' : "";
+      var gt = glassTotals(lines, pById);
+      return (mt ? '<div class="muted" style="text-align:right;font-size:12px;margin:6px 2px">Metal: ' + msFmt(mt.kg) + ' kg, average ' + esc(ordCcy) + ' ' + msFmt(mt.perKg, 3) + '/kg</div>' : "") +
+        (gt ? '<div class="muted" style="text-align:right;font-size:12px;margin:6px 2px">Glass: ' + msFmt(gt.m2, 3) + ' m&sup2;, average ' + esc(ordCcy) + ' ' + msFmt(gt.perM2) + '/m&sup2;</div>' : "");
     }
     function rowUnit(tr) {
       var pid = (tr.querySelector(".l-prod") || {}).value || "";
@@ -9559,10 +9581,12 @@
         var _pos = 0;
         // weight and price per kg get their own columns when the purchase holds metal
         var anyMetal = !isSale && linesState.some(function (l) { return !!lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); });
+        // glass shows its square metres and price per m2 the same way
+        var anyGlass = !isSale && linesState.some(function (l) { return !!lineGlassArea(l, l.product_id ? pById(l.product_id) : null); });
         var body = linesState.map(function (l, _pi) {
           // a heading or a note reads across the table, with no numbers against it
           if (l.line_type === "section" || l.line_type === "note") {
-            var wide = (showMatch ? 15 : 8) + (anyMetal ? 2 : 0);
+            var wide = (showMatch ? 15 : 8) + (anyMetal ? 2 : 0) + (anyGlass ? 2 : 0);
             return '<tr><td></td><td colspan="' + wide + '" style="' + (l.line_type === "section" ? "font-weight:700;padding-top:10px" : "font-style:italic;color:var(--ink2)") + '">' + esc(l.name || "") + '</td></tr>';
           }
           _pos++;
@@ -9573,12 +9597,13 @@
             var badge = !l.product_id ? '<span class="badge" title="No product - a cost line, never stocked">Description only</span>' : ((bil > rec + 0.001) ? '<span class="badge unpaid">Billed &gt; received</span>' : (rec >= ord - 0.001 && bil >= ord - 0.001 ? '<span class="badge paid">Matched</span>' : (rec > 0.001 || bil > 0.001 ? '<span class="badge partial">In progress</span>' : '<span class="badge">Not received</span>')));
             matchCells = '<td class="num">' + rec + '</td><td class="num">' + bil + '</td><td>' + badge + '</td>';
           }
-          var dimCell = "", destCell = "", kgCells = "";
+          var dimCell = "", destCell = "", kgCells = "", m2Cells = "";
           if (showMatch) { var dd = lineDimsOf(l); dimCell = '<td class="num muted">' + (dd.w != null ? dd.w : "") + '</td><td class="num muted">' + (dd.h != null ? dd.h : "") + '</td><td class="num muted">' + (dd.third != null ? dd.third : "") + '</td><td class="num muted">' + (dd.area ? msFmt(dd.area, 3) + ' m&sup2;' : "") + '</td>'; destCell = '<td>' + destChip(l.destination) + '</td>'; }
           if (anyMetal) { var mw = lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); kgCells = '<td class="num">' + (mw ? msFmt(mw.kg) : "") + '</td><td class="num"><b>' + (mw ? msFmt(mw.perKg, 3) : "") + '</b></td>'; }
-          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td>' + kgCells + '<td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
+          if (anyGlass) { var ga = lineGlassArea(l, l.product_id ? pById(l.product_id) : null); m2Cells = '<td class="num">' + (ga ? msFmt(ga.m2, 3) : "") + '</td><td class="num"><b>' + (ga ? msFmt(ga.perM2) : "") + '</b></td>'; }
+          return '<tr><td class="num muted">' + _pos + '</td><td>' + esc(l.name) + '</td>' + dimCell + destCell + '<td class="num">' + Number(l.quantity) + '</td><td class="muted">' + esc(l.uom || "") + '</td>' + matchCells + '<td class="num">' + money(l.unit_price) + '</td>' + kgCells + m2Cells + '<td class="num muted">' + (Number(l.discount) ? Number(l.discount) + '%' : '') + '</td><td>' + (amt ? amt + "%" : "-") + '</td><td class="num">' + money(_net(l)) + '</td></tr>';
         }).join("");
-        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th class="u-r">Size W</th><th class="u-r">Size H</th><th class="u-r" title="Length for bars, thickness for sheets">L / Thk</th><th class="u-r">Area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th>' + (anyMetal ? '<th class="u-r">Kg</th><th class="u-r">' + esc(ordCcy) + '/kg</th>' : '') + '<th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + metalSumHTML(linesState) + totHTML();
+        pg.innerHTML = '<table class="o-lines"><thead><tr><th style="width:38px">Pos</th><th>Description</th>' + (showMatch ? '<th class="u-r">Size W</th><th class="u-r">Size H</th><th class="u-r" title="Length for bars, thickness for sheets">L / Thk</th><th class="u-r">Area</th><th>Destination</th>' : "") + '<th class="u-r">' + (showMatch ? "Ordered" : "Qty") + '</th><th>Unit</th>' + (showMatch ? '<th class="u-r">Received</th><th class="u-r">Billed</th><th>3-way match</th>' : '') + '<th class="u-r">Unit Price</th>' + (anyMetal ? '<th class="u-r">Kg</th><th class="u-r">' + esc(ordCcy) + '/kg</th>' : '') + (anyGlass ? '<th class="u-r">Total m&sup2;</th><th class="u-r">' + esc(ordCcy) + '/m&sup2;</th>' : '') + '<th class="u-r">Disc %</th><th>Tax</th><th class="u-r">Subtotal</th></tr></thead><tbody>' + body + '</tbody></table>' + metalSumHTML(linesState) + totHTML();
         var sub0 = linesState.reduce(function (s, l) { return s + _net(l); }, 0), tax0 = linesState.reduce(function (s, l) { var a = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0; return s + _net(l) * a / 100; }, 0);
         setTot(sub0, tax0); return;
       }
@@ -9857,13 +9882,15 @@
       var anyTax = (lns || []).some(function (l) { return !!l.tax_id; });
       // metal lines print their weight and price per kg in their own columns
       var anyMetal = isPO && (lns || []).some(function (l) { return !!lineMetalWeight(l, l.product_id ? pById(l.product_id) : null); });
+      // glass lines print their total square metres and price per m2 in their own columns
+      var anyGlass = isPO && (lns || []).some(function (l) { return !!lineGlassArea(l, l.product_id ? pById(l.product_id) : null); });
       // the four size columns only print when a line has a size
       var anyDims = isPO && (lns || []).some(function (l) { if (l.line_type && l.line_type !== "item") return false; var d = dimOf(l); return d.w != null || d.h != null || d.len != null || d.thk != null; });
       var _ppos = 0;
       var body = lns.map(function (l, _pi) {
         // a heading or a note prints across the table: no position, no figures
         if (l.line_type === "section" || l.line_type === "note") {
-          var cols = (anyDims ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0) + (anyMetal ? 2 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
+          var cols = (anyDims ? 10 : 6) + (anyDisc ? 1 : 0) + (anyTax ? 1 : 0) + (anyMetal ? 2 : 0) + (anyGlass ? 2 : 0);   // Pos, Item, [4 size columns], Qty, Unit, Price, [Disc], [Tax], Amount
           return '<tr><td colspan="' + cols + '" style="' + (l.line_type === "section"
             ? "font-weight:700;padding-top:9px;border-bottom:1px solid #999"
             : "font-style:italic;color:#444") + '">' + esc(l.name || "") + '</td></tr>';
@@ -9878,9 +9905,10 @@
         var dims = anyDims ? '<td class="r">' + (d.w != null ? d.w : "") + '</td><td class="r">' + (d.h != null ? d.h : "") + '</td><td class="r">' + third + '</td><td class="r">' + (d.area ? msFmt(d.area, 3) : "") + '</td>' : "";
         // every row names its item: the product, with the line's description (a mark such as GL01) under it
         var pmw = isPO ? lineMetalWeight(l, l.product_id ? pById(l.product_id) : null) : null;
-        return '<tr><td class="r">' + _ppos + '</td><td class="pitem">' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, isPO ? printDesc(l, d) : l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td class="pu">' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+        var pga = isPO ? lineGlassArea(l, l.product_id ? pById(l.product_id) : null) : null;
+        return '<tr><td class="r">' + _ppos + '</td><td class="pitem">' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, isPO ? printDesc(l, d) : l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td class="pu">' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyGlass ? '<td class="r">' + (pga ? msFmt(pga.m2, 3) : "") + '</td><td class="r">' + (pga ? msFmt(pga.perM2) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
       }).join("");
-      var head = '<th class="r">Pos</th><th>Item</th>' + (anyDims ? '<th class="r" title="Width, mm">W</th><th class="r" title="Height, mm">H</th><th class="r" title="Thickness for sheets, length for bars">T / L</th><th class="r">m&sup2;</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
+      var head = '<th class="r">Pos</th><th>Item</th>' + (anyDims ? '<th class="r" title="Width, mm">W</th><th class="r" title="Height, mm">H</th><th class="r" title="Thickness for sheets, length for bars">T / L</th><th class="r">m&sup2;</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyGlass ? '<th class="r">Total m&sup2;</th><th class="r">' + esc(cc) + '/m&sup2;</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
       var html = '<div class="pinv">' + pdocHead(isSale ? (confirmed ? "Sales Order" : "Quotation") : (confirmed ? "Purchase Order" : "Request for Quotation"), (order && order.number) || "Draft") +
         '<div class="pmeta"><div><div class="pl">' + (isSale ? "Customer" : "Vendor") + '</div><div class="pv">' + esc(partnerName) + '</div>' + pdocPartyAddr(partners.filter(function (p) { return p.id === ((ps && ps.value) || (order && order.partner_id)); })[0]) + '</div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
@@ -10722,13 +10750,15 @@
   // is pushed into the product Cost field so purchasing and stock use it.
   var MATERIAL_FORMS = [["generic", "General item"], ["bar", "Bar / profile"], ["sheet", "Sheet / plate"], ["glass", "Glass unit (IGU / laminated)"], ["liquid", "Liquid (paint, sealant)"], ["roll", "Roll / coil"]];
   var GLASS_CONFIG = [["single", "Single glazed"], ["igu", "Double glazed (IGU)"], ["triple", "Triple glazed"], ["laminated", "Laminated"]];
-  var GLASS_PANE = ["Clear", "Low-E", "Laminated (PVB)", "Tempered", "Heat-strengthened", "Tinted", "Reflective", "Acid-etched", "Ceramic frit"];
+  var GLASS_PANE = ["Clear", "Low-E", "Solar control (coated)", "Laminated (PVB)", "Acoustic laminated", "Fire-rated", "Tempered", "Heat-strengthened", "Tinted", "Reflective", "Acid-etched", "Ceramic frit"];
   var GLASS_FILL = ["Air", "Argon", "Krypton"];
   // Compact glazing make-up, outer -> inner, e.g. "6 / 16 Argon / 6 Low-E".
   function glassMakeupStr(panes, gaps) {
     var parts = [];
     (panes || []).forEach(function (p, i) {
-      var s = (p.t != null && p.t !== "" ? p.t : "") + (p.type && p.type !== "Clear" ? " " + String(p.type).replace(/\s*\(.*\)/, "") : "");
+      // a laminated pane reads by its build ("4/0.76/4"), any other by its thickness;
+      // a named coating or product ("Cool-Lite ST 120", "Pyroclear") says more than the type
+      var s = (p.lam ? p.lam : (p.t != null && p.t !== "" ? p.t : "")) + (p.coat ? " " + p.coat : (p.type && p.type !== "Clear" && !(p.lam && /^Laminated/.test(p.type)) ? " " + String(p.type).replace(/\s*\(.*\)/, "") : ""));
       if (s.trim()) parts.push(s.trim());
       var c = (gaps || [])[i];
       if (c && (c.mm || c.fill)) parts.push(((c.mm != null && c.mm !== "" ? c.mm : "") + (c.fill && c.fill !== "Air" ? " " + c.fill : "")).trim());
@@ -10810,7 +10840,7 @@
     }
     if (form === "glass") {
       var g = sp.glass || {}, gp = g.panes || [], gg = g.gaps || [];
-      function paneRow(i) { var p = gp[i] || {}; return '<div class="ms-f"><label>Pane ' + (i + 1) + ' <span class="muted">(mm / type)</span></label><div style="display:flex;gap:4px"><input id="gl-pt' + i + '" type="number" step="any" style="width:64px" value="' + (p.t != null ? p.t : "") + '" placeholder="mm"><select id="gl-py' + i + '" class="u-flex1"><option value="">-</option>' + GLASS_PANE.map(function (o) { return '<option' + (p.type === o ? " selected" : "") + '>' + o + '</option>'; }).join("") + '</select></div></div>'; }
+      function paneRow(i) { var p = gp[i] || {}; return '<div class="ms-f"><label>Pane ' + (i + 1) + ' <span class="muted">(mm / type)</span></label><div style="display:flex;gap:4px"><input id="gl-pt' + i + '" type="number" step="any" style="width:64px" value="' + (p.t != null ? p.t : "") + '" placeholder="mm"><select id="gl-py' + i + '" class="u-flex1"><option value="">-</option>' + GLASS_PANE.map(function (o) { return '<option' + (p.type === o ? " selected" : "") + '>' + o + '</option>'; }).join("") + '</select></div><div style="display:flex;gap:4px;margin-top:4px"><input id="gl-pl' + i + '" style="width:96px" value="' + esc(p.lam || "") + '" placeholder="build 4/0.76/4" title="Laminated pane build: glass / interlayer / glass, mm"><input id="gl-pc' + i + '" class="u-flex1" value="' + esc(p.coat || "") + '" placeholder="coating / product" title="Coating or product name, e.g. Cool-Lite ST 120, Pyroclear"></div></div>'; }
       function gapRow(i) { var c = gg[i] || {}; return '<div class="ms-f"><label>Cavity ' + (i + 1) + ' <span class="muted">(mm / fill)</span></label><div style="display:flex;gap:4px"><input id="gl-gm' + i + '" type="number" step="any" style="width:64px" value="' + (c.mm != null ? c.mm : "") + '" placeholder="mm"><select id="gl-gf' + i + '" class="u-flex1"><option value="">-</option>' + GLASS_FILL.map(function (o) { return '<option' + (c.fill === o ? " selected" : "") + '>' + o + '</option>'; }).join("") + '</select></div></div>'; }
       return '<div class="ms-grid"><div class="ms-f"><label>Configuration</label><select id="ms-gconfig">' + GLASS_CONFIG.map(function (o) { return '<option value="' + o[0] + '"' + ((g.config || "igu") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' + f("ms-w", "Unit width", d.w, "mm") + f("ms-h", "Unit height", d.h, "mm") + '</div>' +
         '<div class="o-cf-head" style="margin-top:10px;font-size:12px">Make-up (outer &rarr; inner)</div>' +
@@ -10846,7 +10876,7 @@
       cost = ps; html = chip("Area", msFmt(area, 3), "m2") + chip("Weight/sheet", msFmt(wt), "kg") + chip("kg/m2", msFmt(kgm2)) + chip(cc + "/kg", msFmt(pk2)) + chip(cc + "/sheet", msFmt(ps)) + chip(cc + "/m2", msFmt(pm2)); if (area > 0) packNote = "Counted in sheets · 1 sheet = " + msFmt(area, 3) + " m2 in stock";
     } else if (form === "glass") {
       var gw = msNum("ms-w"), gh = msNum("ms-h"), garea = gw * gh / 1e6, gpanes = [], ggaps = [], gtt = 0, gglass = 0;
-      for (var gi = 0; gi < 3; gi++) { var pt = msNum("gl-pt" + gi), py = msVal("gl-py" + gi); if (pt || py) { gpanes.push({ t: pt, type: py }); gtt += pt; gglass += pt; } }
+      for (var gi = 0; gi < 3; gi++) { var pt = msNum("gl-pt" + gi), py = msVal("gl-py" + gi), pl = msVal("gl-pl" + gi), pc = msVal("gl-pc" + gi); if (pt || py || pl) { gpanes.push({ t: pt, type: py, lam: pl || null, coat: pc || null }); gtt += pt; gglass += pt; } }
       for (var gj = 0; gj < 2; gj++) { var gmm = msNum("gl-gm" + gj), gf = msVal("gl-gf" + gj); if (gmm || gf) { ggaps.push({ mm: gmm, fill: gf }); gtt += gmm; } }
       var gwt = garea * (gglass / 1000) * 2500, gb2 = msVal("ms-basis"), gpv2 = msNum("ms-pval"), gunit, gm2;
       if (gb2 === "unit") { gunit = gpv2; gm2 = garea ? gpv2 / garea : 0; } else { gm2 = gpv2; gunit = gpv2 * garea; }
@@ -10895,7 +10925,7 @@
     spec.dims = dims;
     if (fe.value === "glass") {
       var gpanes = [], ggaps = [], gtt = 0, gglass = 0;
-      for (var gi = 0; gi < 3; gi++) { var pt = msNum("gl-pt" + gi), py = msVal("gl-py" + gi); if (pt || py) { gpanes.push({ t: pt || null, type: py || null }); gtt += pt; gglass += pt; } }
+      for (var gi = 0; gi < 3; gi++) { var pt = msNum("gl-pt" + gi), py = msVal("gl-py" + gi), pl = msVal("gl-pl" + gi), pc = msVal("gl-pc" + gi); if (pt || py || pl) { gpanes.push({ t: pt || null, type: py || null, lam: pl || null, coat: pc || null }); gtt += pt; gglass += pt; } }
       for (var gj = 0; gj < 2; gj++) { var gm = msNum("gl-gm" + gj), gf = msVal("gl-gf" + gj); if (gm || gf) { ggaps.push({ mm: gm || null, fill: gf || null }); gtt += gm; } }
       spec.glass = { config: msVal("ms-gconfig") || null, panes: gpanes, gaps: ggaps, ug: msNum("ms-ug") || null, makeup: glassMakeupStr(gpanes, ggaps) };
       if (gtt > 0) dims.t = gtt;
