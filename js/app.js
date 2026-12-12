@@ -9527,7 +9527,7 @@
       fld(isSale ? "Customer" : "Vendor", partnerField) +
       fld("Project", editable ? '<div class="o-projrow"><select id="o-proj"><option value="">(none)</option>' + orderProjects.map(function (pr) { return '<option value="' + pr.id + '"' + ((order && order.project_id === pr.id) ? " selected" : "") + '>' + esc(projLabel(pr)) + '</option>'; }).join("") + '</select><button type="button" id="o-newproj" class="o-newbtn" title="Start a new project for this order">+ New</button></div>' : '<span class="v">' + esc(projLabel(orderProjects.filter(function (pr) { return order && pr.id === order.project_id; })[0]) || "-") + '</span>', "Tag this order to a project/site so open POs show as committed cost in the Project P&L. Use <b>+ New</b> to open a project on the spot without leaving this order.") +
       (isSale ? "" : fld("Cost Code", editable ? '<select id="o-costcode"><option value="">(none)</option>' + orderCosts.map(function (c) { return '<option value="' + c.id + '"' + ((order && order.cost_code_id === c.id) ? " selected" : "") + '>' + esc(c.code) + (c.name ? " - " + esc(c.name) : "") + '</option>'; }).join("") + '</select>' : '<span class="v">' + esc((orderCosts.filter(function (c) { return order && c.id === order.cost_code_id; })[0] || {}).code || "-") + '</span>', "Cost bucket for job costing - this PO rolls up under this code in the Job Cost report.")) +
-      fld("Currency", '<input readonly value="' + esc(S.company.currency_code) + '">') +
+      fld("Currency", '<input readonly value="' + esc(ordCcy) + '">') +
       '</div></div>';
     var title = order ? (order.number || (isSale ? "Draft Quotation" : "Request for Quotation")) : "New";
     document.querySelector(".o-form").innerHTML =
@@ -9563,7 +9563,7 @@
 
     var linesState = lines.map(function (l) { return { id: l.id, line_type: l.line_type || "item", discount: Number(l.discount) || 0, name: l.name, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, product_id: l.product_id, uom: l.uom, size: l.size, width: l.width, height: l.height, thk: sizeThk(l.size), price_basis: l.price_basis, destination: l.destination, qty_received: l.qty_received, qty_billed: l.qty_billed, qty_invoiced: l.qty_invoiced }; });
     function totHTML() { return '<div class="o-tot" id="o-tot"></div>'; }
-    function setTot(sub, tax) { var el = document.getElementById("o-tot"); if (!el) return; el.innerHTML = '<div class="r"><span class="k">Untaxed Amount</span><span>' + S.company.currency_code + " " + money(sub) + '</span></div><div class="r"><span class="k">Taxes</span><span>' + S.company.currency_code + " " + money(tax) + '</span></div><div class="r tt"><span class="k">Total</span><span>' + S.company.currency_code + " " + money(sub + tax) + '</span></div>'; }
+    function setTot(sub, tax) { var el = document.getElementById("o-tot"); if (!el) return; el.innerHTML = '<div class="r"><span class="k">Untaxed Amount</span><span>' + ordCcy + " " + money(sub) + '</span></div><div class="r"><span class="k">Taxes</span><span>' + ordCcy + " " + money(tax) + '</span></div><div class="r tt"><span class="k">Total</span><span>' + ordCcy + " " + money(sub + tax) + '</span></div>'; }
     function pById(idv) { return products.filter(function (x) { return x.id === idv; })[0]; }
     // "Metal: 72.38 kg, average USD 1.425/kg" under the lines of a purchase
     function metalSumHTML(lines) {
