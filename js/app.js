@@ -9006,14 +9006,42 @@
     return hit ? "The project " + hit.name + " already uses the code " + code + ". Choose another code." : "";
   }
   function projLabel(p) { return p ? ((p.code ? p.code + " · " : "") + (p.name || "")) : ""; }
-  // The foot of every printed page: the company and the document's reference on
-  // the left, "Page 2 of 3" on the right (the right is a fixed rule in app.css).
-  // A page margin box only takes a string, so the text is written into a rule.
-  function pdocPageFoot(text) {
+  // The frame of every printed page, drawn in the page margin so the browser
+  // repeats it on each sheet: the company's footer (the note and the details
+  // chosen in Company Profile) with the document's reference and "Page 2 of 3"
+  // under it at the foot of every page, and from page 2 on a slim running head,
+  // the company on the left and the document and its number on the right. Page
+  // 1 keeps the full letterhead, which is part of the document itself. A margin
+  // box only takes a string, so the text is written into a rule.
+  function pfCssStr(v) { return '"' + String(v == null ? "" : v).replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ") + '"'; }
+  // inert parse: an escaped string back to its text, with nothing loaded or run
+  function pfPlain(html) { var d = new DOMParser().parseFromString("<body>" + String(html || ""), "text/html"); return String((d.body && d.body.textContent) || "").replace(/\s+/g, " ").trim(); }
+  function pdocPageFrame(t, left, right) {
     var st = document.getElementById("pdoc-page");
-    if (!st) { st = document.createElement("style"); st.id = "pdoc-page"; document.head.appendChild(st); }
-    var q = String(text || "").replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ");
-    st.textContent = q ? '@page{@bottom-left{content:"' + q + '";font-family:Arial,Helvetica,sans-serif;font-size:7.5pt;color:#777;vertical-align:top;padding-top:4mm}}' : "";
+    if (!st) { st = document.createElement("style"); st.id = "pdoc-page"; }
+    // last in the document, so these page rules win over app.css wherever its link sits
+    document.body.appendChild(st);
+    if (!t) { st.textContent = ""; return; }
+    var acc = /^#[0-9a-f]{3,8}$/i.test(String(t.accent || "")) ? t.accent : "#2f6bff";
+    var fp = pdocFooterParts(t), note = String(fp.note || "").replace(/\s+/g, " ").trim(), det = pfPlain(fp.details);
+    var ref = String(right || "").trim();
+    var font = "font-family:Arial,Helvetica,sans-serif;font-size:7.5pt;color:#6b7079;";
+    var align = t.footer_style === "left" ? "left" : "center";
+    // line 1: the note and the company details; line 2: the reference and the page
+    var foot = (note || det ? pfCssStr([note, det].filter(Boolean).join("   \u00b7   ")) + ' "\\A" ' : "") +
+      pfCssStr((ref ? ref + "   \u00b7   " : "") + "Page ") + ' counter(page) " of " counter(pages)';
+    var headBox = font + "font-size:8pt;vertical-align:bottom;padding-bottom:2.5mm;border-bottom:0.6pt solid " + acc + ";";
+    st.textContent =
+      "@page{margin:21mm 13mm 19mm;" +
+        "@bottom-left{content:none}@bottom-right{content:none}" +
+        "@bottom-center{content:" + foot + ";white-space:pre-wrap;text-align:" + align + ";vertical-align:top;padding-top:3mm;line-height:1.5;" + font +
+          (t.footer_style === "rule" ? "border-top:1.2pt solid " + acc + ";" : "border-top:0.5pt solid #d5d8dd;") + "}" +
+        "@top-left{content:" + pfCssStr(left) + ";" + headBox + "font-weight:700;color:#1b1d22;text-align:left}" +
+        "@top-center{content:\"\";" + headBox + "}" +
+        "@top-right{content:" + pfCssStr(ref) + ";" + headBox + "text-align:right;color:#1b1d22}" +
+      "}" +
+      "@page :first{margin-top:14mm;@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}}" +
+      "@page therm{margin:3mm;@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-center{content:none;border:0}}";
   }
   function pdocPrint(html, opts) {
     opts = opts || {};
@@ -9026,13 +9054,13 @@
     var wrap = document.createElement("div"); wrap.className = "o-print";
     wrap.innerHTML = (draft ? '<div class="pwm" aria-hidden="true">Draft</div>' : "") + html;
     var ref = [title, draft ? "" : num].filter(Boolean).join(" ");
-    pdocPageFoot([pfDisplayName(t), ref].filter(Boolean).join("  \u00b7  "));
+    pdocPageFrame(t, pfDisplayName(t), ref);
     // "Save as PDF" names the file after the page title: make it the document's
     var oldTitle = document.title;
     var fname = [title, draft ? "Draft" : num, opts.party || ""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "-").trim();
     if (fname) document.title = fname;
     document.body.appendChild(wrap); document.body.classList.add("printing"); window.print();
-    setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); document.title = oldTitle; pdocPageFoot(""); }, 400);
+    setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); document.title = oldTitle; pdocPageFrame(null); }, 400);
   }
   function printInvoice(inv, lines, isSale, taxes) {
     var co = S.company, cc = inv.currency_code || co.currency_code;
@@ -21085,7 +21113,7 @@
     document.documentElement.style.setProperty("--print-accent", t.accent || "#2f6bff");
     document.getElementById("print-header").innerHTML = buildPrintHeader(t, title || currentPrintTitle());
     document.getElementById("print-footer").innerHTML = buildPrintFooter(t);
-    pdocPageFoot([pfDisplayName(t), title || currentPrintTitle()].filter(Boolean).join("  \u00b7  "));
+    pdocPageFrame(t, pfDisplayName(t), title || currentPrintTitle());
   }
   function printCurrentPage() { applyPrintFrame(currentPrintTitle()); window.print(); }
   // ---- any form, as a document -------------------------------------------------
