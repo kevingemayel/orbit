@@ -1257,6 +1257,25 @@ button.pri:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
 @media print{
   .o-print .pinv .pfoot,#print-footer{display:none !important}
 }
+/* the running head and foot of a document: rows of a table the browser repeats on
+   every printed page. The slim head is 9mm tall; on page 1 the letterhead is pulled
+   up over it on a white ground, so the first page shows the full letterhead only. */
+.o-print .pframe{width:100%;border-collapse:collapse;border:0}
+.o-print .pframe>thead>tr>td,.o-print .pframe>tfoot>tr>td,.o-print .pframe>tbody>tr>td{padding:0;border:0;vertical-align:top}
+.o-print .pframe>thead{display:table-header-group}
+.o-print .pframe>tfoot{display:table-footer-group}
+.o-print .prun-h{height:9mm;box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:2mm;border-bottom:.6pt solid var(--print-accent,#2f6bff);font:8pt/1.2 Arial,Helvetica,sans-serif;color:#1b1d22}
+.o-print .prun-co{font-weight:700}
+.o-print .prun-h+*{margin-top:0}
+.o-print .pframe>tbody>tr>td{padding-top:3mm}
+.o-print .pframe>tbody .pinv{position:relative}
+.o-print .pframe>tbody .pinv>.ph:first-child{position:relative;z-index:1;margin-top:calc(-9mm - 3mm);background:#fff;box-shadow:0 -3mm 0 #fff}
+.o-print .prun-f{margin-top:5mm;padding-top:2.5mm;border-top:.5pt solid #d5d8dd;font:7.5pt/1.5 Arial,Helvetica,sans-serif;color:#6b7079;text-align:center}
+.o-print .prun-f.pf-left{text-align:left}
+.o-print .prun-f.pf-rule{border-top:1.2pt solid var(--print-accent,#2f6bff)}
+.o-print .prun-note{color:#444}
+.o-print .prun-ref2{margin-top:1px;color:#8a8f98}
+
 .o-print{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
   body.printing .o-print .pinv{padding:0}
@@ -1301,7 +1320,7 @@ button.pri:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none}
 .pinv .psign-s{font-size:9.5px;color:#777;margin-top:1px}
 .pinv .pfoot{margin-top:26px;font-size:10px;color:#777}
 /* an unconfirmed document says so on every page */
-.o-print .pwm{position:fixed;top:42%;left:0;right:0;text-align:center;transform:rotate(-28deg);font:800 120px/1 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(20,22,28,.06);pointer-events:none;z-index:0}
+.o-print .pwm{position:fixed;top:42%;left:0;right:0;text-align:center;transform:rotate(-28deg);font:800 120px/1 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:rgba(20,22,28,.06);pointer-events:none;z-index:5}
 /* a letter-shaped document (minutes, a certificate, a syndicate receipt): prose, not lines */
 .pinv.pletter{font-size:12.5px;line-height:1.6}
 .pinv.pletter p{margin:8px 0}
