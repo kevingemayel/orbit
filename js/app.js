@@ -9016,7 +9016,7 @@
   function pfCssStr(v) { return '"' + String(v == null ? "" : v).replace(/[\\"]/g, "\\$&").replace(/[\r\n]+/g, " ") + '"'; }
   // inert parse: an escaped string back to its text, with nothing loaded or run
   function pfPlain(html) { var d = new DOMParser().parseFromString("<body>" + String(html || ""), "text/html"); return String((d.body && d.body.textContent) || "").replace(/\s+/g, " ").trim(); }
-  function pdocPageFrame(t, left, right) {
+  function pdocPageFrame(t, left, right, inFlow) {
     var st = document.getElementById("pdoc-page");
     if (!st) { st = document.createElement("style"); st.id = "pdoc-page"; }
     // last in the document, so these page rules win over app.css wherever its link sits
@@ -9031,6 +9031,16 @@
     var foot = (note || det ? pfCssStr([note, det].filter(Boolean).join("   \u00b7   ")) + ' "\\A" ' : "") +
       pfCssStr((ref ? ref + "   \u00b7   " : "") + "Page ") + ' counter(page) " of " counter(pages)';
     var headBox = font + "font-size:8pt;vertical-align:bottom;padding-bottom:2.5mm;border-bottom:0.6pt solid " + acc + ";";
+    // A document carries its running head and foot inside the page (pdocFrameHTML),
+    // because margin boxes are drawn by Chrome only, and not at all when the print
+    // dialog's own Headers and footers or Margins settings take over that space.
+    // The margin keeps just the page count, where the browser can draw it.
+    if (inFlow) {
+      st.textContent = "@page{margin:12mm 13mm 13mm;@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}" +
+        "@bottom-right{content:\"Page \" counter(page) \" of \" counter(pages);" + font + "vertical-align:top;padding-top:2mm}}" +
+        "@page therm{margin:3mm;@bottom-right{content:none}}";
+      return;
+    }
     st.textContent =
       "@page{margin:21mm 13mm 19mm;" +
         "@bottom-left{content:none}@bottom-right{content:none}" +
@@ -9043,6 +9053,22 @@
       "@page :first{margin-top:14mm;@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}}" +
       "@page therm{margin:3mm;@top-left{content:none;border:0}@top-center{content:none;border:0}@top-right{content:none;border:0}@bottom-center{content:none;border:0}}";
   }
+  // The document inside a one-cell table whose header and footer rows every
+  // browser repeats at the top and bottom of each printed page (Chrome, Edge,
+  // Firefox and Safari alike, phone or desktop, whatever the dialog's settings):
+  // a slim running head with the company and the document's reference, and the
+  // company's footer with the reference under it. On page 1 the full letterhead
+  // is drawn over the slim head (app.css, .pframe), so only pages 2 on show it.
+  function pdocFrameHTML(t, ref, html) {
+    var fp = pdocFooterParts(t);
+    var head = '<div class="prun-h"><span class="prun-co">' + esc(pfDisplayName(t)) + '</span><span class="prun-ref">' + esc(ref) + '</span></div>';
+    var foot = '<div class="prun-f pf-' + esc(t.footer_style || "centered") + '">' +
+      (fp.note ? '<div class="prun-note">' + esc(fp.note) + '</div>' : '') +
+      (fp.details ? '<div class="prun-det">' + fp.details + '</div>' : '') +
+      (ref ? '<div class="prun-ref2">' + esc(ref) + '</div>' : '') + '</div>';
+    return '<table class="pframe" role="presentation"><thead><tr><td>' + head + '</td></tr></thead>' +
+      '<tfoot><tr><td>' + foot + '</td></tr></tfoot><tbody><tr><td>' + html + '</td></tr></tbody></table>';
+  }
   function pdocPrint(html, opts) {
     opts = opts || {};
     var t = printTplData(), last = __pdocLast || {};
@@ -9052,9 +9078,9 @@
     // a document with no number yet has not been issued, and says so on every page
     var draft = opts.draft != null ? !!opts.draft : /^draft$/i.test(num);
     var wrap = document.createElement("div"); wrap.className = "o-print";
-    wrap.innerHTML = (draft ? '<div class="pwm" aria-hidden="true">Draft</div>' : "") + html;
     var ref = [title, draft ? "" : num].filter(Boolean).join(" ");
-    pdocPageFrame(t, pfDisplayName(t), ref);
+    wrap.innerHTML = (draft ? '<div class="pwm" aria-hidden="true">Draft</div>' : "") + pdocFrameHTML(t, ref, html);
+    pdocPageFrame(t, pfDisplayName(t), ref, true);
     // "Save as PDF" names the file after the page title: make it the document's
     var oldTitle = document.title;
     var fname = [title, draft ? "Draft" : num, opts.party || ""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "-").trim();
@@ -9082,7 +9108,7 @@
       var amt = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0;
       var disc = Number(l.discount) || 0, discTxt = disc ? (Math.round(disc * 100) / 100) + "%" : "";
       var ls = Number(l.quantity) * Number(l.unit_price) * (1 - disc / 100); sub += ls; tax += ls * amt / 100;
-      return '<tr><td><div class="pitem-d">' + esc(l.name) + '</div></td><td class="r">' + Number(l.quantity) + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+      return '<tr><td><div class="pitem-d">' + esc(l.name) + '</div></td><td class="r">' + Number(l.quantity) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(l.unit_price) + '</td><td class="r">' + money(ls) + '</td></tr>';
     }).join("");
     var tot = sub + tax, due = Number(inv.amount_residual != null ? inv.amount_residual : tot);
     var html =
@@ -9091,7 +9117,7 @@
       '<div class="pmeta"><div><div class="pl">Bill to</div><div class="pv">' + esc(partner) + '</div>' + pdocPartyAddr(inv.partners) + '</div>' +
       '<div><div class="pl">' + (isSale ? "Invoice Date" : "Bill Date") + '</div><div class="pv">' + esc(inv.invoice_date || "") + '</div>' +
       '<div class="pl u-mt8">Due Date</div><div class="pv">' + esc(inv.due_date || "-") + '</div></div></div>' +
-      '<table class="' + pdocTableClass() + '"><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Unit Price</th>' + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<table class="' + pdocTableClass() + '"><thead><tr><th>Description</th><th class="r">Qty</th>' + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Unit Price</th><th class="r">Amount</th></tr></thead><tbody>' + body + '</tbody></table>' +
       '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div>' +
       '<div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div>' +
       '<div class="pr ptt"><span>Total</span><span>' + cc + " " + money(tot) + '</span></div>' +
@@ -9979,9 +10005,9 @@
         // every row names its item: the product, with the line's description (a mark such as GL01) under it
         var pmw = isPO ? lineMetalWeight(l, l.product_id ? pById(l.product_id) : null) : null;
         var pga = isPO ? lineGlassArea(l, l.product_id ? pById(l.product_id) : null) : null;
-        return '<tr><td class="r">' + _ppos + '</td><td class="pitem">' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, isPO ? printDesc(l, d) : l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td class="pu">' + esc(l.uom || "") + '</td><td class="r">' + money(l.unit_price) + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyGlass ? '<td class="r">' + (pga ? msFmt(pga.m2, 3) : "") + '</td><td class="r">' + (pga ? msFmt(pga.perM2) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(ls) + '</td></tr>';
+        return '<tr><td class="r">' + _ppos + '</td><td class="pitem">' + pdocItemHTML(l.product_id ? pById(l.product_id) : null, isPO ? printDesc(l, d) : l.name) + '</td>' + dims + '<td class="r">' + Number(l.quantity || 0) + '</td><td class="pu">' + esc(l.uom || "") + '</td>' + (anyMetal ? '<td class="r">' + (pmw ? msFmt(pmw.kg) : "") + '</td><td class="r">' + (pmw ? msFmt(pmw.perKg, 3) : "") + '</td>' : '') + (anyGlass ? '<td class="r">' + (pga ? msFmt(pga.m2, 3) : "") + '</td><td class="r">' + (pga ? msFmt(pga.perM2) : "") + '</td>' : '') + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(l.unit_price) + '</td><td class="r">' + money(ls) + '</td></tr>';
       }).join("");
-      var head = '<th class="r">Pos</th><th>Item</th>' + (anyDims ? '<th class="r" title="Width, mm">W</th><th class="r" title="Height, mm">H</th><th class="r" title="Thickness for sheets, length for bars">T / L</th><th class="r">m&sup2;</th>' : "") + '<th class="r">Qty</th><th>Unit</th><th class="r">Unit price</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyGlass ? '<th class="r">Total m&sup2;</th><th class="r">' + esc(cc) + '/m&sup2;</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Amount</th>';
+      var head = '<th class="r">Pos</th><th>Item</th>' + (anyDims ? '<th class="r" title="Width, mm">W</th><th class="r" title="Height, mm">H</th><th class="r" title="Thickness for sheets, length for bars">T / L</th><th class="r">m&sup2;</th>' : "") + '<th class="r">Qty</th><th>Unit</th>' + (anyMetal ? '<th class="r">Kg</th><th class="r">' + esc(cc) + '/kg</th>' : '') + (anyGlass ? '<th class="r">Total m&sup2;</th><th class="r">' + esc(cc) + '/m&sup2;</th>' : '') + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Unit price</th><th class="r">Amount</th>';
       var html = '<div class="pinv">' + pdocHead(isSale ? (confirmed ? "Sales Order" : "Quotation") : (confirmed ? "Purchase Order" : "Request for Quotation"), (order && order.number) || "Draft") +
         '<div class="pmeta"><div><div class="pl">' + (isSale ? "Customer" : "Vendor") + '</div><div class="pv">' + esc(partnerName) + '</div>' + pdocPartyAddr(partners.filter(function (p) { return p.id === ((ps && ps.value) || (order && order.partner_id)); })[0]) + '</div>' +
         '<div><div class="pl">Date</div><div class="pv">' + esc(dateV) + '</div>' + (validV ? '<div class="pl u-mt8">Valid until</div><div class="pv">' + esc(validV) + '</div>' : "") + (refV ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(refV) + '</div>' : "") + (projCode ? '<div class="pl u-mt8">Project code</div><div class="pv">' + esc(projCode) + '</div>' : "") + '</div></div>' +
