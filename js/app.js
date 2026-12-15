@@ -16718,7 +16718,7 @@
             cfg._qcols = true;
             apQuestionList(forms).forEach(function (q) {
               if (q.maps && core[q.maps]) return;
-              cfg.columns.push({ label: q.label, key: "q_" + q.id, hide: true, num: q.type === "number" || q.type === "rating",
+              cfg.columns.push({ label: q.label, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
                 get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
             });
           }
@@ -16840,12 +16840,12 @@
           '<b class="muted" style="min-width:26px">' + (i + 1) + '</b>' +
           '<input data-k="label" value="' + esc(q.label || "") + '" placeholder="' + (t === "section" ? "Section title" : "Question") + '" aria-label="Question ' + (i + 1) + '" style="flex:2;min-width:200px">' +
           '<select data-k="type" aria-label="Answer type" style="flex:1;min-width:150px">' + opt(APQ_TYPES, t) + '</select>' +
-          (t === "section" ? "" : '<label class="apf-ck"><input type="checkbox" data-k="required"' + (q.required ? " checked" : "") + '> Required</label>') +
+          (t === "section" ? "" : '<label class="apf-ck"><input type="checkbox" data-k="required"' + (q.required ? " checked" : "") + '> Required</label><label class="apf-ck" title="Show this answer as a column on the Applicants list"><input type="checkbox" data-k="col"' + (q.col ? " checked" : "") + '> Column</label>') +
           '<span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="btn sm" data-mv="-1" aria-label="Move up"' + (i ? "" : " disabled") + '>&uarr;</button><button type="button" class="btn sm" data-mv="1" aria-label="Move down"' + (i < qs.length - 1 ? "" : " disabled") + '>&darr;</button><button type="button" class="btn sm u-bad" data-rm="1" aria-label="Remove question">&times;</button></span>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px">' +
           '<label class="apf-l">Help text<textarea data-k="help" rows="2" data-enter="own">' + esc(q.help || "") + '</textarea></label>' +
-          (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + (t !== "dropdown" ? '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span>' : "") + '</label>' : "") +
+          (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span></label>' : "") +
           (t === "number" ? '<label class="apf-l">Lowest<input type="number" data-k="min" value="' + (q.min != null ? q.min : "") + '"></label><label class="apf-l">Highest<input type="number" data-k="max" value="' + (q.max != null ? q.max : "") + '"></label>' : "") +
           (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
           (t === "file" ? '<label class="apf-l">Allowed file types<input data-k="accept" value="' + esc(q.accept || "pdf,doc,docx") + '"></label><label class="apf-l">Max size (MB)<input type="number" min="1" max="20" data-k="max_mb" value="' + (q.max_mb || 10) + '"></label><label class="apf-l">Max files<input type="number" min="1" max="5" data-k="max_files" value="' + (q.max_files || 1) + '"></label>' : "") +
@@ -16863,7 +16863,7 @@
           else if (k === "show_q") { if (v) { q.show_if = q.show_if && q.show_if.q === v ? q.show_if : { q: v, "in": [] }; } else delete q.show_if; }
           else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
           else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
-          else if (k === "required" || k === "other") { if (v) q[k] = true; else delete q[k]; }
+          else if (k === "required" || k === "other" || k === "col") { if (v) q[k] = true; else delete q[k]; }
           else if (v === "") delete q[k]; else q[k] = v;
         });
       });

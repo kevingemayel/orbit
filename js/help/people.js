@@ -1448,6 +1448,7 @@ orbitScreenHelp({
       ["Thank-you message", "What the applicant sees after sending.", "optional"],
       ["Question", "What you ask. Every question needs one.", "required"],
       ["Answer type", "Short answer, Long answer, Email, Phone, Number, Date, Choice (pick one), Choice (pick several), Dropdown, Rating, File upload, or Section heading to start a new part.", "required"],
+      ["Column", "Shows this answer as its own column on the Applicants list from the start. Every other question can still be added from the list's column chooser.", "optional"],
       ["Required", "The form will not send until it is answered. A question that is hidden by its Show only when rule is never required.", "optional"],
       ["Help text", "Smaller text under the question, for example the format you expect.", "optional"],
       ["Choices", "For choice and dropdown questions: one choice per line. Tick Add Other to let people type their own.", "optional"],

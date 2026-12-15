@@ -82,12 +82,13 @@
       var ctl = "", ra = req ? " required aria-required=\"true\"" : "";
       var t = q.type || "text";
       if (t === "textarea") ctl = '<textarea id="' + id + '" name="' + esc(q.id) + '"' + ra + hid + ' maxlength="8000"></textarea>';
-      else if (t === "dropdown") ctl = '<select id="' + id + '" name="' + esc(q.id) + '"' + ra + hid + '><option value="">Select...</option>' + (q.options || []).map(function (o) { return '<option>' + esc(o) + '</option>'; }).join("") + '</select>';
+      else if (t === "dropdown") ctl = '<select id="' + id + '" name="' + esc(q.id) + '"' + ra + hid + '><option value="">Select...</option>' + (q.options || []).map(function (o) { return '<option>' + esc(o) + '</option>'; }).join("") + (q.other ? '<option value="__other">Other</option>' : "") + '</select>' +
+        (q.other ? '<input type="text" class="oa-other" data-other="' + esc(q.id) + '" aria-label="Other: ' + esc(q.label) + '" placeholder="Please specify" hidden maxlength="300">' : "");
       else if (t === "choice" || t === "multi") {
         var it = t === "choice" ? "radio" : "checkbox";
         ctl = '<div class="oa-opts" role="' + (t === "choice" ? "radiogroup" : "group") + '" aria-labelledby="' + id + '-l"' + hid + '>' + (q.options || []).map(function (o, i) {
           return '<label class="oa-opt"><input type="' + it + '" name="' + esc(q.id) + '" value="' + esc(o) + '"> <span>' + esc(o) + '</span></label>';
-        }).join("") + (q.other ? '<label class="oa-opt"><input type="' + it + '" name="' + esc(q.id) + '" value="__other"> <span>Other</span></label><input type="text" class="oa-other" data-other="' + esc(q.id) + '" aria-label="Other: ' + esc(q.label) + '" hidden maxlength="300">' : "") + '</div>';
+        }).join("") + (q.other ? '<label class="oa-opt"><input type="' + it + '" name="' + esc(q.id) + '" value="__other"> <span>Other</span></label><input type="text" class="oa-other" data-other="' + esc(q.id) + '" aria-label="Other: ' + esc(q.label) + '" placeholder="Please specify" hidden maxlength="300">' : "") + '</div>';
       } else if (t === "rating") {
         var n = q.max || 5; ctl = '<div class="oa-stars" role="radiogroup" aria-labelledby="' + id + '-l">';
         for (var i = 1; i <= n; i++) ctl += '<label title="' + i + '"><input type="radio" name="' + esc(q.id) + '" value="' + i + '"><span aria-hidden="true">&#9733;</span><span style="position:absolute;left:-9999px">' + i + ' of ' + n + '</span></label>';
@@ -103,7 +104,7 @@
       }
       var isGroup = /^(choice|multi|rating)$/.test(t);
       h += '<div class="oa-q ' + cls("field") + (wide ? " " + cls("full") : "") + '" data-q="' + esc(q.id) + '">' +
-        (isGroup ? '<span id="' + id + '-l">' + lab + '</span>' : '<label for="' + id + '" id="' + id + '-l">' + lab + '</label>') + help + ctl +
+        (isGroup ? '<span class="oa-lab" id="' + id + '-l">' + lab + '</span>' : '<label class="oa-lab" for="' + id + '" id="' + id + '-l">' + lab + '</label>') + help + ctl +
         '<span class="oa-err" role="alert" hidden></span></div>';
     });
     closeGrid();
@@ -124,7 +125,9 @@
         }).filter(Boolean);
         return t === "multi" ? (picked.length ? picked : null) : (picked[0] || null);
       }
-      var e = form.querySelector('[name="' + q.id + '"]'); var v = e ? e.value.trim() : ""; return v || null;
+      var e = form.querySelector('[name="' + q.id + '"]'); var v = e ? e.value.trim() : "";
+      if (v === "__other") { var oo = form.querySelector('[data-other="' + q.id + '"]'); v = oo ? oo.value.trim() : ""; }
+      return v || null;
     }
     function visible(q, seen) {
       var r = q.show_if; if (!r || !r.q) return true;
@@ -145,7 +148,8 @@
       });
       endSec();
       form.querySelectorAll("[data-other]").forEach(function (o) {
-        var pick = form.querySelector('[name="' + o.getAttribute("data-other") + '"][value="__other"]'); o.hidden = !(pick && pick.checked);
+        var nm = o.getAttribute("data-other"), sel = form.querySelector('select[name="' + nm + '"]');
+        var pick = form.querySelector('input[name="' + nm + '"][value="__other"]'); o.hidden = sel ? sel.value !== "__other" : !(pick && pick.checked);
       });
       form.querySelectorAll(".oa-stars").forEach(function (s) {
         var c = s.querySelector("input:checked"), n = c ? +c.value : 0;
