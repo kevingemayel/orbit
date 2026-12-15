@@ -86,6 +86,8 @@ const MUTATIONS = {
     s => s.replace('if (tr.dataset.ltype && tr.dataset.ltype !== "item") return;   // a heading or a note is in no total', ""),
   "a discount on a line reaches every total that quotes it":
     s => s.replace("var ln = q * ru.unit * (1 - disc / 100);", "var ln = q * ru.unit;"),
+  "a purchase order is confirmed only with a product on every line":
+    s => s.replace("if (!isSale && confirmIt) {\n        var _noProd", "if (false) {\n        var _noProd"),
   "a product tree is read by company, never by organisation":
     s => s.replace('.from("classification_nodes").select("*").eq("company_id", S.company.id).order("sort")', '.from("classification_nodes").select("*").eq("org_id", S.company.org_id).order("sort")'),
   "rich text on a document is rebuilt, never passed through":
