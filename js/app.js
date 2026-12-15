@@ -16728,7 +16728,16 @@
                 get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
             });
           }
-          return res[0] || [];
+          // answers kept under keys no form asks (an import's own columns, e.g. "Excel status") get columns too
+          var rows = res[0] || [], known = {};
+          apQuestionList(forms).forEach(function (q) { known[q.id] = 1; });
+          cfg.columns.forEach(function (c) { if (c.key && c.key.indexOf("x_") === 0) known[c.key.slice(2)] = 1; });
+          var extra = [];
+          rows.forEach(function (a) { Object.keys(a.answers || {}).forEach(function (k) { if (!known[k]) { known[k] = 1; extra.push(k); } }); });
+          extra.sort().forEach(function (k) {
+            cfg.columns.push({ label: k, key: "x_" + k, hide: true, get: function (a) { return esc(apAnswerText((a.answers || {})[k])); } });
+          });
+          return rows;
         });
       },
       searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.phone || "") + " " + (a.position || "") + " " + (a.source || "") + " " + JSON.stringify(a.answers || {}); },
