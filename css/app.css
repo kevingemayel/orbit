@@ -3783,3 +3783,9 @@ tr.o-grp-tools td .btn{margin-right:6px}
 #rep .o-rt td{padding:5px 10px;border-bottom:1px solid color-mix(in srgb,var(--ink3) 35%,var(--line))}
 #rep .o-rt .sec td{background:color-mix(in srgb,var(--ink) 12%,var(--panel));color:var(--ink);font-weight:800;border-top:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);padding:7px 10px}
 #rep .o-rt tr.tot td{font-weight:700;border-top:1px solid var(--ink3)}
+
+/* Recruitment > Application forms: one card per question */
+.apf-q .apf-l{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.apf-q .apf-l .muted{font-weight:400}
+.apf-q .apf-ck{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
+.apf-q input[type=checkbox]{width:auto;margin:0}
