@@ -589,6 +589,13 @@
           : ok(need.length + " places apply the line discount");
       } },
 
+    { name: "a purchase order is confirmed only with a product on every line",
+      why: "Purchase orders were confirmed with free-text lines (machines, die costs, VAT, rounding) that no product, stock card or price history could see, and their totals drifted from the supplier's PI by cents. Migration 266 makes the database refuse it; the form says so first, in words.",
+      run: function (src) {
+        return /if \(!isSale && confirmIt\) \{\s*var _noProd = lns\.filter/.test(src) ? ok("the order form checks products before confirming")
+          : bad("the order form no longer checks that every line has a product before confirming");
+      } },
+
     { name: "a product tree is read by company, never by organisation",
       why: "classification_nodes was keyed on org_id, so every company in an organisation saw every other one's Family and Type tree: Space Work opened its product form and found ALGECO's 1,811 brands, series and models in the pickers. A catalogue's structure is as private as the catalogue itself. Migration 217 put a company on the node and scoped the policies to it, and this check keeps the app on the same side of the line, because the two failures are silent: a read left on org_id now returns nothing at all, and an insert that forgets the company writes a node no screen can ever show.",
       run: function (src) {

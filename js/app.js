@@ -9826,6 +9826,12 @@
         return l.quantity * l.unit_price || l.name !== "Item";
       });
       if (!lns.length) { toast("Add at least one line"); return null; }
+      // a confirmed purchase order names a product on every line (services too: cutting, bending, freight),
+      // so stock, cost and the price history stay traceable. The database refuses it as well (migration 266).
+      if (!isSale && confirmIt) {
+        var _noProd = lns.filter(function (l) { return (!l.line_type || l.line_type === "item") && !l.product_id; });
+        if (_noProd.length) { toast(_noProd.length + (_noProd.length === 1 ? " line has" : " lines have") + ' no product ("' + (_noProd[0].name || "Item") + '"). Pick a product on every line before confirming; use a service product for work such as cutting, bending or freight.'); return null; }
+      }
       var lineNet = function (l) { return l.quantity * l.unit_price * (1 - (Number(l.discount) || 0) / 100); };
       var untax = lns.reduce(function (s, l) { return s + lineNet(l); }, 0);
       var tax = lns.reduce(function (s, l) { var a = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0; return s + lineNet(l) * a / 100; }, 0);
