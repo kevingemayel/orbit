@@ -1364,9 +1364,9 @@ orbitScreenHelp({
 
   "rec.applicants": {
     title: "Applicants",
-    what: "Applicants are people who have applied to work for you, tracked through the hiring stages <b>New</b>, <b>Screening</b>, <b>Interview</b>, <b>Offer</b>, <b>Hired</b> and <b>Rejected</b>. Each applicant has contact details, the job position applied for, where they came from, a rating, the date applied, a link to their CV and notes. The kanban view shows the pipeline stage by stage.",
+    what: "Applicants are people who have applied to work for you, tracked through the hiring stages <b>New</b>, <b>Screening</b>, <b>Interview</b>, <b>Offer</b>, <b>Hired</b> and <b>Rejected</b>. Each applicant has contact details, the job position applied for, where they came from, a rating, the date applied, their CV and notes. People who apply through your website form (set up on <b>Recruitment &rsaquo; Application forms</b>) arrive here by themselves on <b>New</b>, with every answer they gave and their CV attached. The list works like a spreadsheet: sort, filter and group any column, and show one column per form question from the column chooser. The kanban view shows the pipeline stage by stage.",
     when: [
-      "A CV or application arrives.",
+      "A CV or application arrives by email or by hand. Website applications need nothing from you: they appear on their own.",
       "After a screening call or interview, to move the person on and note what you thought.",
       "Reviewing everyone in the pipeline for a position."
     ],
@@ -1390,8 +1390,10 @@ orbitScreenHelp({
       ["Source", "Where they came from, for example LinkedIn or a referral. Used by the Source grouping.", "optional"],
       ["Rating (1-5)", "Your overall score, shown as stars. 0 means not rated; anything above 5 is saved as 5.", "optional"],
       ["Applied date", "When they applied. Starts as today.", "optional"],
-      ["CV link", "A web address where their CV is stored.", "optional"],
-      ["Notes", "Interview notes and anything else worth keeping.", "optional"]
+      ["CV link", "A web address where their CV is stored, if it is kept somewhere else.", "optional"],
+      ["Notes", "Interview notes and anything else worth keeping.", "optional"],
+      ["Application", "Shown on an applicant who applied through a website form: every question in the form's order with their answer, and when they sent it. Read only, so the record of what they told you stays as they wrote it.", "auto"],
+      ["CV and documents", "Files attached to the applicant. A website applicant's CV is already here. Click a file to view it in Orbit; use Add to attach more.", "optional"]
     ],
     buttons: [
       ["New", "Opens a blank applicant."],
@@ -1399,13 +1401,15 @@ orbitScreenHelp({
       ["Discard", "Returns to the list without saving."],
       ["Move to (stage), Hire, Reject", "Shown on a saved applicant, one button for every stage except the current one. Saves what is on screen and moves the applicant to that stage in one click."],
       ["Delete", "Shown on a saved applicant to people who can manage the Recruitment app. Asks you to confirm, then deletes the record."],
-      ["Filters", "One filter per stage."],
-      ["Group By", "Group by Stage or by Source."],
+      ["Filters", "One filter per stage, and From the website for applicants who used an application form."],
+      ["Group By", "Group by Stage, Position or Source."],
+      ["Columns", "The column chooser on the list adds a column for any question of your application forms (salary, experience, availability...). Click a column heading to sort it, filter it to some values, or group by it. Click a Stage, Rating, Name, Email, Phone or Notes cell to change it in place."],
       ["Kanban", "Shows applicants as cards on a board, each with name, email, source and rating."]
     ],
     after: "Nothing changes in the accounts or in other apps. A hired applicant is not turned into an employee, and does not change the headcount on Job Positions. Applicants are personal data: the privacy tools in Settings look people up as contacts, employees or leads, and erasing a person there also clears the same email address on applicants. Nothing deletes old applicants automatically, so delete them when you no longer need them.",
     links: [
-      { name: "Job Positions", how: "The roles applicants are filed against.", to: "hr.jobs" },
+      { name: "Job Positions", how: "The roles applicants are filed against. A website applicant whose position answer matches a role's name is filed against it.", to: "hr.jobs" },
+      { name: "Application forms", how: "The questions your website asks. Each application lands here.", to: "rec.forms" },
       { name: "Employees", how: "Add a hired applicant here by hand.", to: "hr.emp" },
       { name: "Privacy &amp; data requests", how: "Answer a request to see or delete what you hold about someone.", to: "settings.privacy" }
     ],
@@ -1416,6 +1420,67 @@ orbitScreenHelp({
     ],
     tips: [
       "Always fill in the email: it is how the privacy tools find the person if they ask what you hold."
+    ]
+  },
+
+  "rec.forms": {
+    title: "Application forms",
+    what: "An <b>application form</b> is the job application your website shows: its sections, questions, help text, choices, which questions are required, and questions that only appear after a certain answer. When someone sends it, Orbit creates an applicant on <b>New</b> with every answer and the CV attached, so nobody copies anything from email or a spreadsheet. One form can serve every role (with a Position question), or you can keep one per role.",
+    when: [
+      "You want applications from your website to go straight into Applicants.",
+      "A question changes, for example a new role in the Position list.",
+      "You open or close hiring: Published shows the form, Draft hides it."
+    ],
+    how: [
+      "Open <b>Recruitment &rsaquo; Application forms</b> and click <span class='man-key'>New</span>. It starts with Full name, Email, Phone and CV. For this example, a hotel is hiring front desk and housekeeping staff.",
+      "Click <span class='man-key'>Add question</span>, type <i>Position</i>, choose <i>Choice (pick one)</i>, type <i>Front desk</i> and <i>Housekeeping</i> on two lines in <b>Choices</b>, tick <b>Required</b>, and set <b>Fills the applicant's</b> to <i>Position applied for</i>.",
+      "Add <i>Languages spoken</i> as <i>Choice (pick several)</i>, then set its <b>Show only when</b> to <i>Position</i> and type <i>Front desk</i> under it. Only front desk applicants will see it.",
+      "Use the arrows to put the questions in order and <span class='man-key'>Add section</span> to start a new part with its own title and help text.",
+      "Set <b>Published</b> to <i>Published</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the website snippet under the questions.",
+      "Click <span class='man-key'>Copy snippet</span> and paste it into your careers page, or send people the link from <span class='man-key'>Open the form page</span>.",
+      "Send a test application, then open <b>Applicants</b>: it is there on New, with the answers and the CV. Delete the test when done."
+    ],
+    fields: [
+      ["Form title", "The box at the top. Shown as the form's heading unless the website hides it.", "required"],
+      ["Published", "Draft or Published. Only a published form can be opened or sent from a website.", "optional"],
+      ["Form code", "A short name such as apply, used by the snippet and the link to pick this form. Two forms in one company cannot share a code.", "required"],
+      ["Intro", "Text above the questions, for example what happens after applying.", "optional"],
+      ["Thank-you message", "What the applicant sees after sending.", "optional"],
+      ["Question", "What you ask. Every question needs one.", "required"],
+      ["Answer type", "Short answer, Long answer, Email, Phone, Number, Date, Choice (pick one), Choice (pick several), Dropdown, Rating, File upload, or Section heading to start a new part.", "required"],
+      ["Column", "Shows this answer as its own column on the Applicants list from the start. Every other question can still be added from the list's column chooser.", "optional"],
+      ["Required", "The form will not send until it is answered. A question that is hidden by its Show only when rule is never required.", "optional"],
+      ["Help text", "Smaller text under the question, for example the format you expect.", "optional"],
+      ["Choices", "For choice and dropdown questions: one choice per line. Tick Add Other to let people type their own.", "optional"],
+      ["Lowest, Highest", "For Number: answers outside this range are refused.", "optional"],
+      ["Allowed file types, Max size, Max files", "For File upload: for example pdf,doc,docx, up to 10 MB, 1 file. The file is attached to the applicant.", "optional"],
+      ["Fills the applicant's", "Which answer becomes the applicant's name, first or last name, email, phone or position. Mark these so the Applicants list shows them in its own columns.", "optional"],
+      ["Show only when", "Shows this question (or a whole section) only when an earlier choice question has one of the answers you list, one per line.", "optional"]
+    ],
+    buttons: [
+      ["New", "Starts a form with name, email, phone and CV questions."],
+      ["Add question, Add section", "Adds a question or a section heading at the end."],
+      ["Up and down arrows", "Move a question."],
+      ["&times;", "Removes a question. Rules that depended on it are cleared."],
+      ["Save", "Saves the form. Changes show on the website at once."],
+      ["Copy snippet", "Copies the two lines to paste into your website."],
+      ["Open the form page", "Opens the form on its own page, to share as a link."],
+      ["Delete", "Deletes the form. Applicants who used it keep their answers."]
+    ],
+    after: "Each application creates an applicant on New with Source <i>Website</i>, its answers, and the CV as an attached file. If the position answer matches a Job Position's name it is filed against that role. Spam is held back by a hidden trap field, a minimum time to fill the form, a limit of one application per email every 10 minutes and a cap per hour. Files only go into the applicant they belong to and are private to your company.",
+    links: [
+      { name: "Applicants", how: "Where applications land.", to: "rec.applicants" },
+      { name: "Job Positions", how: "Name positions the same as your Position choices so applicants are filed against them.", to: "hr.jobs" }
+    ],
+    mistakes: [
+      ["Every question needs a title", "A question has an empty title box. Type the question or remove it."],
+      ["Add choices to: (question)", "A choice or dropdown question has no choices. Add one per line."],
+      ["Another form already uses the code", "Change the Form code."],
+      ["This application form is not available (on the website)", "The form is on Draft, or the snippet's form code does not match. Publish it, or copy the snippet again."]
+    ],
+    tips: [
+      "Ask only what you will use. Every question is personal data you have to look after.",
+      "Changing a question's wording keeps earlier answers under it; removing a question keeps them on the applicant too."
     ]
   },
 

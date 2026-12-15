@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job application</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#f4f2ec;color:#191a1f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+.card{background:#fff;border:1px solid #e6e1d7;border-radius:14px;padding:24px 24px 28px}
+.co{font-size:13px;color:#575a63;margin:0 0 4px}
+.foot{font-size:12px;color:#8b8d95;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="card"><div id="f" data-orbit-apply></div></div>
+  <p class="foot">Your application goes to the company only. It is stored privately and never shared.</p>
+</main>
+<script>
+(function () {
+  var p = new URLSearchParams(location.search), el = document.getElementById("f");
+  var c = p.get("c") || "", f = p.get("f") || "apply";
+  if (!/^[0-9a-f-]{36}$/i.test(c)) { el.removeAttribute("data-orbit-apply"); el.textContent = "This link is incomplete. Please ask the company for the application link again."; return; }
+  el.setAttribute("data-company", c); el.setAttribute("data-form", f);
+})();
+</script>
+<script src="/js/orbit-apply.js" defer></script>
+</body>
+</html>

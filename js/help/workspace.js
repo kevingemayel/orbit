@@ -2178,7 +2178,7 @@ orbitScreenHelp({
       { name: "Applications", how: "Every application sent through a role's Apply form, with the role it was for.", to: "web.applications" },
       { name: "Sites", how: "Add a <b>Careers (from HR)</b> section to a page to list your published roles there.", to: "web.sites" },
       { name: "Connect a site", how: "The careers snippet shows the same published roles on a website you keep elsewhere.", to: "web.connect" },
-      { name: "Applicants", how: "Recruitment's own list. It is separate from these roles, so a person you want to take forward is added there by hand.", to: "rec.applicants" },
+      { name: "Applicants", how: "Recruitment's own list. Every application sent through a role's Apply form is also added there on New, so you can take it forward.", to: "rec.applicants" },
       { name: "Job Positions", how: "The positions kept in HR are a separate list from the roles you advertise here.", to: "hr.jobs" }
     ],
     mistakes: [
@@ -2229,7 +2229,7 @@ orbitScreenHelp({
     after: "An application is only stored. It does not create an applicant in Recruitment, a contact or an employee, and Orbit does not email you when one arrives, so check this screen while a role is open. What is kept is the role, the time and what the person typed: name, email, CV link and message. No IP address is recorded.",
     links: [
       { name: "Careers", how: "The roles people apply for. A role with an External apply link sends applicants elsewhere, so they never appear here.", to: "web.jobs" },
-      { name: "Applicants", how: "Recruitment's pipeline. Add a candidate there by hand to move them through interviews; nothing is copied across for you.", to: "rec.applicants" },
+      { name: "Applicants", how: "Recruitment's pipeline. Every application sent here is also added there on New, ready to move through interviews.", to: "rec.applicants" },
       { name: "Privacy &amp; data requests", how: "It finds contacts, employees and leads, not applications. Exporting one of those people includes applications with the same email; erasing them clears the Email on those applications, while the name, CV link and message stay.", to: "settings.privacy" }
     ],
     mistakes: [

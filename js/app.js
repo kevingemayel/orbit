@@ -98,6 +98,7 @@
   renderAppraisalForm = navScreen("renderAppraisalForm", renderAppraisalForm);
   renderSignForm = navScreen("renderSignForm", renderSignForm);
   renderApplicantForm = navScreen("renderApplicantForm", renderApplicantForm);
+  renderApplicantFormSetup = navScreen("renderApplicantFormSetup", renderApplicantFormSetup);
   renderArticleView = navScreen("renderArticleView", renderArticleView);
   renderArticleForm = navScreen("renderArticleForm", renderArticleForm);
   renderSiteDiaryForm = navScreen("renderSiteDiaryForm", renderSiteDiaryForm);
@@ -2128,6 +2129,7 @@
       name: "Recruitment", icon: "☺", color: "#db2777", color2: "#be185d", home: "rec.applicants",
       menus: [
         { label: "Applicants", action: "rec.applicants" },
+        { label: "Application forms", action: "rec.forms" },
         { label: "Job Positions", action: "hr.jobs" }
       ]
     },
@@ -2248,7 +2250,7 @@
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
-    "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "kb.articles": "knowledge",
+    "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "rec.forms": "recruitment", "kb.articles": "knowledge",
     "web.sites": "website", "web.subs": "website", "web.site": "website", "web.page": "website", "web.jobs": "website", "web.job": "website", "web.applications": "website", "web.connect": "website",
     "svc.tickets": "service", "svc.ticket": "service", "svc.warranties": "service", "svc.warranty": "service", "svc.schedule": "service", "svc.ppm": "service",
     "acc.einvoice": "accounting",
@@ -5110,6 +5112,7 @@
       case "pos.orders": return renderList(cfgPosOrders());
       case "pos.sessions": return renderPosSessions();
       case "rec.applicants": return renderList(cfgApplicants());
+      case "rec.forms": return renderList(cfgApplicantForms());
       case "kb.articles": return renderList(cfgArticles());
       case "settings.users": return renderUsers();
       case "settings.access": return renderAccessReview();
@@ -16684,25 +16687,63 @@
   }
 
   // ============================ RECRUITMENT ============================
+  // Applicants arrive by hand (New) or by themselves from a website application
+  // form (Recruitment > Application forms). A website applicant carries every
+  // answer in applicants.answers, keyed by question id, and the CV as a media file.
   var APP_STAGES = [["new", "New"], ["screening", "Screening"], ["interview", "Interview"], ["offer", "Offer"], ["hired", "Hired"], ["rejected", "Rejected"]];
+  var APQ_TYPES = [["section", "Section heading"], ["text", "Short answer"], ["textarea", "Long answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "Choice (pick one)"], ["multi", "Choice (pick several)"], ["dropdown", "Dropdown"], ["rating", "Rating"], ["file", "File upload"]];
+  var APQ_MAPS = [["", "(nothing)"], ["name", "Applicant name"], ["first_name", "First name"], ["last_name", "Last name"], ["email", "Email"], ["phone", "Phone"], ["position", "Position applied for"]];
   function appStageLabel(s) { var m = APP_STAGES.filter(function (x) { return x[0] === s; })[0]; return m ? m[1] : s; }
+  // an answer as text: lists joined, dates as typed, nothing as ""
+  function apAnswerText(v) { return v == null ? "" : Array.isArray(v) ? v.join(", ") : String(v); }
+  // every question of the company's forms, in form order, one entry per question id
+  function apQuestionList(forms) {
+    var seen = {}, out = [];
+    (forms || []).forEach(function (f) { (f.questions || []).forEach(function (q) { if (q && q.id && q.type !== "section" && !seen[q.id]) { seen[q.id] = 1; out.push(q); } }); });
+    return out;
+  }
   function cfgApplicants() {
-    return {
-      title: "Applicants", pageSize: 100,
-      fetch: function () { return sb.from("applicants").select("*").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
-      searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.source || ""); },
+    var forms = [];
+    var core = { name: 1, first_name: 1, last_name: 1, email: 1, phone: 1, position: 1 };
+    var cfg = {
+      title: "Applicants", pageSize: 100, table: "applicants", editTable: "applicants",
+      fetch: function () {
+        return Promise.all([
+          allRows(function () { return sb.from("applicants").select("*, hr_jobs(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }); }),
+          sb.from("applicant_forms").select("id,title,questions").eq("company_id", S.company.id).order("created_at")
+        ]).then(function (res) {
+          forms = (res[1] && res[1].data) || [];
+          // one column per form question, hidden until shown from the column chooser (Excel-like)
+          if (!cfg._qcols) {
+            cfg._qcols = true;
+            apQuestionList(forms).forEach(function (q) {
+              if (q.maps && core[q.maps]) return;
+              cfg.columns.push({ label: q.label, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
+                get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
+            });
+          }
+          return res[0] || [];
+        });
+      },
+      searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.phone || "") + " " + (a.position || "") + " " + (a.source || "") + " " + JSON.stringify(a.answers || {}); },
       columns: [
-        { label: "Name", get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
-        { label: "Email", get: function (a) { return '<span class="muted">' + esc(a.email || "") + '</span>'; } },
-        { label: "Stage", get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
-        { label: "Rating", get: function (a) { var n = Number(a.rating || 0); return n ? "★".repeat(Math.min(5, n)) : '<span class="muted">-</span>'; } },
-        { label: "Applied", get: function (a) { return '<span class="muted">' + esc(a.applied_date || "") + '</span>'; } }
+        { label: "Applied", key: "applied", get: function (a) { return '<span class="muted">' + esc(a.applied_date || (a.created_at || "").slice(0, 10)) + '</span>'; } },
+        { label: "Name", key: "name", edit: { field: "name", type: "text" }, get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
+        { label: "Position", key: "position", get: function (a) { return esc(a.hr_jobs ? a.hr_jobs.name : (a.position || "")); } },
+        { label: "Stage", key: "stage", edit: { field: "stage", type: "select", options: APP_STAGES.map(function (s) { return [s[0], s[1]]; }) }, get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
+        { label: "Rating", key: "rating", num: true, edit: { field: "rating", type: "number" }, get: function (a) { var n = Number(a.rating || 0); return n ? "★".repeat(Math.min(5, n)) : '<span class="muted">-</span>'; } },
+        { label: "Email", key: "email", edit: { field: "email", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.email || "") + '</span>'; } },
+        { label: "Phone", key: "phone", edit: { field: "phone", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.phone || "") + '</span>'; } },
+        { label: "Source", key: "source", hide: true, get: function (a) { return esc(a.source || ""); } },
+        { label: "Notes", key: "notes", hide: true, edit: { field: "notes", type: "text" }, get: function (a) { return esc((a.notes || "").slice(0, 120)); } }
       ],
-      filters: APP_STAGES.map(function (s) { return { label: s[1], test: function (a) { return a.stage === s[0]; } }; }),
-      groupBy: [{ label: "Stage", get: function (a) { return appStageLabel(a.stage); } }, { label: "Source", get: function (a) { return a.source || "None"; } }],
-      kanbanCard: function (a) { return '<div class="t">' + esc(a.name) + '</div><div class="muted">' + esc(a.email || "") + '</div><div class="r"><span>' + esc(a.source || "") + '</span><span>' + (Number(a.rating || 0) ? "★".repeat(a.rating) : "") + '</span></div>'; },
-      onOpen: function (a) { renderApplicantForm(a.id); }, onNew: function () { renderApplicantForm("new"); }
+      filters: APP_STAGES.map(function (s) { return { label: s[1], test: function (a) { return a.stage === s[0]; } }; }).concat([{ label: "From the website", test: function (a) { return a.source === "Website" || a.source === "Careers page" || a.source === "website"; } }]),
+      groupBy: [{ label: "Stage", get: function (a) { return appStageLabel(a.stage); } }, { label: "Position", get: function (a) { return a.hr_jobs ? a.hr_jobs.name : (a.position || "None"); } }, { label: "Source", get: function (a) { return a.source || "None"; } }],
+      kanbanCard: function (a) { return '<div class="t">' + esc(a.name) + '</div><div class="muted">' + esc(a.hr_jobs ? a.hr_jobs.name : (a.position || a.email || "")) + '</div><div class="r"><span>' + esc(a.source || "") + '</span><span>' + (Number(a.rating || 0) ? "★".repeat(a.rating) : "") + '</span></div>'; },
+      onOpen: function (a) { renderApplicantForm(a.id); }, onNew: function () { renderApplicantForm("new"); },
+      emptyHint: "Applicants you add, and everyone who applies through your website application form, show here."
     };
+    return cfg;
   }
   async function renderApplicantForm(id) {
     var parent = { action: "rec.applicants", title: "Applicants" };
@@ -16710,17 +16751,30 @@
     wireBc();
     var a = id === "new" ? { stage: "new", applied_date: today(), rating: 0 } : (await sb.from("applicants").select("*").eq("id", id).maybeSingle()).data || {};
     var jobs = (await sb.from("hr_jobs").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var form = a.form_id ? (await sb.from("applicant_forms").select("title,questions").eq("id", a.form_id).maybeSingle()).data : null;
     bcTitle(id === "new" ? "New" : (a.name || "Applicant"));
     var jobOpts = '<option value="">(none)</option>' + jobs.map(function (j) { return '<option value="' + j.id + '"' + (a.job_id === j.id ? " selected" : "") + '>' + esc(j.name) + '</option>'; }).join("");
     var stageBtns = APP_STAGES.filter(function (x) { return x[0] !== a.stage; }).map(function (x) { return '<button id="ap-stage-' + x[0] + '">' + (x[0] === "hired" ? "Hire" : x[0] === "rejected" ? "Reject" : "Move to " + x[1]) + '</button>'; }).join("");
     var stages = '<div class="o-stages">' + APP_STAGES.filter(function (x) { return x[0] !== "rejected"; }).map(function (x) { var idx = APP_STAGES.map(function (z) { return z[0]; }).indexOf(a.stage), cur = APP_STAGES.map(function (z) { return z[0]; }).indexOf(x[0]); return '<span class="st ' + (a.stage === x[0] ? "on" : (cur < idx ? "done" : "")) + '">' + x[1] + '</span>'; }).join("") + '</div>';
+    // the application as the person filled it: the form's order, its section headings, every answer given
+    var ans = a.answers || {}, answersHtml = "";
+    if (Object.keys(ans).length) {
+      var qs = (form && form.questions) || [], used = {}, rowsH = "";
+      qs.forEach(function (q) {
+        if (q.type === "section") { rowsH += '<tr><th colspan="2" scope="colgroup" style="text-align:left;padding-top:12px">' + esc(q.label) + '</th></tr>'; return; }
+        if (!(q.id in ans)) return; used[q.id] = 1;
+        rowsH += '<tr><td class="muted" style="width:38%;vertical-align:top">' + esc(q.label) + '</td><td style="white-space:pre-wrap">' + esc(apAnswerText(ans[q.id])) + '</td></tr>';
+      });
+      Object.keys(ans).forEach(function (k) { if (!used[k]) rowsH += '<tr><td class="muted" style="vertical-align:top">' + esc(k) + '</td><td style="white-space:pre-wrap">' + esc(apAnswerText(ans[k])) + '</td></tr>'; });
+      answersHtml = '<div class="o-cf-block"><div class="o-cf-head">Application' + (form ? ": " + esc(form.title) : "") + (a.submitted_at ? ' <span class="muted u-fs11">sent ' + esc(String(a.submitted_at).slice(0, 16).replace("T", " ")) + '</span>' : "") + '</div><table class="o-tbl" style="width:100%"><tbody>' + rowsH + '</tbody></table></div>';
+    }
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="ap-save">Save</button><button id="ap-discard">Discard</button>' + (id !== "new" ? stageBtns : "") + (id !== "new" && canManageApp(S.app) ? formDelBtn("applicants", id, "rec.applicants", "applicant") : "") + '</div>' + stages + '</div>' +
-      '<div class="o-sheet"><div class="o-title"><input id="ap-name" value="' + esc(a.name || "") + '" placeholder="Applicant name"></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="ap-name" value="' + esc(a.name || "") + '" placeholder="Applicant name" aria-label="Applicant name"></div>' +
       '<div class="o-groups"><div>' +
-      fld("Email", '<input id="ap-email" value="' + esc(a.email || "") + '">') +
+      fld("Email", '<input id="ap-email" type="email" value="' + esc(a.email || "") + '">') +
       fld("Phone", '<input id="ap-phone" value="' + esc(a.phone || "") + '">') +
-      fld("Job position", '<select id="ap-job">' + jobOpts + '</select>') +
+      fld("Job position", '<select id="ap-job">' + jobOpts + '</select>', a.position && !a.job_id ? "Applied for: " + a.position : "") +
       fld("Stage", '<select id="ap-stage">' + APP_STAGES.map(function (x) { return '<option value="' + x[0] + '"' + (a.stage === x[0] ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select>') +
       '</div><div>' +
       fld("Source", '<input id="ap-source" value="' + esc(a.source || "") + '" placeholder="e.g. LinkedIn, referral">') +
@@ -16729,14 +16783,17 @@
       fld("CV link", '<input id="ap-cv" value="' + esc(a.cv_link || "") + '" placeholder="URL to CV">') +
       '</div></div>' +
       fld("Notes", '<textarea id="ap-notes" rows="3">' + esc(a.notes || "") + '</textarea>') +
+      answersHtml +
+      attachBlockHTML("applicant", id === "new" ? "" : id, { label: "CV and documents", accept: "application/pdf,.doc,.docx,image/*" }) +
       '</div>';
-    document.getElementById("ap-discard").onclick = function () { go("rec.applicants"); };
+    wireAttach("applicant");
+    document.getElementById("ap-discard").onclick = function () { mediaClearStage(); go("rec.applicants"); };
     async function persist(extra) {
       var apName = gv("ap-name"); if (!apName || !apName.trim()) { toast("Enter the applicant's name"); return null; }
       var row = Object.assign({ name: apName.trim(), email: gv("ap-email"), phone: gv("ap-phone"), job_id: document.getElementById("ap-job").value || null, stage: document.getElementById("ap-stage").value, source: gv("ap-source"), rating: Math.max(0, Math.min(5, parseInt(gv("ap-rating"), 10) || 0)), applied_date: gv("ap-applied") || null, cv_link: gv("ap-cv"), notes: (document.getElementById("ap-notes") || {}).value || "" }, extra || {});
       var sid = id;
-      if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("applicants").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
-      else { if ((await sb.from("applicants").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
+      if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("applicants").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; await mediaFlush("applicant", sid); }
+      else { var up = await sb.from("applicants").update(row).eq("id", id); if (up.error) { toast(errMsg(up.error)); return null; } }
       return sid;
     }
     document.getElementById("ap-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderApplicantForm(sid); } };
@@ -16745,6 +16802,118 @@
       var sb2 = document.getElementById("ap-stage-" + x[0]); if (!sb2) return;
       sb2.onclick = async function () { var sid = await persist({ stage: x[0] }); if (sid) { toast(x[0] === "hired" ? "Marked as hired" : x[0] === "rejected" ? "Marked as rejected" : "Moved to " + x[1]); renderApplicantForm(sid); } };
     });
+  }
+
+  // ---- Application forms: the questions a website asks, answers go to Applicants ----
+  function cfgApplicantForms() {
+    return {
+      title: "Application forms", pageSize: 50,
+      fetch: function () { return sb.from("applicant_forms").select("*").eq("company_id", S.company.id).order("created_at").then(function (r) { return r.data || []; }); },
+      searchText: function (f) { return (f.title || "") + " " + (f.key || ""); },
+      columns: [
+        { label: "Form", get: function (f) { return '<b>' + esc(f.title) + '</b>'; } },
+        { label: "Questions", num: true, get: function (f) { return String((f.questions || []).filter(function (q) { return q.type !== "section"; }).length); } },
+        { label: "Status", get: function (f) { return f.is_published ? '<span class="badge paid">Published</span>' : '<span class="badge draft">Draft</span>'; } }
+      ],
+      onOpen: function (f) { renderApplicantFormSetup(f.id); }, onNew: function () { renderApplicantFormSetup("new"); },
+      emptyHint: "Set up the questions your website asks job applicants. Each application lands in Applicants with its answers and CV."
+    };
+  }
+  async function renderApplicantFormSetup(id) {
+    var parent = { action: "rec.forms", title: "Application forms" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New form" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var f = id === "new" ? { title: "Job application", key: "apply", is_published: false, thanks: "Thank you. We received your application and will contact you if your profile matches an opening.",
+      questions: [{ id: "name", type: "text", label: "Full name", required: true, maps: "name" }, { id: "email", type: "email", label: "Email", required: true, maps: "email" }, { id: "phone", type: "phone", label: "Phone", required: true, maps: "phone" }, { id: "cv", type: "file", label: "CV", required: true, accept: "pdf,doc,docx", max_mb: 10 }] }
+      : (await sb.from("applicant_forms").select("*").eq("id", id).maybeSingle()).data || {};
+    bcTitle(id === "new" ? "New form" : (f.title || "Application form"));
+    var qs = JSON.parse(JSON.stringify(f.questions || []));
+    var canEdit = canManageApp(S.app);
+    function qid() { var n = 1; while (qs.some(function (q) { return q.id === "q" + n; })) n++; return "q" + n; }
+    function opt(list, v) { return list.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(v || "") === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); }
+    function qRow(q, i) {
+      var t = q.type || "text", hasOpts = /^(choice|multi|dropdown)$/.test(t);
+      var deps = qs.filter(function (d, j) { return j < i && /^(choice|multi|dropdown)$/.test(d.type); });
+      var cond = q.show_if || {};
+      return '<div class="card form apf-q" data-i="' + i + '" style="padding:12px 14px;margin:0 0 10px;' + (t === "section" ? "border-left:3px solid var(--accent)" : "") + '">' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<b class="muted" style="min-width:26px">' + (i + 1) + '</b>' +
+          '<input data-k="label" value="' + esc(q.label || "") + '" placeholder="' + (t === "section" ? "Section title" : "Question") + '" aria-label="Question ' + (i + 1) + '" style="flex:2;min-width:200px">' +
+          '<select data-k="type" aria-label="Answer type" style="flex:1;min-width:150px">' + opt(APQ_TYPES, t) + '</select>' +
+          (t === "section" ? "" : '<label class="apf-ck"><input type="checkbox" data-k="required"' + (q.required ? " checked" : "") + '> Required</label><label class="apf-ck" title="Show this answer as a column on the Applicants list"><input type="checkbox" data-k="col"' + (q.col ? " checked" : "") + '> Column</label>') +
+          '<span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="btn sm" data-mv="-1" aria-label="Move up"' + (i ? "" : " disabled") + '>&uarr;</button><button type="button" class="btn sm" data-mv="1" aria-label="Move down"' + (i < qs.length - 1 ? "" : " disabled") + '>&darr;</button><button type="button" class="btn sm u-bad" data-rm="1" aria-label="Remove question">&times;</button></span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px">' +
+          '<label class="apf-l">Help text<textarea data-k="help" rows="2" data-enter="own">' + esc(q.help || "") + '</textarea></label>' +
+          (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span></label>' : "") +
+          (t === "number" ? '<label class="apf-l">Lowest<input type="number" data-k="min" value="' + (q.min != null ? q.min : "") + '"></label><label class="apf-l">Highest<input type="number" data-k="max" value="' + (q.max != null ? q.max : "") + '"></label>' : "") +
+          (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
+          (t === "file" ? '<label class="apf-l">Allowed file types<input data-k="accept" value="' + esc(q.accept || "pdf,doc,docx") + '"></label><label class="apf-l">Max size (MB)<input type="number" min="1" max="20" data-k="max_mb" value="' + (q.max_mb || 10) + '"></label><label class="apf-l">Max files<input type="number" min="1" max="5" data-k="max_files" value="' + (q.max_files || 1) + '"></label>' : "") +
+          (t === "section" || t === "file" ? "" : '<label class="apf-l">Fills the applicant\'s<select data-k="maps">' + opt(APQ_MAPS, q.maps) + '</select></label>') +
+          (deps.length ? '<label class="apf-l">Show only when<select data-k="show_q"><option value="">(always show)</option>' + deps.map(function (d) { return '<option value="' + esc(d.id) + '"' + (cond.q === d.id ? " selected" : "") + '>' + esc(d.label || d.id) + '</option>'; }).join("") + '</select>' +
+            (cond.q ? '<span class="muted">is one of (one per line)</span><textarea data-k="show_in" rows="2" data-enter="own">' + esc((cond["in"] || []).join("\n")) + '</textarea>' : "") + '</label>' : "") +
+        '</div></div>';
+    }
+    function readQs() {
+      document.querySelectorAll("#apf-qs [data-i]").forEach(function (card) {
+        var q = qs[+card.dataset.i]; if (!q) return;
+        card.querySelectorAll("[data-k]").forEach(function (e) {
+          var k = e.dataset.k, v = e.type === "checkbox" ? e.checked : e.value;
+          if (k === "options") q.options = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+          else if (k === "show_q") { if (v) { q.show_if = q.show_if && q.show_if.q === v ? q.show_if : { q: v, "in": [] }; } else delete q.show_if; }
+          else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
+          else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
+          else if (k === "required" || k === "other" || k === "col") { if (v) q[k] = true; else delete q[k]; }
+          else if (v === "") delete q[k]; else q[k] = v;
+        });
+      });
+    }
+    function paintQs() {
+      var box = document.getElementById("apf-qs");
+      box.innerHTML = qs.length ? qs.map(qRow).join("") : '<div class="o-empty">No questions yet.</div>';
+      box.querySelectorAll('[data-k="type"],[data-k="show_q"]').forEach(function (s) { s.onchange = function () { readQs(); paintQs(); }; });
+      box.querySelectorAll("[data-mv]").forEach(function (b) { b.onclick = function () { readQs(); var i = +b.closest("[data-i]").dataset.i, j = i + (+b.dataset.mv); var t = qs[i]; qs[i] = qs[j]; qs[j] = t; paintQs(); }; });
+      box.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { readQs(); var i = +b.closest("[data-i]").dataset.i; var gone = qs[i].id; qs.splice(i, 1); qs.forEach(function (q) { if (q.show_if && q.show_if.q === gone) delete q.show_if; }); paintQs(); }; });
+    }
+    var embed = '<div data-orbit-apply data-company="' + S.company.id + '" data-form="' + esc(f.key || "apply") + '"></div>\n<script src="' + WEB_ORIGIN + '/js/orbit-apply.js" defer></' + 'script>';
+    var link = WEB_ORIGIN + "/apply?c=" + S.company.id + "&f=" + encodeURIComponent(f.key || "apply");
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + (canEdit ? '<button class="pri" id="apf-save">Save</button>' : "") + '<button id="apf-back">Back</button>' + (id !== "new" && canEdit ? formDelBtn("applicant_forms", id, "rec.forms", "application form") : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="apf-title" value="' + esc(f.title || "") + '" placeholder="Form title" aria-label="Form title"></div>' +
+      '<div class="o-groups"><div>' +
+      fld("Published", '<select id="apf-pub"><option value="0"' + (!f.is_published ? " selected" : "") + '>Draft</option><option value="1"' + (f.is_published ? " selected" : "") + '>Published</option></select>', "Only a published form shows on your website.") +
+      fld("Form code", '<input id="apf-key" value="' + esc(f.key || "apply") + '">', "Short name used in the website snippet, e.g. apply.") +
+      '</div><div>' +
+      fld("Intro", '<textarea id="apf-intro" rows="3">' + esc(f.intro || "") + '</textarea>', "Shown above the questions.") +
+      fld("Thank-you message", '<textarea id="apf-thanks" rows="2">' + esc(f.thanks || "") + '</textarea>', "Shown after the applicant submits.") +
+      '</div></div>' +
+      '<div class="o-cf-head u-mt14">Questions</div><div class="sub" style="margin:0 0 10px">In the order the applicant sees them. A question can appear only after a certain answer (Show only when). Mark which questions fill the applicant\'s name, email, phone and position.</div>' +
+      '<div id="apf-qs"></div>' +
+      (canEdit ? '<div style="display:flex;gap:8px;margin:4px 0 18px"><button type="button" class="btn" id="apf-addq">Add question</button><button type="button" class="btn" id="apf-adds">Add section</button></div>' : "") +
+      (id !== "new" ? '<div class="o-cf-head">Put it on your website</div><div class="sub">Paste this where the form should appear. It takes your site\'s fonts and colours.</div>' +
+        '<pre style="background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:12px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all;margin:6px 0">' + esc(embed) + '</pre>' +
+        '<button class="btn sm" id="apf-copy">Copy snippet</button> <a class="btn sm" href="' + esc(link) + '" target="_blank" rel="noopener">Open the form page</a>' : "") +
+      '</div>';
+    paintQs();
+    document.getElementById("apf-back").onclick = function () { go("rec.forms"); };
+    var cp = document.getElementById("apf-copy"); if (cp) cp.onclick = function () { try { navigator.clipboard.writeText(embed); toast("Copied"); } catch (e) { toast("Copy failed - select and copy manually"); } };
+    var aq = document.getElementById("apf-addq"); if (aq) aq.onclick = function () { readQs(); qs.push({ id: qid(), type: "text", label: "" }); paintQs(); var l = document.querySelector('#apf-qs [data-i="' + (qs.length - 1) + '"] [data-k="label"]'); if (l) l.focus(); };
+    var as = document.getElementById("apf-adds"); if (as) as.onclick = function () { readQs(); qs.push({ id: qid(), type: "section", label: "" }); paintQs(); };
+    var sv = document.getElementById("apf-save");
+    if (sv) sv.onclick = async function () {
+      readQs();
+      var key = gv("apf-key").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "apply";
+      var blank = qs.filter(function (q) { return !String(q.label || "").trim(); })[0];
+      if (blank) { toast("Every question needs a title (question " + (qs.indexOf(blank) + 1) + ")"); return; }
+      var noOpts = qs.filter(function (q) { return /^(choice|multi|dropdown)$/.test(q.type) && !(q.options || []).length; })[0];
+      if (noOpts) { toast("Add choices to: " + noOpts.label); return; }
+      var row = { title: gv("apf-title") || "Job application", key: key, intro: (document.getElementById("apf-intro").value || "").trim() || null, thanks: (document.getElementById("apf-thanks").value || "").trim() || null, is_published: gv("apf-pub") === "1", questions: qs, updated_at: new Date().toISOString() };
+      var r;
+      if (id === "new") { row.company_id = S.company.id; r = await sb.from("applicant_forms").insert(row).select("id").single(); }
+      else r = await sb.from("applicant_forms").update(row).eq("id", id).select("id").single();
+      if (r.error) { toast(/duplicate|unique/i.test(r.error.message || "") ? "Another form already uses the code " + key : errMsg(r.error)); return; }
+      toast("Saved"); renderApplicantFormSetup(r.data.id);
+    };
   }
 
   // ============================ KNOWLEDGE ============================
