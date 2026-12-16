@@ -3920,8 +3920,19 @@
     document.getElementById("nt-all").onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("company_id", S.company.id).eq("is_read", false).or(notifMineOr()); closeDropdowns(); refreshBell(); };
     list.querySelectorAll(".o-notif-i").forEach(function (b) { b.onclick = async function () { await sb.from("notifications").update({ is_read: true }).eq("id", b.dataset.id); closeDropdowns(); refreshBell(); notifOpen(b.dataset.act, b.dataset.lid); }; });
   }
+  // Opening the record a notification points at counts as reading it: every
+  // unread notification of yours about that record (an Ask chat, a task) clears
+  // itself, so the bell never asks you to look at something you already handled.
+  async function notifSeen(lid) {
+    if (!lid || !S.company || !S.user) return;
+    try {
+      var r = await sb.from("notifications").update({ is_read: true }).eq("company_id", S.company.id).eq("link_id", lid).eq("is_read", false).or(notifMineOr()).select("id");
+      if (r.data && r.data.length) { refreshBell(); }
+    } catch (e) { }
+  }
   async function notifOpen(act, lid) {
     if (!act) return;
+    if (lid) notifSeen(lid);
     if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
@@ -4366,6 +4377,7 @@
     if (ASK.sel !== id) return;
     var msgs = got[0].data || [], med = got[1] || [];
     var mgr = ASK.mgr, me = S.user.id, mine = r.requester_id === me;
+    notifSeen(id);
     if (mgr && med.length) askFillCopies(id, med);
     // one timeline: messages and files in the order they arrived
     var items = msgs.map(function (m) { return { t: m.created_at, m: m }; }).concat(med.map(function (f) { return { t: f.created_at, f: f }; }))
@@ -18647,6 +18659,7 @@
     var isNew = taskId === "new";
     var t = isNew ? Object.assign({ priority: "medium", board_stage: "backlog", points: 0 }, seed || {}) : ((await sb.from("project_tasks").select("*").eq("id", taskId).maybeSingle()).data || {});
     projectId = projectId || t.project_id;
+    if (!isNew) notifSeen(taskId);
     var pre = await Promise.all([
       sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
       sb.from("sprints").select("id,name,status").eq("project_id", projectId).order("sort_order"),
