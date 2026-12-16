@@ -3789,3 +3789,20 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .apf-q .apf-l .muted{font-weight:400}
 .apf-q .apf-ck{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:500;color:var(--ink2);white-space:nowrap}
 .apf-q input[type=checkbox]{width:auto;margin:0}
+/* Openings register (mfg.openings) */
+.opr-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opr-tools select.o-filtbtn{max-width:260px}
+.opr-tools input.o-filtbtn{width:220px;cursor:text}
+.opr-sum{padding:10px 16px;font-size:13px;color:var(--ink2);border-bottom:1px solid var(--line);background:var(--panel)}
+.opr-tbl tr.opr-floor td{background:var(--panel2);cursor:default;font-size:13px}
+.opr-tbl tr.opr-floor:hover{background:var(--panel2)}
+.opr-tbl select{font-size:12px;padding:3px 6px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.opr-tbl select.opr-sel{font-weight:600;min-width:112px}
+.opr-tbl select.opr-pending{background:var(--slate-s);color:var(--slate)}
+.opr-tbl select.opr-in_progress{background:var(--warn-s);color:var(--warn-t)}
+.opr-tbl select.opr-issued{background:var(--good-s);color:var(--good-t)}
+.opr-tbl select.opr-na{background:var(--panel2);color:var(--ink3)}
+.opr-tbl select:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.opr-tbl .opr-dt{font-size:11px;margin-top:2px}
+.opr-tbl tbody tr{cursor:default}
+#oprmodal textarea{width:100%;font-family:var(--mono);font-size:12.5px}
