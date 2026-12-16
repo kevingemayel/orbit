@@ -9557,6 +9557,32 @@
       (bsum.drafts ? '<div class="om-note">' + bsum.drafts + ' draft ' + (isSale ? "invoice" : "bill") + (bsum.drafts === 1 ? " is" : "s are") + ' not posted yet, so ' + (bsum.drafts === 1 ? "it is" : "they are") + ' not counted here.</div>' : "") + '</div>' : "";
 
     var partnerField = editable ? '<select id="o-partner">' + partners.map(function (p) { return '<option value="' + p.id + '"' + ((order && order.partner_id === p.id) ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>' : '<span class="v">' + esc(order && order.partners ? order.partners.name : "") + '</span>';
+    // Glass types: a glass order lists each type once with its full composition
+    // ("GL01: 6 mm clear tempered + 12 mm air + 6 mm Low-E"), and the lines name
+    // only the type and the count. Kept on the order (purchase_orders.glass_types,
+    // migration 268) and printed as its own table under the lines.
+    var glassTypes = (!isSale && order && Array.isArray(order.glass_types)) ? order.glass_types.map(function (g) { return { code: String((g && g.code) || ""), desc: String((g && g.desc) || "") }; }) : [];
+    var orderHasGlass = !isSale && (glassTypes.length > 0 || lines.some(function (l) { var pp = l.product_id && products.filter(function (x) { return x.id === l.product_id; })[0]; return !!(pp && pp.material_form === "glass"); }));
+    function glassTypeRowHTML(g) {
+      return '<tr><td><input class="gt-code" style="width:100%" value="' + esc(g.code || "") + '" placeholder="GL01" maxlength="20" aria-label="Glass type code"></td>' +
+        '<td><textarea class="gt-desc" rows="2" style="width:100%;font:inherit;resize:vertical" placeholder="6 mm clear tempered + 12 mm air space + 6 mm Low-E (Cool-Lite ST 120)" aria-label="Glass composition">' + esc(g.desc || "") + '</textarea></td>' +
+        '<td class="u-r"><button type="button" class="btn sm gt-del" title="Remove this glass type" aria-label="Remove this glass type">&times;</button></td></tr>';
+    }
+    function glassTypesHTML() {
+      if (!editable) return glassTypes.length
+        ? '<table class="o-lines"><thead><tr><th style="width:110px">Type</th><th>Composition</th></tr></thead><tbody>' + glassTypes.map(function (g) { return '<tr><td><b>' + esc(g.code) + '</b></td><td style="white-space:pre-wrap">' + esc(g.desc) + '</td></tr>'; }).join("") + '</tbody></table>'
+        : '<div class="o-empty">No glass types on this order.</div>';
+      return '<div class="muted" style="font-size:12px;margin:0 2px 8px">List each glass type once with its full composition. On the lines, write only the type (for example GL01) and the quantity. Prints under the lines.</div>' +
+        '<table class="o-lines"><thead><tr><th style="width:120px">Type</th><th>Composition</th><th style="width:40px"></th></tr></thead><tbody id="gt-body">' +
+        (glassTypes.length ? glassTypes : [{ code: "GL01", desc: "" }]).map(glassTypeRowHTML).join("") +
+        '</tbody></table><button type="button" class="btn sm u-mt8" id="gt-add">+ Add glass type</button>';
+    }
+    function currentGlassTypes() {
+      var gb = document.getElementById("gt-body"); if (!gb) return glassTypes;
+      var out = [];
+      gb.querySelectorAll("tr").forEach(function (tr) { var c = tr.querySelector(".gt-code").value.trim(), d = tr.querySelector(".gt-desc").value.trim(); if (c || d) out.push({ code: c, desc: d }); });
+      return out;
+    }
     // Date, Number, Reference and Status first, one beneath the other; the partner column beside them
     var groups = '<div class="o-groups"><div>' +
       fld("Order Date", editable ? '<input id="o-date" type="date" value="' + (order ? order.date_order || today() : today()) + '">' : '<span class="v">' + esc(order.date_order || "") + '</span>') +
@@ -9582,8 +9608,9 @@
       '<div class="o-sheet">' + smart + '<div class="o-title">' + esc(title) + '</div>' + moneyStrip + (isSale ? prodStepperHTML(order) : "") +
       (amend ? '<div class="ob-banner warn" style="margin:0 0 12px">You are editing a confirmed order. A line already ' + (isSale ? "invoiced" : "received or billed") + ' cannot go below that quantity or be removed, and the ' + (isSale ? "invoices" : "receipts and bills") + ' already made are not changed. The version before your changes is kept in this order\'s history.</div>' : '') +
       revisionNoteHTML(orevs, false, "order") + groups +
-      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on" data-t="lines">Order Lines</div><div class="tb" data-t="terms">Terms and notes</div></div>' +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on" data-t="lines">Order Lines</div>' + (isSale ? "" : '<div class="tb" data-t="glass" id="o-gltab"' + (orderHasGlass ? "" : ' style="display:none"') + '>Glass types</div>') + '<div class="tb" data-t="terms">Terms and notes</div></div>' +
       '<div class="o-nb-pg" id="nbpg"></div>' +
+      (isSale ? "" : '<div class="o-nb-pg" id="nbglass" style="display:none">' + glassTypesHTML() + '</div>') +
       '<div class="o-nb-pg" id="nbterms" style="display:none">' +
       (editable
         ? rtEditorHTML("o-terms", order ? order.narration : "", isSale ? "The scope, the exclusions, the payment terms, the validity: everything the customer reads under the prices. It prints at the end of the quotation." : "Anything the supplier should read with this order. It prints at the end.")
@@ -9635,6 +9662,9 @@
     }
     function recalc() {
       var lb = document.getElementById("lnbody"); if (!lb) return; var sub = 0, tax = 0, cc0 = S.company.currency_code;
+      // the Glass types tab appears as soon as a line picks a glass product
+      var _glt = document.getElementById("o-gltab");
+      if (_glt && _glt.style.display === "none" && Array.prototype.some.call(lb.querySelectorAll(".l-prod"), function (el) { var pp = el.value && pById(el.value); return !!(pp && pp.material_form === "glass"); })) _glt.style.display = "";
       lb.querySelectorAll("tr").forEach(function (tr) {
         if (tr.dataset.ltype && tr.dataset.ltype !== "item") return;   // a heading or a note is in no total
         var q = parseFloat((tr.querySelector(".l-qty") || {}).value) || 0;
@@ -9812,15 +9842,25 @@
     // throw away lines the user has typed but not saved
     document.querySelectorAll(".o-nb-tabs .tb").forEach(function (tb) {
       tb.onclick = function () {
-        var wantTerms = tb.dataset.t === "terms";
+        var wantTerms = tb.dataset.t === "terms", wantGlass = tb.dataset.t === "glass";
         document.querySelectorAll(".o-nb-tabs .tb").forEach(function (x) { x.classList.toggle("on", x === tb); });
-        var lp = document.getElementById("nbpg"), tp = document.getElementById("nbterms");
-        if (lp) lp.style.display = wantTerms ? "none" : "";
+        var lp = document.getElementById("nbpg"), tp = document.getElementById("nbterms"), gp = document.getElementById("nbglass");
+        if (lp) lp.style.display = (wantTerms || wantGlass) ? "none" : "";
         if (tp) tp.style.display = wantTerms ? "" : "none";
+        if (gp) gp.style.display = wantGlass ? "" : "none";
         if (wantTerms) { var ta = document.getElementById("o-terms"); if (ta) ta.focus(); }
       };
     });
 
+    var _gtb = document.getElementById("gt-body");
+    if (_gtb) {
+      _gtb.addEventListener("click", function (e) { var b = e.target.closest(".gt-del"); if (b) b.closest("tr").remove(); });
+      document.getElementById("gt-add").onclick = function () {
+        var n = _gtb.querySelectorAll("tr").length + 1;
+        _gtb.insertAdjacentHTML("beforeend", glassTypeRowHTML({ code: "GL" + (n < 10 ? "0" : "") + n, desc: "" }));
+        _gtb.lastElementChild.querySelector(".gt-desc").focus();
+      };
+    }
     async function save(confirmIt) {
       var partnerId = document.getElementById("o-partner").value;
       if (!partnerId) { toast("Pick a " + (isSale ? "customer" : "vendor")); return null; }
@@ -9864,6 +9904,7 @@
         validity_date: document.getElementById("o-valid") ? (document.getElementById("o-valid").value || null) : (order ? order.validity_date : null), project_id: document.getElementById("o-proj") ? (document.getElementById("o-proj").value || null) : null, amount_untaxed: untax, amount_tax: tax, amount_total: untax + tax };
       if (!isSale) hdr.cost_code_id = document.getElementById("o-costcode") ? (document.getElementById("o-costcode").value || null) : null;
       if (!isSale && document.getElementById("o-dplan")) hdr.date_planned = document.getElementById("o-dplan").value || null;
+      if (!isSale) { var _gts = currentGlassTypes(); if (_gts.some(function (g) { return !g.code; })) { toast("Each glass type needs a code, such as GL01"); return null; } if (_gts.length || (order && "glass_types" in order)) hdr.glass_types = _gts; }
       var oid = id;
       if (id === "new") {
         hdr.company_id = S.company.id; hdr.currency_code = S.company.currency_code; hdr.state = confirmIt ? (isSale ? "sale" : "purchase") : "draft"; hdr.number = await nextOrderNumber(kind);
@@ -10013,6 +10054,7 @@
         '<table class="' + pdocTableClass() + (isPO ? ' ptab-po' : '') + '"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' + (anyDims ? '<div class="pnote-r">Sizes in mm (T = thickness of sheets, L = length of bars, in m).</div>' : '') +
         '' + metalSumHTML(lns) + '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div><div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div><div class="pr ptt"><span>Total</span><span>' + cc + " " + money(sub + tax) + '</span></div></div>' +
         pdocWords(sub + tax, cc) +
+        (function () { var gts = isPO ? currentGlassTypes() : []; return gts.length ? '<div class="pl u-mt8" style="font-weight:700">Glass types</div><table class="' + pdocTableClass() + '"><thead><tr><th style="width:90px">Type</th><th>Composition</th></tr></thead><tbody>' + gts.map(function (g) { return '<tr><td><b>' + esc(g.code) + '</b></td><td style="white-space:pre-wrap">' + esc(g.desc) + '</td></tr>'; }).join("") + '</tbody></table>' : ""; })() +
         pdocTerms(document.getElementById("o-terms") ? rtValue("o-terms") : (order && order.narration)) +
         pdocSign(isSale
           ? [["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], [(confirmed ? "Confirmed by " : "Accepted by ") + (partnerName || "the customer"), "Name, signature, stamp and date"]]
