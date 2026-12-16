@@ -2528,9 +2528,10 @@
   ["accounting", "sales", "purchase", "crm", "estimation", "inventory", "project", "manufacturing", "site", "hr", "events", "contacts"].forEach(function (k) { if (APPS[k]) { APPS[k].menus.push({ label: "Activity", action: "act." + k }); ACTION_APP["act." + k] = k; } });
   APPS.activity = { name: "Activity", icon: "≡", color: "#0f766e", color2: "#0b544b", home: "act.all", menus: [{ label: "All activity", action: "act.all" }] };
   ACTION_APP["act.all"] = "activity";
-  // Ask: help requests to the organisation's administrators, open to everyone.
-  APP_ICONS.ask = '<svg viewBox="0 0 100 100"><path d="M18 24 H82 V66 H48 L30 82 V66 H18 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M34 40 H66 M34 52 H56" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="80" cy="24" r="7" fill="#2F6BFF"/></svg>';
-  APPS.ask = { name: "Ask", icon: "?", color: "#7c3aed", color2: "#5b21b6", home: "ask.inbox", menus: [{ label: "Requests", action: "ask.inbox" }] };
+  // Claude (key "ask"): chats with the administrators or their assistant, Claude,
+  // open to everyone. Original chat-and-sparkle icon, not Anthropic's logo artwork.
+  APP_ICONS.ask = '<svg viewBox="0 0 100 100"><path d="M16 22 H84 V68 H50 L30 84 V68 H16 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M50 30 C52 40 54 42 64 45 C54 48 52 50 50 60 C48 50 46 48 36 45 C46 42 48 40 50 30 Z" fill="currentColor"/><path d="M70 30 C71 34 72 35 76 36 C72 37 71 38 70 42 C69 38 68 37 64 36 C68 35 69 34 70 30 Z" fill="currentColor"/></svg>';
+  APPS.ask = { name: "Claude", icon: "?", color: "#334155", color2: "#1e293b", home: "ask.inbox", menus: [{ label: "Chats", action: "ask.inbox" }] };
   ACTION_APP["ask.inbox"] = "ask";
 
   // ============================ AUTH ============================
@@ -2856,7 +2857,7 @@
     { title: "Procurement & Finance", apps: ["purchase", "inventory", "accounting", "counter"] },
     { title: "Execution", apps: ["project", "manufacturing", "site"] },
     { title: "HR", apps: ["hr", "recruitment"] },
-    { title: "Workspace", apps: ["desk", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
+    { title: "Workspace", apps: ["ask", "desk", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
     { title: "Specialty", apps: ["events", "appoint", "plot", "pos", "kitchen", "service"] },
     { title: "Admin", apps: ["settings", "website", "__store"] }
   ];
@@ -2920,8 +2921,8 @@
       }
       return '<button class="o-tile" data-key="' + k + '"' + (isStore ? ' data-store-tile="1"' : ' data-app="' + k + '"') + ' aria-label="Open ' + esc(term(a.name)) + '">' + body + '</button>';
     }
-    // Ask is the prompt bar above the tiles, not a tile
-    var viewable = Object.keys(APPS).filter(function (k) { return k !== "help" && k !== "ask" && canViewApp(k) && (HOME_EDIT || !hid[k]); });
+    // Claude is both the prompt bar above the tiles and a tile (to find your chats)
+    var viewable = Object.keys(APPS).filter(function (k) { return k !== "help" && canViewApp(k) && (HOME_EDIT || !hid[k]); });
     viewable.push(STORE_TILE);
     // The user's own arrangement wins; anything they have never moved falls back
     // to the group it was designed into.
@@ -3563,7 +3564,7 @@
       '<span class="o-appname">' + esc(term(a.name)) + '</span>' +
       (APP_FLOW[S.app] ? '<button class="o-howto" id="ohowto" title="How ' + esc(term(a.name)) + ' works" aria-label="How ' + esc(term(a.name)) + ' works"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h7.6"/><path d="M13 9l3 3-3 3"/></svg><span>How this works</span></button>' : '') +
       '<div class="o-gs"><input id="o-gs-in" type="text" placeholder="Search records..." aria-label="Search records" autocomplete="off"><div class="o-gs-dd" id="o-gs-dd"></div></div>' +
-      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + timerChipHTML() + themeTogHTML("app-theme", "o-help") + '<button class="o-help" id="oask" aria-label="Ask for help" title="Ask for help: send a request to your administrators"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg></button>' + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
+      '<div class="o-systray">' + bookChipHTML() + companySelectHTML("bar") + '<button class="o-help" id="olang" aria-label="Change language" title="Translate this app to any language"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18z"></path></svg></button><button class="o-help o-print" id="oprint" aria-label="Print this page" title="Print this page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button><button class="o-help" id="ohelp" aria-label="Help &amp; guides" title="Help &amp; guides">?</button>' + timerChipHTML() + themeTogHTML("app-theme", "o-help") + '<button class="o-help" id="oask" aria-label="Claude: your chats" title="Claude: ask for help and see your chats"><svg viewBox="0 0 100 100" width="18" height="18"><path d="M16 22 H84 V68 H50 L30 84 V68 H16 Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><path d="M50 30 C52 40 54 42 64 45 C54 48 52 50 50 60 C48 50 46 48 36 45 C46 42 48 40 50 30 Z" fill="currentColor"/><path d="M70 30 C71 34 72 35 76 36 C72 37 71 38 70 42 C69 38 68 37 64 36 C68 35 69 34 70 30 Z" fill="currentColor"/></svg></button>' + bellHTML() + '<button class="o-ava" id="ava" aria-label="Account menu">' + initials + '</button></div>' +
       '</header>' +
       '<div class="o-shell">' +
       '<nav class="o-side' + (S.sideCollapsed ? " collapsed" : "") + '" id="oside" aria-label="' + esc(a.name) + ' menu">' +
@@ -3744,7 +3745,7 @@
     dd.innerHTML = '<div class="sec">' + esc(S.user.email) + '</div>' +
       '<button class="it" id="dd-profile">My profile</button>' +
       (S.app ? '<button class="it" id="dd-home">Apps</button>' : '') +
-      '<button class="it" id="dd-ask">Ask for help</button>' +
+      '<button class="it" id="dd-ask">Claude chats</button>' +
       '<button class="it" id="dd-help">Help &amp; guides</button>' +
       (S.app && S.app !== "knowledge" && canManageApp("knowledge") ? '<button class="it" id="dd-shot">Take a screenshot for Knowledge</button>' : "") +
       (installOffer() ? '<button class="it" id="dd-install">Install Orbit on this device</button>' : "") +
@@ -4292,9 +4293,9 @@
   }
   // the prompt bar on Home
   function askHomeHTML() {
-    return '<section class="ask-home" aria-label="Ask for help"><div class="ask-home-h">What do you need help with?</div>' +
-      askComposerHTML("askh", "Ask anything: enter this PO, add a supplier, how do I ...", true) +
-      '<div class="ask-home-f"><span>' + esc(ASK_REPLY_NOTE) + '</span><button type="button" class="ask-link" id="askh-all">Your requests</button></div></section>';
+    return '<section class="ask-home" aria-label="Talk to Claude"><div class="ask-home-h">Talk to Claude: what do you need help with?</div>' +
+      askComposerHTML("askh", "Ask Claude anything: enter this PO, add a supplier, how do I ...", true) +
+      '<div class="ask-home-f"><span>' + esc(ASK_REPLY_NOTE) + '</span><button type="button" class="ask-link" id="askh-all">Your chats</button></div></section>';
   }
   function askWireHome() {
     if (!document.getElementById("askh")) return;
@@ -4317,11 +4318,11 @@
     main.innerHTML = '<div class="o-view"><div class="o-body ask-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     var res = await askLoadRows();
     var body = document.getElementById("o-body"); if (!body) return;
-    if (res.error) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Ask could not load</div><div class="o-empty2-h">' + esc(errMsg(res.error)) + '</div></div>'; return; }
+    if (res.error) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">Your Claude chats could not load</div><div class="o-empty2-h">' + esc(errMsg(res.error)) + '</div></div>'; return; }
     if (!ASK.filter) ASK.filter = ASK.mgr ? "open" : "active";
     if (ASK.sel && !ASK.rows.some(function (r) { return r.id === ASK.sel; })) ASK.sel = null;
     body.innerHTML = '<div class="ask-wrap' + (ASK.sel ? " has-sel" : "") + '" id="ask-wrap">' +
-      '<aside class="ask-list" aria-label="Conversations"><div class="ask-list-h"><button type="button" class="ask-newbtn" id="ask-new">+ New request</button></div><div class="ask-filters" id="ask-filters"></div><div class="ask-items" id="ask-items" role="list"></div></aside>' +
+      '<aside class="ask-list" aria-label="Conversations"><div class="ask-list-h"><button type="button" class="ask-newbtn" id="ask-new">+ New chat</button></div><div class="ask-filters" id="ask-filters"></div><div class="ask-items" id="ask-items" role="list"></div></aside>' +
       '<section class="ask-thread" id="ask-thread" aria-label="Conversation"></section></div>';
     document.getElementById("ask-new").onclick = function () { ASK.sel = null; askPaintList(); askPaintNew(); };
     askPaintList();
@@ -4332,9 +4333,9 @@
     // on a phone the new-request screen takes the place of the list, like an open conversation
     if (wrap) wrap.classList.toggle("has-sel", window.innerWidth <= 760);
     th.innerHTML = '<div class="ask-new">' + (ASK.rows.length ? '<button type="button" class="o-filtbtn ask-back" id="ask-back">&lsaquo; Conversations</button>' : "") +
-      '<div class="ask-new-c"><div class="ask-hello">How can we help, ' + esc(((S.user && (S.user.user_metadata || {}).full_name) || "").split(" ")[0] || "there") + '?</div>' +
+      '<div class="ask-new-c"><div class="ask-hello">What can Claude help with, ' + esc(((S.user && (S.user.user_metadata || {}).full_name) || "").split(" ")[0] || "there") + '?</div>' +
       '<div class="ask-new-s">Describe what you need and attach the paper, a photo or the PDF. Data entry, like a purchase order or a new supplier, or how to do something in Orbit.</div>' +
-      askComposerHTML("askn", "Ask anything: enter this PO, add a supplier, how do I ...", true) +
+      askComposerHTML("askn", "Ask Claude anything: enter this PO, add a supplier, how do I ...", true) +
       '<div class="ask-note">' + esc(ASK_REPLY_NOTE) + '</div></div></div>';
     askWireComposer("askn", askStart);
     var bk = document.getElementById("ask-back"); if (bk) bk.onclick = askBackToList;
