@@ -34967,11 +34967,13 @@
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Openings register") +
       '<div class="gap"></div><div class="opr-tools"><label class="sr-only" for="opr-proj">Project</label><select id="opr-proj" class="o-filtbtn">' + (projOpts || '<option value="">No active project</option>') + '</select>' +
       '<label class="sr-only" for="opr-q">Search</label><input id="opr-q" class="o-filtbtn" type="search" placeholder="Search floor, apartment, mark" value="' + esc(OPR.q) + '">' +
+      (OPR.project ? '<button class="btn" id="opr-tpl" title="Blank Excel sheet to fill in first, then load it with Add openings">Excel template</button>' : '') +
       (canW && OPR.project ? '<button class="btn pri u-app" id="opr-add">Add openings</button>' : '') + '</div></div>' +
       '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>';
     wireBc();
     var ps = document.getElementById("opr-proj"); if (ps) ps.onchange = function () { OPR.project = ps.value || null; try { localStorage.setItem("orbit_openings_proj_" + S.company.id, OPR.project || ""); } catch (e) { } renderOpenings(); };
     var ab = document.getElementById("opr-add"); if (ab) ab.onclick = function () { openOpeningsAdd(OPR.project); };
+    var tb = document.getElementById("opr-tpl"); if (tb) tb.onclick = function () { var pj = projs.filter(function (x) { return x.id === OPR.project; })[0]; downloadOpeningsTemplate(pj ? (pj.code || pj.name) : ""); };
     var body = document.getElementById("o-body");
     if (!OPR.project) { body.innerHTML = '<div class="o-empty">Create a project first, then list its openings here.</div>'; return; }
     var rows = await allRows(function () { return sb.from("panels").select("id,code,label,floor,apartment,width,height,state,fab_list_status,glass_list_status,fab_list_at,glass_list_at,zone, products(name)").eq("company_id", S.company.id).eq("project_id", OPR.project).order("id"); });
@@ -35028,7 +35030,44 @@
     var qi = document.getElementById("opr-q"); if (qi) qi.oninput = function () { OPR.q = qi.value; paint(); };
     paint();
   }
-  // Paste openings from Excel (Floor, Apartment, Mark, Width, Height) into a project
+  // Blank Excel sheet with the columns Add openings reads, so the team can fill the list first and load it later.
+  var OPR_TPL_HEAD = ["Floor", "Apartment", "Mark", "Width (mm)", "Height (mm)", "Fabrication list", "Glass cutting list"];
+  async function downloadOpeningsTemplate(projLabel) {
+    var base = "Openings template" + (projLabel ? " - " + String(projLabel).replace(/[\\/:*?"<>|]+/g, " ").trim() : "");
+    try {
+      var XLSX = await loadPvLib("xlsx", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX");
+      var wb = XLSX.utils.book_new();
+      var ws = XLSX.utils.aoa_to_sheet([OPR_TPL_HEAD]);
+      ws["!cols"] = [{ wch: 8 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 18 }];
+      ws["!autofilter"] = { ref: "A1:G1" };
+      XLSX.utils.book_append_sheet(wb, ws, "Openings");
+      var help = XLSX.utils.aoa_to_sheet([
+        ["How to fill the Openings sheet"], [""],
+        ["One row per opening. Keep the headings in row 1."],
+        ["Floor", "Floor number or name, for example 1, 2, GF, Roof."],
+        ["Apartment", "Apartment or room, for example 1A, 2B. Can be left empty."],
+        ["Mark", "The opening's mark on the drawings, for example W01. Required."],
+        ["Width (mm) / Height (mm)", "Size in mm. Can be left empty."],
+        ["Fabrication list / Glass cutting list", "Pending, In progress, Issued or Not needed. Empty means Pending."], [""],
+        ["When it is ready: Orbit > Manufacturing > Openings Register > pick the project > Add openings > Load filled file > Add."]
+      ]);
+      help["!cols"] = [{ wch: 36 }, { wch: 70 }];
+      XLSX.utils.book_append_sheet(wb, help, "How to fill");
+      XLSX.writeFile(wb, base + ".xlsx");
+    } catch (e) {
+      downloadBlob(base + ".csv", "\ufeff" + OPR_TPL_HEAD.join(",") + "\r\n", "text/csv");
+    }
+  }
+  function oprListStatus(v) {
+    var t = String(v == null ? "" : v).trim().toLowerCase();
+    if (!t) return null;
+    if (/^issu/.test(t) || t === "done") return "issued";
+    if (/progress|^wip$|ongoing/.test(t)) return "in_progress";
+    if (/^not|^n\/?a$|^none$/.test(t)) return "na";
+    if (/^pend|^todo|^to do/.test(t)) return "pending";
+    return undefined;
+  }
+  // Paste openings from Excel (Floor, Apartment, Mark, Width, Height[, Fabrication list, Glass cutting list]) into a project
   function parseOpeningRows(txt) {
     var out = [], bad = [];
     String(txt || "").split(/\r?\n/).forEach(function (line, i) {
@@ -35037,9 +35076,14 @@
       c = c.map(function (x) { return x.trim(); });
       if (i === 0 && /floor|etage|level/i.test(c[0] || "")) return; // header row
       var mark = c[2] || "";
-      if (!mark) { bad.push(i + 1); return; }
+      if (!mark) { if (c.some(function (x) { return x; })) bad.push(i + 1); return; }
       function dim(v) { var n = parseFloat(String(v || "").replace(",", ".")); if (!(n > 0)) return null; return n > 20 ? n / 1000 : n; } // mm or m, stored in m
-      out.push({ floor: c[0] || null, apartment: c[1] || null, code: mark, label: mark, width: dim(c[3]), height: dim(c[4]) });
+      var row = { floor: c[0] || null, apartment: c[1] || null, code: mark, label: mark, width: dim(c[3]), height: dim(c[4]) };
+      var fs = oprListStatus(c[5]), gs = oprListStatus(c[6]);
+      if (fs === undefined || gs === undefined) { bad.push(i + 1); return; }
+      row.fab_list_status = fs || "pending"; // every row carries both keys: a bulk insert sends NULL for a key only some rows have
+      row.glass_list_status = gs || "pending";
+      out.push(row);
     });
     return { rows: out, bad: bad };
   }
@@ -35049,14 +35093,28 @@
     m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="opr-h"><h3 id="opr-h">Add openings</h3><div class="form u-formpad">' +
       '<label for="opr-rows">Paste from Excel or type, one opening per line: Floor, Apartment, Mark, Width, Height</label>' +
       '<textarea id="opr-rows" rows="10" placeholder="1&#9;1A&#9;W01&#9;1200&#9;1500&#10;1&#9;1A&#9;W02&#9;900&#9;1500&#10;2&#9;2B&#9;W03&#9;1200&#9;1500"></textarea>' +
-      '<div class="sub">Copy the five columns in Excel and paste. Sizes in mm (or m). A header row is skipped. Marks already in this project are left out.</div>' +
+      '<div class="sub">Copy the columns in Excel and paste, or load the filled template. Sizes in mm (or m). Two more columns are optional: Fabrication list and Glass cutting list (Pending, In progress, Issued, Not needed). A header row is skipped. Marks already in this project are left out.</div>' +
+      '<div class="opr-file u-mt8"><label class="btn" for="opr-file">Load filled file</label><input type="file" id="opr-file" class="sr-only" accept=".xlsx,.xls,.csv"> <button type="button" class="btn" id="opr-tpl2">Excel template</button></div>' +
       '<label for="opr-prod" class="u-mt8">Product / type (optional, for all)</label><select id="opr-prod"><option value="">(none)</option>' + products.map(function (x) { return '<option value="' + x.id + '">' + esc((x.default_code ? "[" + x.default_code + "] " : "") + x.name) + '</option>'; }).join("") + '</select>' +
       '<div class="sub" id="opr-prev"></div>' +
       '</div><div class="foot"><button class="btn" id="opr-cancel">Cancel</button><button class="btn pri u-app" id="opr-go">Add</button></div></div>';
     document.body.appendChild(m);
     var ta = document.getElementById("opr-rows"); ta.focus();
-    function prev() { var p = parseOpeningRows(ta.value); document.getElementById("opr-prev").textContent = p.rows.length ? p.rows.length + " opening" + (p.rows.length === 1 ? "" : "s") + " ready" + (p.bad.length ? ", line " + p.bad.join(", ") + " has no mark" : "") : ""; }
+    function prev() { var p = parseOpeningRows(ta.value); document.getElementById("opr-prev").textContent = p.rows.length || p.bad.length ? p.rows.length + " opening" + (p.rows.length === 1 ? "" : "s") + " ready" + (p.bad.length ? ", line " + p.bad.join(", ") + " skipped (no mark or unknown list status)" : "") : ""; }
     ta.addEventListener("input", prev);
+    document.getElementById("opr-tpl2").onclick = function () { downloadOpeningsTemplate(""); };
+    document.getElementById("opr-file").onchange = async function (ev) {
+      var f = ev.target.files && ev.target.files[0]; if (!f) return;
+      try {
+        var XLSX = await loadPvLib("xlsx", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX");
+        var wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+        var ws = wb.Sheets[wb.SheetNames.indexOf("Openings") >= 0 ? "Openings" : wb.SheetNames[0]];
+        var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
+        ta.value = aoa.map(function (r) { return r.slice(0, 7).map(function (x) { return String(x == null ? "" : x).replace(/[\t\r\n]+/g, " ").trim(); }).join("\t"); }).filter(function (l) { return l.replace(/\t/g, "").trim(); }).join("\n");
+        prev(); toast("File loaded: check the count, then Add");
+      } catch (e) { toast("Could not read that file: " + (e && e.message || e)); }
+      ev.target.value = "";
+    };
     document.getElementById("opr-cancel").onclick = function () { m.remove(); };
     document.getElementById("opr-go").onclick = async function () {
       var p = parseOpeningRows(ta.value);

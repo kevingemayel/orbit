@@ -1247,8 +1247,8 @@ orbitScreenHelp({
     ],
     how: [
       "Open <b>Manufacturing &rsaquo; Openings Register</b> and choose the <b>Project</b> at the top. For this example a residential building has 3 floors with 2 apartments each.",
-      "In Excel, put the openings in five columns: Floor, Apartment, Mark, Width, Height (sizes in mm). Select the rows and copy.",
-      "Click <span class='man-key'>Add openings</span>, paste into the box and check the count under it, for example <i>36 openings ready</i>. Optionally pick a <b>Product / type</b> for all of them, then click <span class='man-key'>Add</span>. You should see <i>36 openings added</i>.",
+      "To fill the list first, click <span class='man-key'>Excel template</span>. Orbit downloads a blank sheet with the columns Floor, Apartment, Mark, Width (mm), Height (mm), Fabrication list and Glass cutting list. Fill one row per opening, for example <i>1 | 1A | W01 | 1200 | 1500 | Pending | Pending</i>, and save it.",
+      "Click <span class='man-key'>Add openings</span>, then <span class='man-key'>Load filled file</span> and pick the saved sheet (or copy the rows in Excel and paste them into the box). Check the count under it, for example <i>36 openings ready</i>. Optionally pick a <b>Product / type</b> for all of them, then click <span class='man-key'>Add</span>. You should see <i>36 openings added</i>.",
       "The table now shows Floor 1, Floor 2 and Floor 3, each with its openings sorted by apartment and mark.",
       "When the fabrication list of opening W01 is being drawn, set its <b>Fabrication list</b> to <i>In progress</i>; when it goes to the workshop, set it to <i>Issued</i>. It saves at once and the date shows under it.",
       "When every glass cutting list of Floor 2 goes to the glass supplier, use <b>Whole floor...</b> in the Glass cutting list column of the Floor 2 row and choose <i>Issued</i>. You should see <i>12 openings updated</i>.",
@@ -1265,7 +1265,9 @@ orbitScreenHelp({
       ["State", "Read only: where the opening is in fabrication, delivery and installation, from Panel Tracking.", "auto"]
     ],
     buttons: [
+      ["Excel template", "Downloads a blank Excel sheet with the right columns and a How to fill tab, so the list can be prepared before it goes into Orbit."],
       ["Add openings", "Opens the paste box. Shown to users who can change Manufacturing records."],
+      ["Load filled file", "In the paste box: reads a filled template (.xlsx, .xls or .csv) into the box, so you only check the count and click Add."],
       ["Add / Cancel (paste box)", "Adds the pasted openings to the project, or closes the box without adding."],
       ["Whole floor...", "On a floor row: sets that list for every opening of the floor in one go."],
       ["Mark (link)", "Opens the opening in Panel Tracking, with its QR label and milestones."]
@@ -1278,6 +1280,8 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["Paste at least one opening with a mark", "Every line needs a mark in the third column. Check the column order: Floor, Apartment, Mark, Width, Height."],
+      ["line 5 skipped (no mark or unknown list status)", "That row has no mark, or its Fabrication list or Glass cutting list is not one of Pending, In progress, Issued or Not needed. Fix the cell and load the file again."],
+      ["Could not read that file", "Save the sheet as .xlsx or .csv and try again, or copy the rows and paste them into the box."],
       ["All these marks are already listed", "Every pasted mark is already in this project, so nothing was added."],
       ["Add failed: ...", "Nothing was added. A mark may already be used by another project's opening in this company; give it a project prefix and paste again."],
       ["The selects are greyed out", "Your role can view Manufacturing but not change it. Ask an administrator."]
