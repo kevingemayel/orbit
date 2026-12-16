@@ -1198,7 +1198,8 @@ orbitScreenHelp({
       ["Project", "The job the panel belongs to. Only active projects are listed.", "optional"],
       ["Work order", "The work order that fabricates it.", "optional"],
       ["Product / type", "The kind of unit. Only active products are listed.", "optional"],
-      ["Zone", "Elevation, grid or floor.", "optional"],
+      ["Zone", "Elevation or grid.", "optional"],
+      ["Floor / Apartment", "Where the unit sits. Used to sort and group it in the Openings Register.", "optional"],
       ["Width / Height", "The panel's size, in the units your drawings use.", "optional"],
       ["Notes", "Anything particular to this unit.", "optional"],
       ["Project, Product / type, Zone (Generate)", "Applied to every panel in the batch.", "optional"],
@@ -1233,6 +1234,56 @@ orbitScreenHelp({
     ],
     tips: [
       "Scanning opens Orbit, not a public page, so only people signed in to the company can see or update a panel."
+    ]
+  },
+
+  "mfg.openings": {
+    title: "Openings Register",
+    what: "The <b>Openings Register</b> lists one project's openings (windows, doors, panels or any unit you make and fit), floor by floor, with the apartment or room each one belongs to. For every opening it shows the status of two workshop documents: the <b>Fabrication list</b> (the cutting list for frames) and the <b>Glass cutting list</b>. Each opening is the same record as in Panel Tracking, so nothing is typed twice.",
+    when: [
+      "The technical office prepares cutting lists opening by opening and must see what is still missing.",
+      "The workshop asks which floors are ready to cut.",
+      "You want one page per project showing where each opening sits and how far its lists are."
+    ],
+    how: [
+      "Open <b>Manufacturing &rsaquo; Openings Register</b> and choose the <b>Project</b> at the top. For this example a residential building has 3 floors with 2 apartments each.",
+      "In Excel, put the openings in five columns: Floor, Apartment, Mark, Width, Height (sizes in mm). Select the rows and copy.",
+      "Click <span class='man-key'>Add openings</span>, paste into the box and check the count under it, for example <i>36 openings ready</i>. Optionally pick a <b>Product / type</b> for all of them, then click <span class='man-key'>Add</span>. You should see <i>36 openings added</i>.",
+      "The table now shows Floor 1, Floor 2 and Floor 3, each with its openings sorted by apartment and mark.",
+      "When the fabrication list of opening W01 is being drawn, set its <b>Fabrication list</b> to <i>In progress</i>; when it goes to the workshop, set it to <i>Issued</i>. It saves at once and the date shows under it.",
+      "When every glass cutting list of Floor 2 goes to the glass supplier, use <b>Whole floor...</b> in the Glass cutting list column of the Floor 2 row and choose <i>Issued</i>. You should see <i>12 openings updated</i>.",
+      "Read the line at the top, for example <i>Fabrication lists issued 20/36</i>, to see what is left."
+    ],
+    fields: [
+      ["Project", "The job whose openings are shown. Only active projects are listed. Orbit remembers your choice.", "required"],
+      ["Search", "Keeps only the openings whose floor, apartment, mark, zone or type contains the text.", "optional"],
+      ["Floor / Apartment", "Where the opening sits. Set them when you add openings, or on the opening itself in Panel Tracking.", "optional"],
+      ["Mark", "The opening's mark on the drawings, such as W01. It is also its QR code. A mark already in the project is not added twice.", "required"],
+      ["W x H (mm)", "The opening's size, shown in mm.", "optional"],
+      ["Fabrication list", "Pending, In progress, Issued or Not needed. Issued stamps today's date.", "optional"],
+      ["Glass cutting list", "Pending, In progress, Issued or Not needed. Issued stamps today's date.", "optional"],
+      ["State", "Read only: where the opening is in fabrication, delivery and installation, from Panel Tracking.", "auto"]
+    ],
+    buttons: [
+      ["Add openings", "Opens the paste box. Shown to users who can change Manufacturing records."],
+      ["Add / Cancel (paste box)", "Adds the pasted openings to the project, or closes the box without adding."],
+      ["Whole floor...", "On a floor row: sets that list for every opening of the floor in one go."],
+      ["Mark (link)", "Opens the opening in Panel Tracking, with its QR label and milestones."]
+    ],
+    after: "Nothing in stock or the books. The statuses are tracking only; the opening's fabrication, delivery and installation states and its milestone billing stay in Panel Tracking.",
+    links: [
+      { name: "Panel Tracking", how: "The same openings, with QR labels, states and milestone billing.", to: "mfg.panels" },
+      { name: "Panel Groups", how: "Group openings by zone to tick material at factory once.", to: "mfg.panelgroups" },
+      { name: "Projects", how: "The project the openings belong to.", to: "proj.list" }
+    ],
+    mistakes: [
+      ["Paste at least one opening with a mark", "Every line needs a mark in the third column. Check the column order: Floor, Apartment, Mark, Width, Height."],
+      ["All these marks are already listed", "Every pasted mark is already in this project, so nothing was added."],
+      ["Add failed: ...", "Nothing was added. A mark may already be used by another project's opening in this company; give it a project prefix and paste again."],
+      ["The selects are greyed out", "Your role can view Manufacturing but not change it. Ask an administrator."]
+    ],
+    tips: [
+      "Paste the same sheet again after adding a few rows: only the new marks are added."
     ]
   },
 
