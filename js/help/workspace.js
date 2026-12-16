@@ -2342,8 +2342,8 @@ orbitScreenHelp({
   },
 
   "ask.inbox": {
-    title: "Ask",
-    what: "Ask is a chat with your organisation's administrators. Type what you need in the box at the top of the Home screen, attach the paper, a photo, a PDF or a spreadsheet, and send. Data entry, like a purchase order or a new supplier, or a question about how to do something in Orbit. Each person sees <b>only their own</b> conversations. The administrators (the owner, admins, and roles with full access or that manage roles, not limited to some companies) see <b>everyone's</b>, reply, and mark them done. Replies are written by an administrator or by their assistant, <b>Claude</b>, and each reply says which. Nothing answers instantly: replies usually come the same working day, with an alert in the bell.",
+    title: "Claude",
+    what: "Claude is a chat with your organisation's administrators and their assistant, Claude. Type what you need in the box at the top of the Home screen (or open the <b>Claude</b> tile to see your chats), attach the paper, a photo, a PDF or a spreadsheet, and send. Data entry, like a purchase order or a new supplier, or a question about how to do something in Orbit. Each person sees <b>only their own</b> conversations. The administrators (the owner, admins, and roles with full access or that manage roles, not limited to some companies) see <b>everyone's</b>, reply, and mark them done. Replies are written by an administrator or by their assistant, <b>Claude</b>, and each reply says which. Nothing answers instantly: replies usually come the same working day, with an alert in the bell.",
     when: [
       "You have a document to enter and want it done for you, for example a supplier's order or a stock count in Excel.",
       "You are stuck on a screen and want someone to show you the way.",
@@ -2351,8 +2351,8 @@ orbitScreenHelp({
       "Someone replied and you want to read it, add a detail, or close it."
     ],
     how: [
-      "For this example, a storekeeper at a hardware shop has this morning's stock count as an Excel file. On the Home screen, under <b>What do you need help with?</b>, they click the paperclip, choose the file, and see it as a chip in the box. They could also drag it onto the box.",
-      "They type <i>Stock count for the main store, please update the quantities</i> and press <span class='man-key'>Enter</span>. Ask opens on the new conversation, titled with that first line, with the file under the message and <i>Sent.</i> below it.",
+      "For this example, a storekeeper at a hardware shop has this morning's stock count as an Excel file. On the Home screen, under <b>Talk to Claude: what do you need help with?</b>, they click the paperclip, choose the file, and see it as a chip in the box. They could also drag it onto the box.",
+      "They type <i>Stock count for the main store, please update the quantities</i> and press <span class='man-key'>Enter</span>. Claude opens on the new conversation, titled with that first line, with the file under the message and <i>Sent.</i> below it.",
       "The administrator gets <b>New request from</b> followed by the storekeeper's name in the bell. Clicking it opens the conversation. On the left, <b>Needs reply</b> lists what waits on them, and <b>Inbox of</b> picks one person's conversations.",
       "The administrator opens the file, updates the stock, types <i>Done, 42 items updated</i> in the box at the bottom and presses Enter. The conversation shows <b>Replied</b>, and the storekeeper gets <b>Reply:</b> in the bell.",
       "When the administrator's assistant answers instead, the reply shows <b>Claude</b>, assistant for the administrator's name.",
@@ -2364,15 +2364,15 @@ orbitScreenHelp({
     ],
     buttons: [
       ["Send (arrow)", "Sends the message and any files. Greyed out while the box is empty."],
-      ["Your requests", "Under the box on Home. Opens your conversations."],
-      ["+ New request", "Starts a new conversation."],
+      ["Your chats", "Under the box on Home. Opens your conversations. The <b>Claude</b> tile on Home and the chat button in the top bar do the same."],
+      ["+ New chat", "Starts a new conversation."],
       ["Needs reply / Active / Done / All", "Filters the conversations. Needs reply is for administrators: conversations waiting on them."],
       ["Inbox of", "Administrators only. Shows one person's conversations, or Everyone."],
       ["Mark done", "Closes the conversation. The person who asked and the administrators can do it."],
       ["Reopen", "Opens a done conversation again."],
       ["Back", "On a phone, returns to the list of conversations."]
     ],
-    after: "Ask changes nothing in the other apps by itself. Whatever an administrator enters for you is entered in its own app as usual and follows that app's rules and approvals. Every request, message and status change is recorded in the activity log with who did it. Ask is also in the <b>Me</b> menu on a phone.",
+    after: "Claude changes nothing in the other apps by itself. Whatever an administrator enters for you is entered in its own app as usual and follows that app's rules and approvals. Every request, message and status change is recorded in the activity log with who did it. Claude chats is also in the <b>Me</b> menu on a phone.",
     links: [
       { name: "Purchase Orders", how: "Where a requested supplier order is entered.", to: "po.list" },
       { name: "Users &amp; Roles", how: "A person's role decides whether they see everyone's conversations or only their own.", to: "settings.users" },
