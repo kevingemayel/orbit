@@ -16748,6 +16748,7 @@
         { label: "Name", key: "name", edit: { field: "name", type: "text" }, get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
         { label: "Position", key: "position", get: function (a) { return esc(a.hr_jobs ? a.hr_jobs.name : (a.position || "")); } },
         { label: "Stage", key: "stage", edit: { field: "stage", type: "select", options: APP_STAGES.map(function (s) { return [s[0], s[1]]; }) }, get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
+        { label: "Score", key: "score", num: true, get: function (a) { return a.score == null ? '<span class="muted">-</span>' : esc(String(Number(a.score))); } },
         { label: "Rating", key: "rating", num: true, edit: { field: "rating", type: "number" }, get: function (a) { var n = Number(a.rating || 0); return n ? "★".repeat(Math.min(5, n)) : '<span class="muted">-</span>'; } },
         { label: "Email", key: "email", edit: { field: "email", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.email || "") + '</span>'; } },
         { label: "Phone", key: "phone", edit: { field: "phone", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.phone || "") + '</span>'; } },
@@ -16867,6 +16868,13 @@
           (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
           (t === "file" ? '<label class="apf-l">Allowed file types<input data-k="accept" value="' + esc(q.accept || "pdf,doc,docx") + '"></label><label class="apf-l">Max size (MB)<input type="number" min="1" max="20" data-k="max_mb" value="' + (q.max_mb || 10) + '"></label><label class="apf-l">Max files<input type="number" min="1" max="5" data-k="max_files" value="' + (q.max_files || 1) + '"></label>' : "") +
           (t === "section" || t === "file" ? "" : '<label class="apf-l">Fills the applicant\'s<select data-k="maps">' + opt(APQ_MAPS, q.maps) + '</select></label>') +
+          (/^(choice|multi|dropdown|number|date|rating)$/.test(t) ? (function () {
+            var sc = q.score || {};
+            var cond = /^(choice|multi|dropdown)$/.test(t) ? '<label class="apf-l">when the answer is one of (one per line)<textarea data-k="sc_in" rows="2" data-enter="own">' + esc((sc["in"] || []).join("\n")) + '</textarea></label>'
+              : t === "date" ? '<label class="apf-l">when the age is under (years)<input type="number" min="0" data-k="sc_age" value="' + (sc.age_lt != null ? sc.age_lt : "") + '"></label>'
+              : '<label class="apf-l">when the answer is below<input type="number" data-k="sc_lt" value="' + (sc.lt != null ? sc.lt : "") + '"></label><label class="apf-l">or above<input type="number" data-k="sc_gt" value="' + (sc.gt != null ? sc.gt : "") + '"></label>';
+            return '<label class="apf-l">Score points<input type="number" min="0" step="any" data-k="sc_pts" value="' + (sc.points || "") + '"></label>' + cond;
+          })() : "") +
           (deps.length ? '<label class="apf-l">Show only when<select data-k="show_q"><option value="">(always show)</option>' + deps.map(function (d) { return '<option value="' + esc(d.id) + '"' + (cond.q === d.id ? " selected" : "") + '>' + esc(d.label || d.id) + '</option>'; }).join("") + '</select>' +
             (cond.q ? '<span class="muted">is one of (one per line)</span><textarea data-k="show_in" rows="2" data-enter="own">' + esc((cond["in"] || []).join("\n")) + '</textarea>' : "") + '</label>' : "") +
         '</div></div>';
@@ -16876,7 +16884,16 @@
         var q = qs[+card.dataset.i]; if (!q) return;
         card.querySelectorAll("[data-k]").forEach(function (e) {
           var k = e.dataset.k, v = e.type === "checkbox" ? e.checked : e.value;
-          if (k === "options") q.options = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+          if (k.indexOf("sc_") === 0) {
+            var scv = q.score || {};
+            if (k === "sc_pts") { if (v === "" || Number(v) === 0) scv.points = 0; else scv.points = Number(v); }
+            else if (k === "sc_in") { scv["in"] = v.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); delete scv.lt; delete scv.gt; delete scv.age_lt; }
+            else if (k === "sc_age") { if (v === "") delete scv.age_lt; else scv.age_lt = Number(v); }
+            else if (k === "sc_lt") { if (v === "") delete scv.lt; else scv.lt = Number(v); }
+            else if (k === "sc_gt") { if (v === "") delete scv.gt; else scv.gt = Number(v); }
+            q.score = scv;
+          }
+          else if (k === "options") q.options = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
           else if (k === "show_q") { if (v) { q.show_if = q.show_if && q.show_if.q === v ? q.show_if : { q: v, "in": [] }; } else delete q.show_if; }
           else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
           else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
@@ -16903,6 +16920,7 @@
       '</div><div>' +
       fld("Intro", '<textarea id="apf-intro" rows="3">' + esc(f.intro || "") + '</textarea>', "Shown above the questions.") +
       fld("Thank-you message", '<textarea id="apf-thanks" rows="2">' + esc(f.thanks || "") + '</textarea>', "Shown after the applicant submits.") +
+      fld("Score points for everyone", '<input id="apf-base" type="number" min="0" step="any" value="' + (f.base_points || 0) + '">', "Added to every applicant's score. Give points per answer on each question below.") +
       '</div></div>' +
       '<div class="o-cf-head u-mt14">Questions</div><div class="sub" style="margin:0 0 10px">In the order the applicant sees them. A question can appear only after a certain answer (Show only when). Mark which questions fill the applicant\'s name, email, phone and position.</div>' +
       '<div id="apf-qs"></div>' +
@@ -16924,12 +16942,15 @@
       if (blank) { toast("Every question needs a title (question " + (qs.indexOf(blank) + 1) + ")"); return; }
       var noOpts = qs.filter(function (q) { return /^(choice|multi|dropdown)$/.test(q.type) && !(q.options || []).length; })[0];
       if (noOpts) { toast("Add choices to: " + noOpts.label); return; }
-      var row = { title: gv("apf-title") || "Job application", key: key, intro: (document.getElementById("apf-intro").value || "").trim() || null, thanks: (document.getElementById("apf-thanks").value || "").trim() || null, is_published: gv("apf-pub") === "1", questions: qs, updated_at: new Date().toISOString() };
+      qs.forEach(function (q) { if (q.score && !Number(q.score.points)) delete q.score; });
+      var row = { base_points: Number(gv("apf-base")) || 0, title: gv("apf-title") || "Job application", key: key, intro: (document.getElementById("apf-intro").value || "").trim() || null, thanks: (document.getElementById("apf-thanks").value || "").trim() || null, is_published: gv("apf-pub") === "1", questions: qs, updated_at: new Date().toISOString() };
       var r;
       if (id === "new") { row.company_id = S.company.id; r = await sb.from("applicant_forms").insert(row).select("id").single(); }
       else r = await sb.from("applicant_forms").update(row).eq("id", id).select("id").single();
       if (r.error) { toast(/duplicate|unique/i.test(r.error.message || "") ? "Another form already uses the code " + key : errMsg(r.error)); return; }
-      toast("Saved"); renderApplicantFormSetup(r.data.id);
+      var rc = await sb.rpc("recompute_applicant_scores", { p_form: r.data.id });
+      toast(rc.error ? "Saved, but scores were not updated: " + errMsg(rc.error) : (rc.data ? "Saved. " + rc.data + " applicant score" + (rc.data === 1 ? "" : "s") + " updated" : "Saved"));
+      renderApplicantFormSetup(r.data.id);
     };
   }
 

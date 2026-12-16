@@ -1388,7 +1388,8 @@ orbitScreenHelp({
       ["Job position", "The role they applied for, from Job Positions.", "optional"],
       ["Stage", "New, Screening, Interview, Offer, Hired or Rejected. A new applicant starts on New. Change it here and Save, or use the stage buttons at the top.", "optional"],
       ["Source", "Where they came from, for example LinkedIn or a referral. Used by the Source grouping.", "optional"],
-      ["Rating (1-5)", "Your overall score, shown as stars. 0 means not rated; anything above 5 is saved as 5.", "optional"],
+      ["Score", "Filled in by itself for applicants from an application form that gives score points: the points their answers earned. Sort the list by Score to see the best matches first.", "auto"],
+      ["Rating (1-5)", "Your overall score, shown as stars. For a scored application form it starts as the Score turned into stars; you can change it. 0 means not rated; anything above 5 is saved as 5.", "optional"],
       ["Applied date", "When they applied. Starts as today.", "optional"],
       ["CV link", "A web address where their CV is stored, if it is kept somewhere else.", "optional"],
       ["Notes", "Interview notes and anything else worth keeping.", "optional"],
@@ -1455,6 +1456,8 @@ orbitScreenHelp({
       ["Lowest, Highest", "For Number: answers outside this range are refused.", "optional"],
       ["Allowed file types, Max size, Max files", "For File upload: for example pdf,doc,docx, up to 10 MB, 1 file. The file is attached to the applicant.", "optional"],
       ["Fills the applicant's", "Which answer becomes the applicant's name, first or last name, email, phone or position. Mark these so the Applicants list shows them in its own columns.", "optional"],
+      ["Score points for everyone", "Points every applicant gets, added to the points they earn from their answers.", "optional"],
+      ["Score points", "On a choice, number, date or rating question: the points an answer earns. For choices, list the answers that earn them; for numbers, give a below and/or above limit (for example below 851 for a salary); for a birth date, an age under which the points apply. The applicant's Score is the sum, and their star rating is the score out of the most a form can give, turned into 5 stars. Saving the form re-scores everyone who used it.", "optional"],
       ["Show only when", "Shows this question (or a whole section) only when an earlier choice question has one of the answers you list, one per line.", "optional"]
     ],
     buttons: [
