@@ -183,7 +183,7 @@ function receiptHtml(d, note) {
   const cc = p.currency_code || co.currency_code || "USD";
   // A receipt says one thing loudly: we have your money. Everything else is detail.
   const paid = `<div style="margin:20px 0;padding:18px 20px;background:#f1f6f2;border:1px solid #cfe3d4;border-radius:8px;text-align:center">
-    <div style="text-transform:uppercase;font-size:10.5px;letter-spacing:.06em;color:#4a6b53;font-weight:700">Received with thanks</div>
+    <div style="text-transform:uppercase;font-size:10.5px;letter-spacing:.06em;color:#4a6b53;font-weight:700">Amount received</div>
     <div style="font-size:30px;font-weight:800;margin-top:4px;color:#1d4b2a">${cc} ${money(p.amount)}</div></div>`;
   const rows = [
     ["Received from", pt.name || p.payer_name || ""],
@@ -196,15 +196,15 @@ function receiptHtml(d, note) {
     ? `<div style="margin:18px 0 0;border-top:1px solid #ddd;padding-top:12px;font-size:13px">
          <div style="text-transform:uppercase;font-size:10px;color:#888;font-weight:700;margin-bottom:6px">What this was for</div>
          <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Invoice ${esc(inv.number || "")} of ${esc(inv.invoice_date || "")}</span><span>${esc(inv.currency_code || cc)} ${money(inv.amount_total)}</span></div>
-         <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Paid by this receipt</span><span>${cc} ${money(p.amount)}</span></div>
-         <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #eee;font-weight:700"><span>Still outstanding on that invoice</span><span>${esc(inv.currency_code || cc)} ${money(inv.amount_residual)}</span></div>
+         <div style="display:flex;justify-content:space-between;padding:3px 0"><span>Amount received</span><span>${cc} ${money(p.amount)}</span></div>
+         <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #eee;font-weight:700"><span>Balance due on this invoice</span><span>${esc(inv.currency_code || cc)} ${money(inv.amount_residual)}</span></div>
        </div>`
     : `<div style="margin:18px 0 0;border-top:1px solid #ddd;padding-top:12px;font-size:13px;color:#666">This payment is not matched to a single invoice; it is credited to the account.</div>`;
   const bal = Number(d.account_balance || 0);
   const standing = `<div style="margin-top:14px;font-size:13px;color:#444">${Math.abs(bal) < 0.005
-    ? "The account is now settled in full."
-    : bal > 0 ? "The account stands at " + (co.currency_code || cc) + " " + money(bal) + " outstanding."
-              : "The account is in credit by " + (co.currency_code || cc) + " " + money(-bal) + "."}</div>`;
+    ? "Your account is settled in full."
+    : bal > 0 ? "Total account balance due: " + (co.currency_code || cc) + " " + money(bal) + "."
+              : "Account credit balance: " + (co.currency_code || cc) + " " + money(-bal) + "."}</div>`;
   return wrap(head(co, "Receipt", p.receipt_no) + noteBlock(note) + paid +
     `<table style="font-size:13px;border-collapse:collapse">${rows}</table>` + against + standing + foot(co));
 }
@@ -232,9 +232,9 @@ function statementHtml(d, note) {
   const closing = rows.filter(r => r.row_kind === "closing")[0];
   const bal = Number((closing && closing.balance) || 0);
   const verdict = Math.abs(bal) < 0.005
-    ? "Nothing is owed either way."
-    : bal > 0 ? `${esc(pt.name || "This account")} owes ${cc} ${money(bal)}.`
-              : `This account is in credit by ${cc} ${money(-bal)}.`;
+    ? "Account settled: nothing is due."
+    : bal > 0 ? `Balance due: ${cc} ${money(bal)}`
+              : `Credit balance: ${cc} ${money(-bal)}`;
   const period = (d.from ? "From " + esc(d.from) : "All movements") + (d.to ? " to " + esc(d.to) : "");
   const th = "text-align:left;padding:8px;border-bottom:1px solid #999;font-size:11px;text-transform:uppercase;color:#666";
   const thn = th + ";text-align:right";

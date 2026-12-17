@@ -885,7 +885,7 @@
       why: "The statement exists three times over: the report on the screen, the sheet the printer gets, and the email the customer opens. They are only worth having if they agree. Two ways they did not. A title passed to the letterhead as an <h1> printed as its own tag, because buildPrintHeader escapes what it is given, as it must - the customer read a line of HTML at the top of their statement. And on one date the payment sorted above the invoice it settled, so the running balance dipped into a credit that never existed; that was fixed in partner_statement and the screen kept its own sort, which is exactly how two renderings drift. The screen also showed the journal's entry number where the customer needs the number printed on the paper in their hand.",
       run: function (src) {
         var need = [
-          ["the statement's title is text", /pdocHead\("Statement of Account", "As at " \+ asAt\)/],
+          ["the statement's title is text", /pdocHead\("Statement of Account", (?:"As at " \+ )?pdocDate\(asAt\)\)/],
           ["a charge is read before the payment that settles it", /var xd = \(Number\(x\.debit\) \|\| 0\) > 0 \? 0 : 1, yd = \(Number\(y\.debit\) \|\| 0\) > 0 \? 0 : 1;/],
           ["the document column shows the number the customer holds", /stDocNo\(e\) \|\| e\.entry_number/],
           ["looked up from their invoices", /STMT_DOCNO\["i:" \+ iv\.id\] = iv\.number;/],
