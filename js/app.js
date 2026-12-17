@@ -5598,6 +5598,7 @@
       '<span class="o-pager" id="o-pager"></span>' +
       (cfg.views === false ? '' : '<div class="o-vs" id="o-vs"><button data-v="list" class="on" title="List">&#9776;</button>' +
       '<button data-v="thumb" title="Thumbnails" aria-label="Thumbnail view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M21 15l-5-4L5 20"></path></svg></button>' +
+      '<button data-v="grid" title="Spreadsheet: every row in one grid, edit cells in place" aria-label="Spreadsheet view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"></rect><path d="M3 9h18M3 14h18M9 4v16M15 4v16"></path></svg></button>' +
       '<button data-v="kanban" title="Kanban board" aria-label="Kanban board view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="11" rx="1"></rect><rect x="17" y="4" width="5" height="14" rx="1"></rect></svg></button>' +
       (cfg.tree ? '<button data-v="tree" title="Tree view" aria-label="Tree view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="20" y2="6"></line><line x1="13" y1="12" x2="20" y2="12"></line><line x1="13" y1="18" x2="20" y2="18"></line><path d="M4 4v13a2 2 0 0 0 2 2h5"></path><path d="M4 11h7"></path></svg></button>' : "") +
       (cfg.orgChart ? '<button data-v="org" title="Org chart" aria-label="Org chart view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"></rect><rect x="2" y="16" width="6" height="5" rx="1"></rect><rect x="16" y="16" width="6" height="5" rx="1"></rect><path d="M12 7v3M5 16v-3h14v3M12 10v3"></path></svg></button>' : "") +
@@ -5614,7 +5615,7 @@
     var _lv = (key && LIST_VIEW[key]) || {};
     var _cp = colPrefs(key);   // per-screen prefs: {hidden, width, size}
     applyExtraCols(cfg, _cp);
-    L = { cfg: cfg, key: key, all: [], view: (cfg.views === false ? "list" : _lv.view) || "list", page: 0, size: _cp.size || 100, query: "", filters: {}, group: null, sort: null, colGroup: null, colFilters: {}, selMode: false, sel: {}, ncoll: {}, recent: [], cols: _cp, kanbanGroupIdx: _lv.kanbanGroupIdx || 0, kwidth: _lv.kwidth || "m" };
+    L = { cfg: cfg, key: key, all: [], view: (cfg.views === false ? "list" : _lv.view || cfg.defaultView) || "list", page: 0, size: _cp.size || 100, query: "", filters: {}, group: null, sort: null, colGroup: null, colFilters: {}, selMode: false, sel: {}, ncoll: {}, recent: [], cols: _cp, kanbanGroupIdx: _lv.kanbanGroupIdx || 0, kwidth: _lv.kwidth || "m" };
     var _newBtn = document.getElementById("o-new"); if (_newBtn && cfg.onNew) _newBtn.onclick = cfg.onNew;
     var _actBtn = document.getElementById("o-action"); if (_actBtn && cfg.action) _actBtn.onclick = function () { cfg.action.run(_actBtn); };
     var _qt = null; document.getElementById("o-q").addEventListener("input", function () { var v = this.value.toLowerCase(); clearTimeout(_qt); _qt = setTimeout(function () { L.query = v; L.page = 0; paintBody(); }, 160); });
@@ -5775,7 +5776,7 @@
     var pager = document.getElementById("o-pager");
     if (!body || !pager) return; // navigated away before an async list fetch resolved
     refreshFacets();
-    if (L.group != null || L.colGroup != null || L.view === "kanban" || L.view === "tree" || L.view === "org") { pager.innerHTML = total + (total === 1 ? " record" : " records"); }
+    if (L.group != null || L.colGroup != null || L.view === "kanban" || L.view === "tree" || L.view === "org" || L.view === "grid") { pager.innerHTML = total + (total === 1 ? " record" : " records"); }
     else {
       var from = punits ? L.page * L.size + 1 : 0, to = Math.min((L.page + 1) * L.size, punits);
       pager.innerHTML = '<span>' + from + '-' + to + ' / ' + punits + (nestOn && total !== punits ? ' <span class="muted">(' + total + ' incl. ' + esc(cfg.nest.noun || "people") + ')</span>' : '') + '</span>' +
@@ -5802,6 +5803,8 @@
       if (quickAddOn(cfg)) { body.insertAdjacentHTML("beforeend", listTableOpen(cfg) + listTableClose(cfg)); qaWire(cfg); }
       return;
     }
+    // the spreadsheet draws itself; grouping and row selection use the list's table
+    if (L.view === "grid" && L.group == null && L.colGroup == null && !L.selMode) { gridPaint(cfg, rows, body); return; }
     if (phoneCards(cfg)) {
       body.innerHTML = cardListHTML(cfg, rows); wireGroupTree(body);
     }
@@ -6356,6 +6359,304 @@
     var sub = cols[1] ? htmlToText(cols[1].get(r)) : "";
     var img = r._thumb ? '<div class="o-th-img"><img alt="" src="' + r._thumb + '" alt=""></div>' : '<div class="o-th-img o-th-ph">' + esc((title || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "•") + '</div>';
     return '<div class="o-th-tile" data-id="' + r.id + '">' + img + '<div class="o-th-cap"><div class="o-th-t">' + esc(title) + '</div>' + (sub ? '<div class="o-th-s">' + esc(sub) + '</div>' : "") + '</div></div>';
+  }
+
+  // ---- spreadsheet view ----
+  // The fourth view button. Every row of the list in one scrolling grid, the
+  // way a spreadsheet shows it: row numbers, gridlines, a header row and the
+  // first column that stay put while you scroll, and no pages. Only the rows
+  // on screen are drawn, so 2,000 applicants scroll as smoothly as 20.
+  // Click a cell to select it, drag or Shift+arrow for a range, type to
+  // overwrite an editable cell, Enter or F2 or double-click to edit it, Delete
+  // to clear it. Ctrl+C copies the selection as tab-separated text that pastes
+  // into Excel or Google Sheets; Ctrl+V pastes back into editable cells, and
+  // one copied value fills the whole selection. The bar above the grid shows
+  // the selected cell in full, which is how long answers are read. Search,
+  // Filters, column filters and sorting work as in the list. Saving goes
+  // through the same table and permission as inline editing in the list.
+  var SV_RN = 52;   // width of the row-number column
+  function svCols(cfg) { return visibleCols(cfg); }
+  function svWidth(o) {
+    var w = L.cols.width && L.cols.width[colKey(o.c, o.i)]; if (w) return w;
+    if (typeof o.c.width === "number") return o.c.width;
+    if (o.c.num) return 90;
+    return Math.max(110, Math.min(220, String(o.c.label || "").length * 8 + 60));
+  }
+  function svEditable(cfg, c) { return !!((cfg.editTable || cfg.table) && c && c.edit && c.edit.field && canManageApp(S.app)); }
+  function svFreeze() { var f = L.cols.freeze; return f == null ? (L.cfg && L.cfg.freeze != null ? +L.cfg.freeze : 1) : +f; }
+  function svColName(n) { var s = ""; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function svClamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function svRange() { var g = L.gs; return { r0: Math.min(g.r, g.ar), r1: Math.max(g.r, g.ar), c0: Math.min(g.c, g.ac), c1: Math.max(g.c, g.ac) }; }
+  function gridPaint(cfg, rows, body) {
+    var cols = svCols(cfg), fz = Math.min(svFreeze(), cols.length), left = SV_RN, total = SV_RN;
+    var lefts = cols.map(function (o, k) { var w = svWidth(o), l = left; total += w; if (k < fz) left += w; return l; });
+    L.gsRows = rows; L.gsCols = cols; L.gsLefts = lefts; L.gsFz = fz;
+    var g = L.gs || (L.gs = { r: 0, c: 0, ar: 0, ac: 0, top: 0, left: 0 });
+    g.r = svClamp(g.r, 0, Math.max(0, rows.length - 1)); g.ar = svClamp(g.ar, 0, Math.max(0, rows.length - 1));
+    g.c = svClamp(g.c, 0, cols.length - 1); g.ac = svClamp(g.ac, 0, cols.length - 1);
+    var head = '<tr><th class="o-sv-rn o-sv-corner" scope="col" aria-label="Row number"></th>' + cols.map(function (o, k) {
+      var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
+      var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "";
+      return '<th scope="col" class="' + (c.num ? "num " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (k < fz ? ' style="left:' + lefts[k] + 'px"' : "") + ' title="' + esc(c.label) + '">' +
+        '<span class="o-sv-letter" aria-hidden="true">' + svColName(k) + '</span><span class="o-sv-hl">' + esc(c.label) + srt + '</span>' +
+        '<button type="button" class="o-sv-menu' + (on ? " on" : "") + '" data-ci="' + i + '" aria-label="Sort or filter ' + esc(c.label) + '" title="Sort or filter ' + esc(c.label) + '">&#9662;</button>' +
+        '<span class="o-sv-rs" data-k="' + k + '" title="Drag to resize"></span></th>';
+    }).join("") + '</tr>';
+    var colgroup = '<colgroup><col style="width:' + SV_RN + 'px">' + cols.map(function (o) { return '<col style="width:' + svWidth(o) + 'px">'; }).join("") + '</colgroup>';
+    var canEditAny = cols.some(function (o) { return svEditable(cfg, o.c); });
+    body.innerHTML = '<div class="o-sv">' +
+      '<div class="o-sv-bar"><span class="o-sv-ref" id="o-sv-ref"></span><span class="o-sv-val" id="o-sv-val"></span></div>' +
+      '<div class="o-sv-scroll" id="o-sv-scroll" tabindex="0" role="grid" aria-rowcount="' + (rows.length + 1) + '" aria-colcount="' + (cols.length + 1) + '" aria-label="' + esc(cfg.title || "Records") + ' spreadsheet. Arrow keys move, Enter edits or opens, Ctrl+C copies.">' +
+      '<table class="o-sv-t" style="width:' + total + 'px">' + colgroup + '<thead>' + head + '</thead><tbody id="o-sv-tb"></tbody></table></div>' +
+      '<div class="o-sv-foot"><span id="o-sv-stat"></span><span class="gap"></span>' +
+      '<label class="o-sv-fzsel">Freeze <select id="o-sv-fz" aria-label="Columns that stay on screen when you scroll sideways">' + [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === svFreeze() ? " selected" : "") + '>' + (n === 0 ? "no columns" : n === 1 ? "1 column" : n + " columns") + '</option>'; }).join("") + '</select></label>' +
+      '<span class="o-sv-tip">' + (canEditAny ? "Type to edit &middot; " : "") + "Double-click or &#8599; opens a record &middot; Ctrl+C copies</span></div></div>";
+    var sc = document.getElementById("o-sv-scroll");
+    sc.scrollTop = g.top || 0; sc.scrollLeft = g.left || 0;
+    svWindow(true);
+    var raf = 0;
+    sc.addEventListener("scroll", function () { g.top = sc.scrollTop; g.left = sc.scrollLeft; if (raf) return; raf = requestAnimationFrame(function () { raf = 0; svWindow(false); }); });
+    sc.addEventListener("mousedown", svMouseDown);
+    sc.addEventListener("dblclick", svDblClick);
+    sc.addEventListener("keydown", svKey);
+    sc.addEventListener("copy", svCopy);
+    sc.addEventListener("paste", svPaste);
+    body.querySelectorAll(".o-sv-menu").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); openColMenu(+b.dataset.ci, b); }); });
+    body.querySelectorAll(".o-sv-rs").forEach(function (h) { h.addEventListener("pointerdown", svResize); });
+    document.getElementById("o-sv-fz").addEventListener("change", function () { L.cols.freeze = +this.value; saveColPrefs(); paintBody(); });
+    svStatus();
+  }
+  // draws the rows that are on screen, with a spacer above and below so the
+  // scrollbar is the size of the whole list
+  function svWindow(force) {
+    var sc = document.getElementById("o-sv-scroll"), tb = document.getElementById("o-sv-tb"); if (!sc || !tb) return;
+    var rows = L.gsRows, rh = L.gsRH || 25, n = rows.length;
+    var start = Math.max(0, Math.floor(sc.scrollTop / rh) - 15), end = Math.min(n, start + Math.ceil((sc.clientHeight || 600) / rh) + 30);
+    if (!force && L.gsWin && L.gsWin[0] === start && L.gsWin[1] === end) return;
+    L.gsWin = [start, end];
+    var cfg = L.cfg, cols = L.gsCols, fz = L.gsFz, lefts = L.gsLefts, rg = svRange(), g = L.gs, html = "";
+    if (start) html += '<tr class="o-sv-pad" aria-hidden="true"><td colspan="' + (cols.length + 1) + '" style="height:' + (start * rh) + 'px"></td></tr>';
+    for (var ri = start; ri < end; ri++) {
+      var r = rows[ri], rsel = ri >= rg.r0 && ri <= rg.r1;
+      html += '<tr data-ri="' + ri + '" aria-rowindex="' + (ri + 2) + '"><th scope="row" class="o-sv-rn' + (rsel ? " on" : "") + '"><span>' + (ri + 1) + '</span>' + (cfg.onOpen ? '<button type="button" class="o-sv-open" data-ri="' + ri + '" tabindex="-1" title="Open the record" aria-label="Open row ' + (ri + 1) + '">&#8599;</button>' : "") + '</th>';
+      for (var k = 0; k < cols.length; k++) {
+        var c = cols[k].c, cls = (c.num ? "num" : "") + (k < fz ? " o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + (svEditable(cfg, c) ? " o-sv-ed" : "");
+        if (rsel && k >= rg.c0 && k <= rg.c1) cls += " o-sv-sel";
+        if (ri === g.r && k === g.c) cls += " o-sv-act";
+        html += '<td class="' + cls + '" data-k="' + k + '"' + (k < fz ? ' style="left:' + lefts[k] + 'px"' : "") + '><div class="o-sv-c">' + c.get(r) + '</div></td>';
+      }
+      html += '</tr>';
+    }
+    if (end < n) html += '<tr class="o-sv-pad" aria-hidden="true"><td colspan="' + (cols.length + 1) + '" style="height:' + ((n - end) * rh) + 'px"></td></tr>';
+    tb.innerHTML = html;
+    if (!L.gsRH) { var first = tb.querySelector("tr[data-ri]"); if (first && first.offsetHeight) { L.gsRH = first.offsetHeight; if (L.gsRH !== rh) svWindow(true); } }
+    svHeadMarks();
+  }
+  function svHeadMarks() {
+    var rg = svRange();
+    document.querySelectorAll(".o-sv-t thead th[data-k]").forEach(function (th) { var k = +th.dataset.k; th.classList.toggle("on", k >= rg.c0 && k <= rg.c1); });
+  }
+  // the bar above the grid: the cell's address and its whole value
+  function svStatus() {
+    var g = L.gs, rows = L.gsRows, cols = L.gsCols, ref = document.getElementById("o-sv-ref"), val = document.getElementById("o-sv-val"), st = document.getElementById("o-sv-stat");
+    if (!ref || !cols) return;
+    var r = rows[g.r], o = cols[g.c];
+    ref.textContent = rows.length ? svColName(g.c) + (g.r + 1) : "";
+    val.textContent = r && o ? (o.c.label + ":  " + colText(o.c, r)) : "";
+    var rg = svRange(), cells = (rg.r1 - rg.r0 + 1) * (rg.c1 - rg.c0 + 1), stat = rows.length.toLocaleString() + (rows.length === 1 ? " row" : " rows");
+    if (L.all && rows.length !== L.all.length) stat += " of " + L.all.length.toLocaleString();
+    if (cells > 1 && rows.length) {
+      var sum = 0, cnt = 0;
+      if (cells <= 50000) for (var ri = rg.r0; ri <= rg.r1; ri++) for (var k = rg.c0; k <= rg.c1; k++) { var nv = numify(colText(cols[k].c, rows[ri])); if (nv != null && cols[k].c.num) { sum += nv; cnt++; } }
+      stat += " \u00b7 " + cells.toLocaleString() + " cells selected" + (cnt ? " \u00b7 Sum " + (Math.round(sum * 100) / 100).toLocaleString() + " \u00b7 Average " + (Math.round(sum / cnt * 100) / 100).toLocaleString() : "");
+    }
+    st.textContent = stat;
+  }
+  // moves the selection and keeps the active cell in sight
+  function svSelect(r, c, extend) {
+    var g = L.gs, rows = L.gsRows, cols = L.gsCols; if (!rows.length) return;
+    g.r = svClamp(r, 0, rows.length - 1); g.c = svClamp(c, 0, cols.length - 1);
+    if (!extend) { g.ar = g.r; g.ac = g.c; }
+    var sc = document.getElementById("o-sv-scroll"); if (!sc) return;
+    var rh = L.gsRH || 25, headH = (sc.querySelector("thead") || {}).offsetHeight || 28, y = g.r * rh;
+    if (y < sc.scrollTop) sc.scrollTop = y;
+    else if (y + rh > sc.scrollTop + sc.clientHeight - headH) sc.scrollTop = y + rh - sc.clientHeight + headH;
+    if (g.c >= L.gsFz) {
+      var x = SV_RN, fzW = SV_RN; for (var k = 0; k < g.c; k++) { var w = svWidth(cols[k]); x += w; if (k < L.gsFz) fzW += w; }
+      var cw = svWidth(cols[g.c]);
+      if (x - fzW < sc.scrollLeft) sc.scrollLeft = x - fzW;
+      else if (x + cw > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = x + cw - sc.clientWidth;
+    }
+    svWindow(true); svStatus();
+  }
+  function svCellAt(t) { var td = t && t.closest ? t.closest("td[data-k]") : null; if (!td) return null; var tr = td.closest("tr[data-ri]"); return tr ? { r: +tr.dataset.ri, c: +td.dataset.k, td: td } : null; }
+  function svOpenRow(ri) { var cfg = L.cfg, r = L.gsRows[ri]; if (!r || !cfg.onOpen) return; recNavStart(cfg, r); cfg.onOpen(r); }
+  function svMouseDown(e) {
+    if (e.button !== 0 || e.target.closest(".o-sv-editor")) return;
+    var sc = document.getElementById("o-sv-scroll");
+    var op = e.target.closest(".o-sv-open"); if (op) { e.preventDefault(); svOpenRow(+op.dataset.ri); return; }
+    var rn = e.target.closest("tbody th.o-sv-rn");
+    if (rn) { e.preventDefault(); sc.focus({ preventScroll: true }); var ri = +rn.closest("tr").dataset.ri, g = L.gs; if (e.shiftKey) { g.ar = ri; g.ac = L.gsCols.length - 1; g.c = 0; } else { g.r = ri; g.c = 0; g.ar = ri; g.ac = L.gsCols.length - 1; } svWindow(true); svStatus(); return; }
+    var at = svCellAt(e.target); if (!at) return;
+    e.preventDefault(); sc.focus({ preventScroll: true });
+    svSelect(at.r, at.c, e.shiftKey);
+    function mm(ev) { var hit = svCellAt(document.elementFromPoint(ev.clientX, ev.clientY)); if (hit && (hit.r !== L.gs.r || hit.c !== L.gs.c)) svSelect(hit.r, hit.c, true); }
+    function mu() { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); }
+    document.addEventListener("mousemove", mm); document.addEventListener("mouseup", mu);
+  }
+  function svDblClick(e) {
+    if (e.target.closest(".o-sv-editor")) return;
+    var at = svCellAt(e.target); if (!at) return;
+    var c = L.gsCols[at.c].c;
+    if (svEditable(L.cfg, c)) svEdit(); else svOpenRow(at.r);
+  }
+  function svKey(e) {
+    if (e.target.closest(".o-sv-editor")) return;
+    var g = L.gs, rows = L.gsRows, cols = L.gsCols, mod = e.ctrlKey || e.metaKey, k = e.key;
+    if (!rows.length) return;
+    var page = Math.max(1, Math.floor(((document.getElementById("o-sv-scroll") || {}).clientHeight || 500) / (L.gsRH || 25)) - 2);
+    var mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-page, 0], PageDown: [page, 0] }[k];
+    if (mv) {
+      e.preventDefault();
+      var r = g.r + mv[0], c = g.c + mv[1];
+      if (mod) { if (mv[0]) r = mv[0] < 0 ? 0 : rows.length - 1; if (mv[1]) c = mv[1] < 0 ? 0 : cols.length - 1; }
+      svSelect(r, c, e.shiftKey); return;
+    }
+    if (k === "Home") { e.preventDefault(); svSelect(mod ? 0 : g.r, 0, e.shiftKey); return; }
+    if (k === "End") { e.preventDefault(); svSelect(mod ? rows.length - 1 : g.r, cols.length - 1, e.shiftKey); return; }
+    // Tab walks the row; past either end it leaves the grid, so the keyboard is never trapped
+    if (k === "Tab") { var nc = g.c + (e.shiftKey ? -1 : 1); if (nc < 0 || nc >= cols.length) return; e.preventDefault(); svSelect(g.r, nc, false); return; }
+    if (mod && (k === "a" || k === "A")) { e.preventDefault(); g.r = 0; g.c = 0; g.ar = rows.length - 1; g.ac = cols.length - 1; svWindow(true); svStatus(); return; }
+    if (mod && k === "Enter") { e.preventDefault(); svOpenRow(g.r); return; }
+    if (k === "Enter" || k === "F2") { e.preventDefault(); if (svEditable(L.cfg, cols[g.c].c)) svEdit(); else if (k === "Enter") svOpenRow(g.r); return; }
+    if (k === "Escape") { if (g.ar !== g.r || g.ac !== g.c) { e.preventDefault(); svSelect(g.r, g.c, false); } return; }
+    if ((k === "Delete" || k === "Backspace") && !mod) { e.preventDefault(); svClear(); return; }
+    if (k === " " && !mod) { var cc = cols[g.c].c; if (svEditable(L.cfg, cc) && cc.edit.type === "checkbox") { e.preventDefault(); svSave([{ row: rows[g.r], col: cc, val: !rows[g.r][cc.edit.field] }]); return; } }
+    if (k.length === 1 && !mod && !e.altKey) {
+      var col = cols[g.c].c;
+      if (svEditable(L.cfg, col) && col.edit.type !== "checkbox") { e.preventDefault(); svEdit(col.edit.type === "select" ? null : k); }
+    }
+  }
+  // in-place editor over the active cell; typed starts it with that key in place of the value
+  function svEdit(typed) {
+    var g = L.gs, cfg = L.cfg, row = L.gsRows[g.r], col = L.gsCols[g.c].c; if (!row || !svEditable(cfg, col)) return;
+    var e = col.edit, cur = row[e.field];
+    if (e.type === "checkbox") { svSave([{ row: row, col: col, val: !cur }]); return; }
+    var td = document.querySelector('#o-sv-tb tr[data-ri="' + g.r + '"] td[data-k="' + g.c + '"]'); if (!td) return;
+    var ed;
+    if (e.type === "select") {
+      ed = document.createElement("select");
+      var opts = typeof e.options === "function" ? e.options(row) : (e.options || []);
+      opts.forEach(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o, op = document.createElement("option"); op.value = v; op.textContent = l; if (String(cur == null ? "" : cur) === String(v)) op.selected = true; ed.appendChild(op); });
+    } else {
+      ed = document.createElement("input");
+      ed.type = e.type === "number" ? "number" : e.type === "date" ? "date" : "text"; if (e.type === "number") ed.step = "any";
+      ed.value = typed != null ? typed : (cur == null ? "" : cur);
+    }
+    ed.className = "o-sv-editor"; ed.setAttribute("aria-label", col.label);
+    var box = td.querySelector(".o-sv-c"); box.innerHTML = ""; box.appendChild(ed); td.classList.add("o-sv-editing");
+    ed.focus(); if (typed == null && ed.select) try { ed.select(); } catch (x) { }
+    var done = false;
+    function back(dr, dc) { var sc = document.getElementById("o-sv-scroll"); if (sc) sc.focus({ preventScroll: true }); if (dr || dc) svSelect(g.r + dr, g.c + dc, false); else svWindow(true); }
+    function finish(save, dr, dc) {
+      if (done) return; done = true;
+      if (!save) { back(0, 0); return; }
+      var raw = ed.value, val = e.type === "number" ? (raw === "" ? null : Number(raw)) : e.type === "select" ? raw : (raw.trim() === "" ? null : raw.trim());
+      if (e.type === "number" && raw !== "" && isNaN(val)) { toast("Type a number"); back(0, 0); return; }
+      var same = String(val == null ? "" : val) === String(cur == null ? "" : cur);
+      back(dr, dc);
+      if (!same) svSave([{ row: row, col: col, val: val }]);
+    }
+    ed.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); finish(true, ev.shiftKey ? -1 : 1, 0); }
+      else if (ev.key === "Tab") { ev.preventDefault(); finish(true, 0, ev.shiftKey ? -1 : 1); }
+      else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+      else if (typed != null && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) { ev.preventDefault(); finish(true, ev.key === "ArrowUp" ? -1 : 1, 0); }
+    });
+    if (e.type === "select") ed.addEventListener("change", function () { finish(true, 0, 0); });
+    ed.addEventListener("blur", function () { finish(true, 0, 0); });
+  }
+  // turns typed or pasted text into the value a column stores; undefined when it does not fit
+  function svCoerce(col, text) {
+    var e = col.edit, t = String(text == null ? "" : text).trim();
+    if (e.type === "checkbox") { if (/^(true|yes|y|1|x|✓)$/i.test(t)) return true; if (/^(false|no|n|0|)$/i.test(t)) return false; return undefined; }
+    if (e.type === "number") { if (t === "") return null; var n = numify(t); return n == null ? undefined : n; }
+    if (e.type === "select") {
+      var opts = typeof e.options === "function" ? e.options({}) : (e.options || []), low = t.toLowerCase(), hit;
+      opts.forEach(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; if (hit === undefined && (String(v).toLowerCase() === low || String(l).toLowerCase() === low)) hit = v; });
+      return hit;
+    }
+    if (e.type === "date") { if (t === "") return null; return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : undefined; }
+    return t === "" ? null : t;
+  }
+  // saves changed cells, one update per record, and redraws them
+  async function svSave(changes) {
+    var cfg = L.cfg, table = cfg.editTable || cfg.table, byRow = {}, order = [];
+    changes.forEach(function (ch) { var id = ch.row.id; if (!byRow[id]) { byRow[id] = { row: ch.row, patch: {} }; order.push(id); } byRow[id].patch[ch.col.edit.field] = ch.val; });
+    if (!order.length) return;
+    var myL = L, failed = 0, firstErr = null, done = 0;
+    for (var i = 0; i < order.length; i += 8) {
+      var chunk = order.slice(i, i + 8);
+      var res = await Promise.all(chunk.map(function (id) { return sb.from(table).update(byRow[id].patch).eq("id", id); }));
+      res.forEach(function (r, j) {
+        var b = byRow[chunk[j]];
+        if (r.error) { failed++; if (!firstErr) firstErr = r.error; return; }
+        done++; Object.keys(b.patch).forEach(function (f) { b.row[f] = b.patch[f]; if (cfg.onSaved) cfg.onSaved(b.row, f, b.patch[f]); });
+      });
+    }
+    if (L !== myL) return;
+    svWindow(true); svStatus();
+    if (failed) toast((done ? done + " saved, " : "") + failed + " not saved: " + errMsg(firstErr));
+    else toast(order.length === 1 ? "Saved" : order.length + " records saved");
+  }
+  function svClear() {
+    var rg = svRange(), cfg = L.cfg, ch = [];
+    for (var ri = rg.r0; ri <= rg.r1; ri++) for (var k = rg.c0; k <= rg.c1; k++) {
+      var c = L.gsCols[k].c; if (!svEditable(cfg, c) || c.edit.type === "select" || c.edit.type === "checkbox") continue;
+      var row = L.gsRows[ri]; if (row[c.edit.field] != null && row[c.edit.field] !== "") ch.push({ row: row, col: c, val: null });
+    }
+    if (!ch.length) { toast("Nothing here can be cleared"); return; }
+    if (ch.length > 1 && !confirm("Clear " + ch.length + " cells? This saves straight away.")) return;
+    svSave(ch);
+  }
+  function svCopy(e) {
+    if (e.target.closest && e.target.closest(".o-sv-editor")) return;
+    var rg = svRange(), lines = [];
+    for (var ri = rg.r0; ri <= rg.r1; ri++) {
+      var cells = []; for (var k = rg.c0; k <= rg.c1; k++) cells.push(colText(L.gsCols[k].c, L.gsRows[ri]).replace(/[\t\r\n]+/g, " "));
+      lines.push(cells.join("\t"));
+    }
+    e.preventDefault(); e.clipboardData.setData("text/plain", lines.join("\r\n"));
+    var n = (rg.r1 - rg.r0 + 1) * (rg.c1 - rg.c0 + 1); toast(n === 1 ? "Copied" : n + " cells copied");
+  }
+  function svPaste(e) {
+    if (e.target.closest && e.target.closest(".o-sv-editor")) return;
+    var text = (e.clipboardData && e.clipboardData.getData("text/plain")) || ""; if (!text) return;
+    e.preventDefault();
+    var grid = text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n").map(function (l) { return l.split("\t"); });
+    var rg = svRange(), cfg = L.cfg, ch = [], skipped = 0, single = grid.length === 1 && grid[0].length === 1;
+    var h = single ? rg.r1 - rg.r0 + 1 : grid.length, w = single ? rg.c1 - rg.c0 + 1 : grid[0].length;
+    for (var dr = 0; dr < h; dr++) for (var dc = 0; dc < w; dc++) {
+      var ri = rg.r0 + dr, k = rg.c0 + dc; if (ri >= L.gsRows.length || k >= L.gsCols.length) continue;
+      var c = L.gsCols[k].c, src = single ? grid[0][0] : (grid[dr] || [])[dc];
+      if (src === undefined) continue;
+      if (!svEditable(cfg, c)) { skipped++; continue; }
+      var v = svCoerce(c, src); if (v === undefined) { skipped++; continue; }
+      var row = L.gsRows[ri]; if (String(row[c.edit.field] == null ? "" : row[c.edit.field]) === String(v == null ? "" : v)) continue;
+      ch.push({ row: row, col: c, val: v });
+    }
+    if (!ch.length) { toast(skipped ? "Nothing pasted: those cells cannot be edited here, or the values do not fit them" : "Nothing changed"); return; }
+    if (ch.length > 1 && !confirm("Paste into " + ch.length + " cells" + (skipped ? " (" + skipped + " skipped: not editable or the value does not fit)" : "") + "? This saves straight away.")) return;
+    svSave(ch);
+  }
+  function svResize(e) {
+    e.preventDefault(); e.stopPropagation();
+    var h = e.currentTarget, k = +h.dataset.k, o = L.gsCols[k], th = h.closest("th"), table = th.closest("table");
+    var colEl = table.querySelector("colgroup").children[k + 1], startX = e.clientX, startW = svWidth(o), w = startW, tw = parseFloat(table.style.width) || table.offsetWidth;
+    h.classList.add("drag"); document.body.style.cursor = "col-resize";
+    function mm(ev) { w = Math.max(48, startW + (ev.clientX - startX)); colEl.style.width = w + "px"; table.style.width = (tw + w - startW) + "px"; }
+    function mu() { document.removeEventListener("pointermove", mm); document.removeEventListener("pointerup", mu); document.body.style.cursor = ""; h.classList.remove("drag"); L.cols.width[colKey(o.c, o.i)] = Math.round(w); saveColPrefs(); paintBody(); }
+    document.addEventListener("pointermove", mm); document.addEventListener("pointerup", mu);
   }
 
   // ============================ LIST CONFIGS ============================
@@ -16772,7 +17073,7 @@
     var forms = [];
     var core = { name: 1, first_name: 1, last_name: 1, email: 1, phone: 1, position: 1 };
     var cfg = {
-      title: "Applicants", pageSize: 100, table: "applicants", editTable: "applicants",
+      title: "Applicants", pageSize: 100, table: "applicants", editTable: "applicants", defaultView: "grid", freeze: 2,
       fetch: function () {
         return Promise.all([
           allRows(function () { return sb.from("applicants").select("*, hr_jobs(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }); }),
@@ -16803,7 +17104,7 @@
       searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.phone || "") + " " + (a.position || "") + " " + (a.source || "") + " " + JSON.stringify(a.answers || {}); },
       columns: [
         { label: "Applied", key: "applied", get: function (a) { return '<span class="muted">' + esc(a.applied_date || (a.created_at || "").slice(0, 10)) + '</span>'; } },
-        { label: "Name", key: "name", edit: { field: "name", type: "text" }, get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
+        { label: "Name", key: "name", width: 200, edit: { field: "name", type: "text" }, get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
         { label: "Position", key: "position", get: function (a) { return esc(a.hr_jobs ? a.hr_jobs.name : (a.position || "")); } },
         { label: "Stage", key: "stage", edit: { field: "stage", type: "select", options: APP_STAGES.map(function (s) { return [s[0], s[1]]; }) }, get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
         { label: "Score", key: "score", num: true, get: function (a) { return a.score == null ? '<span class="muted">-</span>' : esc(String(Number(a.score))); } },
