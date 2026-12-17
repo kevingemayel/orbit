@@ -3184,6 +3184,7 @@ body{background:transparent}
 .pstmt .o-rt{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0}
 .pstmt .o-rt th,.pstmt .o-rt td{font-size:12.5px;line-height:1.4;padding:7px 9px;border-bottom:1px solid #e4e4de;color:#111;vertical-align:top;text-align:left;overflow-wrap:anywhere}
 .pstmt .o-rt thead th{background:#f3f3ef;border-bottom:1.5px solid #8b8b84;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:#555;font-weight:700;white-space:nowrap}
+.pstmt .o-rt td:first-child{white-space:nowrap}
 .pstmt .o-rt .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pstmt .o-rt .pstmt-sm{display:block;font-size:10.5px;color:#666;margin-top:2px;font-weight:400}
 .pstmt .o-rt tr.bf td,.pstmt .o-rt tr.tot td{background:#f7f7f3;font-weight:700}

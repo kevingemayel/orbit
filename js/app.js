@@ -8090,30 +8090,29 @@
   }
   // The printed receipt, on the company letterhead every other document uses.
   function receiptDocHTML(d) {
+    // Laid out like the invoice it settles: who paid and the receipt's facts side by side,
+    // one table of what the money was for, the total in the accent bar and in words,
+    // then the signature. A customer files it next to the invoice, so they should match.
     var co = d.company || {}, p = d.payment || {}, pt = d.partner || {}, inv = d.invoice;
-    var cc = p.currency_code || co.currency_code || "USD";
+    var cc = p.currency_code || co.currency_code || "USD", icc = (inv && inv.currency_code) || cc;
     var bal = Number(d.account_balance || 0);
-    // the party block above already names who paid, so the detail table does not
-    var rows = [["Date", p.date || ""],
-                ["Method", p.method || "-"], ["Reference", p.reference || p.memo || "-"]]
-      .filter(function (r) { return r[1] !== ""; })
-      .map(function (r) { return '<tr><td class="prk">' + esc(r[0]) + '</td><td class="prv">' + esc(String(r[1])) + '</td></tr>'; }).join("");
-    var against = inv
-      ? '<table class="' + pdocTableClass() + '"><thead><tr><th>What this was for</th><th class="num">Amount</th></tr></thead><tbody>' +
-        '<tr><td>Invoice ' + esc(inv.number || "") + ' of ' + esc(inv.invoice_date || "") + '</td><td class="num">' + moneyC(inv.amount_total, inv.currency_code || cc) + '</td></tr>' +
-        '<tr><td>Paid by this receipt</td><td class="num">' + moneyC(p.amount, cc) + '</td></tr>' +
-        '<tr class="ptot"><td>Still outstanding on that invoice</td><td class="num">' + moneyC(inv.amount_residual, inv.currency_code || cc) + '</td></tr>' +
-        '</tbody></table>'
-      : '<p class="prnote">This payment is not matched to a single invoice; it is credited to the account.</p>';
-    var standing = Math.abs(bal) < 0.005 ? "The account is now settled in full."
-      : bal > 0 ? "The account stands at " + moneyC(bal) + " outstanding."
-                : "The account is in credit by " + moneyC(-bal) + ".";
+    var meth = String(p.method || "").replace(/_/g, " ");
+    meth = meth ? meth.charAt(0).toUpperCase() + meth.slice(1) : "";
+    function fact(k, v) { return v ? '<div class="pl">' + esc(k) + '</div><div class="pv">' + esc(String(v)) + '</div>' : ""; }
+    var desc = inv ? "Payment against invoice " + (inv.number || "") : "Payment on account";
+    var rows = '<tr><td>' + esc(desc) + (p.reference ? '<div class="pitem-d">' + esc(p.reference) + '</div>' : '') + '</td>' +
+      '<td>' + esc(inv ? pdocDate(inv.invoice_date) : "-") + '</td>' +
+      '<td class="r">' + (inv ? moneyC(inv.amount_total, icc) : "-") + '</td>' +
+      '<td class="r">' + moneyC(p.amount, cc) + '</td></tr>';
+    var sum = '<div class="psum"><div class="pr ptt"><span>Amount received</span><span>' + moneyC(p.amount, cc) + '</span></div>' +
+      (inv ? '<div class="pr"><span>Balance due on invoice</span><span>' + moneyC(inv.amount_residual, icc) + '</span></div>' : '') +
+      '<div class="pr"><span>' + (bal < -0.005 ? "Account in credit" : "Total account balance due") + '</span><span>' + moneyC(Math.abs(bal) < 0.005 ? 0 : Math.abs(bal)) + '</span></div></div>';
     return '<div class="pinv">' + pdocHead("Receipt", p.receipt_no || "") +
-      '<div class="prparty"><div class="plab">Received from</div><div class="pname">' + esc(pt.name || "") + '</div>' + pdocPartyAddr(pt) + '</div>' +
-      '<div class="prbig"><div class="prbigl">Received with thanks</div><div class="prbigv">' + moneyC(p.amount, cc) + '</div></div>' +
-      '<table class="prmeta">' + rows + '</table>' + against +
-      '<p class="prstand">' + esc(standing) + '</p>' +
-      pdocSign([["Received by", "For " + pfDisplayName(printTplData())]]) + pdocFoot() + '</div>';
+      '<div class="pmeta"><div><div class="pl">Received from</div><div class="pv">' + esc(pt.name || "") + '</div>' + pdocPartyAddr(pt) + '</div>' +
+      '<div>' + fact("Receipt No.", p.receipt_no) + fact("Date", pdocDate(p.date)) + fact("Payment method", meth) + fact("Currency", cc) + '</div></div>' +
+      '<table class="' + pdocTableClass() + '"><thead><tr><th>Description</th><th>Invoice date</th><th class="r">Invoice total</th><th class="r">Amount received</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      sum + pdocWords(p.amount, cc) +
+      pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"]]) + pdocFoot() + '</div>';
   }
   async function printReceipt(payment) {
     var no = await issueReceiptNo(payment.id);
@@ -8577,6 +8576,12 @@
   }
   // The total written out, under the totals: a figure can be altered, a sentence
   // cannot, and a commercial document here is expected to carry both.
+  // Dates on a document sent out read as people write them (17 Dec 2026), never as ISO.
+  var PDOC_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function pdocDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ""));
+    return m ? m[3] + " " + PDOC_MON[Number(m[2]) - 1] + " " + m[1] : String(d || "");
+  }
   function pdocWords(amount, ccy) {
     if (!(Math.abs(Number(amount) || 0) >= 0.005)) return "";
     return '<div class="pwords">Amount in words: <b>' + esc(amountInWords(amount, ccy, "en")) + '</b></div>';
@@ -14466,24 +14471,42 @@
     // or the receipt number once a receipt has been issued. The journal's own entry
     // number means nothing to them. STMT_DOCNO is filled in below, for a contact.
     function stDocNo(e) { return STMT_DOCNO[e.source_type === "invoice" ? "i:" + e.source_id : "e:" + e.id] || ""; }
+    // On a statement sent to a customer or supplier each line says what happened in their
+    // words (Invoice, Payment received), not the ledger's (Receivable settled).
+    function stTxn(l, e, d, c) {
+      var st = e.source_type || "";
+      if (st === "invoice") return d > 0 ? "Invoice" : "Bill";
+      if (st === "payment") return c > 0 ? "Payment received, thank you" : "Payment made";
+      if (st === "retention") return "Retention";
+      if (st === "retention_release") return "Retention release";
+      if (st === "advance") return "Advance recovery";
+      if (st === "import") return "Opening balance";
+      return l.label || e.narration || (d > 0 ? "Debit" : "Credit");
+    }
     var cols = showAcc
       ? '<colgroup><col style="width:10%"><col style="width:17%"><col style="width:17%"><col style="width:20%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>'
-      : '<colgroup><col style="width:11%"><col style="width:20%"><col style="width:32%"><col style="width:12.3%"><col style="width:12.3%"><col style="width:12.4%"></colgroup>';
-    var head = '<tr><th>Date</th><th>Document</th>' + (showAcc ? '<th>Account</th>' : '') + '<th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>';
-    body += '<tr class="bf"><td>' + esc(fromD) + '</td><td colspan="' + (n - 4) + '">Balance brought forward</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
+      : '<colgroup><col style="width:14%"><col style="width:19%"><col style="width:30%"><col style="width:12.3%"><col style="width:12.3%"><col style="width:12.4%"></colgroup>';
+    var head = '<tr><th>Date</th><th>' + (isContact ? "Reference" : "Document") + '</th>' + (showAcc ? '<th>Account</th>' : '') + '<th>' + (isContact ? "Transaction" : "Description") + '</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>';
+    var openBal = bal;
+    body += '<tr class="bf"><td>' + esc(pdocDate(fromD)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Opening balance" : "Balance brought forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
     inP.forEach(function (l, _i) {
       var e = l.journal_entries || {}, d = Number(l.debit) || 0, c = Number(l.credit) || 0, ac = l.accounts || {};
       bal = r2(bal + d - c); td += d; tc += c;
       var fx = l.currency_code && l.currency_code !== cc && Number(l.amount_currency) ? moneyC(Math.abs(Number(l.amount_currency)), l.currency_code) : "";
-      body += '<tr data-idx="' + _i + '" class="' + (d > 0 ? "st-dr" : (c > 0 ? "st-cr" : "")) + '"><td>' + esc(e.date || "") + '</td>' +
-        '<td><b>' + esc(stDocNo(e) || e.entry_number || "") + '</b>' + stSub(esc(stDocType(e))) + stSub(esc(e.ref || "")) + '</td>' +
+      var dno = stDocNo(e) || e.entry_number || "";
+      body += '<tr data-idx="' + _i + '" class="' + (d > 0 ? "st-dr" : (c > 0 ? "st-cr" : "")) + '"><td>' + esc(pdocDate(e.date)) + '</td>' +
+        (isContact
+          ? '<td><b>' + esc(dno) + '</b></td>'
+          : '<td><b>' + esc(dno) + '</b>' + stSub(esc(stDocType(e))) + stSub(esc(e.ref || "")) + '</td>') +
         (showAcc ? '<td>' + esc((ac.code || "") + " " + (ac.name || "")) + '</td>' : '') +
-        '<td>' + esc(l.label || e.narration || (l.partners && l.partners.name) || "") + stSub(fx) + '</td>' +
+        (isContact
+          ? '<td>' + esc(stTxn(l, e, d, c)) + (e.ref && e.ref !== dno ? stSub(esc(e.ref)) : "") + stSub(fx) + '</td>'
+          : '<td>' + esc(l.label || e.narration || (l.partners && l.partners.name) || "") + stSub(fx) + '</td>') +
         '<td class="num">' + (d ? money(d) : "") + '</td><td class="num">' + (c ? money(c) : "") + '</td><td class="num">' + money(bal) + '</td></tr>';
     });
     if (!inP.length) body += '<tr class="none"><td colspan="' + n + '">No posted movements in this period.</td></tr>';
-    body += '<tr class="tot"><td></td><td colspan="' + (n - 4) + '">Movements in the period</td><td class="num">' + money(r2(td)) + '</td><td class="num">' + money(r2(tc)) + '</td><td class="num">' + money(r2(td - tc)) + '</td></tr>';
-    body += '<tr class="cf"><td>' + esc(asAt) + '</td><td colspan="' + (n - 4) + '">Balance carried forward</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
+    body += '<tr class="tot"><td></td><td colspan="' + (n - 4) + '">' + (isContact ? "Total for the period" : "Movements in the period") + '</td><td class="num">' + money(r2(td)) + '</td><td class="num">' + money(r2(tc)) + '</td><td class="num">' + money(r2(td - tc)) + '</td></tr>';
+    body += '<tr class="cf"><td>' + esc(pdocDate(asAt)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Closing balance" : "Balance carried forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
     var verdict = isContact
       ? (bal > 0.005 ? esc(subject) + " owes you " + moneyC(bal, cc) : bal < -0.005 ? "You owe " + esc(subject) + " " + moneyC(-bal, cc) : "Nothing is owed either way")
       : (bal > 0.005 ? "Debit balance of " + moneyC(bal, cc) : bal < -0.005 ? "Credit balance of " + moneyC(-bal, cc) : "The balance is zero");
@@ -14518,11 +14541,10 @@
         agedTot += v; anyAge = true;
       });
       if (anyAge) {
-        var ageNames = ["Not yet due", "1 to 30 days", "31 to 60 days", "61 to 90 days", "Over 90 days"];
-        ageHTML = '<h2 class="pstmt-h2">What is due, and what is late, at ' + esc(ageAt) + '</h2>' +
-          '<div class="pstmt-tw"><table class="pstmt-age"><thead><tr>' + ageNames.map(function (nm) { return '<th>' + nm + '</th>'; }).join("") + '<th>Total open</th></tr></thead>' +
-          '<tbody><tr>' + buckets.map(function (v) { return '<td>' + money(r2(v)) + '</td>'; }).join("") + '<td class="t">' + money(r2(agedTot)) + '</td></tr></tbody></table></div>' +
-          '<div class="pstmt-note">Ageing reads the invoices, bills and credit notes still open today and sorts them by how long they are past their due date. It can differ from the balance above when a payment has not yet been matched to a document.</div>';
+        var ageNames = ["Current", "1 - 30 days", "31 - 60 days", "61 - 90 days", "Over 90 days"];
+        ageHTML = '<h2 class="pstmt-h2">Ageing as at ' + esc(pdocDate(ageAt)) + '</h2>' +
+          '<div class="pstmt-tw"><table class="pstmt-age"><thead><tr>' + ageNames.map(function (nm) { return '<th>' + nm + '</th>'; }).join("") + '<th>Amount due</th></tr></thead>' +
+          '<tbody><tr>' + buckets.map(function (v) { return '<td>' + money(r2(v)) + '</td>'; }).join("") + '<td class="t">' + money(r2(agedTot)) + '</td></tr></tbody></table></div>';
       }
     }
     // ---- the document itself: letterhead, who it is for, the facts, the balance, the table ----
@@ -14544,19 +14566,42 @@
       (partyCt.length ? '<div class="pstmt-addr">' + partyCt.map(esc).join("<br>") + '</div>' : "") +
       (!isContact && ids.length > 1 ? '<div class="pstmt-addr">Read together with its auxiliaries.</div>' : "");
     function factRow(k, v) { return v ? '<tr><td class="k">' + esc(k) + '</td><td class="v">' + esc(v) + '</td></tr>' : ""; }
-    var facts = '<table>' + factRow("Statement date", today()) +
-      factRow("Period", (fromD ? fromD + " to " : "Up to ") + asAt) +
+    var facts = '<table>' + factRow("Statement date", pdocDate(today())) +
+      factRow("Period", fromD ? pdocDate(fromD) + " to " + pdocDate(asAt) : "Up to " + pdocDate(asAt)) +
       factRow("Currency", cc) +
       (S.book && S.books && S.books.length > 1 ? factRow("Book", S.book.name) : "") +
       (pt && pt.payment_days != null && pt.payment_days !== "" ? factRow("Payment terms", Number(pt.payment_days) === 0 ? "Due on receipt" : Number(pt.payment_days) + " days") : "") +
       '</table>';
-    var docHTML = '<div class="pinv pstmt">' +
-      pdocHead("Statement of Account", "As at " + asAt) +
-      '<div class="pstmt-meta"><div class="pstmt-party">' + partyBlk + '</div><div class="pstmt-facts">' + facts + '</div></div>' +
-      '<div class="pstmt-box"><div class="pstmt-box-l"><div class="k">Balance carried forward at ' + esc(asAt) + '</div><div class="n">' + verdict + '</div></div><div class="v">' + moneyC(bal, cc) + '</div></div>' +
-      '<div class="pstmt-tw"><table class="o-rt st-tbl">' + cols + '<thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
-      '<div class="pstmt-note">Posted entries only, shown in ' + esc(cc) + '. Every line names the document it comes from; a foreign-currency amount is printed under the description at the value posted to the ledger.</div>' +
-      ageHTML + tb + pdocFoot() + '</div>';
+    var docHTML;
+    if (isContact) {
+      // Laid out like the company's invoices: who it is for and the statement's facts side
+      // by side, the movements, then the totals with the amount due in the accent bar.
+      // A supplier statement reads the other way round: bills are what is owed to them.
+      var supp = !!(pt && pt.is_vendor && !pt.is_customer), due = supp ? -bal : bal;
+      function mf(k, v) { return '<div class="pl">' + esc(k) + '</div><div class="pv">' + esc(v) + '</div>'; }
+      var sum = '<div class="psum">' +
+        '<div class="pr"><span>Opening balance</span><span>' + moneyC(supp ? -openBal : openBal, cc) + '</span></div>' +
+        '<div class="pr"><span>' + (supp ? "Bills" : "Invoiced") + '</span><span>' + moneyC(r2(supp ? tc : td), cc) + '</span></div>' +
+        '<div class="pr"><span>' + (supp ? "Payments made" : "Payments received") + '</span><span>' + moneyC(r2(supp ? td : tc), cc) + '</span></div>' +
+        '<div class="pr ptt"><span>' + (due < -0.005 ? "Credit balance" : supp ? "Balance owed" : "Balance due") + '</span><span>' + moneyC(Math.abs(due) < 0.005 ? 0 : Math.abs(due), cc) + '</span></div></div>';
+      docHTML = '<div class="pinv pstmt">' +
+        pdocHead("Statement of Account", pdocDate(asAt)) +
+        '<div class="pmeta"><div><div class="pl">Statement for</div><div class="pv">' + esc(subject) + '</div>' + pdocPartyAddr(pt) + '</div>' +
+        '<div>' + mf("Statement date", pdocDate(today())) + mf("Period", fromD ? pdocDate(fromD) + " to " + pdocDate(asAt) : "Up to " + pdocDate(asAt)) + mf("Currency", cc) +
+        (pt && pt.payment_days != null && pt.payment_days !== "" ? mf("Payment terms", Number(pt.payment_days) === 0 ? "Due on receipt" : Number(pt.payment_days) + " days") : "") + '</div></div>' +
+        '<div class="pstmt-tw"><table class="o-rt st-tbl">' + cols + '<thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+        sum + (due > 0.005 ? pdocWords(due, cc) : "") + ageHTML +
+        '<div class="pstmt-note">Please check this statement against your records and tell us of any difference. Quote the invoice number with every payment.</div>' +
+        pdocFoot() + '</div>';
+    } else {
+      docHTML = '<div class="pinv pstmt">' +
+        pdocHead("Statement of Account", "As at " + pdocDate(asAt)) +
+        '<div class="pstmt-meta"><div class="pstmt-party">' + partyBlk + '</div><div class="pstmt-facts">' + facts + '</div></div>' +
+        '<div class="pstmt-box"><div class="pstmt-box-l"><div class="k">Balance carried forward at ' + esc(pdocDate(asAt)) + '</div><div class="n">' + verdict + '</div></div><div class="v">' + moneyC(bal, cc) + '</div></div>' +
+        '<div class="pstmt-tw"><table class="o-rt st-tbl">' + cols + '<thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+        '<div class="pstmt-note">Posted entries only, shown in ' + esc(cc) + '. Every line names the document it comes from; a foreign-currency amount is printed under the description at the value posted to the ledger.</div>' +
+        ageHTML + tb + pdocFoot() + '</div>';
+    }
     // one document, two destinations: the screen shows it and Print hands the printer this same string
     STMT_DOC = docHTML;
     document.documentElement.style.setProperty("--print-accent", tpl.accent || "#2f6bff");
