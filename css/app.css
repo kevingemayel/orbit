@@ -3811,3 +3811,43 @@ tr.o-grp-tools td .btn{margin-right:6px}
 /* Claude app: a full-tile image icon instead of an svg glyph */
 .ic img.app-ic,.o-brandmark img.app-ic{width:100%;height:100%;display:block;border-radius:inherit;object-fit:cover}
 .o-help .o-ask-ic{width:20px;height:20px;display:block;border-radius:5px}
+/* ---- spreadsheet view of a list (renderList view "grid") ---- */
+.o-sv{display:flex;flex-direction:column;height:100%;min-height:320px;background:var(--panel)}
+.o-sv-bar{display:flex;gap:10px;align-items:center;padding:4px 10px;border-bottom:1px solid var(--line);font-size:13px;min-height:30px;background:var(--panel)}
+.o-sv-ref{min-width:58px;font-weight:600;color:var(--ink2);border-right:1px solid var(--line);padding-right:10px;font-variant-numeric:tabular-nums}
+.o-sv-val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.o-sv-scroll{flex:1;min-height:0;overflow:auto;position:relative;outline:none}
+.o-sv-scroll:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.o-sv-t{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px;background:var(--panel);color:var(--ink)}
+.o-sv-t th,.o-sv-t td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;height:25px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.o-sv-c{height:24px;line-height:24px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
+.o-sv-c .badge{line-height:16px;padding:1px 8px;font-size:11px}
+.o-sv-c b{font-weight:600}
+.o-sv-t td.num .o-sv-c{text-align:right}
+.o-sv-t thead th{position:sticky;top:0;z-index:3;background:var(--panel2);font-weight:600;text-align:left;height:auto;padding:2px 24px 3px 7px;vertical-align:bottom}
+.o-sv-t thead th.num{text-align:right}
+.o-sv-t thead th.on{background:var(--accent-soft)}
+.o-sv-letter{display:block;font-size:10px;color:var(--ink3);font-weight:500;line-height:12px}
+.o-sv-hl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px}
+.o-sv-menu{position:absolute;right:5px;bottom:3px;border:0;background:none;color:var(--ink3);cursor:pointer;font-size:11px;line-height:1;padding:3px 4px;border-radius:3px}
+.o-sv-menu:hover,.o-sv-menu.on,.o-sv-menu:focus-visible{color:var(--accent);background:var(--accent-soft)}
+.o-sv-rs{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:1;touch-action:none}
+.o-sv-rs:hover,.o-sv-rs.drag{background:var(--accent);opacity:.4}
+.o-sv-t .o-sv-rn{position:sticky;left:0;z-index:2;background:var(--panel2);color:var(--ink3);font-weight:400;text-align:center;font-size:11px;padding:0;cursor:default}
+.o-sv-t tbody th.o-sv-rn.on{background:var(--accent-soft);color:var(--ink)}
+.o-sv-t thead th.o-sv-corner{z-index:5;left:0;padding:0}
+.o-sv-t td.o-sv-fz{position:sticky;z-index:1;background:var(--panel)}
+.o-sv-t thead th.o-sv-fz{z-index:4}
+.o-sv-t .o-sv-fzl{border-right:2px solid var(--ink3)}
+.o-sv-t td.o-sv-sel{background:var(--accent-soft)}
+.o-sv-t td.o-sv-act{box-shadow:inset 0 0 0 2px var(--accent)}
+.o-sv-t td.o-sv-editing .o-sv-c{padding:0;overflow:visible}
+.o-sv-editor{width:100%;height:24px;border:0;outline:none;font:inherit;padding:0 6px;background:var(--panel);color:var(--ink);box-sizing:border-box}
+.o-sv-open{position:absolute;right:2px;top:3px;display:none;border:0;border-radius:3px;background:var(--accent);color:#fff;font-size:11px;line-height:1;padding:3px 4px;cursor:pointer}
+.o-sv-t tbody tr:hover .o-sv-open{display:block}
+.o-sv-t tr.o-sv-pad td{border:0;padding:0}
+.o-sv-foot{display:flex;align-items:center;gap:12px;padding:5px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--ink2);background:var(--panel2);flex-wrap:wrap}
+.o-sv-foot .gap{flex:1}
+.o-sv-fzsel select{font:inherit;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
+.o-sv-tip{color:var(--ink3)}
+@media(max-width:640px){.o-sv-tip{display:none}}
