@@ -17287,11 +17287,12 @@
     return apGroups().some(function (g) { return g.name === "Other"; }) ? "Other" : "";
   }
   var AP_STATUS_LIST = ["To call", "Pending", "Interview", "AlgRej", "AppRej", "BadResponse", "Hired", "Fired", "Resigned"];
-  // age in years with two decimals, worked out from the date-of-birth answer, as a spreadsheet formula would
+  // age in whole years (the birthdays already passed), worked out from the date-of-birth answer
   function apAge(a) {
     var d = (a.answers || {}).dob; if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return "";
-    var y = (Date.now() - new Date(d.slice(0, 10) + "T00:00:00").getTime()) / (365.25 * 86400000);
-    return y > 0 && y < 120 ? y.toFixed(2) : "";
+    var b = new Date(d.slice(0, 10) + "T00:00:00"), n = new Date(), y = n.getFullYear() - b.getFullYear();
+    if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) y--;
+    return y > 0 && y < 120 ? String(y) : "";
   }
   function cfgApplicants() {
     var forms = [];
