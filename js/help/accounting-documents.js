@@ -804,6 +804,70 @@ orbitScreenHelp({
     ]
   },
 
+  "pay.trf": {
+    title: "Bank transfers",
+    what: "A register of money moved by bank transfer, one line per transfer as the bank's SWIFT copy (the MT103) shows it: value date, amount and currency sent, what left our account and at what rate, the beneficiary, the purpose text and the UETR, the transfer's unique tracking id. Each transfer can be tied to a supplier, a purchase order, a bill and a project, so a purchase order shows what was already paid against it before any bill arrives. A transfer here is <b>recorded</b>, not posted: it does not touch the ledger.",
+    when: [
+      "The bank sends you the SWIFT copy of a payment you ordered.",
+      "You want to see how much of a purchase order was paid in advance.",
+      "A supplier says the money has not arrived and you need the UETR to trace it."
+    ],
+    how: [
+      "Open <b>Accounting &rsaquo; Vendors &rsaquo; Bank transfers</b> and click <span class='man-key'>New</span>. For this example, a joinery pays a glass supplier a 50% advance of EUR 10,000.00 from its USD account.",
+      "Type the beneficiary as the bank wrote it at the top, for example <i>NORDIC GLASS AS</i>.",
+      "Pick the <b>Purchase order</b>. You should see the <b>Supplier / contact</b> fill in.",
+      "Type <b>Value date</b>, <b>Currency</b> EUR and <b>Amount</b> 10000. Type <b>Debited currency</b> USD, <b>Debited amount</b> 10,950.00 and the <b>Rate</b> from the copy.",
+      "Copy the <b>UETR</b> and the <b>Bank reference</b> from the SWIFT copy, and the purpose text into <b>Purpose</b>.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a TRF number, and a line saying how much of the order is now paid and how much is left.",
+      "Open the purchase order. You should see a <b>Paid by transfer</b> button with EUR 10,000.00; click it to see each transfer and what is still to pay."
+    ],
+    fields: [
+      ["Beneficiary (title)", "The name on the transfer, as the bank wrote it.", "optional"],
+      ["Number", "Orbit's register number, TRF/year/sequence.", "auto"],
+      ["Direction", "Sent by us, or received by us.", "required"],
+      ["Supplier / contact", "The contact in Orbit. Filled in from the purchase order.", "optional"],
+      ["Purchase order", "The order the transfer pays, fully or in part. The order then shows the total paid by transfer.", "optional"],
+      ["Bill / invoice", "The bill it settles, once there is one.", "optional"],
+      ["Project", "The job it was for.", "optional"],
+      ["Beneficiary account", "The IBAN or account the money went to.", "optional"],
+      ["Purpose", "The remittance text the bank carried (field 70).", "optional"],
+      ["Value date", "The date the money moves (field 32A).", "optional"],
+      ["Currency and Amount", "What the beneficiary receives (field 32A).", "required"],
+      ["Debited currency, Debited amount and Rate", "What left our account and at what exchange rate (fields 33B and 36), when the currencies differ.", "optional"],
+      ["Charges", "Who pays the bank fees: SHA shared, OUR we pay, BEN the beneficiary pays (field 71A).", "optional"],
+      ["Our bank and Our account", "The bank and IBAN the money left from or came into.", "optional"],
+      ["UETR", "The 36-character tracking id. Each one can be recorded only once.", "optional"],
+      ["Bank reference", "The sending bank's own reference (field 20).", "optional"],
+      ["Status", "Requested, Recorded, Posted, Returned or Cancelled. Recorded means on file but not in the ledger.", "optional"],
+      ["Notes", "Anything else worth keeping.", "optional"]
+    ],
+    buttons: [
+      ["New", "Starts a transfer."],
+      ["Save", "Saves it and gives it a TRF number."],
+      ["Discard", "Goes back to the list."],
+      ["Delete", "On a saved transfer that is not posted. Removes it after you confirm."],
+      ["Paid by transfer (on a purchase order)", "Lists the transfers tied to that order, what is paid in the order's currency and what is still to pay."],
+      ["Filters and Group By (list)", "Show Sent, Received, Not posted yet or transfers with No purchase order, or gather them by supplier, currency, month or status."]
+    ],
+    after: "Saving a transfer changes nothing in the ledger, the bank balance or what a supplier is owed: it is a record. Posting it, as an advance to the supplier against the bank account, is a separate step once the accounts are agreed. When an email holding a bank's SWIFT copy is brought into Orbit, the transfer is recorded on its own, with its supplier and purchase order guessed from the beneficiary and the purpose text, and the email is linked to it.",
+    links: [
+      { name: "Purchase Orders", how: "Each order shows what was paid against it by transfer.", to: "po.list" },
+      { name: "Supplier Payments", how: "Payments registered on bills, which do reach the ledger.", to: "pay.out" },
+      { name: "Inbox", how: "Emails with a SWIFT copy are linked to their transfer.", to: "mail.inbox" }
+    ],
+    mistakes: [
+      ["Enter the amount of the transfer", "Amount is empty. Type the amount sent."],
+      ["Enter the currency", "Currency is empty. Type the three-letter code, such as USD."],
+      ["A UETR has 36 characters, like 433f3901-a46c-474b-96de-9bc9494bf764", "The UETR was typed with a character missing or extra. Copy it again from the SWIFT copy."],
+      ["A transfer with that UETR is already in the register", "This transfer was recorded already, often from its email. Search the list for the UETR."],
+      ["That purchase order belongs to another company", "The order picked is in another company. Switch company, or pick an order of this one."]
+    ],
+    tips: [
+      "Paid by transfer adds the amount sent when it is in the order's currency, or the amount debited when that is.",
+      "Keep the UETR: a bank can trace a missing payment with it in minutes."
+    ]
+  },
+
   "vend": {
     title: "Vendors",
     what: "<b>Vendors</b> are the suppliers and subcontractors you buy from. Each record holds their contact details and address, the payment terms they give you, their bank accounts, what they can supply and how you rate them, and the people you deal with there. Bills, vendor credit notes and purchasing all pick from this list, which belongs to the company you are working in.",
