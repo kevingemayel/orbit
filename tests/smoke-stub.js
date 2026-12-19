@@ -124,6 +124,10 @@
       { id: "00000000-0000-4000-8000-0000000e0050", company_id: CO_ID, number: "GTE/2026/0001", kind: "performance", side: "given", issuer: "Test Bank", bank_ref: "RU7026", applicant: "Smoke Test Company", beneficiary: "Client", currency_code: "USD", amount: 100000, current_amount: 100000, issue_date: "2026-01-10", expiry_date: "2027-01-10", status: "issued" },
       { id: "00000000-0000-4000-8000-0000000e0051", company_id: CO_ID, number: "GTE/2026/0002", kind: "lc", side: "received", issuer: null, bank_ref: "LCI0004/NBB/25", beneficiary: "Glass supplier", currency_code: "EUR", amount: 548976.51, current_amount: 300000, status: "reduced" }
     ],
+    // a booked business trip with its ticket details
+    business_trips: [
+      { id: "00000000-0000-4000-8000-0000000e00b0", company_id: CO_ID, number: "TRP/2027/0001", traveller: "Site engineer", purpose: "Trade fair visit", destination: "Munich", route: "BEY-MUC-BEY", depart_on: "2027-01-10", return_on: "2027-01-13", status: "booked", carrier: "Airline", pnr: "ABC123", ticket_no: "2350000000000", fare: 781.54, currency_code: "USD", created_at: "2026-12-19T10:00:00Z" }
+    ],
     // a supplier statement that does not match our ledger
     statements_received: [
       { id: "00000000-0000-4000-8000-0000000e00a0", company_id: CO_ID, number: "SOA/2026/0001", side: "payable", counterparty: "Courier Co", statement_date: "2026-12-16", currency_code: "USD", their_balance: 6453, our_balance: 6460.43, difference: -7.43, status: "received", their_ref: "Account 19100", created_at: "2026-12-16T10:00:00Z" }

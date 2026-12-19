@@ -1303,6 +1303,53 @@ orbitScreenHelp({
     ]
   },
 
+  "hr.trips": {
+    title: "Business trips",
+    what: "A business trip is one journey by an employee for the company: who travels, why, where, the dates, the flight booking and the hotel. When an airline e-ticket email arrives in the Inbox, Orbit reads the booking reference, ticket number, route, dates and fare, matches the passenger to an employee and fills in the trip. Costs the employee paid become an expense claim from the trip.",
+    when: [
+      "Someone is sent to a site, a client or a trade fair.",
+      "An airline or travel agent e-ticket arrives by email.",
+      "You need to know who is away and when, or what travel cost on a project."
+    ],
+    how: [
+      "Open <b>Employees &rsaquo; Expenses &rsaquo; Business trips</b> and click <span class='man-key'>New</span>. For this example, a site engineer flies to a client meeting.",
+      "Type <i>Client meeting on site</i> in <b>Purpose</b>, choose the engineer in <b>Employee</b> and type the city in <b>Destination</b>.",
+      "Set <b>Departs</b> and <b>Returns</b>, and choose the <b>Project</b> if the trip is for one.",
+      "Type the <b>Carrier</b>, <b>Reservation code</b>, <b>Ticket number</b> and <b>Fare</b> from the ticket, then set <b>Status</b> to Booked.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the trip in the list with a <b>Booked</b> badge."
+    ],
+    fields: [
+      ["Purpose", "Why the trip is made, in a few words.", "required"],
+      ["Employee", "Who travels. Choose from active employees, or leave empty and type a name in Traveller for a visitor.", "optional"],
+      ["Traveller", "The passenger name as on the ticket. Filled from the employee when empty.", "optional"],
+      ["Destination", "The city or site visited.", "optional"],
+      ["Route", "The airports in order, such as BEY-MUC-BEY.", "optional"],
+      ["Project", "The project the trip is for, so its cost can be traced.", "optional"],
+      ["Departs", "The departure date.", "optional"],
+      ["Returns", "The return date. It cannot be before Departs.", "optional"],
+      ["Status", "Planned, Booked, Travelling, Done or Cancelled.", "optional"],
+      ["Carrier", "The airline or travel agent.", "optional"],
+      ["Reservation code", "The six-character airline booking reference.", "optional"],
+      ["Ticket number", "The 13-digit e-ticket number.", "optional"],
+      ["Fare", "The ticket price.", "optional"],
+      ["Currency", "The currency of the fare.", "optional"],
+      ["Hotel", "Where the traveller stays.", "optional"],
+      ["Number", "TRP/year/nnnn, given on first save.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens a new trip."],
+      ["Save", "Saves the trip."],
+      ["Create expense claim", "Shown on a saved trip with an employee and no claim yet. Creates a draft expense claim for the fare, linked to the trip."],
+      ["Delete", "Deletes the trip. Its expense claim, if any, stays."],
+      ["Filters", "Coming up, No purpose yet, or Not claimed (a fare but no expense claim)."],
+      ["Group By", "Group by Traveller, Project or Year."]
+    ],
+    after: "Saving a trip does not post anything to the accounts. The expense claim it creates follows the normal Expenses steps (approve, then post). Emails linked to the trip show in its Correspondence block.",
+    links: [
+      { name: "Expenses", how: "Where the claim created from a trip is approved and posted.", to: "hr.exp" },
+      { name: "Inbox", how: "Where e-ticket emails arrive and are linked to trips.", to: "mail.inbox" }
+    ]
+  },
   "hr.exp": {
     title: "Expenses",
     what: "Expenses are costs an employee paid out of their own pocket for the business, such as a taxi, a small purchase or a hotel, that the company owes back. A claim is saved as a draft, then approved, then posted to the accounts as an amount owed. Paying the employee back is done separately.",
