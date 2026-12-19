@@ -3876,3 +3876,8 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .o-sv-fzsel select{font:inherit;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
 .o-sv-tip{color:var(--ink3)}
 @media(max-width:640px){.o-sv-tip{display:none}}
+/* My profile > Phone notifications */
+.pf-push .pf-push-st{display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:12.5px}
+.pf-push-on{font-weight:600;color:var(--good-t)}
+.pf-push-k{display:flex;flex-direction:column;gap:6px}
+.pf-push-b{display:flex;gap:8px;flex-wrap:wrap}

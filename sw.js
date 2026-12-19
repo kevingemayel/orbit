@@ -45,3 +45,39 @@ self.addEventListener("fetch", function (e) {
     });
   }));
 });
+
+// 3. Push notifications (supabase/280-web-push.sql, functions/api/send-push.js).
+// Every push shows a notification: iOS and Chrome both require it, and a push
+// that shows nothing gets the subscription revoked.
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "Orbit", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Orbit", {
+    body: d.body || "",
+    icon: "/icons/orbit-192.png",
+    badge: "/icons/orbit-192.png",
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    data: { url: d.url || "/" }
+  }));
+});
+// Tapping it opens Orbit on that record: an open Orbit window is reused and
+// told which notification was tapped; otherwise Orbit opens at /?notif=<id>.
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    var mine = list.filter(function (c) { return new URL(c.url).origin === self.location.origin; })[0];
+    if (mine) {
+      mine.postMessage({ type: "orbit-notif", url: url });
+      return mine.focus ? mine.focus() : null;
+    }
+    return self.clients.openWindow ? self.clients.openWindow(url) : null;
+  }));
+});
+// The push service rotated this device's keys: re-register without asking.
+self.addEventListener("pushsubscriptionchange", function (e) {
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    list.forEach(function (c) { c.postMessage({ type: "orbit-push-resubscribe" }); });
+  }));
+});
