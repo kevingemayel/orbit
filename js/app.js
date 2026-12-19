@@ -63,6 +63,9 @@
   // reload, or Back into an entry from before one). Record pages reopen their record;
   // anything that cannot be rebuilt falls back to its menu screen. False = nothing drawn.
   var NAV_NOARGS = { renderWorkdesk: 1, renderAppStore: 1 };
+  function navAppHas(app, action) {
+    return ((APPS[app] && APPS[app].menus) || []).some(function (m) { return m.action === action || (m.items || []).some(function (it) { return it[1] === action; }); });
+  }
   function navDraw(rec) {
     if (!rec || !rec.k) return false;
     if (rec.k === "renderHome") { renderHome(); return true; }
@@ -70,6 +73,8 @@
     var fn = isGo ? null : NAV.fns[rec.k], args = Array.isArray(rec.a) ? rec.a : [];
     var recordOk = fn && (NAV_NOARGS[rec.k] || (args.length && args[0] != null && args[0] !== "" && args[0] !== "new"));
     var app = rec.app || (action && ACTION_APP[action]) || null;
+    // a saved link from before a screen moved app (Inbox left Documents for Mail): open it in its app now
+    if (app && action && ACTION_APP[action] && ACTION_APP[action] !== app && !navAppHas(app, action)) app = ACTION_APP[action];
     if (app && (!APPS[app] || !canViewApp(app))) return false;
     if (action && !canGo(action)) return false;
     if (recordOk) {
@@ -2195,12 +2200,23 @@
         { label: "Products", action: "products" }
       ]
     },
+    // Mail: the company's business email, stored once and linked to the records it is
+    // about. Its own app (and its own permission) because mail holds more than any one
+    // department should see; a record's Correspondence block still shows its own emails.
+    mail: {
+      name: "Mail", icon: "\u2709", color: "#2563eb", color2: "#1d4ed8", home: "mail.inbox",
+      menus: [
+        { label: "Inbox", action: "mail.inbox" },
+        { label: "To review", action: "mail.review" },
+        { label: "Sent", action: "mail.sent" },
+        { label: "All mail", action: "mail.all" }
+      ]
+    },
     documents: {
       name: "Documents", icon: "▤", color: "#0369a1", color2: "#075985", home: "doc.subs",
       // File search across everything. The project document registers (drawings,
       // submittals, RFIs, transmittals) live in Contracting > Documentation.
       menus: [
-        { label: "Inbox", action: "mail.inbox" },
         { label: "Search & OCR", action: "doc.search" },
         { label: "Document registers", action: "doc.drawings" },
         { label: "Projects", action: "proj.list" }
@@ -2407,7 +2423,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2477,6 +2493,7 @@
     { key: "projects", label: "Projects", features: [["delivery", "Delivery view"], ["execution", "Execution board"], ["costs", "Costs & P&L"]] },
     { key: "manufacturing", label: "Manufacturing", features: [] },
     { key: "documents", label: "Documents", features: [] },
+    { key: "mail", label: "Mail", features: [] },
     { key: "site", label: "Site Ops", features: [] },
     { key: "contacts", label: "Contacts", features: [] },
     { key: "calendar", label: "Calendar", features: [] },
@@ -3028,7 +3045,7 @@
     { title: "Procurement & Finance", apps: ["purchase", "inventory", "accounting", "counter"] },
     { title: "Execution", apps: ["project", "manufacturing", "site"] },
     { title: "HR", apps: ["hr", "recruitment"] },
-    { title: "Workspace", apps: ["ask", "desk", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
+    { title: "Workspace", apps: ["ask", "desk", "mail", "documents", "calendar", "sign", "knowledge", "insights", "activity"] },
     { title: "Specialty", apps: ["events", "appoint", "plot", "pos", "kitchen", "service"] },
     { title: "Admin", apps: ["settings", "website", "__store"] }
   ];
@@ -3541,6 +3558,10 @@
   function menuIcon(t) {
     t = (t || "").toLowerCase();
     var map = [
+      [/^inbox$/, '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>'],
+      [/^sent$/, '<path d="M20.5 4L3.5 11l6.5 2.2M20.5 4l-6 16.5-4-7.3M20.5 4L10 13.2"/>'],
+      [/^to review$/, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="6" r="2.5" fill="currentColor"/>'],
+      [/^all mail$/, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'],
       [/dash|cockpit|insight|report|overview|p&l|balance|ledger|trial|aged|wip|consolidat|vat|analytic/, '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'],
       [/customer|vendor|contact|employee|applicant|user|team|member|supplier|department/, '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
       [/invoice|bill|quotation|order|certificate|submittal|rfi|transmittal|article|document|payslip|journal|statement|\bmove|requisition|note/, '<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 13h6M9 17h4"/>'],
@@ -5363,7 +5384,7 @@
       case "mfg.boms": return renderList(cfgBoms());
       case "inst.jobs": return renderList(cfgInstallJobs());
       case "doc.search": return renderDocSearch();
-      case "mail.inbox": { var mi = renderList(cfgEmailInbox()); mailConnectBar(); return mi; }
+      case "mail.inbox": case "mail.review": case "mail.sent": case "mail.all": { var mi = renderList(cfgEmailInbox(action)); mailConnectBar(); return mi; }
       case "doc.drawings": return renderList(cfgDrawings());
       case "doc.subs": return renderList(cfgSubmittals());
       case "doc.rfis": return renderList(cfgRfis());
@@ -23263,7 +23284,7 @@
       toast("Revision saved"); m.remove(); renderDrawingForm(drawingId);
     };
   }
-  // ===== Email capture (migration 272): Documents > Inbox + Correspondence on records =====
+  // ===== Email capture (migration 272, Mail app since 287): Mail > Inbox + Correspondence on records =====
   // Every business email is stored once (email_messages), classified and, where a
   // reference matches exactly one record, linked to it (email_links). People confirm,
   // add or remove links here; the money documents themselves are never created
@@ -23305,11 +23326,20 @@
     Object.keys(refs || {}).forEach(function (k) { (refs[k] || []).forEach(function (v) { if (k !== "nums" || out.length < 6) out.push('<span class="o-facet" title="' + esc(k) + '">' + esc((k === "ipc" ? "IPC " : "") + v) + '</span>'); }); });
     return out.join(" ");
   }
-  function cfgEmailInbox() {
+  // One list, four views: Inbox = received, Sent = sent by us, To review = not looked at yet, All mail.
+  var MAIL_VIEWS = { "mail.inbox": "Inbox", "mail.review": "To review", "mail.sent": "Sent", "mail.all": "All mail" };
+  function cfgEmailInbox(view) {
+    view = MAIL_VIEWS[view] ? view : "mail.inbox";
     return {
-      title: "Inbox", pageSize: 100, key: "mail.inbox",
+      title: MAIL_VIEWS[view], pageSize: 100, key: view,
       fetch: function () {
-        return allRows(function () { return sb.from("email_messages").select("id,direction,from_email,from_name,to_emails,subject,sent_at,snippet,kind,refs,status,has_attachments,restricted,email_links(entity)").eq("company_id", S.company.id).order("sent_at", { ascending: false }); });
+        return allRows(function () {
+          var q = sb.from("email_messages").select("id,direction,from_email,from_name,to_emails,subject,sent_at,snippet,kind,refs,status,has_attachments,restricted,email_links(entity)").eq("company_id", S.company.id);
+          if (view === "mail.inbox") q = q.eq("direction", "in");
+          else if (view === "mail.sent") q = q.eq("direction", "out");
+          else if (view === "mail.review") q = q.eq("status", "new");
+          return q.order("sent_at", { ascending: false });
+        });
       },
       searchText: function (e) { return (e.subject || "") + " " + (e.from_email || "") + " " + (e.from_name || "") + " " + (e.to_emails || []).join(" ") + " " + JSON.stringify(e.refs || {}); },
       emptyHint: "Emails appear here once a mailbox is connected; connected mailboxes are read every hour. Each one is stored once and linked to its project, order, shipment or contact.",
@@ -23337,13 +23367,13 @@
   // "Connect Outlook": the mailbox owner signs in once with Microsoft (delegated Mail.Read on their own mailbox);
   // /api/ms-connect and /api/ms-callback keep the token server-side. Shown to org admins only.
   async function mailConnectBar() {
-    if (!S.company || !canAdminApp("documents")) return;
+    if (!S.company || !canAdminApp("mail")) return;
     var st = await sb.rpc("email_connection_status", { p_company: S.company.id });
     var list = (st && st.data) || [];
     if (!list.length) return;
     var cp = null;
     for (var i = 0; i < 20 && !cp; i++) { cp = document.querySelector("#o-main .o-cp"); if (!cp) await new Promise(function (r) { setTimeout(r, 100); }); }
-    if (!cp || S.action !== "mail.inbox" || document.getElementById("mail-conn")) return;
+    if (!cp || !/^mail\./.test(S.action || "") || document.getElementById("mail-conn")) return;
     var bar = document.createElement("div");
     bar.id = "mail-conn"; bar.setAttribute("role", "status");
     bar.style.cssText = "flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:6px;font-size:13px";
@@ -23443,7 +23473,7 @@
     return names;
   }
   async function renderEmailForm(id) {
-    var parent = { action: "mail.inbox", title: "Inbox" };
+    var parent = MAIL_VIEWS[S.action] ? { action: S.action, title: MAIL_VIEWS[S.action] } : { action: "mail.inbox", title: "Inbox" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var e = (await sb.from("email_messages").select("*").eq("id", id).maybeSingle()).data;
@@ -23453,7 +23483,7 @@
     var links = (await sb.from("email_links").select("id,entity,entity_id,how,reason").eq("email_id", id).order("created_at")).data || [];
     var thread = e.conversation_id ? ((await sb.from("email_messages").select("id,subject,sent_at,direction,from_name,from_email,to_emails").eq("company_id", e.company_id).eq("conversation_id", e.conversation_id).neq("id", id).order("sent_at")).data || []) : [];
     var names = await emailLinkNames(links);
-    var can = canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm");
+    var can = canManageApp("mail") || canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm");
     var btns = can ? ((e.status !== "done" ? '<button class="pri" id="em-done">Mark reviewed</button>' : '<button id="em-reopen">Back to review</button>') + (e.status !== "ignored" ? '<button id="em-ignore">Ignore</button>' : "")) : "";
     if (e.web_link) btns += '<a class="btn" href="' + esc(e.web_link) + '" target="_blank" rel="noopener">Open in Outlook</a>';
     var hasEnt = function (k) { return links.some(function (l) { return l.entity === k; }); };
@@ -23529,7 +23559,7 @@
     var div = document.createElement("div"); div.id = wrapId; div.className = "o-corr"; div.style.marginTop = "16px";
     div.innerHTML = '<div class="o-cf-head">Correspondence (' + rows.length + ')</div><table class="o-lines"><tbody>' + rows.slice(0, 50).map(function (m) {
       return '<tr><td class="muted" style="white-space:nowrap">' + esc(emailWhen(m.sent_at).slice(0, 10)) + '</td><td>' + (m.direction === "out" ? "Sent" : esc(m.from_name || m.from_email)) + '</td><td><a href="#" data-mail="' + m.id + '">' + esc(m.subject || "(no subject)") + '</a>' + (m.has_attachments ? ' <span class="muted">&#128206;</span>' : "") + '</td><td>' + emailKindBadge(m.kind) + '</td></tr>';
-    }).join("") + '</tbody></table>' + (rows.length > 50 ? '<div class="muted">Showing the 50 newest. All of them are in Documents &rsaquo; Inbox.</div>' : "");
+    }).join("") + '</tbody></table>' + (rows.length > 50 ? '<div class="muted">Showing the 50 newest. All of them are in Mail &rsaquo; All mail.</div>' : "");
     if (!host && anchor.classList.contains("slot")) host = anchor.closest(".o-sheet") || null;
     if (host) host.appendChild(div); else anchor.parentNode.insertBefore(div, anchor.nextSibling);
     div.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
@@ -36580,7 +36610,7 @@
       emptyHint: "A tender is a priced construction bid: build up cost by trade, add margin, and track win/loss. This is the right place for project bids (not Sales quotations). Win one and it becomes a project.",
       fetch: function () { return sb.from("tenders").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
       searchText: function (t) { return (t.number || "") + " " + (t.name || "") + " " + (t.partners ? t.partners.name : "") + " " + (t.contact_email || ""); },
-      // Offers emailed out (Documents > Inbox) land here by themselves: the
+      // Offers emailed out (Mail > Sent) land here by themselves: the
       // number from the subject, each send as a revision, the last one on top.
       columns: [
         { label: "Number", get: function (t) { return '<b>' + esc(t.number || "/") + '</b>'; } },
