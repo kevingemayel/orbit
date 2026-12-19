@@ -124,6 +124,10 @@
       { id: "00000000-0000-4000-8000-0000000e0050", company_id: CO_ID, number: "GTE/2026/0001", kind: "performance", side: "given", issuer: "Test Bank", bank_ref: "RU7026", applicant: "Smoke Test Company", beneficiary: "Client", currency_code: "USD", amount: 100000, current_amount: 100000, issue_date: "2026-01-10", expiry_date: "2027-01-10", status: "issued" },
       { id: "00000000-0000-4000-8000-0000000e0051", company_id: CO_ID, number: "GTE/2026/0002", kind: "lc", side: "received", issuer: null, bank_ref: "LCI0004/NBB/25", beneficiary: "Glass supplier", currency_code: "EUR", amount: 548976.51, current_amount: 300000, status: "reduced" }
     ],
+    // a supplier statement that does not match our ledger
+    statements_received: [
+      { id: "00000000-0000-4000-8000-0000000e00a0", company_id: CO_ID, number: "SOA/2026/0001", side: "payable", counterparty: "Courier Co", statement_date: "2026-12-16", currency_code: "USD", their_balance: 6453, our_balance: 6460.43, difference: -7.43, status: "received", their_ref: "Account 19100", created_at: "2026-12-16T10:00:00Z" }
+    ],
     // a submittal answered by the consultant (code B) and one waiting
     submittals: [
       { id: "00000000-0000-4000-8000-0000000e0090", company_id: CO_ID, number: "SUB/2026/0002", title: "Roof sandwich panel 50 mm", doc_type: "material_approval", revision: "R00", status: "approved_comments", response_code: "B", consultant: "Engineer", ref: "MA-004-R00", client_ref: "MAR-A-086", reviewer: "Project architect", response_date: "2026-12-16", response_ref: "MAR-A-086-B.pdf", response_comments: "Confirm the panel colour on site.", submitted_date: "2026-12-07", created_at: "2026-12-07T10:00:00Z" },
