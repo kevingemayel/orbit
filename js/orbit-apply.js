@@ -70,7 +70,14 @@
   function upload(path, file) {
     return fetch(SB + "/storage/v1/object/attachments/" + path.split("/").map(encodeURIComponent).join("/"), {
       method: "POST", headers: { apikey: KEY, "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" }, body: file
-    }).then(function (r) { if (!r.ok) throw new Error("upload"); });
+    }).then(function (r) {
+      if (r.ok) return;
+      // the same file sent again (a retry after a dropped connection) is already there: that is fine
+      return r.text().then(function (t) {
+        if ((r.status === 400 || r.status === 409) && /duplicate|already exists/i.test(t)) return;
+        throw { msg: "Your file could not be uploaded. Please check your connection and press Submit again." };
+      });
+    }, function () { throw { msg: "We could not reach our server. Please check your connection and press Submit again. Your answers are kept." }; });
   }
 
   function mount(el) {
@@ -344,6 +351,7 @@
     if (restored) form.querySelector(".oa-step").insertAdjacentHTML("beforebegin", '<div class="oa-alert oa-ok oa-back-note ' + cls("alert-ok") + '" role="status">Welcome back. We restored the answers you had saved on this device' +
       (qs.some(function (q) { return q.type === "file"; }) ? ". Files are not saved, so please attach your CV again before you submit." : ".") + '</div>');
 
+    var sentFiles = {};   // storage path -> the file sent there from this page
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var msgBox = form.querySelector(".oa-msg"); msgBox.innerHTML = "";
@@ -356,20 +364,35 @@
       qs.forEach(function (q) {
         if (q.type === "section" || !shown(q)) return;
         var v = val(q); if (v == null) return;
-        if (q.type === "file") { Array.prototype.forEach.call(v, function (fl, i) { ups.push(upload(f.upload_prefix + q.id + "-" + (i ? i + "-" : "") + safeName(fl.name), fl)); }); return; }
+        if (q.type === "file") {
+          Array.prototype.forEach.call(v, function (fl, i) {
+            // a file already sent from this page is not sent again on a retry; a different file
+            // with the same name gets its own name so it does not clash with the first one
+            var path = f.upload_prefix + q.id + "-" + (i ? i + "-" : "") + safeName(fl.name), n = 1;
+            while (sentFiles[path] && sentFiles[path] !== fl) path = f.upload_prefix + q.id + "-" + (i ? i + "-" : "") + (++n) + "-" + safeName(fl.name);
+            if (sentFiles[path] === fl) return;
+            ups.push(upload(path, fl).then(function () { sentFiles[path] = fl; }));
+          });
+          return;
+        }
         answers[q.id] = v;
       });
       var hp = (form.querySelector('[name="oa_hp"]') || {}).value || "";
       Promise.all(ups).then(function () {
         return rpc("applicant_submit", { p_company: company, p_key: key, p_ticket: f.ticket, p_answers: answers, p_hp: hp });
       }).then(function (r) {
-        if (!r || !r.ok) throw { msg: (r && r.error) || "" };
+        if (!r || !r.ok) {
+          // point at the question the server asked about
+          var fq = r && r.field && qs.filter(function (q) { return q.label === r.field || q.id === r.field; })[0];
+          if (fq) { if (paged) go(pageOf[fq.id]); setErr(fq, r.error); focusQ(fq); }
+          throw { msg: (r && r.error) || "" };
+        }
         sent = true; drop();
         el.innerHTML = '<div class="oa-alert oa-ok ' + cls("alert-ok") + '" role="status" tabindex="-1">' + esc(r.thanks || f.thanks || "Thank you. Your application was received.") + '</div>';
         var a = el.querySelector(".oa-alert"); if (a) a.focus();
       }).catch(function (e) {
         btn.disabled = false; btn.textContent = "Submit application"; save();
-        msgBox.innerHTML = '<div class="oa-alert oa-no ' + cls("alert-err") + '" role="alert">' + esc((e && e.msg) || "Sorry, your application could not be sent. Please try again.") + '</div>';
+        msgBox.innerHTML = '<div class="oa-alert oa-no ' + cls("alert-err") + '" role="alert">' + esc((e && e.msg) || (e instanceof TypeError ? "We could not reach our server. Please check your connection and press Submit again. Your answers are kept." : "Sorry, your application could not be sent. Please try again.")) + '</div>';
       });
     });
   }
