@@ -10066,19 +10066,62 @@
   function prodComboHTML(cls, selected) {
     return '<div class="o-combo"><input class="o-combo-in" autocomplete="off" placeholder="Search item..." value="' + esc(selected ? prodLabel(selected) : "") + '"><input type="hidden" class="' + cls + '" value="' + (selected ? selected.id : "") + '"><div class="o-combo-menu" hidden></div></div>';
   }
+  // Ranks a product for a typed search: the item whose own code or maker ref IS what was
+  // typed comes first, then codes that start with it, then names that hold it as a word.
+  function prodRank(p, q) {
+    var c = String(p.default_code || "").toLowerCase(), sc = String(p.supplier_code || "").toLowerCase(), n = String(p.name || "").toLowerCase();
+    if (!q) return 3;
+    if (c === q || sc === q || c.slice(c.indexOf("-") + 1) === q) return 0;
+    if (c.indexOf(q) === 0 || sc.indexOf(q) === 0 || c.slice(c.indexOf("-") + 1).indexOf(q) === 0) return 1;
+    var terms = q.split(/\s+/).filter(Boolean);
+    if (terms.every(function (t) { return new RegExp("(^|[^a-z0-9])" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (/[0-9]$/.test(t) ? "(?![0-9])" : "")).test(n); })) return 2;
+    return 3;
+  }
+  function prodVariantLabel(k, parent) {
+    var v = ((k.spec || {}).variant) || {}, vals = Object.keys(v).map(function (a) { return v[a]; }).filter(Boolean);
+    if (vals.length) return vals.join(" / ");
+    var pc = parent && parent.default_code, kc = k.default_code || "";
+    return (pc && kc.indexOf(pc + "-") === 0) ? kc.slice(pc.length + 1) : (k.name || kc);
+  }
   function wireProdCombo(scope, products, onPick) {
     var inp = scope.querySelector(".o-combo-in"), hid = scope.querySelector("input[type=hidden]"), menu = scope.querySelector(".o-combo-menu");
     if (!inp || !menu) return;
     var idx = products.map(function (p) { return { p: p, t: prodSearchText(p) }; });
+    // Colour variants are one product to the buyer: the set shows as one row with its
+    // colours to pick from, and the set's parent (a template, not a stock item) is never
+    // put on a line by itself.
+    function byId(id) { return products.filter(function (x) { return x.id === id; })[0]; }
+    function kidsOf() { var m = {}; products.forEach(function (p) { if (p.parent_product_id) (m[p.parent_product_id] = m[p.parent_product_id] || []).push(p); }); return m; }
+    function pick(p) { hid.value = p.id; inp.value = prodLabel(p); menu.hidden = true; if (onPick) onPick(p); }
     function render(q) {
-      var terms = (q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var m = (!terms.length ? idx : idx.filter(function (o) { return terms.every(function (t) { return o.t.indexOf(t) >= 0; }); })).slice(0, 25);
+      var qn = (q || "").trim().toLowerCase(), terms = qn.split(/\s+/).filter(Boolean);
+      var hits = !terms.length ? idx : idx.filter(function (o) { return terms.every(function (t) { return o.t.indexOf(t) >= 0; }); });
+      var kids = kidsOf(), groups = {}, rows = [];
+      hits.forEach(function (o) {
+        var p = o.p, par = p.parent_product_id && byId(p.parent_product_id);
+        var gid = par ? par.id : (kids[p.id] ? p.id : null);
+        if (!gid) { rows.push({ p: p, rank: prodRank(p, qn) }); return; }
+        var g = groups[gid]; if (!g) { g = groups[gid] = { p: par || p, kids: [], rank: prodRank(par || p, qn) }; rows.push(g); }
+        g.rank = Math.min(g.rank, prodRank(p, qn));
+        (par ? [p] : kids[p.id]).forEach(function (k) { if (g.kids.indexOf(k) < 0) g.kids.push(k); });
+      });
+      rows.forEach(function (r) { if (r.kids && r.kids.length === 1) { r.p = r.kids[0]; r.kids = null; } });
+      rows.sort(function (a, b) { return a.rank - b.rank || (a.rank < 2 ? String(a.p.default_code || "").localeCompare(String(b.p.default_code || ""), undefined, { numeric: true }) : 0) || String(a.p.name).localeCompare(String(b.p.name), undefined, { numeric: true }); });
+      var m = rows.slice(0, 25);
       var qt = (q || inp.value || "").trim();
       var addOpt = '<div class="o-combo-opt o-combo-add" data-add="1"><span class="oc-name" style="color:var(--accent);font-weight:600">+ Add ' + (qt ? '&ldquo;' + esc(qt) + '&rdquo; as ' : '') + 'a new product</span></div>';
+      function sub(p) { return [(p.spec || {}).material, (p.spec || {}).color, p.family].filter(Boolean).join(" &middot; "); }
       if (!m.length) menu.innerHTML = '<div class="o-combo-empty">No catalog match - type a free description, or:</div>' + addOpt;
-      else menu.innerHTML = m.map(function (o) { var p = o.p, sub = [(p.spec || {}).material, (p.spec || {}).color, p.family].filter(Boolean).join(" &middot; "); return '<div class="o-combo-opt" data-id="' + p.id + '"><span class="oc-name">' + esc(prodLabel(p)) + '</span>' + (sub ? '<span class="oc-sub">' + esc(sub) + '</span>' : "") + '</div>'; }).join("") + addOpt;
-      menu.querySelectorAll(".o-combo-opt").forEach(function (el) { el.addEventListener("mousedown", function (e) { e.preventDefault(); if (el.dataset.add) { menu.hidden = true; openQuickProduct(function (np) { if (np) { products.push(np); idx.push({ p: np, t: prodSearchText(np) }); hid.value = np.id; inp.value = prodLabel(np); if (onPick) onPick(np); } }, qt); return; } var p = products.filter(function (x) { return x.id === el.dataset.id; })[0]; if (!p) return; hid.value = p.id; inp.value = prodLabel(p); menu.hidden = true; if (onPick) onPick(p); }); });
-      var r = inp.getBoundingClientRect(); menu.style.position = "fixed"; menu.style.top = (r.bottom + 2) + "px"; menu.style.left = r.left + "px"; menu.style.width = Math.max(r.width, 280) + "px";
+      else menu.innerHTML = m.map(function (r) {
+        var p = r.p;
+        if (!r.kids) { var s1 = sub(p); return '<div class="o-combo-opt" data-id="' + p.id + '"><span class="oc-name">' + esc(prodLabel(p)) + '</span>' + (s1 ? '<span class="oc-sub">' + esc(s1) + '</span>' : "") + '</div>'; }
+        r.kids.sort(function (a, b) { return prodVariantLabel(a, p).localeCompare(prodVariantLabel(b, p)); });
+        return '<div class="o-combo-opt o-combo-set"><span class="oc-name">' + esc(prodLabel(p)) + ' <span class="oc-sub">pick a colour</span></span><span class="oc-vars">' +
+          r.kids.map(function (k) { return '<button type="button" class="oc-var" data-id="' + k.id + '" title="' + esc(prodLabel(k)) + '">' + esc(prodVariantLabel(k, p)) + '</button>'; }).join("") + '</span></div>';
+      }).join("") + addOpt;
+      menu.querySelectorAll(".o-combo-add").forEach(function (el) { el.addEventListener("mousedown", function (e) { e.preventDefault(); menu.hidden = true; openQuickProduct(function (np) { if (np) { products.push(np); idx.push({ p: np, t: prodSearchText(np) }); pick(np); } }, qt); }); });
+      menu.querySelectorAll(".o-combo-opt[data-id], .oc-var").forEach(function (el) { el.addEventListener("mousedown", function (e) { e.preventDefault(); e.stopPropagation(); var p = byId(el.dataset.id); if (p) pick(p); }); });
+      var r = inp.getBoundingClientRect(); menu.style.position = "fixed"; menu.style.top = (r.bottom + 2) + "px"; menu.style.left = r.left + "px"; menu.style.width = Math.max(r.width, 320) + "px";
       menu.hidden = false;
     }
     inp.addEventListener("focus", function () { render(hid.value ? "" : inp.value); });
@@ -10356,7 +10399,7 @@
     var amend = !!(opts && opts.amend && confirmed && canManageApp(isSale ? "sales" : "purchase"));
     var editable = !order || order.state === "draft" || order.state === "sent" || amend;
     var partners = (await sb.from("partners").select("id,name,pricelist_id,street,building,floor,city,country").eq("company_id", S.company.id).eq(isSale ? "is_customer" : "is_vendor", true).order("name")).data || [];
-    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,list_price,cost_price,sale_tax_id,purchase_tax_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
+    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,list_price,cost_price,sale_tax_id,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
     var plItemsCache = {};
     async function pricelistPriceFor(productId) {
       if (!isSale) return null;
@@ -21810,7 +21853,7 @@
     var projects = (await sb.from("projects").select("id,name,code").eq("company_id", S.company.id).order("name")).data || [];
     var ccs = (await sb.from("cost_codes").select("id,code,name").eq("company_id", S.company.id).eq("is_active", true).order("sort")).data || [];
     var vendorParts = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
-    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
+    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
     var rfqTaxes = ((await sb.from("taxes").select("id,amount").eq("company_id", S.company.id)).data) || [];
     var lastPx = await loadLastPrices();
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
@@ -35898,7 +35941,7 @@
     var req = id === "new" ? { state: "draft", req_date: today() } : (await sb.from("material_requisitions").select("*").eq("id", id).maybeSingle()).data || {};
     var lines = id === "new" ? [] : (await sb.from("material_requisition_lines").select("*").eq("requisition_id", id).order("sequence")).data || [];
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var lastPx = await loadLastPrices();
     var teamUsers = await companyUsers();
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
