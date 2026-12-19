@@ -42,8 +42,7 @@
   // page buttons and the saved-answers note; kept even when the host site styles the rest
   var NAV_CSS = ".oa-nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}.oa-nav .oa-btn{margin-top:0}" +
     ".oa-back{background:transparent!important;color:inherit!important;border:1px solid currentColor!important}" +
-    ".oa-step{margin:0 0 4px;font-size:.9em;opacity:.75}.oa-save{margin:14px 0 0;font-size:.85em;opacity:.75}" +
-    ".oa-link{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}" +
+    ".oa-step{margin:0 0 4px;font-size:.9em;opacity:.75}" +
     ".oa-page>.oa-secw:first-child .oa-sec{margin-top:12px}";
   var CSS = ".oa [hidden]{display:none!important}.oa{font:inherit;color:inherit}.oa *{box-sizing:border-box}.oa-intro{margin:0 0 18px;white-space:pre-line}" +
     ".oa-sec{margin:28px 0 6px;font-size:1.15em;font-weight:700}.oa-sec-h{margin:0 0 12px;opacity:.75;white-space:pre-line}" +
@@ -57,7 +56,7 @@
     ".oa-btn{margin-top:22px;padding:12px 22px;border:0;border-radius:6px;background:#1e1c1d;color:#fff;font:inherit;font-weight:600;cursor:pointer}.oa-btn[disabled]{opacity:.6;cursor:wait}" +
     ".oa-alert{padding:14px 16px;border-radius:6px;margin:14px 0}.oa-ok{background:#e8f6ee;color:#14532d}.oa-no{background:#fdecea;color:#7f1d1d}" +
     ".oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" +
-    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS + CAM_CSS + ADDR_CSS;
+    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS + CAM_CSS + ADDR_CSS;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function rpc(fn, body) {
@@ -167,8 +166,7 @@
       (paged ? '<button type="button" class="oa-btn oa-back ' + (cls("button-back") || cls("button")) + '" hidden>Back</button>' +
         '<button type="button" class="oa-btn oa-next ' + cls("button") + '">Next</button>' : "") +
       '<button type="submit" class="oa-btn oa-send ' + cls("button") + '">Submit application</button></div>' +
-      (autosave ? '<p class="oa-save">Your answers are saved on this device as you type, so you can leave and finish later. They are deleted once you submit. ' +
-        '<button type="button" class="oa-link oa-clear">Clear my answers</button></p>' : "") + '</form>';
+      '</form>';
     el.innerHTML = h;
     var form = el.querySelector("form"), byId = {};
     camSetup(form);
@@ -341,13 +339,7 @@
       form.addEventListener("input", later); form.addEventListener("change", later);
       window.addEventListener("pagehide", save);
       document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); });
-      form.querySelector(".oa-clear").addEventListener("click", function () {
-        drop(); form.reset(); qs.forEach(function (q) { if (q.type !== "section") setErr(q, ""); });
-        form.querySelector(".oa-msg").innerHTML = ""; var bn = form.querySelector(".oa-back-note"); if (bn) bn.remove();
-        refresh(); cur = 0; navState();
-        var st = form.querySelector(".oa-step"); st.setAttribute("tabindex", "-1"); st.focus();
-      });
-    } else if (autosave) { var sv = form.querySelector(".oa-save"); if (sv) sv.hidden = true; }
+    }
     navState();
     if (restored) form.querySelector(".oa-step").insertAdjacentHTML("beforebegin", '<div class="oa-alert oa-ok oa-back-note ' + cls("alert-ok") + '" role="status">Welcome back. We restored the answers you had saved on this device' +
       (qs.some(function (q) { return q.type === "file"; }) ? ". Files are not saved, so please attach your CV again before you submit." : ".") + '</div>');
