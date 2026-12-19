@@ -173,6 +173,8 @@
     is_platform_admin: true, my_home_orgs: [ORG_ID], my_pending_invites: [],
     // the receipt is a document the database works out, so a screen that renders one
     // needs the shape back from here or it is never exercised
+    // one mailbox set up for the Inbox, not connected yet, so the Connect Outlook bar draws
+    email_connection_status: [{ mailbox: "office@example.com", connected: false, connected_at: null, last_sync_at: null, last_error: null }],
     payment_receipt_issue: "RCT/2026/0001",
     payment_receipt: {
       payment: { id: "00000000-0000-4000-8000-00000000y001", receipt_no: "RCT/2026/0001", date: "2026-10-07",

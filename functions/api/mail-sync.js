@@ -6,14 +6,19 @@
 // so every run picks up where the last stopped and nothing is read twice.
 //
 // Needs, in the Cloudflare environment (never in this file):
-//   MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET  - an Entra ID app with the
-//   Microsoft Graph application permission Mail.Read (admin consent), ideally
-//   limited to the chosen mailboxes with an Exchange application access policy.
+//   MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET  - an Entra ID app.
+// Two ways to read a mailbox:
+//   1. The mailbox owner pressed "Connect Outlook" in Orbit (delegated Mail.Read
+//      on their own mailbox, /api/ms-connect + /api/ms-callback): the source
+//      carries a refresh_token, exchanged here each run; Microsoft's rotated
+//      token is saved back with public.email_token_rotate().
+//   2. Otherwise app-only (client credentials), which needs the application
+//      permission Mail.Read with admin consent.
 // The shared x-cron-secret is checked inside the Postgres RPCs.
 // Always returns JSON with status 200 (Cloudflare replaces 5xx with HTML).
 const SUPA = "https://hlkwzbkgkwywomuvilwe.supabase.co";
 const ANON = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
-const VERSION = "mail-sync-v1";
+const VERSION = "mail-sync-v2";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const PAGES_PER_SOURCE = 2;      // 2 x 50 messages per folder per run
 const ATTACH_LOOKUPS = 20;       // attachment lists fetched per run (subrequest budget)
@@ -39,7 +44,8 @@ export async function onRequestPost(context) {
     };
     const sources = await rpc("email_sources_for_sync", { p_secret: secret });
     if (!Array.isArray(sources) || !sources.length) return json({ ok: true, sources: 0 });
-    const token = await graphToken(env);
+    let appToken = null;
+    const userTokens = {};
     let attachBudget = ATTACH_LOOKUPS;
     const report = [];
     for (const s of sources) {
@@ -47,6 +53,19 @@ export async function onRequestPost(context) {
         "/messages/delta?$select=" + SELECT + "&$filter=" + encodeURIComponent("receivedDateTime ge " + s.since + "T00:00:00Z"));
       let pages = 0, saved = 0, err = "";
       try {
+        let token;
+        if (s.refresh_token) {
+          const mb = String(s.mailbox).toLowerCase();
+          if (!userTokens[mb]) {
+            const t = await refreshToken(env, s.refresh_token);
+            userTokens[mb] = t.access_token;
+            if (t.refresh_token && t.refresh_token !== s.refresh_token) await rpc("email_token_rotate", { p_secret: secret, p_mailbox: mb, p_refresh: t.refresh_token });
+          }
+          token = userTokens[mb];
+        } else {
+          if (!appToken) appToken = await graphToken(env);
+          token = appToken;
+        }
         while (url && pages < PAGES_PER_SOURCE) {
           const r = await tfetch(url, { headers: { Authorization: "Bearer " + token, Prefer: 'outlook.body-content-type="text", odata.maxpagesize=50' } }, 25000);
           const j = await r.json().catch(() => ({}));
@@ -88,6 +107,15 @@ async function graphToken(env) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error("Microsoft sign-in failed: " + (j.error_description || j.error || r.status));
   return j.access_token;
+}
+
+async function refreshToken(env, rt) {
+  const body = new URLSearchParams({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, grant_type: "refresh_token", refresh_token: rt,
+    scope: "offline_access https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/User.Read" });
+  const r = await tfetch("https://login.microsoftonline.com/" + encodeURIComponent(env.MS_TENANT_ID) + "/oauth2/v2.0/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }, 15000);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("Mailbox sign-in expired, press Reconnect in Orbit: " + String(j.error_description || j.error || r.status).split("\n")[0]);
+  return j;
 }
 
 async function tfetch(url, opts, ms) {

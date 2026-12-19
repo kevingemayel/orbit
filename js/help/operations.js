@@ -1082,6 +1082,7 @@ orbitScreenHelp({
       ["Same conversation", "The other emails of the same thread already in Orbit.", "auto"]
     ],
     buttons: [
+      ["Connect Outlook", "Shown to admins above the list, one per mailbox Orbit reads. Opens the Microsoft sign-in: sign in with that mailbox and click Accept. Orbit can then read that mailbox only, every hour, without a company-wide admin approval. Shows Connected and the time of the last read; Reconnect signs in again if Microsoft asks for it (for example after a password change). If Microsoft says an administrator must approve the app, your Microsoft 365 admin has to grant consent once."],
       ["Mark reviewed", "Takes the email off the To review list. It stays linked and searchable."],
       ["Back to review", "Puts a reviewed email back on the list."],
       ["Ignore", "For an email that belongs to no record (an advert, a personal message). It stays stored but out of the way."],

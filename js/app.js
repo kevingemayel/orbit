@@ -5363,7 +5363,7 @@
       case "mfg.boms": return renderList(cfgBoms());
       case "inst.jobs": return renderList(cfgInstallJobs());
       case "doc.search": return renderDocSearch();
-      case "mail.inbox": return renderList(cfgEmailInbox());
+      case "mail.inbox": { var mi = renderList(cfgEmailInbox()); mailConnectBar(); return mi; }
       case "doc.drawings": return renderList(cfgDrawings());
       case "doc.subs": return renderList(cfgSubmittals());
       case "doc.rfis": return renderList(cfgRfis());
@@ -23332,6 +23332,36 @@
       groupBy: [{ label: "Type", get: function (e) { return EMAIL_KIND_LABEL[e.kind] || e.kind; } }, { label: "Status", get: function (e) { return e.status; } }, { label: "Sender", get: function (e) { return e.direction === "out" ? "Sent by us" : (String(e.from_email || "").split("@")[1] || "unknown"); } }],
       onOpen: function (e) { renderEmailForm(e.id); }
     };
+  }
+  // "Connect Outlook": the mailbox owner signs in once with Microsoft (delegated Mail.Read on their own mailbox);
+  // /api/ms-connect and /api/ms-callback keep the token server-side. Shown to org admins only.
+  async function mailConnectBar() {
+    if (!S.company || !canAdminApp("documents")) return;
+    var st = await sb.rpc("email_connection_status", { p_company: S.company.id });
+    var list = (st && st.data) || [];
+    if (!list.length) return;
+    var cp = null;
+    for (var i = 0; i < 20 && !cp; i++) { cp = document.querySelector("#o-main .o-cp"); if (!cp) await new Promise(function (r) { setTimeout(r, 100); }); }
+    if (!cp || S.action !== "mail.inbox" || document.getElementById("mail-conn")) return;
+    var bar = document.createElement("div");
+    bar.id = "mail-conn"; bar.setAttribute("role", "status");
+    bar.style.cssText = "flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:6px;font-size:13px";
+    bar.innerHTML = list.map(function (m) {
+      var state = m.connected
+        ? '<span class="badge paid">Connected</span> <span class="muted">' + (m.last_sync_at ? "last read " + esc(emailWhen(m.last_sync_at)) : "waiting for the first hourly read") + '</span>'
+        : '<span class="badge unpaid">Not connected</span>';
+      var err = m.last_error ? ' <span class="u-bad" title="' + esc(m.last_error) + '">Last read failed</span>' : "";
+      return '<span><b>' + esc(m.mailbox) + '</b> ' + state + err + ' <button type="button" class="btn mail-conn-btn" data-mb="' + esc(m.mailbox) + '">' + (m.connected ? "Reconnect" : "Connect Outlook") + '</button></span>';
+    }).join("");
+    cp.appendChild(bar);
+    bar.querySelectorAll(".mail-conn-btn").forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        var r = await sb.rpc("email_connect_start");
+        if (r.error || !r.data) { b.disabled = false; toast(r.error ? errMsg(r.error) : "Could not start the sign-in"); return; }
+        location.href = "/api/ms-connect?state=" + encodeURIComponent(r.data) + "&login_hint=" + encodeURIComponent(b.getAttribute("data-mb"));
+      };
+    });
   }
   function emailOpenLinked(entity, id) {
     if (entity === "partner") return openRecord("partner", id, "vendor");
