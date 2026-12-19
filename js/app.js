@@ -5712,7 +5712,7 @@
     var _selBtn = document.getElementById("o-selbtn");
     if (_selBtn) _selBtn.onclick = function () { L.selMode = !L.selMode; if (!L.selMode) L.sel = {}; _selBtn.classList.toggle("on", L.selMode); paintBody(); };
     var myL = L; // guard: if the user navigated to another list before this resolves, don't paint stale rows over it
-    cfg.fetch().then(function (rows) { if (L !== myL) return; L.all = rows || []; paintBody(); });
+    cfg.fetch().then(function (rows) { if (L !== myL) return; L.all = rows || []; restoreListState(); paintBody(); });
   }
   function htmlToText(h) { var d = document.createElement("div"); d.innerHTML = (h == null ? "" : String(h)); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   function csvCell(s) { s = (s == null ? "" : String(s)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
@@ -5841,7 +5841,40 @@
     if (L.sort && cfg.columns[L.sort.i]) { var sc = cfg.columns[L.sort.i], dir = L.sort.dir; rows.sort(function (a, b) { return dir * colCompare(sc, a, b); }); }
     return rows;
   }
+  // ---- a list remembers how you left it ----
+  // Sort, column filters, the Filters menu and grouping are saved with the
+  // screen's column choices, and come back the next time it opens. Columns
+  // are saved by heading, so a column added later or moved does not pick up
+  // another column's sort or filter.
+  function saveListState() {
+    if (!L || !L.cols || !L._restored) return;
+    var cols = L.cfg.columns, st = {};
+    if (L.sort && cols[L.sort.i]) st.sort = { k: colKey(cols[L.sort.i], L.sort.i), dir: L.sort.dir };
+    var cf = {}; Object.keys(L.colFilters).forEach(function (ci) { if (cols[ci] && L.colFilters[ci]) cf[colKey(cols[ci], +ci)] = Object.keys(L.colFilters[ci]); });
+    // a column that has not loaded yet (built from data) keeps its saved filter and sort
+    var old = L.cols.state || {}, have = {}; cols.forEach(function (c, i) { have[colKey(c, i)] = 1; });
+    Object.keys(old.cf || {}).forEach(function (k) { if (!have[k]) cf[k] = old.cf[k]; });
+    if (!st.sort && old.sort && !have[old.sort.k]) st.sort = old.sort;
+    if (Object.keys(cf).length) st.cf = cf;
+    var f = []; Object.keys(L.filters).forEach(function (i) { if (L.filters[i] && L.cfg.filters && L.cfg.filters[i]) f.push(L.cfg.filters[i].label); });
+    if (f.length) st.f = f;
+    if (L.group != null && L.cfg.groupBy && L.cfg.groupBy[L.group]) st.g = L.cfg.groupBy[L.group].label;
+    if (L.colGroup != null && cols[L.colGroup]) st.cg = colKey(cols[L.colGroup], L.colGroup);
+    var was = JSON.stringify(L.cols.state || {}), now = JSON.stringify(st);
+    if (was !== now) { L.cols.state = st; saveColPrefs(); }
+  }
+  function restoreListState() {
+    if (!L || L._restored) return; L._restored = true;
+    var st = L.cols && L.cols.state; if (!st) return;
+    var cols = L.cfg.columns, at = {}; cols.forEach(function (c, i) { at[colKey(c, i)] = i; });
+    if (st.sort && at[st.sort.k] != null) L.sort = { i: at[st.sort.k], dir: st.sort.dir > 0 ? 1 : -1 };
+    Object.keys(st.cf || {}).forEach(function (k) { if (at[k] == null) return; var sel = {}; (st.cf[k] || []).forEach(function (v) { sel[v] = true; }); L.colFilters[at[k]] = sel; });
+    (st.f || []).forEach(function (lab) { (L.cfg.filters || []).forEach(function (f, i) { if (f.label === lab) L.filters[i] = true; }); });
+    if (st.g && L.cfg.groupBy) L.cfg.groupBy.forEach(function (g, i) { if (g.label === st.g) L.group = i; });
+    if (st.cg && at[st.cg] != null) L.colGroup = at[st.cg];
+  }
   function paintBody() {
+    saveListState();
     var cfg = L.cfg, rows = applyRows(), body = document.getElementById("o-body");
     var pinned = (L.view === "list" && L.recent) ? L.recent.length : 0; if (pinned) rows = rows.filter(function (r) { return L.recent.indexOf(r.id) < 0; });
     var total = rows.length;
