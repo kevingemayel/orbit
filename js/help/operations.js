@@ -1057,6 +1057,56 @@ orbitScreenHelp({
     ]
   },
 
+  "mail.inbox": {
+    title: "Inbox",
+    what: "<b>Inbox</b> keeps every business email of the company in Orbit, once, and links each one to the record it is about: the project, the purchase order, the shipment, the contact, the applicant. Orbit reads the subject and suggests a <b>type</b> (quotation sent, invoice, payment, payment certificate, NCR, letter, shipping, and so on) and the <b>references</b> it found (an AV quotation number, PO/2026/0014, an NCR number, a container number). Where a reference matches exactly one record, the email is linked by itself. Nothing is posted or created automatically: invoices, payments and orders are still entered in their own apps.",
+    when: [
+      "You want every email about a project, an order or a supplier in one place, next to the record, instead of searching Outlook.",
+      "An email arrived that Orbit could not place, and you want to link it to the right record.",
+      "You want to see which client letters, NCRs or payment certificates came in this week."
+    ],
+    how: [
+      "Open <b>Documents &rsaquo; Inbox</b>. For this example a supplier emailed a proforma invoice, and Orbit linked it to nothing because the supplier is new.",
+      "Click <span class='man-key'>Filters</span> and pick <b>To review</b>. You should see the emails nobody has looked at yet, newest first.",
+      "Click the supplier's email. You should see the sender, the date, the type Orbit guessed (<i>Invoice / PI</i>) and the references found in the subject.",
+      "Under <b>Linked records</b>, pick <i>Contact</i> in the first box and type the first letters of the supplier's name in the second. Click the supplier in the list. You should see <i>Linked</i>, and the supplier in the table.",
+      "From now on that supplier's emails link to it by themselves: Orbit learned their email domain.",
+      "Click <span class='man-key'>Mark reviewed</span>. The email leaves the <b>To review</b> filter.",
+      "Open the supplier in Contacts: the email is listed under <b>Correspondence</b>."
+    ],
+    fields: [
+      ["Type", "Orbit's guess from the subject. Change it if wrong; it only sorts and filters the Inbox.", "optional"],
+      ["References found", "Numbers recognised in the subject: AV quotation numbers, PO numbers, NCR and letter references, IPC numbers, container numbers, and long supplier numbers.", "auto"],
+      ["Linked records", "The records this email belongs to. One email can belong to several, such as a project and a purchase order.", "optional"],
+      ["Attachments", "The names and sizes of the files on the email. Open the email in Outlook to download them.", "auto"],
+      ["Same conversation", "The other emails of the same thread already in Orbit.", "auto"]
+    ],
+    buttons: [
+      ["Mark reviewed", "Takes the email off the To review list. It stays linked and searchable."],
+      ["Back to review", "Puts a reviewed email back on the list."],
+      ["Ignore", "For an email that belongs to no record (an advert, a personal message). It stays stored but out of the way."],
+      ["Open in Outlook", "Opens the original email in Outlook on the web, with its files."],
+      ["Remove", "Takes one link off. The email and the record both stay."]
+    ],
+    after: "Linking writes a line to the audit log and shows the email in the record's Correspondence list. Linking to a contact also teaches Orbit the sender's email domain, so their next emails link by themselves.",
+    links: [
+      { name: "Projects", how: "Linked emails show in the project's Correspondence list.", to: "proj.list" },
+      { name: "Purchase orders", how: "Supplier emails show under the order's files.", to: "po.list" },
+      { name: "Shipments", how: "Forwarder and supplier shipping emails show on the shipment.", to: "shp.list" }
+    ],
+    mistakes: [
+      ["The Inbox is empty", "No mailbox is connected yet, or emails are still being loaded. Mailboxes are read every hour once connected."],
+      ["An email I expect is missing", "Emails matching an ignore rule (LinkedIn alerts, newsletters, personal mail) are never stored. Salary emails are stored as Restricted and only administrators see them."],
+      ["No match. when searching for a record", "The search looks at the record's name or number in the company the email belongs to. Try fewer letters."],
+      ["Email not found", "It is restricted to administrators, or it belongs to another company."]
+    ],
+    tips: [
+      "Link to a contact first: every later email from the same company links by itself.",
+      "Use the filter Money to see invoices, payments, certificates, LCs and statements of account together.",
+      "Sent emails are stored too, so the quotations and letters your team sends are on the record as well."
+    ]
+  },
+
   "doc.search": {
     title: "Search & OCR",
     what: "<b>Search &amp; OCR</b> does two things. The search box finds document records in this company as you type: drawings by number, title or discipline, RFIs by number or subject, submittals by number or title, transmittals by number or recipient, and attached files by their caption. The OCR card reads the text out of a photo or scanned image in your browser, so you can copy it or search with it.",

@@ -87,7 +87,16 @@
     companies: [COMPANY],
     orgs: [ORG],
     org_members: [{ org_id: ORG_ID, user_id: USER_ID, role: "owner", company_ids: null }],
-    roles: [ROLE]
+    roles: [ROLE],
+    // one captured email linked to a project, so Documents > Inbox, the email form
+    // and the Correspondence block are exercised with data
+    email_messages: [{ id: "00000000-0000-4000-8000-0000000e0001", company_id: CO_ID, internet_id: "<smoke@test>", conversation_id: "conv1", mailbox: "smoke@example.test", folder: "inbox", direction: "in",
+      from_email: "pm@client.test", from_name: "Client PM", to_emails: ["smoke@example.test"], cc_emails: [], subject: "SMOKE PROJECT: NCR-AR-01-A Joint", sent_at: "2026-12-18T10:00:00Z",
+      snippet: "Please find the NCR attached.", body_text: "Please find the NCR attached.", has_attachments: true, web_link: "https://example.test/mail", kind: "ncr",
+      refs: { ncr: ["NCR-AR-01-A"], av: [], po: [] }, status: "linked", restricted: false, email_links: [{ entity: "project" }] }],
+    email_links: [{ id: "00000000-0000-4000-8000-0000000e0002", company_id: CO_ID, email_id: "00000000-0000-4000-8000-0000000e0001", entity: "project", entity_id: "00000000-0000-4000-8000-0000000e0003", how: "auto", reason: "Project name in subject",
+      email_messages: { id: "00000000-0000-4000-8000-0000000e0001", subject: "SMOKE PROJECT: NCR-AR-01-A Joint", sent_at: "2026-12-18T10:00:00Z", direction: "in", from_name: "Client PM", from_email: "pm@client.test", to_emails: [], kind: "ncr", has_attachments: true } }],
+    email_attachments: [{ id: "00000000-0000-4000-8000-0000000e0004", email_id: "00000000-0000-4000-8000-0000000e0001", name: "NCR-AR-01-A.pdf", mime: "application/pdf", bytes: 120000, is_inline: false }]
   };
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
