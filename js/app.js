@@ -221,8 +221,45 @@
   var LIST_VIEW = {}; try { LIST_VIEW = JSON.parse(localStorage.getItem("orbit_listview") || "{}") || {}; } catch (e) { LIST_VIEW = {}; }
   // Per-screen column prefs (which columns show + their widths), remembered across sessions.
   var COL_PREFS = {}; try { COL_PREFS = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {}; } catch (e) { COL_PREFS = {}; }
-  function colPrefs(action) { var p = COL_PREFS[action || "_"] || {}; if (!p.hidden) p.hidden = {}; if (!p.width) p.width = {}; COL_PREFS[action || "_"] = p; return p; }
-  function saveColPrefs() { try { localStorage.setItem("orbit_cols", JSON.stringify(COL_PREFS)); } catch (e) { } }
+  // What each screen's prefs were when this tab last read or wrote them. A save merges with what is
+  // stored now: only what this tab changed since is written, one column at a time, so a second tab
+  // or window on the same screen never puts back its older copy of the rest.
+  var COL_SNAP = {}; Object.keys(COL_PREFS).forEach(function (k) { COL_SNAP[k] = JSON.stringify(COL_PREFS[k]); });
+  var COL_MAPS = { hidden: 1, width: 1, labels: 1, hc: 1 };
+  function colMerge(mine, snap, fresh) {
+    var out = {}, keys = {};
+    [mine, snap, fresh].forEach(function (o) { Object.keys(o || {}).forEach(function (f) { keys[f] = 1; }); });
+    Object.keys(keys).forEach(function (f) {
+      var m = mine[f], w = snap[f], fr = fresh[f];
+      if (COL_MAPS[f]) {
+        var mm = m || {}, ww = w || {}, ff = Object.assign({}, fr || {});
+        Object.keys(Object.assign({}, mm, ww)).forEach(function (c) { if (mm[c] !== ww[c]) { if (c in mm) ff[c] = mm[c]; else delete ff[c]; } });
+        out[f] = ff;
+      } else {
+        var changed = JSON.stringify(m) !== JSON.stringify(w), v = changed ? m : fr;
+        if (v !== undefined) out[f] = v;
+      }
+    });
+    return out;
+  }
+  function colPrefs(action) {
+    var k = action || "_";
+    try { var fr = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {}; if (fr[k]) { COL_PREFS[k] = colMerge(COL_PREFS[k] || {}, JSON.parse(COL_SNAP[k] || "{}"), fr[k]); COL_SNAP[k] = JSON.stringify(fr[k]); } } catch (e) { }
+    var p = COL_PREFS[k] || {}; if (!p.hidden) p.hidden = {}; if (!p.width) p.width = {}; COL_PREFS[k] = p; return p;
+  }
+  function saveColPrefs() {
+    try {
+      var fr = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {};
+      Object.keys(COL_PREFS).forEach(function (k) {
+        var mine = COL_PREFS[k], j = JSON.stringify(mine); if (j === COL_SNAP[k]) return;
+        var m = colMerge(mine, JSON.parse(COL_SNAP[k] || "{}"), fr[k] || {});
+        // the open screen keeps the same object, now holding the other tab's changes too
+        Object.keys(mine).forEach(function (f) { if (!(f in m)) delete mine[f]; }); Object.assign(mine, m);
+        fr[k] = mine; COL_SNAP[k] = JSON.stringify(mine);
+      });
+      localStorage.setItem("orbit_cols", JSON.stringify(fr));
+    } catch (e) { }
+  }
   function colKey(c, i) { return c && c.label ? "L:" + c.label : "#" + i; }
   // the heading shown for a column: a renamed heading (Rename heading in the column menu, or a shared layout) or its own label
   function colLabel(c, i) { var l = L && L.cols && L.cols.labels; return (l && l[colKey(c, i)]) || (c && c.label) || ""; }
@@ -5701,7 +5738,7 @@
     var _cp = colPrefs(key);   // per-screen prefs: {hidden, width, size}
     layoutAdopt(key, _cp);
     applyExtraCols(cfg, _cp);
-    L = { cfg: cfg, key: key, all: [], view: (cfg.views === false ? "list" : _lv.view || cfg.defaultView) || "list", page: 0, size: _cp.size || 100, query: "", filters: {}, group: null, sort: null, colGroup: null, colFilters: {}, selMode: false, sel: {}, ncoll: {}, recent: [], cols: _cp, kanbanGroupIdx: _lv.kanbanGroupIdx || 0, kwidth: _lv.kwidth || "m" };
+    L = { cfg: cfg, key: key, all: [], view: (cfg.views === false ? "list" : _lv.view || cfg.defaultView) || "list", page: 0, size: _cp.size || 100, query: "", filters: {}, group: null, sort: null, colGroup: null, colFilters: {}, colConds: {}, selMode: false, sel: {}, ncoll: {}, recent: [], cols: _cp, kanbanGroupIdx: _lv.kanbanGroupIdx || 0, kwidth: _lv.kwidth || "m" };
     var _newBtn = document.getElementById("o-new"); if (_newBtn && cfg.onNew) _newBtn.onclick = cfg.onNew;
     var _actBtn = document.getElementById("o-action"); if (_actBtn && cfg.action) _actBtn.onclick = function () { cfg.action.run(_actBtn); };
     var _qt = null; document.getElementById("o-q").addEventListener("input", function () { var v = this.value.toLowerCase(); clearTimeout(_qt); _qt = setTimeout(function () { L.query = v; L.page = 0; paintBody(); }, 160); });
@@ -5763,14 +5800,56 @@
     if (L.colGroup != null && L.cfg.columns[L.colGroup]) chips += '<span class="o-facet">Grouped: ' + esc(L.cfg.columns[L.colGroup].label) + ' <span class="x" data-cgx="1">&times;</span></span>';
     if (L.sort && L.cfg.columns[L.sort.i]) chips += '<span class="o-facet">Sorted: ' + esc(L.cfg.columns[L.sort.i].label) + ' ' + (L.sort.dir > 0 ? "↑" : "↓") + ' <span class="x" data-sx="1">&times;</span></span>';
     Object.keys(L.colFilters).forEach(function (ci) { if (L.cfg.columns[ci]) chips += '<span class="o-facet">' + esc(L.cfg.columns[ci].label) + ': ' + Object.keys(L.colFilters[ci]).length + ' <span class="x" data-cfx="' + ci + '">&times;</span></span>'; });
+    Object.keys(L.colConds || {}).forEach(function (ci) { if (L.cfg.columns[ci] && L.colConds[ci]) chips += '<span class="o-facet">' + esc(colLabel(L.cfg.columns[ci], +ci)) + ': ' + esc(condText(L.colConds[ci])) + ' <span class="x" data-ccx="' + ci + '" role="button" aria-label="Remove this filter">&times;</span></span>'; });
     f.innerHTML = chips;
     f.querySelectorAll("[data-fx]").forEach(function (x) { x.onclick = function () { L.filters[x.dataset.fx] = false; paintBody(); }; });
     f.querySelectorAll("[data-gx]").forEach(function (x) { x.onclick = function () { L.group = null; paintBody(); }; });
     f.querySelectorAll("[data-cgx]").forEach(function (x) { x.onclick = function () { L.colGroup = null; paintBody(); }; });
     f.querySelectorAll("[data-sx]").forEach(function (x) { x.onclick = function () { L.sort = null; paintBody(); }; });
     f.querySelectorAll("[data-cfx]").forEach(function (x) { x.onclick = function () { delete L.colFilters[x.dataset.cfx]; paintBody(); }; });
+    f.querySelectorAll("[data-ccx]").forEach(function (x) { x.onclick = function () { delete L.colConds[x.dataset.ccx]; paintBody(); }; });
   }
   function colText(c, r) { return htmlToText(c.get(r)); }
+  // ---- filter by condition (as in Google Sheets): greater than, between, contains... ----
+  var COND_OPS = [["", "None"], ["empty", "Is empty"], ["notempty", "Is not empty"], ["contains", "Text contains"], ["notcontains", "Text does not contain"],
+    ["starts", "Text starts with"], ["ends", "Text ends with"], ["is", "Text is exactly"], ["gt", "Greater than"], ["ge", "Greater than or equal to"],
+    ["lt", "Less than"], ["le", "Less than or equal to"], ["eq", "Is equal to"], ["ne", "Is not equal to"], ["between", "Is between"], ["notbetween", "Is not between"]];
+  function condNeeds(op) { return op === "between" || op === "notbetween" ? 2 : (op === "" || op === "empty" || op === "notempty") ? 0 : 1; }
+  // a date (2026-12-19 or 19/12/2026) as a number of days, so dates compare like numbers
+  function condDate(s) {
+    var t = String(s || "").trim(), m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t), d;
+    if (m) d = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    else if ((m = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(t))) d = Date.UTC(+m[3], +m[2] - 1, +m[1]);
+    return d == null || isNaN(d) ? null : d / 864e5;
+  }
+  function condCmp(v, x) {
+    var dv = condDate(v), dx = condDate(x); if (dv != null && dx != null) return dv - dx;
+    var nv = numify(v), nx = numify(x); if (nv != null && nx != null) return nv - nx;
+    return null;   // not comparable as numbers or dates
+  }
+  function condTest(cd, v) {
+    var op = cd.op, t = String(v == null ? "" : v).trim(), lo = t.toLowerCase(), a = String(cd.a == null ? "" : cd.a).trim(), al = a.toLowerCase();
+    if (op === "empty") return t === "";
+    if (op === "notempty") return t !== "";
+    if (op === "contains") return lo.indexOf(al) >= 0;
+    if (op === "notcontains") return lo.indexOf(al) < 0;
+    if (op === "starts") return lo.indexOf(al) === 0;
+    if (op === "ends") return al === "" || lo.slice(-al.length) === al;
+    if (op === "is") return lo === al;
+    if (t === "") return op === "ne" || op === "notbetween";
+    if (op === "between" || op === "notbetween") {
+      var c1 = condCmp(t, cd.a), c2 = condCmp(t, cd.b); if (c1 == null || c2 == null) return op === "notbetween";
+      var lohi = condCmp(cd.a, cd.b) > 0, inb = lohi ? (c1 <= 0 && c2 >= 0) : (c1 >= 0 && c2 <= 0);
+      return op === "between" ? inb : !inb;
+    }
+    var c = condCmp(t, cd.a);
+    if (c == null) return op === "ne" ? lo !== al : op === "eq" ? lo === al : false;
+    return op === "gt" ? c > 0 : op === "ge" ? c >= 0 : op === "lt" ? c < 0 : op === "le" ? c <= 0 : op === "eq" ? c === 0 : op === "ne" ? c !== 0 : true;
+  }
+  function condText(cd) {
+    var lab = (COND_OPS.filter(function (o) { return o[0] === cd.op; })[0] || ["", ""])[1].toLowerCase(), n = condNeeds(cd.op);
+    return lab + (n ? " " + cd.a : "") + (n === 2 ? " and " + cd.b : "");
+  }
   function numify(s) { if (s == null) return null; var t = String(s).replace(/[^0-9.\-]/g, ""); if (t === "" || t === "-" || t === "." || isNaN(Number(t))) return null; return Number(t); }
   // natural-order compare for group headers and filter-value lists, so sizes and
   // thicknesses read 20, 25, ... 400 (not 100, 120, ... 20) and "SHS 20" sorts before "SHS 100".
@@ -5845,6 +5924,8 @@
     if (active.length) rows = rows.filter(function (r) { return active.some(function (i) { return cfg.filters[i].test(r); }); });
     var cfKeys = Object.keys(L.colFilters);
     if (cfKeys.length) rows = rows.filter(function (r) { return cfKeys.every(function (ci) { var sel = L.colFilters[ci]; return !sel || !!sel[colText(cfg.columns[ci], r)]; }); });
+    var ccKeys = Object.keys(L.colConds || {}).filter(function (ci) { return L.colConds[ci] && cfg.columns[ci]; });
+    if (ccKeys.length) rows = rows.filter(function (r) { return ccKeys.every(function (ci) { return condTest(L.colConds[ci], colText(cfg.columns[ci], r)); }); });
     if (L.query) rows = rows.filter(function (r) { return cfg.searchText(r).toLowerCase().indexOf(L.query) >= 0; });
     if (L.sort && cfg.columns[L.sort.i]) { var sc = cfg.columns[L.sort.i], dir = L.sort.dir; rows.sort(function (a, b) { return dir * colCompare(sc, a, b); }); }
     return rows;
@@ -5864,6 +5945,9 @@
     Object.keys(old.cf || {}).forEach(function (k) { if (!have[k]) cf[k] = old.cf[k]; });
     if (!st.sort && old.sort && !have[old.sort.k]) st.sort = old.sort;
     if (Object.keys(cf).length) st.cf = cf;
+    var cc = {}; Object.keys(L.colConds || {}).forEach(function (ci) { if (cols[ci] && L.colConds[ci]) cc[colKey(cols[ci], +ci)] = L.colConds[ci]; });
+    Object.keys(old.cc || {}).forEach(function (k) { if (!have[k]) cc[k] = old.cc[k]; });
+    if (Object.keys(cc).length) st.cc = cc;
     var f = []; Object.keys(L.filters).forEach(function (i) { if (L.filters[i] && L.cfg.filters && L.cfg.filters[i]) f.push(L.cfg.filters[i].label); });
     if (f.length) st.f = f;
     if (L.group != null && L.cfg.groupBy && L.cfg.groupBy[L.group]) st.g = L.cfg.groupBy[L.group].label;
@@ -5877,6 +5961,7 @@
     var cols = L.cfg.columns, at = {}; cols.forEach(function (c, i) { at[colKey(c, i)] = i; });
     if (st.sort && at[st.sort.k] != null) L.sort = { i: at[st.sort.k], dir: st.sort.dir > 0 ? 1 : -1 };
     Object.keys(st.cf || {}).forEach(function (k) { if (at[k] == null) return; var sel = {}; (st.cf[k] || []).forEach(function (v) { sel[v] = true; }); L.colFilters[at[k]] = sel; });
+    L.colConds = L.colConds || {}; Object.keys(st.cc || {}).forEach(function (k) { if (at[k] != null && st.cc[k] && st.cc[k].op) L.colConds[at[k]] = st.cc[k]; });
     (st.f || []).forEach(function (lab) { (L.cfg.filters || []).forEach(function (f, i) { if (f.label === lab) L.filters[i] = true; }); });
     if (st.g && L.cfg.groupBy) L.cfg.groupBy.forEach(function (g, i) { if (g.label === st.g) L.group = i; });
     if (st.cg && at[st.cg] != null) L.colGroup = at[st.cg];
@@ -6158,7 +6243,7 @@
   function removeExtraCol(cfg, field) {
     L.cols.extra = (L.cols.extra || []).filter(function (e) { return e.field !== field; });
     var i = cfg.columns.map(function (c) { return c.extra; }).indexOf(field); if (i >= 0) cfg.columns.splice(i, 1);
-    L.sort = null; L.colGroup = null; L.colFilters = {};   // those point by index, and the indexes just moved
+    L.sort = null; L.colGroup = null; L.colFilters = {}; L.colConds = {};   // those point by index, and the indexes just moved
     saveColPrefs(); paintBody();
   }
   // ---- one column layout for everyone ----
@@ -6168,10 +6253,23 @@
   // the screen opens. After that a person's own changes stay theirs until the
   // shared layout is saved again, which every browser then takes once more.
   function sharedLayout(key) { var p = S.company && S.company.profile, ls = p && p.list_layouts; return (ls && key && ls[key]) || null; }
-  function layoutAdopt(key, cp) {
+  // A newer shared layout is taken over the old one, but what the person changed themselves since
+  // they last took it (a hidden column, a width, a heading, the order) stays as they left it.
+  // cp.base is the shared layout as it was taken, to tell their own changes apart.
+  function layoutAdopt(key, cp, fresh) {
     var sl = sharedLayout(key); if (!sl || cp.sv === sl.v) return;
-    cp.order = (sl.order || []).slice(); cp.hidden = Object.assign({}, sl.hidden || {}); cp.width = Object.assign({}, sl.width || {});
-    cp.labels = Object.assign({}, sl.labels || {}); cp.hc = Object.assign({}, sl.hc || {}); if (sl.freeze != null) cp.freeze = sl.freeze; else delete cp.freeze;
+    var base = fresh ? null : cp.base;
+    ["hidden", "width", "labels", "hc"].forEach(function (f) {
+      var mine = cp[f] || {}, was = (base && base[f]) || {}, out = Object.assign({}, sl[f] || {});
+      if (base) Object.keys(mine).forEach(function (k) { if (mine[k] !== was[k]) out[k] = mine[k]; });
+      if (base) Object.keys(was).forEach(function (k) { if (!(k in mine) && k in out) delete out[k]; });
+      cp[f] = out;
+    });
+    var ownOrder = base && JSON.stringify(cp.order || []) !== JSON.stringify(base.order || []);
+    if (!ownOrder) cp.order = (sl.order || []).slice();
+    var ownFreeze = base && cp.freeze !== base.freeze;
+    if (!ownFreeze) { if (sl.freeze != null) cp.freeze = sl.freeze; else delete cp.freeze; }
+    cp.base = { hidden: Object.assign({}, sl.hidden || {}), width: Object.assign({}, sl.width || {}), labels: Object.assign({}, sl.labels || {}), hc: Object.assign({}, sl.hc || {}), order: (sl.order || []).slice(), freeze: sl.freeze };
     cp.sv = sl.v; saveColPrefs();
   }
   async function layoutShare(cfg) {
@@ -6184,7 +6282,9 @@
     var prof = (cur.data && cur.data.profile) || {}; prof.list_layouts = prof.list_layouts || {}; prof.list_layouts[L.key] = lay;
     var r = await sb.from("companies").update({ profile: prof }).eq("id", S.company.id);
     if (r.error) { toast("Could not share the layout: " + errMsg(r.error)); return; }
-    S.company.profile = prof; L.cols.sv = lay.v; saveColPrefs(); toast("Everyone now gets this layout");
+    S.company.profile = prof; L.cols.sv = lay.v;
+    L.cols.base = { hidden: Object.assign({}, lay.hidden), width: Object.assign({}, lay.width), labels: Object.assign({}, lay.labels), hc: Object.assign({}, lay.hc), order: lay.order.slice(), freeze: lay.freeze };
+    saveColPrefs(); toast("Everyone now gets this layout");
   }
   // ---- spreadsheet habits, for every list at once ----
   // Columns keep the order the person dragged them into. A column the list did
@@ -6324,7 +6424,7 @@
     return '<tr>' + (L.selMode ? '<th class="o-selcol"><input type="checkbox" class="o-selall" title="Select all on this page"></th>' : "") + (openCol(cfg) ? '<th class="o-opencol"></th>' : "") + visibleCols(cfg).map(function (o) {
       var c = o.c, i = o.i;
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "↑" : "↓") + '</span>' : "";
-      var on = (L.sort && L.sort.i === i) || (L.colGroup === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
+      var on = (L.sort && L.sort.i === i) || (L.colGroup === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length) || (L.colConds && L.colConds[i]);
       var hc = (L.cols.hc || {})[colKey(c, i)];
       return '<th class="' + (c.num ? "num" : "") + (hc ? " o-sv-hc" : "") + '" data-ck="' + esc(colKey(c, i)) + '"' + (hc ? ' style="--hc:' + hc + '"' : "") + '><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
     }).join("") + '</tr>';
@@ -6350,9 +6450,9 @@
     var addBtn = dd.querySelector(".o-addf-btn");
     if (addBtn) addBtn.onclick = function (e) { e.stopPropagation(); var sel = dd.querySelector(".o-addf-sel"), op = sel.options[sel.selectedIndex]; if (!op) return; addExtraCol(cfg, { field: op.value, type: op.dataset.t, label: op.dataset.label }); openColsDropdown(btn); };
     var selEl = dd.querySelector(".o-addf-sel"); if (selEl) selEl.onclick = function (e) { e.stopPropagation(); };
-    var shU = dd.querySelector('[data-a="shared"]'); if (shU) shU.onclick = function () { L.cols.sv = null; layoutAdopt(L.key, L.cols); L.sort = null; L.colGroup = null; L.colFilters = {}; saveColPrefs(); closeDropdowns(); paintBody(); toast("Shared layout applied"); };
+    var shU = dd.querySelector('[data-a="shared"]'); if (shU) shU.onclick = function () { L.cols.sv = null; layoutAdopt(L.key, L.cols, true); L.sort = null; L.colGroup = null; L.colFilters = {}; L.colConds = {}; saveColPrefs(); closeDropdowns(); paintBody(); toast("Shared layout applied"); };
     var shS = dd.querySelector('[data-a="share"]'); if (shS) shS.onclick = function () { closeDropdowns(); layoutShare(cfg); };
-    dd.querySelector('[data-a="reset"]').onclick = function () { L.cols.hidden = {}; L.cols.width = {}; L.cols.order = []; L.cols.extra = []; cfg.columns = cfg.columns.filter(function (c) { return !c.extra; }); L.sort = null; L.colGroup = null; L.colFilters = {}; saveColPrefs(); paintBody(); closeDropdowns(); };
+    dd.querySelector('[data-a="reset"]').onclick = function () { L.cols.hidden = {}; L.cols.width = {}; L.cols.order = []; L.cols.extra = []; cfg.columns = cfg.columns.filter(function (c) { return !c.extra; }); L.sort = null; L.colGroup = null; L.colFilters = {}; L.colConds = {}; saveColPrefs(); paintBody(); closeDropdowns(); };
     document.body.appendChild(dd);
   }
   function wireColResize(cfg) {
@@ -6383,7 +6483,7 @@
     var vals = {}, order = [];
     L.all.forEach(function (row) { var v = colText(c, row); if (!(v in vals)) { vals[v] = 0; order.push(v); } vals[v]++; });
     order.sort(keyCmp);
-    var cf = L.colFilters[i] || null;
+    var cf = L.colFilters[i] || null, cd = (L.colConds && L.colConds[i]) || { op: "", a: "", b: "" };
     dd.innerHTML = '<div class="sec">' + esc(colLabel(c, i)) + '</div>' +
       '<button class="it" data-a="asc">' + (asc ? "✓ " : "") + '&#8593; Sort ascending</button>' +
       '<button class="it" data-a="desc">' + (desc ? "✓ " : "") + '&#8595; Sort descending</button>' +
@@ -6394,10 +6494,13 @@
       '<button class="it" data-a="rename">Rename heading...</button>' +
       '<div class="o-colclr" role="group" aria-label="Heading colour"><span>Colour</span>' + SV_COLORS.map(function (sw) { var cur = (L.cols.hc || {})[colKey(c, i)] || ""; return '<button type="button" class="o-swatch' + (cur === sw[0] ? " on" : "") + '" data-hc="' + sw[0] + '" title="' + sw[1] + '" aria-label="' + sw[1] + '"' + (sw[0] ? ' style="--hc:' + sw[0] + '"' : "") + '></button>'; }).join("") + '</div>' +
       '<button class="it" data-a="left">&#8592; Move left</button><button class="it" data-a="right">Move right &#8594;</button>' +
-      '<div class="sep"></div><div class="sec">Filter values</div>' +
+      '<div class="sep"></div><div class="sec" id="o-cc-h">Filter by condition</div>' +
+      '<div class="o-colf-cond" role="group" aria-labelledby="o-cc-h"><select class="o-colf-op" aria-label="Condition">' + COND_OPS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cd.op ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' +
+      '<div class="o-colf-ab"><input class="o-colf-a" aria-label="Value" placeholder="Value" value="' + esc(cd.a == null ? "" : cd.a) + '"><span class="o-colf-and">and</span><input class="o-colf-b" aria-label="Second value" placeholder="Value" value="' + esc(cd.b == null ? "" : cd.b) + '"></div></div>' +
+      '<div class="sec">Filter by values</div>' +
       '<div class="o-colf-tools"><input class="o-colf-q" placeholder="Search values..."><button class="o-colf-all" data-a="selall">All</button><button class="o-colf-all" data-a="selnone">None</button></div>' +
       '<div class="o-colf-list">' + order.map(function (v) { var ck = !cf || cf[v]; return '<label class="o-colf-row"><input type="checkbox" data-v="' + esc(v) + '"' + (ck ? " checked" : "") + '><span>' + (v === "" ? "<i>(empty)</i>" : esc(v)) + '</span><span class="o-colf-n">' + vals[v] + '</span></label>'; }).join("") + '</div>' +
-      '<div class="o-colf-foot"><button class="btn sm pri u-app" data-a="applyf">Apply filter</button>' + (cf ? '<button class="btn sm" data-a="clearf">Clear</button>' : '') + '</div>';
+      '<div class="o-colf-foot"><button class="btn sm pri u-app" data-a="applyf">Apply filter</button>' + ((cf || L.colConds && L.colConds[i]) ? '<button class="btn sm" data-a="clearf">Clear</button>' : '') + '</div>';
     document.body.appendChild(dd);
     dd.querySelector('[data-a="asc"]').onclick = function () { L.sort = { i: i, dir: 1 }; L.page = 0; paintBody(); closeDropdowns(); };
     dd.querySelector('[data-a="desc"]').onclick = function () { L.sort = { i: i, dir: -1 }; L.page = 0; paintBody(); closeDropdowns(); };
@@ -6421,9 +6524,18 @@
       var sel = {}, any = false, allSel = true;
       dd.querySelectorAll(".o-colf-list input").forEach(function (x) { if (x.checked) { sel[x.dataset.v] = true; any = true; } else allSel = false; });
       if (allSel || !any) delete L.colFilters[i]; else L.colFilters[i] = sel;
+      var op = dd.querySelector(".o-colf-op").value, need = condNeeds(op), va = dd.querySelector(".o-colf-a").value.trim(), vb = dd.querySelector(".o-colf-b").value.trim();
+      L.colConds = L.colConds || {};
+      if (!op) delete L.colConds[i];
+      else if ((need >= 1 && va === "") || (need === 2 && vb === "")) { toast(need === 2 ? "Enter both values" : "Enter a value"); (va === "" ? dd.querySelector(".o-colf-a") : dd.querySelector(".o-colf-b")).focus(); return; }
+      else L.colConds[i] = { op: op, a: need ? va : "", b: need === 2 ? vb : "" };
       L.page = 0; paintBody(); closeDropdowns();
     };
-    var cfb = dd.querySelector('[data-a="clearf"]'); if (cfb) cfb.onclick = function () { delete L.colFilters[i]; L.page = 0; paintBody(); closeDropdowns(); };
+    var cfb = dd.querySelector('[data-a="clearf"]'); if (cfb) cfb.onclick = function () { delete L.colFilters[i]; if (L.colConds) delete L.colConds[i]; L.page = 0; paintBody(); closeDropdowns(); };
+    var opSel = dd.querySelector(".o-colf-op"), ab = dd.querySelector(".o-colf-ab");
+    function condShow() { var n = condNeeds(opSel.value); ab.hidden = !n; ab.classList.toggle("two", n === 2); }
+    opSel.onchange = function () { condShow(); if (condNeeds(opSel.value)) dd.querySelector(".o-colf-a").focus(); }; condShow();
+    dd.querySelectorAll(".o-colf-a,.o-colf-b").forEach(function (x) { x.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); dd.querySelector('[data-a="applyf"]').click(); } }; });
   }
   // Folded state of a nested parent: what the user chose, else the screen's default.
   function nestFolded(cfg, id) { return L.ncoll[id] != null ? !!L.ncoll[id] : !!(cfg.nest && cfg.nest.folded); }
@@ -6582,7 +6694,7 @@
     g.r = svClamp(g.r, 0, Math.max(0, rows.length - 1)); g.ar = svClamp(g.ar, 0, Math.max(0, rows.length - 1));
     g.c = svClamp(g.c, 0, cols.length - 1); g.ac = svClamp(g.ac, 0, cols.length - 1);
     var head = '<tr><th class="o-sv-rn o-sv-corner" scope="col" aria-label="Row number"></th>' + cols.map(function (o, k) {
-      var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
+      var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length) || (L.colConds && L.colConds[i]);
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "";
       var hc = svHeadColor(o), sty = (k < fz ? "left:" + lefts[k] + "px;" : "") + (hc ? "--hc:" + hc + ";" : "");
       return '<th scope="col" class="' + (c.num ? "num " : "") + (hc ? "o-sv-hc " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (sty ? ' style="' + sty + '"' : "") + ' title="' + esc(colLabel(c, i)) + '. Drag to move">' +
