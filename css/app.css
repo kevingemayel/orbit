@@ -1021,6 +1021,15 @@ select.gce{cursor:pointer;appearance:auto}
 .o-colf-row>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .o-colf-row input{width:15px;height:15px;flex:none;accent-color:var(--accent);cursor:pointer}
 .o-colf-n{color:var(--ink3);font-size:11px;font-variant-numeric:tabular-nums}
+.o-colf-cond{display:flex;flex-direction:column;gap:5px;padding:4px 8px 6px}
+.o-colf-op,.o-colf-a,.o-colf-b{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit;font-size:12px;padding:4px 7px;min-width:0}
+.o-colf-ab{display:flex;align-items:center;gap:5px}
+.o-colf-ab[hidden]{display:none}
+.o-colf-a,.o-colf-b{flex:1}
+.o-colf-and,.o-colf-b{display:none}
+.o-colf-ab.two .o-colf-and{display:inline;font-size:12px;color:var(--muted)}
+.o-colf-ab.two .o-colf-b{display:block}
+.o-colf-op:focus-visible,.o-colf-a:focus-visible,.o-colf-b:focus-visible{outline:2px solid var(--accent,#2f6bff);outline-offset:1px}
 .o-colf-foot{display:flex;gap:6px;padding:7px 8px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
 /* bulk multi-select on lists */
 .o-selcol{width:36px;text-align:center;padding-left:10px}
