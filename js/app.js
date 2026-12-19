@@ -11713,36 +11713,73 @@
     return { material_form: fe.value, family_node_id: deepestSel("fam") || null, type_node_id: deepestSel("typ") || null, spec: spec };
   }
   var PSP_BASIS = ["each", "sheet", "bar", "roll", "container", "m2", "lm", "m", "kg", "L"];
-  // Supplier price list on a product: who sells it, at what price/unit/MOQ/date.
+  // Supplier price list on a product: who sells it, at what price/unit/MOQ, and since when.
   // Self-contained - writes straight to product_supplier_prices, independent of the
-  // product Save button. Flags the cheapest supplier.
+  // product Save button. Migration 280 keeps a dated history: a new price for the same
+  // supplier, currency, basis and unit closes the old one (valid_to), and confirming a
+  // PO records its prices. The table shows the current prices; History shows the rest.
+  var PSP_SOURCE = { manual: "Entered", quote: "Quote", po: "Purchase order", invoice: "Bill", email: "Email", "import": "Import" };
+  function pspKey(r) {
+    return [r.partner_id || ("n:" + String(r.supplier_name || "").trim().toLowerCase()), String(r.currency_code || "").toUpperCase(), String(r.price_basis || "each").trim().toLowerCase() || "each", String(r.uom || "").trim().toLowerCase()].join("|");
+  }
   async function loadSupplierPrices(productId) {
     var el = document.getElementById("pr-sup"); if (!el) return;
     var setup = false;
-    var rowsQ = await sb.from("product_supplier_prices").select("*, partners:partner_id(name)").eq("product_id", productId).order("price", { ascending: true });
+    var rowsQ = await sb.from("product_supplier_prices").select("*, partners:partner_id(name), purchase_orders:purchase_order_id(number)").eq("product_id", productId).order("valid_from", { ascending: false }).order("created_at", { ascending: false });
+    if (rowsQ.error && /valid_from|purchase_order_id|relationship/i.test(rowsQ.error.message || "")) rowsQ = await sb.from("product_supplier_prices").select("*, partners:partner_id(name)").eq("product_id", productId).order("price", { ascending: true });
     if (rowsQ.error) { if (/product_supplier_prices|does not exist|not find|schema cache/i.test(rowsQ.error.message || "")) setup = true; }
     if (setup) { el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Suppliers &amp; prices</div><div class="sub">Run <span class="path">supabase/supplier-prices.sql</span> once to enable the supplier price list.</div></div>'; return; }
-    var rows = rowsQ.data || [];
+    var all = rowsQ.data || [];
+    var rows = all.filter(function (r) { return !r.valid_to; });
+    var old = all.filter(function (r) { return !!r.valid_to; });
+    // previous price of each current row = the latest closed row of the same group
+    var prevOf = {};
+    old.forEach(function (r) { var k = pspKey(r); if (!prevOf[k]) prevOf[k] = r; });
+    rows.sort(function (x, y) { return Number(x.price) - Number(y.price); });
     var vend = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
     var cc = S.company.currency_code;
-    var priced = rows.filter(function (r) { return Number(r.price) > 0; }).map(function (r) { return Number(r.price); });
-    var minPrice = priced.length ? Math.min.apply(null, priced) : null;
+    // "best" only compares like with like: same currency, basis and unit
+    var cmpKey = function (r) { return pspKey(r).split("|").slice(1).join("|"); };
+    var minBy = {}, countBy = {};
+    rows.forEach(function (r) { if (!(Number(r.price) > 0)) return; var k = cmpKey(r); countBy[k] = (countBy[k] || 0) + 1; if (minBy[k] == null || Number(r.price) < minBy[k]) minBy[k] = Number(r.price); });
+    var ownCcy = rows.filter(function (r) { return Number(r.price) > 0 && String(r.currency_code || cc).toUpperCase() === cc; }).map(function (r) { return Number(r.price); });
+    var minPrice = ownCcy.length ? Math.min.apply(null, ownCcy) : null;
+    function srcHTML(r) {
+      var t = PSP_SOURCE[r.source] || "";
+      if (r.source === "po" && r.purchase_orders && r.purchase_orders.number) t = r.purchase_orders.number;
+      if (r.quote_ref) t += (t ? " · " : "") + r.quote_ref;
+      return esc(t);
+    }
+    function chgHTML(r) {
+      var p = prevOf[pspKey(r)]; if (!p || !(Number(p.price) > 0)) return "";
+      var d = (Number(r.price) - Number(p.price)) / Number(p.price) * 100;
+      if (Math.abs(d) < 0.05) return '<span class="muted">same</span>';
+      var up = d > 0;
+      return '<span title="Was ' + esc(p.currency_code || cc) + ' ' + money(p.price) + ' from ' + esc(pdocDate(p.valid_from)) + '" style="color:var(--' + (up ? "bad-t" : "good-t") + ')">' + (up ? "+" : "") + d.toFixed(1) + '%</span>';
+    }
     function trOf(r) {
-      var cheap = minPrice != null && Number(r.price) === minPrice && rows.length > 1;
+      var k = cmpKey(r), cheap = countBy[k] > 1 && Number(r.price) === minBy[k];
       var supName = (r.partners && r.partners.name) || r.supplier_name || "(supplier)";
-      return '<tr' + (cheap ? ' style="background:var(--ok-soft)"' : '') + '><td><b>' + esc(supName) + '</b>' + (cheap ? ' <span class="badge paid">best</span>' : '') + '</td><td class="num">' + esc(r.currency_code || cc) + ' ' + money(r.price) + '</td><td>' + esc(r.price_basis || "") + (r.uom ? " / " + esc(r.uom) : "") + '</td><td class="num">' + (r.moq != null ? r.moq : "") + '</td><td class="num">' + (r.lead_days != null ? r.lead_days + "d" : "") + '</td><td class="muted">' + esc(r.price_date || "") + '</td><td style="text-align:right;white-space:nowrap"><button class="btn sm psp-use" data-price="' + r.price + '" title="Set this as the item cost">Use</button> <button class="btn sm psp-del" data-id="' + r.id + '" title="Remove">&times;</button></td></tr>';
+      return '<tr' + (cheap ? ' style="background:var(--ok-soft)"' : '') + '><td><b>' + esc(supName) + '</b>' + (cheap ? ' <span class="badge paid">best</span>' : '') + '</td><td class="num">' + esc(r.currency_code || cc) + ' ' + money(r.price) + '</td><td class="num">' + chgHTML(r) + '</td><td>' + esc(r.price_basis || "") + (r.uom ? " / " + esc(r.uom) : "") + '</td><td class="num">' + (r.moq != null ? r.moq : "") + '</td><td class="num">' + (r.lead_days != null ? r.lead_days + "d" : "") + '</td><td class="muted">' + esc(pdocDate(r.valid_from || r.price_date)) + '</td><td class="muted">' + srcHTML(r) + '</td><td style="text-align:right;white-space:nowrap"><button class="btn sm psp-use" data-price="' + Number(r.price) + '" title="Use this price as the item cost">Use</button> <button class="btn sm psp-del" data-id="' + r.id + '" title="Delete this price">&times;</button></td></tr>';
+    }
+    function histTr(r) {
+      var supName = (r.partners && r.partners.name) || r.supplier_name || "(supplier)";
+      return '<tr><td>' + esc(supName) + '</td><td class="num">' + esc(r.currency_code || cc) + ' ' + money(r.price) + '</td><td>' + esc(r.price_basis || "") + (r.uom ? " / " + esc(r.uom) : "") + '</td><td class="muted">' + esc(pdocDate(r.valid_from || r.price_date)) + '</td><td class="muted">' + esc(pdocDate(r.valid_to)) + '</td><td class="muted">' + srcHTML(r) + '</td><td style="text-align:right"><button class="btn sm psp-del" data-id="' + r.id + '" title="Delete this old price">&times;</button></td></tr>';
     }
     var inS = 'style="padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit;font-size:12.5px"';
-    el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Suppliers &amp; prices</div><div class="sub" style="margin:-2px 0 9px">Enter each supplier\'s price (per unit) here to compare them for the same item. The cheapest is flagged and sets this item\'s <b>Cost</b> above; press <b>Use</b> to pick a different supplier.</div>' +
-      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Supplier</th><th class="num">Price</th><th>Basis / unit</th><th class="num">MOQ</th><th class="num">Lead</th><th>Date</th><th></th></tr></thead><tbody id="psp-body">' + (rows.length ? rows.map(trOf).join("") : '<tr><td colspan="7" class="muted u-p10">No supplier prices yet.</td></tr>') + '</tbody></table></div>' +
+    el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Suppliers &amp; prices</div><div class="sub" style="margin:-2px 0 9px">Each supplier\'s current price for this item. A new price for the same supplier, currency and unit replaces the old one from its <b>Valid from</b> date, and the old one moves to <b>History</b>. Confirming a purchase order records its prices here. The cheapest in the same currency and unit is flagged; press <b>Use</b> to set this item\'s <b>Cost</b> from a price.</div>' +
+      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Supplier</th><th class="num">Price</th><th class="num">Change</th><th>Basis / unit</th><th class="num">MOQ</th><th class="num">Lead</th><th>Valid from</th><th>Source</th><th></th></tr></thead><tbody id="psp-body">' + (rows.length ? rows.map(trOf).join("") : '<tr><td colspan="9" class="muted u-p10">No supplier prices yet.</td></tr>') + '</tbody></table></div>' +
+      (old.length ? '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">History (' + old.length + ' older price' + (old.length === 1 ? "" : "s") + ')</summary><div class="o-rt-wrap" style="margin-top:6px"><table class="o-lines"><thead><tr><th>Supplier</th><th class="num">Price</th><th>Basis / unit</th><th>Valid from</th><th>Replaced on</th><th>Source</th><th></th></tr></thead><tbody>' + old.map(histTr).join("") + '</tbody></table></div></details>' : '') +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">' +
-      '<select id="psp-sup" ' + inS + '><option value="">Supplier...</option>' + vend.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join("") + '</select>' +
-      '<input id="psp-price" type="number" step="any" placeholder="price" ' + inS + ' style="width:88px">' +
-      '<select id="psp-basis" ' + inS + '>' + PSP_BASIS.map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join("") + '</select>' +
-      '<input id="psp-uom" placeholder="uom" ' + inS + ' style="width:58px">' +
-      '<input id="psp-moq" type="number" step="any" placeholder="MOQ" ' + inS + ' style="width:62px">' +
-      '<input id="psp-lead" type="number" placeholder="lead d" ' + inS + ' style="width:66px">' +
-      '<input id="psp-date" type="date" ' + inS + '>' +
+      '<select id="psp-sup" aria-label="Supplier" ' + inS + '><option value="">Supplier...</option>' + vend.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join("") + '</select>' +
+      currencySelectHTML("psp-cur", cc, ' aria-label="Currency" ' + inS.replace('style="', 'style="width:96px;'), false) +
+      '<input id="psp-price" type="number" step="any" placeholder="price" aria-label="Price" ' + inS.replace('style="', 'style="width:88px;') + '>' +
+      '<select id="psp-basis" aria-label="Price basis" ' + inS + '>' + PSP_BASIS.map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join("") + '</select>' +
+      '<input id="psp-uom" placeholder="uom" aria-label="Unit" ' + inS.replace('style="', 'style="width:58px;') + '>' +
+      '<input id="psp-moq" type="number" step="any" placeholder="MOQ" aria-label="Minimum order quantity" ' + inS.replace('style="', 'style="width:62px;') + '>' +
+      '<input id="psp-lead" type="number" placeholder="lead d" aria-label="Lead time in days" ' + inS.replace('style="', 'style="width:66px;') + '>' +
+      '<input id="psp-date" type="date" aria-label="Valid from" title="Valid from (empty = today)" ' + inS + '>' +
+      '<input id="psp-ref" placeholder="quote ref" aria-label="Quote reference" ' + inS.replace('style="', 'style="width:110px;') + '>' +
       '<button class="btn sm pri u-app" id="psp-add">Add</button></div></div>';
     el.querySelectorAll(".psp-del").forEach(function (b) { b.onclick = async function () { if (!confirm("Delete this supplier price from the product? This cannot be undone.")) return; var r = await sb.from("product_supplier_prices").delete().eq("id", b.dataset.id); if (r.error) { toast(errMsg(r.error)); return; } loadSupplierPrices(productId); }; });
     // Supplier prices are the price source: seed the item Cost from the cheapest when it's unset.
@@ -11752,9 +11789,10 @@
     document.getElementById("psp-add").onclick = async function () {
       var sup = document.getElementById("psp-sup").value, price = parseFloat(gv("psp-price"));
       if (!sup) { toast("Pick a supplier"); return; }
-      if (isNaN(price)) { toast("Enter a price"); return; }
+      if (isNaN(price) || price < 0) { toast("Enter a price of 0 or more"); return; }
       var supName = (vend.filter(function (v) { return v.id === sup; })[0] || {}).name || null;
-      var ins = await sb.from("product_supplier_prices").insert({ company_id: S.company.id, product_id: productId, partner_id: sup, supplier_name: supName, price: price, currency_code: S.company.currency_code, price_basis: document.getElementById("psp-basis").value, uom: gv("psp-uom") || null, moq: gv("psp-moq") !== "" ? parseFloat(gv("psp-moq")) : null, lead_days: gv("psp-lead") !== "" ? parseInt(gv("psp-lead"), 10) : null, price_date: gv("psp-date") || null });
+      var vf = gv("psp-date") || null;
+      var ins = await sb.from("product_supplier_prices").insert({ company_id: S.company.id, product_id: productId, partner_id: sup, supplier_name: supName, price: price, currency_code: gv("psp-cur") || cc, price_basis: document.getElementById("psp-basis").value, uom: gv("psp-uom") || null, moq: gv("psp-moq") !== "" ? parseFloat(gv("psp-moq")) : null, lead_days: gv("psp-lead") !== "" ? parseInt(gv("psp-lead"), 10) : null, price_date: vf, valid_from: vf, quote_ref: gv("psp-ref") || null, source: gv("psp-ref") ? "quote" : "manual" });
       if (ins.error) { toast(errMsg(ins.error)); return; }
       toast("Supplier price added"); loadSupplierPrices(productId);
     };
