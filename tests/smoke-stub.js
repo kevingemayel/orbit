@@ -96,7 +96,15 @@
       refs: { ncr: ["NCR-AR-01-A"], av: [], po: [] }, status: "linked", restricted: false, email_links: [{ entity: "project" }] }],
     email_links: [{ id: "00000000-0000-4000-8000-0000000e0002", company_id: CO_ID, email_id: "00000000-0000-4000-8000-0000000e0001", entity: "project", entity_id: "00000000-0000-4000-8000-0000000e0003", how: "auto", reason: "Project name in subject",
       email_messages: { id: "00000000-0000-4000-8000-0000000e0001", subject: "SMOKE PROJECT: NCR-AR-01-A Joint", sent_at: "2026-12-18T10:00:00Z", direction: "in", from_name: "Client PM", from_email: "pm@client.test", to_emails: [], kind: "ncr", has_attachments: true } }],
-    email_attachments: [{ id: "00000000-0000-4000-8000-0000000e0004", email_id: "00000000-0000-4000-8000-0000000e0001", name: "NCR-AR-01-A.pdf", mime: "application/pdf", bytes: 120000, is_inline: false }]
+    email_attachments: [{ id: "00000000-0000-4000-8000-0000000e0004", email_id: "00000000-0000-4000-8000-0000000e0001", name: "NCR-AR-01-A.pdf", mime: "application/pdf", bytes: 120000, is_inline: false }],
+    // one quotation sent twice, so Tenders shows the register columns and the
+    // tender form its Revisions sent table
+    tenders: [{ id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, number: "AV.1000.26", name: "Smoke villa", status: "submitted", tender_date: "2026-12-01", submitted_date: "2026-12-01",
+      revision: 1, last_sent_at: "2026-12-10T09:00:00Z", offered_amount: 12500, offered_currency: "USD", contact_email: "buyer@client.test", margin_pct: 15, total_cost: 0, total_sell: 0 }],
+    tender_revisions: [
+      { id: "00000000-0000-4000-8000-0000000e0011", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 1, variant: "Discount", sent_at: "2026-12-10T09:00:00Z", sent_to: ["buyer@client.test"], amount: 12500, currency: "USD", email_id: "00000000-0000-4000-8000-0000000e0001", files: ["AV.1000.26 Smoke villa-R1.pdf"] },
+      { id: "00000000-0000-4000-8000-0000000e0012", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 0, sent_at: "2026-12-01T09:00:00Z", sent_to: [], amount: null, currency: "USD", email_id: null, files: [] }
+    ]
   };
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
