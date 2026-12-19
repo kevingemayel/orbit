@@ -35028,22 +35028,34 @@
       title: "Tenders", pageSize: 80, table: "tenders",
       emptyHint: "A tender is a priced construction bid: build up cost by trade, add margin, and track win/loss. This is the right place for project bids (not Sales quotations). Win one and it becomes a project.",
       fetch: function () { return sb.from("tenders").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
-      searchText: function (t) { return (t.number || "") + " " + (t.name || "") + " " + (t.partners ? t.partners.name : ""); },
+      searchText: function (t) { return (t.number || "") + " " + (t.name || "") + " " + (t.partners ? t.partners.name : "") + " " + (t.contact_email || ""); },
+      // Offers emailed out (Documents > Inbox) land here by themselves: the
+      // number from the subject, each send as a revision, the last one on top.
       columns: [
         { label: "Number", get: function (t) { return '<b>' + esc(t.number || "/") + '</b>'; } },
         { label: "Tender", get: function (t) { return esc(t.name); } },
-        { label: "Client", get: function (t) { return esc(t.partners ? t.partners.name : ""); } },
-        { label: "Date", get: function (t) { return '<span class="muted">' + esc(t.tender_date || "") + '</span>'; } },
+        { label: "Client", get: function (t) { return esc(t.partners ? t.partners.name : (t.contact_email || "")); } },
+        { label: "Rev", num: true, get: function (t) { return t.revision == null ? "" : "R" + t.revision; } },
+        { label: "Last sent", get: function (t) { return '<span class="muted">' + esc(t.last_sent_at ? String(t.last_sent_at).slice(0, 10) : (t.submitted_date || t.tender_date || "")) + '</span>'; } },
+        { label: "Offered", num: true, get: function (t) { return t.offered_amount == null ? "" : '<b>' + esc(t.offered_currency || "") + " " + money(t.offered_amount) + '</b>'; } },
         { label: "Cost", num: true, get: function (t) { return money(t.total_cost); } },
         { label: "Value", num: true, get: function (t) { return '<b>' + money(t.total_sell) + '</b>'; } },
         { label: "Margin", num: true, get: function (t) { var c = Number(t.total_cost || 0), s = Number(t.total_sell || 0); return s ? ((s - c) / s * 100).toFixed(1) + "%" : "-"; } },
-        { label: "Status", get: function (t) { return t.status === "won" ? '<span class="badge paid">Won</span>' : t.status === "lost" ? '<span class="badge unpaid">Lost</span>' : t.status === "submitted" ? '<span class="badge partial">Submitted</span>' : '<span class="badge draft">Draft</span>'; } }
+        { label: "Status", get: function (t) { return tenderStatusBadge(t.status); } }
       ],
-      filters: [{ label: "Open", test: function (t) { return t.status === "draft" || t.status === "submitted"; } }, { label: "Won", test: function (t) { return t.status === "won"; } }, { label: "Lost", test: function (t) { return t.status === "lost"; } }],
-      groupBy: [{ label: "Status", get: function (t) { return t.status || "draft"; } }, { label: "Client", get: function (t) { return t.partners ? t.partners.name : "None"; } }],
+      filters: [
+        { label: "Open", test: function (t) { return t.status === "draft" || t.status === "submitted"; } },
+        { label: "Waiting 30+ days", test: function (t) { return t.status === "submitted" && tenderDaysSince(t) >= 30; } },
+        { label: "No amount yet", test: function (t) { return t.status !== "draft" && t.offered_amount == null; } },
+        { label: "Won", test: function (t) { return t.status === "won"; } },
+        { label: "Lost", test: function (t) { return t.status === "lost"; } }
+      ],
+      groupBy: [{ label: "Status", get: function (t) { return t.status || "draft"; } }, { label: "Client", get: function (t) { return t.partners ? t.partners.name : (t.contact_email ? t.contact_email.split("@")[1] : "None"); } }, { label: "Month sent", get: function (t) { return String(t.last_sent_at || t.submitted_date || t.tender_date || "").slice(0, 7) || "Not sent"; } }],
       onOpen: function (t) { renderTenderForm(t.id); }, onNew: function () { renderTenderForm("new"); }
     };
   }
+  function tenderStatusBadge(st) { return st === "won" ? '<span class="badge paid">Won</span>' : st === "lost" ? '<span class="badge unpaid">Lost</span>' : st === "submitted" ? '<span class="badge partial">Submitted</span>' : '<span class="badge draft">Draft</span>'; }
+  function tenderDaysSince(t) { var d = t.last_sent_at || t.submitted_date; return d ? Math.floor((Date.now() - new Date(d).getTime()) / 864e5) : 0; }
   async function nextTenderNumber() {
     var cfg = await seqCfg("TND"), py = seqPrefixYear(cfg);
     var rows = (await sb.from("tenders").select("number").eq("company_id", S.company.id).like("number", py + "%")).data || [];
@@ -35281,6 +35293,7 @@
     var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_customer", true).order("name")).data || [];
     var tuoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var srcLead = t.source_lead_id ? (await sb.from("crm_leads").select("id,name").eq("id", t.source_lead_id).maybeSingle()).data : null;
+    var revs = id === "new" ? [] : (await sb.from("tender_revisions").select("*").eq("tender_id", id).order("revision", { ascending: false }).order("sent_at", { ascending: false })).data || [];
     var locked = t.status === "won";
     var defMargin = Number(t.margin_pct != null ? t.margin_pct : 15);
     bcTitle(id === "new" ? "New" : (t.number || t.name || "Tender"));
@@ -35302,7 +35315,10 @@
       '</div><div>' +
       fld("Tender date", '<input id="tn-date" type="date" value="' + (t.tender_date || today()) + '"' + (locked ? " disabled" : "") + '>', "When you price / submit the bid.") +
       fld("Valid until", '<input id="tn-valid" type="date" value="' + (t.valid_until || "") + '"' + (locked ? " disabled" : "") + '>', "Bid validity date.") +
+      fld("Sent to", '<input id="tn-contact" type="email" value="' + esc(t.contact_email || "") + '" placeholder="client@example.com">', "The address the offer went to. Filled from the email when the offer was sent from Orbit's Inbox.") +
+      (t.status === "lost" ? fld("Lost reason", '<input id="tn-lostwhy" value="' + esc(t.lost_reason || "") + '" placeholder="Price, timing, no answer, chose another supplier">', "Why it was lost, so the win rate can be read by reason.") : "") +
       '</div></div>' +
+      (id !== "new" ? tenderRevsHTML(revs, t) : "") +
       '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Cost estimate &middot; spreadsheet</div></div><div class="o-nb-pg"><div id="tn-grid" class="sg-host"></div><div class="o-tot u-mt12" id="tn-tot"></div></div></div>' +
       '</div>';
     document.getElementById("tn-discard").onclick = function () { go("est.list"); };
@@ -35317,7 +35333,8 @@
     async function persist() {
       var tot = grid.totals();
       var n = gv("tn-num") || (t.number || (await nextTenderNumber()));
-      var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, margin_pct: num(gv("tn-margin")), total_cost: Number(tot.cost || 0), total_sell: Number(tot.sell || 0), cost_sheet: grid.getSheet() };
+      var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, margin_pct: num(gv("tn-margin")), total_cost: Number(tot.cost || 0), total_sell: Number(tot.sell || 0), cost_sheet: grid.getSheet(), contact_email: (gv("tn-contact") || "").trim().toLowerCase() || null };
+      if (document.getElementById("tn-lostwhy")) row.lost_reason = gv("tn-lostwhy");
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.status = "draft"; var ins = await sb.from("tenders").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("tenders").update(row).eq("id", id)).error) { toast("Save failed"); return null; } await sb.from("tender_lines").delete().eq("tender_id", id); }
@@ -35359,6 +35376,48 @@
       pdocPrint(html, { party: clientName });
     }
     var _tnp = document.getElementById("tn-print"); if (_tnp) _tnp.onclick = printTender;
+    if (id !== "new") {
+      wireTenderRevs(id, t);
+      corrMount("tender", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+    }
+  }
+  // ---- Revisions sent: one row per offer emailed (or added by hand) --------
+  function tenderRevsHTML(revs, t) {
+    var cur = t.offered_currency || S.company.currency_code;
+    var body = revs.map(function (r) {
+      return '<tr data-id="' + r.id + '"><td><b>R' + (r.revision | 0) + '</b>' + (r.variant ? ' <span class="muted">' + esc(r.variant) + '</span>' : '') + '</td>' +
+        '<td>' + esc(r.sent_at ? String(r.sent_at).slice(0, 10) : "") + '</td>' +
+        '<td class="u-fs11">' + esc((r.sent_to || []).join(", ")) + '</td>' +
+        '<td><input class="tr-amt" type="number" step="0.01" value="' + (r.amount == null ? "" : r.amount) + '" placeholder="Amount" aria-label="Offered amount R' + (r.revision | 0) + '" style="width:120px"> <input class="tr-ccy" value="' + esc(r.currency || cur) + '" aria-label="Currency" style="width:56px"></td>' +
+        '<td class="u-fs11">' + esc((r.files || []).join(", ")) + '</td>' +
+        '<td>' + (r.email_id ? '<button class="btn tr-mail" data-email="' + r.email_id + '">Email</button>' : '<button class="btn tr-del">Remove</button>') + '</td></tr>';
+    }).join("");
+    return '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Revisions sent (' + revs.length + ')</div></div><div class="o-nb-pg">' +
+      '<div class="sub">Each offer emailed out with this number in the subject is added here by itself. Type the offered amount from the PDF once; the list and the win rate use the latest revision.</div>' +
+      (revs.length ? '<table class="o-lines u-mt8"><thead><tr><th>Revision</th><th>Sent</th><th>To</th><th>Offered amount</th><th>Files</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="muted u-mt8">No revision sent yet.</div>') +
+      '<button class="o-addln" id="tr-add">+ Add a revision sent outside the Inbox</button></div></div>';
+  }
+  function wireTenderRevs(id, t) {
+    document.querySelectorAll(".tr-amt, .tr-ccy").forEach(function (inp) {
+      inp.onchange = async function () {
+        var tr = inp.closest("tr"), a = tr.querySelector(".tr-amt").value, c = (tr.querySelector(".tr-ccy").value || "").trim().toUpperCase();
+        var u = await sb.from("tender_revisions").update({ amount: a === "" ? null : (parseFloat(a) || 0), currency: c || null }).eq("id", tr.dataset.id);
+        toast(u.error ? "Could not save: " + errMsg(u.error) : "Saved");
+      };
+    });
+    document.querySelectorAll(".tr-mail").forEach(function (b) { b.onclick = function () { renderEmailForm(b.dataset.email); }; });
+    document.querySelectorAll(".tr-del").forEach(function (b) {
+      b.onclick = async function () {
+        var d = await sb.from("tender_revisions").delete().eq("id", b.closest("tr").dataset.id);
+        if (d.error) { toast(errMsg(d.error)); return; } toast("Removed"); renderTenderForm(id);
+      };
+    });
+    var add = document.getElementById("tr-add");
+    if (add) add.onclick = async function () {
+      var mx = (await sb.from("tender_revisions").select("revision").eq("tender_id", id).order("revision", { ascending: false }).limit(1)).data || [];
+      var ins = await sb.from("tender_revisions").insert({ company_id: S.company.id, tender_id: id, revision: mx.length ? (mx[0].revision | 0) + 1 : 0, sent_at: new Date().toISOString(), sent_to: t.contact_email ? [t.contact_email] : [], currency: t.offered_currency || S.company.currency_code });
+      if (ins.error) { toast(errMsg(ins.error)); return; } toast("Revision added"); renderTenderForm(id);
+    };
   }
   async function convertTenderToProject(tenderId) {
     var t = (await sb.from("tenders").select("*").eq("id", tenderId).maybeSingle()).data;

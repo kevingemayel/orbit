@@ -1050,12 +1050,13 @@ orbitScreenHelp({
 
   "est.list": {
     title: "Tenders",
-    what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in.",
+    what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
     when: [
       "A client has invited you to price a job.",
       "You need a cost build-up with a margin, not a simple quotation.",
       "A bid has been submitted, won or lost and its status needs recording.",
-      "A won bid needs to become a project."
+      "A won bid needs to become a project.",
+      "You want to know which offers went out, at what price, and which are still waiting for an answer."
     ],
     how: [
       "Open <b>Estimation &rsaquo; Tenders</b> and click <span class='man-key'>New</span>. For this example, a contractor prices a warehouse roof replacement.",
@@ -1066,7 +1067,8 @@ orbitScreenHelp({
       "Read the totals under the grid: Total cost 66,000.00, Total value (sell) 73,920.00, Margin 7,920.00 (10.7%).",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
       "Once sent, click <span class='man-key'>Mark Submitted</span>. The stage moves to <b>Submitted</b>.",
-      "When the client accepts, click <span class='man-key'>Mark Won</span>. You should see <i>Tender won - project created with cost budget &amp; schedule of values</i> and the new project open."
+      "When the client accepts, click <span class='man-key'>Mark Won</span>. You should see <i>Tender won - project created with cost budget &amp; schedule of values</i> and the new project open.",
+      "Offers sent by email need no typing. Say the bidding team emails <i>AV.3682.26 Tilal views-R2</i> with the PDF attached: once the mailbox is read (Documents &rsaquo; Inbox), the list shows a tender <i>AV.3682.26</i>, Rev <i>R2</i>, Last sent and the client's address. Open it, type the total from the PDF (for example 127,747.11 USD) in <b>Offered amount</b> on the R2 row and press Tab. You should see <i>Saved</i>, and the list's <b>Offered</b> column shows USD 127,747.11."
     ],
     fields: [
       ["Tender name", "What the bid is for. It becomes the project name when won. Left blank, it saves as <i>Tender</i>.", "optional"],
@@ -1081,7 +1083,13 @@ orbitScreenHelp({
       ["Margin % (grid)", "The row's margin, starting from the default.", "optional"],
       ["Sell (grid)", "Cost plus the margin, as a formula you can change.", "auto"],
       ["Formulas (grid)", "Type = to start one. <b>@D</b> means this row's column D, <b>A1</b> any cell; SUM, AVG, MIN, MAX, COUNT, ROUND and ABS work with ranges such as D1:D9.", "optional"],
-      ["Total cost, Total value (sell), Margin", "The money columns added up over the top-level rows.", "auto"]
+      ["Total cost, Total value (sell), Margin", "The money columns added up over the top-level rows.", "auto"],
+      ["Sent to", "The address the offer went to: the first recipient outside your own company. Filled from the email; you can change it.", "auto"],
+      ["Lost reason", "Shown once the tender is Lost. Why it was lost: price, timing, no answer, another supplier.", "optional"],
+      ["Revisions sent", "One row per offer sent: revision (R0 is the first issue, R2 the second revision), any variant written after it in the subject (such as <i>Discount</i>), the date, the recipients and the PDF names. A revision found in the mailbox has an <b>Email</b> button that opens the message.", "auto"],
+      ["Offered amount and currency (revision)", "The total printed on that revision's PDF. Saved as soon as you leave the box. The latest revision that has an amount is the tender's <b>Offered</b> amount in the list.", "optional"],
+      ["Rev, Last sent, Offered (list)", "The latest revision number, the date it went out and its amount.", "auto"],
+      ["Correspondence", "Every email linked to the tender: the offers, and any reply that carries the number in its subject.", "auto"]
     ],
     buttons: [
       ["New", "Starts a blank tender."],
@@ -1093,6 +1101,9 @@ orbitScreenHelp({
       ["Mark Won", "On a draft or submitted tender. Saves, then creates the project and marks the tender Won."],
       ["Mark Lost", "On a draft or submitted tender. Saves and marks it Lost."],
       ["Open project", "On a won tender. Opens the project it created."],
+      ["+ Add a revision sent outside the Inbox", "Adds the next revision number dated today, for an offer sent by WhatsApp, by hand or from a mailbox Orbit does not read. Type its amount on the new row."],
+      ["Remove (revision)", "Only on a revision added by hand. Deletes that row."],
+      ["Email (revision)", "Opens the email the revision was sent in."],
       ["+ Row and + Sub-item", "Add a row at the same level as the last row, or one level in under it."],
       ["Row arrows and &times;", "In a row number cell: move the row out a level, in a level, or delete it."],
       ["Column buttons", "In a column header: rename it, switch it between text (T), number (#) and money ($), delete it, or add a column with +."]
