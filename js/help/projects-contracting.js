@@ -1274,7 +1274,7 @@ orbitScreenHelp({
 
   "doc.subs": {
     title: "Submittals",
-    what: "A <b>submittal</b> is a document or sample you send to the consultant or client for approval before you build or buy: a shop drawing, a material approval, a sample, a method statement. Each one moves from Draft to Submitted, then to Approved, Approved w/ comments or Rejected; a new revision replaces an old one, which becomes Superseded. A submittal still waiting past its due date is flagged overdue.",
+    what: "A <b>submittal</b> is a document or sample you send to the consultant or client for approval before you build or buy: a shop drawing, a material approval, a sample, a method statement. Each one moves from Draft to Submitted, then gets the consultant's code: <b>A</b> Approved, <b>B</b> Approved as noted, <b>C</b> Revise and resubmit, or <b>D</b> Not approved. A new revision replaces an old one, which becomes Superseded. A submittal still waiting past its due date, or a C or D not resubmitted by its <b>Resubmit by</b> date, is flagged overdue. When the main contractor or consultant gives it their own number, type it in <b>Consultant's number</b>: emails quoting it are linked to the submittal, and a reply that returns the file as <i>...-A.pdf</i> or says it is approved records the code by itself.",
     when: [
       "You need the consultant's approval for a drawing, material, sample or method before going ahead.",
       "A submittal comes back with a decision to record.",
@@ -1288,8 +1288,9 @@ orbitScreenHelp({
       "Type the reviewing consultant in <b>Consultant</b>, set <b>Due date</b> to two weeks from today, and add any <b>Notes</b>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a number such as <i>SUB/2026/0007</i>, and the stage bar on Draft.",
       "When you send it, click <span class='man-key'>Submit to consultant</span>. You should see <i>Submitted</i> and today's date under <b>Submitted</b>.",
-      "The consultant replies with minor comments. Click <span class='man-key'>Approve w/ comments</span>. You should see <i>Approved with comments</i> and today's date under <b>Response</b>.",
-      "Had it been rejected, you would click <span class='man-key'>Reject</span>, then <span class='man-key'>New revision</span>: you would see <i>New revision B created</i> and a new Draft with its own number, while the original becomes Superseded.",
+      "The main contractor resubmits it under their number <i>LAULAB-PMRC-MAR-A-086</i>. Type that in <b>Consultant's number</b> and click <span class='man-key'>Save</span>.",
+      "The consultant replies with minor comments. Click <span class='man-key'>Approved as noted (B)</span>. You should see <i>Approved as noted (B)</i>, code B, and today's date under <b>Response</b>. Paste the consultant's remarks in <b>Comments</b> and click <span class='man-key'>Save</span>.",
+      "Had it come back C or D, you would click <span class='man-key'>Revise &amp; resubmit (C)</span> or <span class='man-key'>Not approved (D)</span>, then <span class='man-key'>New revision</span>, then <span class='man-key'>New revision</span>: you would see <i>New revision B created</i> and a new Draft with its own number, while the original becomes Superseded.",
       "Each week, use <span class='man-key'>Filters</span> &rsaquo; <b>Overdue</b> to chase submittals past their due date."
     ],
     fields: [
@@ -1301,7 +1302,13 @@ orbitScreenHelp({
       ["Consultant", "Who reviews and approves it.", "optional"],
       ["Due date", "When you need the response by. After it, a submittal not yet approved is flagged overdue.", "optional"],
       ["Submitted", "The date you clicked Submit to consultant.", "auto"],
-      ["Response", "The date the approval, approval with comments or rejection was recorded.", "auto"],
+      ["Response", "The date the consultant's code was recorded.", "auto"],
+      ["Code", "The consultant's answer: A Approved, B Approved as noted, C Revise and resubmit, D Not approved. Choosing one and saving sets the status and the response date. The status buttons set it too.", "optional"],
+      ["Consultant's number", "The number the main contractor or consultant gave the submittal. Emails quoting it, or your own Reference, are linked to the submittal. An incoming reply on a Submitted item whose subject has this number records the code from the returned file name (...-A.pdf, -B, -C, -D) or from a clear phrase such as <i>is approved</i> or <i>revise and resubmit</i>, and notes it under Comments.", "optional"],
+      ["Reviewer", "Who signed the answer.", "optional"],
+      ["Response ref", "The consultant's letter, transmittal or returned file name.", "optional"],
+      ["Resubmit by", "For C and D: when the next revision is due. Filled with 7 days after the response; after it, the submittal is flagged overdue.", "optional"],
+      ["Comments", "The consultant's comments. New revision copies them into the new draft's notes.", "optional"],
       ["Notes", "Anything else about the submittal.", "optional"],
       ["Number", "Given when the submittal is first saved, for example SUB/2026/0007.", "auto"]
     ],
@@ -1311,15 +1318,16 @@ orbitScreenHelp({
       ["Discard", "Goes back to the list without saving."],
       ["Delete", "Shown on a saved submittal to people who can manage the app. Deletes it after a confirmation."],
       ["Submit to consultant", "Shown on a Draft. Saves it as Submitted with today's date. It does not send anything to the consultant."],
-      ["Approve", "Shown when Submitted. Saves it as Approved with today's response date. If an approval rule for submittals applies, it goes to the approver first."],
-      ["Approve w/ comments", "Shown when Submitted. Saves it as Approved w/ comments with today's response date."],
-      ["Reject", "Shown when Submitted. Saves it as Rejected with today's response date."],
-      ["New revision", "Shown once a decision is recorded. Marks this submittal Superseded and opens a new Draft with the next revision, the same project, title, type, reference and consultant, and a new number."],
-      ["Filters", "Open, Approved (with or without comments), Rejected, or Overdue."],
+      ["Approve (A)", "Shown when Submitted. Saves it as Approved, code A, with today's response date. If an approval rule for submittals applies, it goes to the approver first."],
+      ["Approved as noted (B)", "Shown when Submitted. Saves it as Approved as noted, code B, with today's response date."],
+      ["Revise &amp; resubmit (C)", "Shown when Submitted. Saves it as Revise &amp; resubmit, code C, with today's response date and a resubmit date 7 days later."],
+      ["Not approved (D)", "Shown when Submitted. Saves it as Not approved, code D, with today's response date and a resubmit date 7 days later."],
+      ["New revision", "Shown once a decision is recorded. Marks this submittal Superseded and opens a new Draft with the next revision, the same project, title, type, reference, consultant, consultant's number and reviewer, the comments in its notes, and a new number."],
+      ["Filters", "Open (waiting, or C or D to resubmit), Approved (A or B), Revise &amp; resubmit, Not approved, or Overdue."],
       ["Group By", "Project, Type or Status."],
       ["Select and Export", "Export the ticked rows, or the whole list, as a CSV file."]
     ],
-    after: "Submittals post nothing to the accounts and send no email. Each status button saves the form as it is on screen as well as the new status. A drawing revision can be linked to a submittal from the Drawing Register.",
+    after: "Submittals post nothing to the accounts and send no email. Linked emails show under Correspondence. Each status button saves the form as it is on screen as well as the new status. A drawing revision can be linked to a submittal from the Drawing Register.",
     links: [
       { name: "Drawing Register", how: "A revision sent for approval is linked to its submittal in the revision dialog.", to: "doc.drawings" },
       { name: "Transmittals", how: "Record the documents you physically sent with the submittal.", to: "doc.trans" },
