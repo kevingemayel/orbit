@@ -23290,6 +23290,7 @@
     transfer: { label: "Bank transfer", table: "bank_transfers", name: "number" },
     statement: { label: "Statement received", table: "statements_received", name: "number" },
     trip: { label: "Business trip", table: "business_trips", name: "number" },
+    ticket: { label: "Service ticket", table: "service_tickets", name: "title" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -23363,6 +23364,50 @@
       };
     });
   }
+  // One-tap drafts from an email (Inbox): each creates the record, links the email to it and opens it.
+  // Drafts only: a supplier bill has no lines and stays a draft until someone types the lines and posts it.
+  function emailCleanSubject(sj) { return String(sj || "").replace(/^\s*((re|fw|fwd|tr|aw)\s*:\s*)+/i, "").replace(/\[[^\]]*\]\s*/g, "").trim() || "(no subject)"; }
+  async function emailGuessPartner(e) {
+    var addr = String(e.from_email || "").toLowerCase(), dom = addr.split("@")[1] || "";
+    if (addr) { var p = (await sb.from("partners").select("id,employer_id").eq("company_id", e.company_id).ilike("email", addr).limit(1)).data || []; if (p.length) return p[0].employer_id || p[0].id; }
+    if (dom) { var d = (await sb.from("email_domains").select("partner_id").eq("company_id", e.company_id).eq("domain", dom).limit(1)).data || []; if (d.length && d[0].partner_id) return d[0].partner_id; }
+    return null;
+  }
+  async function emailLinkNew(e, entity, rid) {
+    var r = await sb.from("email_links").insert({ email_id: e.id, company_id: e.company_id, entity: entity, entity_id: rid, how: "manual", reason: "Created from this email" });
+    if (r.error) toast("Created, but the email could not be linked: " + errMsg(r.error));
+    await sb.from("email_messages").update({ status: "linked" }).eq("id", e.id).eq("status", "new");
+  }
+  async function emailMakeLead(e) {
+    var stages = await ensureCrmStages(), pid = await emailGuessPartner(e);
+    var row = { company_id: e.company_id, name: emailCleanSubject(e.subject).slice(0, 200), partner_id: pid, contact_name: e.from_name || "", email: e.from_email || "", source: "Email",
+      stage_id: stages.length ? stages[0].id : null, probability: 10, notes: "From email of " + emailWhen(e.sent_at) + ":\n\n" + String(e.body_text || e.snippet || "").slice(0, 3000) };
+    var ins = await sb.from("crm_leads").insert(row).select("id").single();
+    if (ins.error) { toast(errMsg(ins.error)); return; }
+    await emailLinkNew(e, "lead", ins.data.id);
+    toast("Lead created from the email"); openRecord("lead", ins.data.id);
+  }
+  async function emailMakeTicket(e) {
+    var pid = await emailGuessPartner(e);
+    var row = { company_id: e.company_id, number: "T-" + String(Date.now()).slice(-6), title: emailCleanSubject(e.subject).slice(0, 200), partner_id: pid, contact: e.from_name ? e.from_name + " <" + e.from_email + ">" : e.from_email,
+      problem: String(e.body_text || e.snippet || "").slice(0, 4000), status: "new", priority: "normal", channel: "email" };
+    var ins = await sb.from("service_tickets").insert(row).select("id").single();
+    if (ins.error) { toast(errMsg(ins.error)); return; }
+    await emailLinkNew(e, "ticket", ins.data.id);
+    toast("Service ticket created from the email"); renderTicketForm(ins.data.id);
+  }
+  async function emailMakeBill(e) {
+    var pid = await emailGuessPartner(e);
+    if (!pid) { toast("Orbit does not know this sender yet. Link the email to the supplier's contact first (Link to: Contact), then press New supplier bill."); return; }
+    var refs = e.refs || {}, ref = ((refs.invoice || refs.inv || [])[0]) || emailCleanSubject(e.subject).slice(0, 120);
+    var num = await nextNumber("in_invoice");
+    var hdr = { company_id: e.company_id, move_type: "in_invoice", state: "draft", number: num, partner_id: pid, ref: ref, invoice_date: String(e.sent_at || "").slice(0, 10) || today(),
+      currency_code: S.company.currency_code, amount_untaxed: 0, amount_tax: 0, amount_total: 0, amount_residual: 0, narration: "" };
+    var ins = await sb.from("invoices").insert(hdr).select("id").single();
+    if (ins.error) { toast(errMsg(ins.error)); return; }
+    await emailLinkNew(e, "invoice", ins.data.id);
+    toast("Draft bill " + num + " created: type the lines from the supplier's invoice, then post it"); renderInvoiceForm(ins.data.id, "in_invoice");
+  }
   function emailOpenLinked(entity, id) {
     if (entity === "partner") return openRecord("partner", id, "vendor");
     if (entity === "project") return openRecord("project", id);
@@ -23381,6 +23426,7 @@
     if (entity === "transfer") return renderTransferForm(id);
     if (entity === "statement") return renderStatementRcvForm(id);
     if (entity === "trip") return renderTripForm(id);
+    if (entity === "ticket") return renderTicketForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23410,6 +23456,12 @@
     var can = canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm");
     var btns = can ? ((e.status !== "done" ? '<button class="pri" id="em-done">Mark reviewed</button>' : '<button id="em-reopen">Back to review</button>') + (e.status !== "ignored" ? '<button id="em-ignore">Ignore</button>' : "")) : "";
     if (e.web_link) btns += '<a class="btn" href="' + esc(e.web_link) + '" target="_blank" rel="noopener">Open in Outlook</a>';
+    var hasEnt = function (k) { return links.some(function (l) { return l.entity === k; }); };
+    if (can && e.direction !== "out") {
+      if (!hasEnt("lead") && canManageApp("crm")) btns += '<button id="em-mk-lead" title="A new lead in the CRM pipeline, filled from this email">New lead</button>';
+      if (!hasEnt("ticket") && canManageApp("service")) btns += '<button id="em-mk-ticket" title="A new service ticket, filled from this email">New ticket</button>';
+      if (!hasEnt("invoice") && canManageApp("accounting")) btns += '<button id="em-mk-bill" title="A draft supplier bill from this sender; you type the lines and post it yourself">New supplier bill</button>';
+    }
     var linkRows = links.length ? links.map(function (l) {
       var d = EMAIL_ENT[l.entity] || { label: l.entity };
       return '<tr><td>' + esc(d.label) + '</td><td><a href="#" data-open="' + l.entity + '|' + l.entity_id + '">' + esc(names[l.entity + ":" + l.entity_id] || "(not visible)") + '</a></td><td class="muted">' + esc(l.how === "manual" ? "By hand" : l.reason || "Automatic") + '</td><td>' + (can ? '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-unlink="' + l.id + '" aria-label="Remove link">Remove</button>' : "") + '</td></tr>';
@@ -23443,6 +23495,10 @@
     var b1 = document.getElementById("em-done"); if (b1) b1.onclick = function () { setStatus("done"); };
     var b2 = document.getElementById("em-reopen"); if (b2) b2.onclick = function () { setStatus(links.length ? "linked" : "new"); };
     var b3 = document.getElementById("em-ignore"); if (b3) b3.onclick = function () { setStatus("ignored"); };
+    var mk = function (bid, fn) { var b = document.getElementById(bid); if (b) b.onclick = async function () { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; };
+    mk("em-mk-lead", function () { return emailMakeLead(e); });
+    mk("em-mk-ticket", function () { return emailMakeTicket(e); });
+    mk("em-mk-bill", function () { return emailMakeBill(e); });
     var ks = document.getElementById("em-kind"); if (ks) ks.onchange = async function () { var r = await sb.from("email_messages").update({ kind: ks.value }).eq("id", id); toast(r.error ? errMsg(r.error) : "Type saved"); };
     var q = document.getElementById("em-q"), entSel = document.getElementById("em-ent"), hits = document.getElementById("em-hits"), tmr = null;
     if (q) {

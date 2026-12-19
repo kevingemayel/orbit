@@ -1082,6 +1082,9 @@ orbitScreenHelp({
       ["Same conversation", "The other emails of the same thread already in Orbit.", "auto"]
     ],
     buttons: [
+      ["New lead", "On a received email, for people who can manage CRM. Creates a lead in the pipeline's first stage: the subject (without RE:/FW:) as its name, the sender as contact, the company found from the sender's address or email domain, and the message in the notes. The email is linked to the lead and the lead opens."],
+      ["New ticket", "On a received email, for people who can manage Field Service. Creates a service ticket (status New, channel Email) with the subject as title and the message as the problem, for the sender's company when Orbit knows it. The email is linked and the ticket opens."],
+      ["New supplier bill", "On a received email, for people who can manage Accounting. Creates a DRAFT supplier bill for the sender's company, dated the email's date, with the invoice number found in the email (or the subject) as its reference and no lines. Type the lines from the supplier's invoice, check the total, then post it yourself: nothing is posted to the ledger. Needs a known sender: if Orbit does not know them, link the email to their contact first."],
       ["Connect Outlook", "Shown to admins above the list, one per mailbox Orbit reads. Opens the Microsoft sign-in: sign in with that mailbox and click Accept. Orbit can then read that mailbox only, every hour, without a company-wide admin approval. Shows Connected and the time of the last read; Reconnect signs in again if Microsoft asks for it (for example after a password change). If Microsoft says an administrator must approve the app, your Microsoft 365 admin has to grant consent once."],
       ["Mark reviewed", "Takes the email off the To review list. It stays linked and searchable."],
       ["Back to review", "Puts a reviewed email back on the list."],
