@@ -21322,6 +21322,8 @@
     wireBc();
     var s = id === "new" ? { status: "booked", mode: "sea", pod: "Beirut", currency_code: S.company.currency_code } : (await sb.from("shipments").select("*").eq("id", id).maybeSingle()).data || {};
     var items = id === "new" ? [] : (await sb.from("shipment_items").select("*").eq("shipment_id", id).order("sequence")).data || [];
+    var quotes = id === "new" ? [] : (await sb.from("shipment_freight_quotes").select("*").eq("shipment_id", id).order("quoted_on")).data || [];
+    var bills = id === "new" ? [] : (await sb.from("invoices").select("id,number,ref,invoice_date,amount_total,currency_code,state,move_type, partners(name)").eq("shipment_id", id).order("invoice_date")).data || [];
     var vendors = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
@@ -21344,13 +21346,16 @@
       fld("Project", '<select id="sh-proj">' + projOpts + '</select>', "Tag to a project if the shipment is for one job.") +
       fld("Mode", '<select id="sh-mode">' + opt(SHIP_MODES, s.mode || "sea") + '</select>') +
       fld("Incoterm", '<select id="sh-inco"><option value="">-</option>' + INCOTERMS.map(function (t) { return '<option' + (s.incoterm === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>', "Who is responsible for the goods at each stage (FOB, CIF, EXW...).") +
-      fld("Status", '<select id="sh-status">' + opt(SHIP_STATUS, s.status || "booked") + '</select>') +
+      fld("Status", '<select id="sh-status">' + opt(SHIP_STATUS, s.status || "booked") + '</select>', "Where the goods are now. Save as Arrived or Customs cleared to receive them into stock.") +
       '</div><div>' +
       fld("Container no.", '<input id="sh-container" value="' + esc(s.container_no || "") + '">') +
       fld("BL / AWB no.", '<input id="sh-bl" value="' + esc(s.bl_no || "") + '">', "Bill of lading (sea) or air waybill.") +
       fld("Vessel / flight", '<input id="sh-vessel" value="' + esc(s.vessel || "") + '">') +
-      fld("Carrier / forwarder", '<input id="sh-carrier" value="' + esc(s.carrier || "") + '">') +
+      fld("Carrier", '<input id="sh-carrier" value="' + esc(s.carrier || "") + '">', "The shipping line or airline.") +
+      fld("Forwarder", '<select id="sh-fwd"><option value="">(none)</option>' + vendors.map(function (v) { return '<option value="' + v.id + '"' + (s.forwarder_id === v.id ? " selected" : "") + '>' + esc(v.name) + '</option>'; }).join("") + '</select>', "The freight forwarder handling the shipment. Picking a freight quote below sets it.") +
       fld("Customs status", '<input id="sh-customs" value="' + esc(s.customs_status || "") + '" placeholder="e.g. under clearance, cleared">') +
+      fld("Customs declaration no.", '<input id="sh-decl" value="' + esc(s.customs_dec_no || "") + '">', "The number of the import declaration.") +
+      fld("Released by customs on", '<input id="sh-cleared" type="date" value="' + esc(s.customs_cleared_on || "") + '">', "The day customs released the goods.") +
       '</div></div>' +
       '<div class="o-cf-head u-mt12">Route &amp; dates</div><div class="o-groups"><div>' +
       fld("Port of loading", '<input id="sh-pol" value="' + esc(s.pol || "") + '" placeholder="e.g. Shanghai">') +
@@ -21367,6 +21372,11 @@
       fld("Customs duty", moneyF + 'id="sh-duty" value="' + (s.customs_duty || 0) + '">') +
       fld("Clearing / handling", moneyF + 'id="sh-clearing" value="' + (s.clearing_cost || 0) + '">') +
       '</div></div>' +
+      '<div class="o-cf-head u-mt14">Freight quotes</div>' +
+      '<div class="sub" style="margin:2px 0 6px">Keep each forwarder\'s quote here. Picking one copies its amount into Freight above and its forwarder onto the shipment.</div>' +
+      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:42px">Pick</th><th style="min-width:160px">Forwarder</th><th>Quote ref</th><th style="width:130px">Date</th><th style="width:130px">Valid until</th><th class="num" style="width:70px">Days</th><th class="num" style="width:110px">Amount</th><th style="width:70px">Currency</th><th style="width:24px"></th></tr></thead><tbody id="sh-quotes"></tbody></table></div>' +
+      '<button class="o-addln" id="sh-addquote">+ Add quote</button>' +
+      (id !== "new" ? '<div class="o-cf-head u-mt14">Bills for this shipment</div><div id="sh-bills"></div>' : '') +
       '<div class="o-cf-head u-mt14">Goods on this shipment</div>' +
       (openPOs.length ? '<div style="margin:2px 0 8px"><select id="sh-importpo" style="max-width:280px"><option value="">+ Import lines from a PO...</option>' + openPOs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.number || p.id) + '</option>'; }).join("") + '</select></div>' : "") +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="min-width:180px">Product</th><th>Description</th><th class="num" style="width:80px">Qty</th><th style="width:72px">Unit</th><th class="num" style="width:110px">Goods value</th><th class="num" style="width:110px">Landed value</th><th style="width:24px"></th></tr></thead><tbody id="sh-items"></tbody></table></div>' +
@@ -21376,6 +21386,54 @@
       fld("Notes", '<textarea id="sh-notes" rows="2">' + esc(s.notes || "") + '</textarea>') + '</div>';
     document.getElementById("sh-discard").onclick = function () { go("shp.list"); };
     if (id !== "new") corrMount("shipment", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+    var quotesBody = document.getElementById("sh-quotes");
+    var vendOpts = '<option value="">- forwarder -</option>' + vendors.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join("");
+    function addQuote(q) {
+      q = q || { currency_code: s.currency_code || S.company.currency_code };
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td><input type="radio" name="sh-qpick" class="sq-pick" aria-label="Pick this quote"' + (q.selected ? " checked" : "") + '></td>' +
+        '<td><select class="sq-fwd" aria-label="Forwarder">' + vendOpts + '</select></td>' +
+        '<td><input class="sq-ref" aria-label="Quote reference" value="' + esc(q.quote_ref || "") + '" placeholder="e.g. Q006338"></td>' +
+        '<td><input class="sq-date" aria-label="Quote date" type="date" value="' + esc(q.quoted_on || "") + '"></td>' +
+        '<td><input class="sq-valid" aria-label="Valid until" type="date" value="' + esc(q.valid_until || "") + '"></td>' +
+        '<td><input class="sq-days num" aria-label="Transit days" type="number" step="1" value="' + (q.transit_days == null ? "" : q.transit_days) + '" style="width:60px"></td>' +
+        '<td><input class="sq-amt num" aria-label="Amount" type="number" step="any" value="' + (q.amount == null ? "" : q.amount) + '" style="width:96px"></td>' +
+        '<td><input class="sq-cur" aria-label="Currency" value="' + esc(q.currency_code || "") + '" style="width:56px;text-transform:uppercase"></td>' +
+        '<td><button class="del" type="button" title="Remove quote" aria-label="Remove quote">&times;</button></td>';
+      quotesBody.appendChild(tr);
+      tr._q = q;
+      if (q.forwarder_id) tr.querySelector(".sq-fwd").value = q.forwarder_id;
+      else if (q.forwarder_name) { var fo = document.createElement("option"); fo.value = "__n"; fo.textContent = q.forwarder_name; tr.querySelector(".sq-fwd").appendChild(fo); fo.selected = true; }
+      tr.querySelector(".del").onclick = function () { tr.remove(); };
+      tr.querySelector(".sq-pick").onchange = function () {
+        var cur = (tr.querySelector(".sq-cur").value || "").trim().toUpperCase(), shipCur = (s.currency_code || S.company.currency_code || "").toUpperCase();
+        if (cur && shipCur && cur !== shipCur) toast("This quote is in " + cur + " and the shipment in " + shipCur + ": type Freight above in " + shipCur + ".");
+        else { var fr = document.getElementById("sh-freight"); if (fr) fr.value = parseFloat(tr.querySelector(".sq-amt").value) || 0; recalcLanded(); }
+        var fw = tr.querySelector(".sq-fwd").value; if (fw && fw !== "__n") document.getElementById("sh-fwd").value = fw;
+      };
+    }
+    quotes.forEach(addQuote);
+    document.getElementById("sh-addquote").onclick = function () { addQuote(null); };
+    function collectQuotes() {
+      return Array.prototype.map.call(quotesBody.querySelectorAll("tr"), function (tr) {
+        var fs = tr.querySelector(".sq-fwd"), amt = tr.querySelector(".sq-amt").value, days = tr.querySelector(".sq-days").value;
+        return { forwarder_id: fs.value && fs.value !== "__n" ? fs.value : null, forwarder_name: fs.value ? fs.options[fs.selectedIndex].text : null, quote_ref: (tr.querySelector(".sq-ref").value || "").trim() || null, quoted_on: tr.querySelector(".sq-date").value || null, valid_until: tr.querySelector(".sq-valid").value || null, transit_days: days === "" ? null : parseInt(days, 10), amount: amt === "" ? 0 : Number(amt), currency_code: (tr.querySelector(".sq-cur").value || "").trim().toUpperCase() || null, selected: tr.querySelector(".sq-pick").checked, email_id: tr._q.email_id || null, notes: tr._q.notes || null };
+      }).filter(function (q) { return q.forwarder_id || q.quote_ref || q.amount; });
+    }
+    var billsEl = document.getElementById("sh-bills");
+    async function drawBills() {
+      if (!billsEl) return;
+      var cands = (await sb.from("invoices").select("id,number,ref,invoice_date,amount_total,currency_code, partners(name)").eq("company_id", S.company.id).in("move_type", ["in_invoice", "in_refund"]).is("shipment_id", null).order("invoice_date", { ascending: false }).limit(300)).data || [];
+      var byCur = {};
+      bills.forEach(function (b) { var c = b.currency_code || ""; byCur[c] = (byCur[c] || 0) + (b.move_type === "in_refund" ? -1 : 1) * Number(b.amount_total || 0); });
+      billsEl.innerHTML = (bills.length ? '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Bill</th><th>Vendor</th><th style="width:110px">Date</th><th class="num" style="width:150px">Total</th><th style="width:90px">State</th><th style="width:24px"></th></tr></thead><tbody>' + bills.map(function (b) { return '<tr><td><a href="#" class="sb-open" data-id="' + b.id + '" data-mt="' + esc(b.move_type) + '">' + esc(b.number || b.ref || "Draft") + '</a></td><td>' + esc(b.partners ? b.partners.name : "") + '</td><td>' + esc(b.invoice_date || "") + '</td><td class="num">' + moneyC(b.amount_total, b.currency_code) + '</td><td>' + esc(b.state || "") + '</td><td><button class="del sb-unlink" type="button" data-id="' + b.id + '" title="Untie this bill from the shipment" aria-label="Untie bill">&times;</button></td></tr>'; }).join("") + '</tbody></table></div><div class="sub u-mt6">Billed so far: ' + Object.keys(byCur).map(function (c) { return moneyC(byCur[c], c); }).join(" + ") + '. Compare with the landed-cost figures above.</div>' : '<div class="sub">No bill is tied to this shipment yet.</div>') +
+        (cands.length ? '<div style="margin:6px 0 2px"><select id="sh-linkbill" style="max-width:420px" aria-label="Tie a vendor bill to this shipment"><option value="">+ Tie a vendor bill to this shipment...</option>' + cands.map(function (c) { return '<option value="' + c.id + '">' + esc((c.number || c.ref || "Draft") + " · " + (c.partners ? c.partners.name : "") + " · " + (c.invoice_date || "") + " · " + (c.currency_code || "") + " " + money(c.amount_total)) + '</option>'; }).join("") + '</select></div>' : '');
+      billsEl.querySelectorAll(".sb-open").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); openRecord("invoice", a.getAttribute("data-id"), a.getAttribute("data-mt")); }; });
+      billsEl.querySelectorAll(".sb-unlink").forEach(function (b) { b.onclick = async function () { var r = await sb.from("invoices").update({ shipment_id: null }).eq("id", b.getAttribute("data-id")); if (r.error) { toast(errMsg(r.error)); return; } bills = bills.filter(function (x) { return x.id !== b.getAttribute("data-id"); }); toast("Bill untied"); drawBills(); }; });
+      var lk = document.getElementById("sh-linkbill");
+      if (lk) lk.onchange = async function () { if (!lk.value) return; var bid = lk.value; var r = await sb.from("invoices").update({ shipment_id: id }).eq("id", bid); if (r.error) { toast(errMsg(r.error)); return; } var nb = (await sb.from("invoices").select("id,number,ref,invoice_date,amount_total,currency_code,state,move_type, partners(name)").eq("id", bid).maybeSingle()).data; if (nb) bills.push(nb); toast("Bill tied to the shipment"); drawBills(); };
+    }
+    drawBills().catch(function () { });
     var itemsBody = document.getElementById("sh-items");
     function recalcLanded() {
       var rows = itemsBody.querySelectorAll("tr"), goods = 0;
@@ -21427,11 +21485,15 @@
       var num = gv("sh-number") || s.number || ("SHP-" + seqPad({ padding: 4 }, maxSeq(await allRows(function () { return sb.from("shipments").select("number").eq("company_id", S.company.id).like("number", "SHP-%").order("id"); }), "SHP-") + 1));
       var its = collectItems();
       var goods = its.reduce(function (sum, it) { return sum + Number(it.value || 0); }, 0);
-      var row = { number: num, supplier_id: document.getElementById("sh-sup").value || null, project_id: document.getElementById("sh-proj").value || null, mode: document.getElementById("sh-mode").value, incoterm: document.getElementById("sh-inco").value || null, status: document.getElementById("sh-status").value, container_no: gv("sh-container") || null, bl_no: gv("sh-bl") || null, vessel: gv("sh-vessel") || null, carrier: gv("sh-carrier") || null, customs_status: gv("sh-customs") || null, pol: gv("sh-pol") || null, pod: gv("sh-pod") || null, etd: gv("sh-etd") || null, eta: gv("sh-eta") || null, ata: gv("sh-ata") || null, goods_value: goods, freight_cost: parseFloat(gv("sh-freight")) || 0, insurance_cost: parseFloat(gv("sh-insurance")) || 0, customs_duty: parseFloat(gv("sh-duty")) || 0, clearing_cost: parseFloat(gv("sh-clearing")) || 0, currency_code: s.currency_code || S.company.currency_code, notes: gv("sh-notes") || null };
+      var row = { number: num, supplier_id: document.getElementById("sh-sup").value || null, project_id: document.getElementById("sh-proj").value || null, mode: document.getElementById("sh-mode").value, incoterm: document.getElementById("sh-inco").value || null, status: document.getElementById("sh-status").value, container_no: gv("sh-container") || null, bl_no: gv("sh-bl") || null, vessel: gv("sh-vessel") || null, carrier: gv("sh-carrier") || null, customs_status: gv("sh-customs") || null, forwarder_id: gv("sh-fwd") || null, customs_dec_no: (gv("sh-decl") || "").trim() || null, customs_cleared_on: gv("sh-cleared") || null, pol: gv("sh-pol") || null, pod: gv("sh-pod") || null, etd: gv("sh-etd") || null, eta: gv("sh-eta") || null, ata: gv("sh-ata") || null, goods_value: goods, freight_cost: parseFloat(gv("sh-freight")) || 0, insurance_cost: parseFloat(gv("sh-insurance")) || 0, customs_duty: parseFloat(gv("sh-duty")) || 0, clearing_cost: parseFloat(gv("sh-clearing")) || 0, currency_code: s.currency_code || S.company.currency_code, notes: gv("sh-notes") || null };
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("shipments").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("shipments").update(row).eq("id", id)).error) { toast("Save failed"); return null; } await sb.from("shipment_items").delete().eq("shipment_id", id); }
       if (its.length) { var ir = await sb.from("shipment_items").insert(its.map(function (it, i) { return { company_id: S.company.id, shipment_id: sid, po_line_id: it.po_line_id, product_id: it.product_id, description: it.description || null, quantity: it.quantity, uom: it.uom || null, value: it.value, sequence: (i + 1) * 10 }; })); if (ir.error) { toast("Items failed: " + errMsg(ir.error)); return null; } }
+      var qs = collectQuotes();
+      if (qs.filter(function (q) { return q.selected; }).length > 1) { toast("Pick one freight quote only"); return null; }
+      if (id !== "new") { var dq = await sb.from("shipment_freight_quotes").delete().eq("shipment_id", sid); if (dq.error) { toast(errMsg(dq.error)); return null; } }
+      if (qs.length) { var qr = await sb.from("shipment_freight_quotes").insert(qs.map(function (q) { return Object.assign(q, { company_id: S.company.id, shipment_id: sid }); })); if (qr.error) { toast(errMsg(qr.error)); return null; } }
       return sid;
     }
     document.getElementById("sh-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Shipment saved"); renderShipmentForm(sid); } };
