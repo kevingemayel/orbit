@@ -25,6 +25,9 @@
   // a phone answer is three boxes in a row: country code, area code, number
   // (boxes may shrink, so the row never pushes a phone screen wider than itself)
   var TEL_CSS = ".oa-q{min-width:0}.oa-tel{display:flex;gap:8px;align-items:stretch;max-width:34em;min-width:0}.oa-tel>*{min-width:0}.oa-tel .oa-cc{flex:0 1 10.5em;width:auto}.oa-tel .oa-area{flex:0 1 5.5em;width:auto}.oa-tel .oa-num{flex:1 1 6em;width:auto}";
+  // a photo question (capture) on a computer: the camera shows in the page and one press takes the picture
+  var CAM_CSS = ".oa-cam{display:flex;flex-direction:column;gap:8px;max-width:22em;margin-top:8px}.oa-cam video,.oa-cam img{width:100%;border-radius:6px;background:#111}.oa-cam-row{display:flex;gap:8px;flex-wrap:wrap}" +
+    ".oa-cam-btn{padding:8px 14px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}";
   // country calling codes offered in the first box; the form's question can set its own default with country_code
   var CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+965", "Kuwait"], ["+968", "Oman"], ["+973", "Bahrain"],
     ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+90", "Turkey"], ["+357", "Cyprus"], ["+33", "France"], ["+49", "Germany"],
@@ -49,7 +52,7 @@
     ".oa-btn{margin-top:22px;padding:12px 22px;border:0;border-radius:6px;background:#1e1c1d;color:#fff;font:inherit;font-weight:600;cursor:pointer}.oa-btn[disabled]{opacity:.6;cursor:wait}" +
     ".oa-alert{padding:14px 16px;border-radius:6px;margin:14px 0}.oa-ok{background:#e8f6ee;color:#14532d}.oa-no{background:#fdecea;color:#7f1d1d}" +
     ".oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" +
-    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS;
+    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS + CAM_CSS;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function rpc(fn, body) {
@@ -74,7 +77,7 @@
     if (!document.getElementById(sid)) {
       // unstyled still needs hidden questions to stay hidden and the spam trap off screen
       var st = document.createElement("style"); st.id = sid;
-      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS + NAV_CSS : CSS;
+      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS + NAV_CSS + CAM_CSS : CSS;
       document.head.appendChild(st);
     }
     el.innerHTML = '<p class="oa-load" role="status">Loading the application form...</p>';
@@ -120,7 +123,9 @@
         ctl += '</div>';
       } else if (t === "file") {
         var acc = (q.accept || "pdf,doc,docx").split(",").map(function (x) { return "." + x.trim().toLowerCase(); }).join(",");
-        ctl = '<input type="file" id="' + id + '" name="' + esc(q.id) + '" accept="' + esc(acc) + '"' + ((q.max_files || 1) > 1 ? " multiple" : "") + ra + hid + '>';
+        // capture: a phone opens its front camera at once; a computer gets a Use my camera button below
+        ctl = '<input type="file" id="' + id + '" name="' + esc(q.id) + '" accept="' + esc(acc) + '"' + (q.capture ? ' capture="user"' : "") + ((q.max_files || 1) > 1 ? " multiple" : "") + ra + hid + '>' +
+          (q.capture ? '<div class="oa-cam" data-cam="' + esc(q.id) + '"><div class="oa-cam-row"><button type="button" class="oa-cam-btn oa-cam-on">Use my camera</button></div></div>' : "");
         if (!q.help) help = '<span class="oa-h" id="' + id + '-h">' + esc((q.accept || "pdf,doc,docx").toUpperCase().replace(/,/g, ", ")) + ', up to ' + (q.max_mb || 10) + ' MB</span>';
       } else if (t === "phone") {
         // grey examples in each box; the label points at the area code, the other two carry their own names
@@ -150,6 +155,7 @@
         '<button type="button" class="oa-link oa-clear">Clear my answers</button></p>' : "") + '</form>';
     el.innerHTML = h;
     var form = el.querySelector("form"), byId = {};
+    camSetup(form);
     var secOf = {}, curSec = null;
     qs.forEach(function (q) { byId[q.id] = q; if (q.type === "section") curSec = q.id; else if (curSec) secOf[q.id] = curSec; });
     function shown(q) { return (!secOf[q.id] || visible(byId[secOf[q.id]])) && visible(q); }
@@ -358,4 +364,36 @@
 
   function run() { document.querySelectorAll("[data-orbit-apply]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+  // the in-page camera for photo questions, where the browser has one; phones use their own camera through capture
+  function camSetup(form) {
+    var boxes = form.querySelectorAll(".oa-cam");
+    var touch = window.matchMedia && window.matchMedia("(pointer:coarse)").matches;
+    var can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.DataTransfer);
+    Array.prototype.forEach.call(boxes, function (box) {
+      if (touch || !can) { box.remove(); return; }
+      var input = form.querySelector('input[type="file"][name="' + box.getAttribute("data-cam") + '"]'), stream = null;
+      function stop() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      function idle(note) { stop(); box.innerHTML = (note || "") + '<div class="oa-cam-row"><button type="button" class="oa-cam-btn oa-cam-on">' + (note ? "Take it again" : "Use my camera") + '</button></div>'; }
+      box.addEventListener("click", function (ev) {
+        var b = ev.target.closest ? ev.target.closest("button") : null; if (!b) return;
+        if (b.classList.contains("oa-cam-on")) {
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function (st) {
+            stream = st;
+            box.innerHTML = '<video autoplay playsinline muted></video><div class="oa-cam-row"><button type="button" class="oa-cam-btn oa-cam-snap">Take photo</button><button type="button" class="oa-cam-btn oa-cam-off">Cancel</button></div>';
+            box.querySelector("video").srcObject = st;
+          }).catch(function () { idle('<p class="oa-h">The camera could not be opened. Allow camera access in your browser, or choose a photo above.</p>'); box.querySelector(".oa-cam-on").textContent = "Try again"; });
+        } else if (b.classList.contains("oa-cam-off")) idle();
+        else if (b.classList.contains("oa-cam-snap")) {
+          var v = box.querySelector("video"), c = document.createElement("canvas"), w = v.videoWidth || 640, h = v.videoHeight || 480, k = Math.min(1, 1280 / Math.max(w, h));
+          c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(function (blob) {
+            if (!blob) return;
+            var dt = new DataTransfer(); dt.items.add(new File([blob], "live-photo.jpg", { type: "image/jpeg" }));
+            input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true }));
+            idle('<img alt="Your photo" src="' + c.toDataURL("image/jpeg", 0.7) + '">');
+          }, "image/jpeg", 0.88);
+        }
+      });
+    });
+  }
 })();

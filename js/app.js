@@ -17468,6 +17468,7 @@
           (t === "phone" ? '<label class="apf-l">Country code shown first<input data-k="country_code" value="' + esc(q.country_code || "") + '" placeholder="+961" maxlength="6"></label><label class="apf-l">Area code example<input data-k="area_example" value="' + esc(q.area_example || "") + '" placeholder="03" maxlength="6"></label><label class="apf-l">Number example<input data-k="number_example" value="' + esc(q.number_example || "") + '" placeholder="123 456" maxlength="20"></label>' : "") +
           (t === "number" ? '<label class="apf-l">Lowest<input type="number" data-k="min" value="' + (q.min != null ? q.min : "") + '"></label><label class="apf-l">Highest<input type="number" data-k="max" value="' + (q.max != null ? q.max : "") + '"></label>' : "") +
           (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
+          (t === "file" ? '<span class="apf-ck" title="On a phone the front camera opens at once; on a computer the applicant gets a Use my camera button. Allow image types such as jpg,jpeg,png."><input type="checkbox" data-k="capture"' + (q.capture ? " checked" : "") + '> Take a photo with the camera</span>' : "") +
           (t === "file" ? '<label class="apf-l">Allowed file types<input data-k="accept" value="' + esc(q.accept || "pdf,doc,docx") + '"></label><label class="apf-l">Max size (MB)<input type="number" min="1" max="20" data-k="max_mb" value="' + (q.max_mb || 10) + '"></label><label class="apf-l">Max files<input type="number" min="1" max="5" data-k="max_files" value="' + (q.max_files || 1) + '"></label>' : "") +
           (t === "section" || t === "file" ? "" : '<label class="apf-l">Fills the applicant\'s<select data-k="maps">' + opt(APQ_MAPS, q.maps) + '</select></label>') +
           (/^(choice|multi|dropdown|number|date|rating)$/.test(t) ? (function () {
@@ -17499,7 +17500,7 @@
           else if (k === "show_q") { if (v) { q.show_if = q.show_if && q.show_if.q === v ? q.show_if : { q: v, "in": [] }; } else delete q.show_if; }
           else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
           else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
-          else if (k === "required" || k === "other" || k === "col") { if (v) q[k] = true; else delete q[k]; }
+          else if (k === "required" || k === "other" || k === "col" || k === "capture") { if (v) q[k] = true; else delete q[k]; }
           else if (k === "options_from") { if (v) q.options_from = "openings"; else delete q.options_from; }
           else if (v === "") delete q[k]; else q[k] = v;
         });
