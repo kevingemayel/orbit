@@ -10,7 +10,7 @@
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
  * doc.drawings, doc.subs, doc.rfis, doc.ncrs, doc.letters, doc.meetings, doc.trans, pc.list, var.list, proj.wip,
- * proj.retention, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
+ * proj.retention, proj.guarantees, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
  *
  * The shape of a page (every part except title and what is optional):
  *   title     the screen name as the menu shows it
@@ -1823,6 +1823,70 @@ orbitScreenHelp({
     ],
     tips: [
       "Keep budgets up to date. An out-of-date budget makes % complete, and so earned revenue, wrong."
+    ]
+  },
+
+  "proj.guarantees": {
+    title: "Guarantees and LCs",
+    what: "The <b>guarantees register</b> keeps every bank or insurance instrument tied to your contracts: performance guarantees, advance payment guarantees, retention and bid bonds given on your behalf, bonds suppliers give you, and letters of credit opened to pay a supplier. For each one it keeps the issuer and its reference, who asked for it and who can call it, the amount and what it is worth today, when it expires, the last day a claim can be made and where the signed original is. Orbit reminds you before it expires so nothing lapses, or stays open and costs commission, by accident.",
+    when: [
+      "Your bank or insurer issues a guarantee for a contract, or renews one.",
+      "An advance guarantee is reduced as the advance is recovered, or the client releases a guarantee.",
+      "A letter of credit is opened to pay a supplier.",
+      "Before a contract milestone, you want to see every guarantee still running and when each expires."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Commercial &rsaquo; Guarantees and LCs</b> and click <span class='man-key'>New</span>.",
+      "At the top type the reference printed on it, for example <i>RU7026</i>.",
+      "Pick the <b>Kind</b>, here <i>Performance guarantee</i>, and leave <b>Side</b> on <i>Given on our behalf</i>. Type the <b>Issuer</b> (<i>BGFIBank Cameroun</i>), the <b>Applicant</b> (your company) and the <b>Beneficiary</b> (the client), and pick the <b>Project</b>.",
+      "Type the <b>Currency</b> and the <b>Amount</b>, for example XAF 428,683,732, the <b>Issued on</b> and <b>Expires on</b> dates, and where the original is in <b>Original held by</b>.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a number such as <i>GTE/2026/0005</i> and how many days are left before it expires.",
+      "When the bank renews it, type the new date in <b>Expires on</b> and click <span class='man-key'>Renew</span>. When an advance guarantee is reduced, type the new value in <b>Current amount</b> and save: the status becomes <i>Reduced</i>.",
+      "When the client gives back the original or releases it in writing, click <span class='man-key'>Released</span>."
+    ],
+    fields: [
+      ["Reference", "The number printed on the guarantee or LC. Each can be in the register once per company. An email whose subject carries it is linked here.", "optional"],
+      ["Our number", "Orbit's own register number, such as GTE/2026/0005, given on the first save.", "auto"],
+      ["Kind", "Performance, advance payment, retention, bid, warranty, customs, letter of credit, standby LC or other.", "optional"],
+      ["Side", "Given on our behalf: your bank guarantees you to a client. In our favour: a supplier's bond to you, or an LC that pays a supplier.", "optional"],
+      ["Issuer / Applicant / Beneficiary", "Who issued it, on whose behalf, and who can call it.", "optional"],
+      ["Contact / Project / Purchase order", "The company on the other side, the contract it secures, and for an LC the order it pays.", "optional"],
+      ["Currency / Amount", "The face amount when issued.", "required"],
+      ["Current amount", "What it is worth today. Left empty, the face amount. Below the face amount, an Issued guarantee shows as Reduced.", "optional"],
+      ["Issued on / Expires on", "The dates printed on it. Without an expiry date Orbit cannot remind you.", "optional"],
+      ["Claims until", "The last day a demand can be made, when the text gives one.", "optional"],
+      ["Original held by", "Where the signed original is. Banks usually need it back to cancel the guarantee.", "optional"],
+      ["Commission % / Cash margin", "The bank's fee and any cash it blocked, for your follow-up. Nothing is posted.", "optional"],
+      ["Status", "Requested, Issued, Reduced, Released, Expired, Claimed or Cancelled.", "optional"],
+      ["Notes", "Wording, conditions, reductions and renewals.", "optional"],
+      ["Correspondence", "On a saved guarantee, the emails linked to it.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens a blank guarantee."],
+      ["Save", "Saves it as it is on screen."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Delete", "Shown on a saved guarantee to people who can manage the app. Deletes it after a confirmation."],
+      ["Issued", "Shown on a Requested guarantee. Saves it as Issued."],
+      ["Renew", "Shown while it is Issued or Reduced. Saves the new Expires on date you typed; refuses if it is empty."],
+      ["Released / Expired / Claimed", "Shown while it is Issued or Reduced. Saves the new status; reminders stop."],
+      ["Back to issued", "Shown once it is released, expired, claimed or cancelled. Saves it as Issued again."],
+      ["Filters", "Active, Expiring in 60 days or past, No expiry date, Given on our behalf, In our favour, Letters of credit."],
+      ["Group By", "Project, Kind, Issuer or Status."]
+    ],
+    after: "While a guarantee is Issued or Reduced, Orbit sends a reminder 30, 14 and 7 days before it expires, then every morning from 3 days before until you renew it or mark it released, expired or claimed. Running guarantees also show on the Calendar on their expiry date. An email whose subject carries the reference is linked to it. Nothing is posted to the accounts.",
+    links: [
+      { name: "Retention", how: "Money the client holds back; a retention guarantee can replace it.", to: "proj.retention" },
+      { name: "Letters and notices", how: "Client letters about renewing or releasing a guarantee.", to: "doc.letters" },
+      { name: "Progress Certificates", how: "Each certificate recovers part of the advance, which reduces the advance guarantee.", to: "pc.list" }
+    ],
+    mistakes: [
+      ["Enter the amount of the guarantee", "Amount is empty."],
+      ["Enter the currency", "Currency is empty."],
+      ["Type the new expiry date in Expires on, then click Renew", "You clicked Renew with Expires on empty."],
+      ["A guarantee with that reference is already in the register", "The reference is already used in this company. Open that one, or check the number."]
+    ],
+    tips: [
+      "Always fill Expires on and Original held by. Most lapsed or stuck guarantees come from a missing date or an original nobody can find."
     ]
   },
 
