@@ -2870,6 +2870,7 @@
     handleEvInvite();   // /?evinvite=TOKEN -> accept an event-collaboration invite
     handleNotifParam(); // /?notif=ID -> a tapped phone notification opens its record
     pushResync();       // a device that said yes stays registered to whoever is signed in
+    pushNudge();        // first open from the Home Screen icon: offer notifications in one tap
   }
   // Onboarding safety net: a newly created/approved company starts with an empty
   // accounting shell (apply_for_company doesn't seed one), so nothing can post. If the
@@ -4211,6 +4212,33 @@
       var id = new URLSearchParams(location.search).get("notif"); if (!id) return;
       history.replaceState(history.state, "", location.pathname + location.hash);
       if (/^[0-9a-f-]{36}$/.test(id)) openNotifById(id);
+    } catch (e) { }
+  }
+  // Phones never allow a site to raise the Allow box on its own: it has to come
+  // from a tap. So the installed app (Home Screen icon) offers it once, a few
+  // seconds after opening; one tap on "Turn on" shows the phone's own Allow box.
+  // "Not now" waits 14 days; after that it is only in My profile.
+  function pushNudge() {
+    try {
+      if (!pushSupported() || !pushStandalone() || Notification.permission !== "default") return;
+      var k = "orbit_push_nudge", last = +(localStorage.getItem(k) || 0);
+      if (last < 0 || (last && Date.now() - last < 14 * 864e5)) return;
+      setTimeout(async function () {
+        if (Notification.permission !== "default" || document.getElementById("o-pushnudge") || !S.user) return;
+        if (await pushCurrent()) return;
+        var key = ((await (await fetch("/api/send-push", { cache: "no-store" })).json()) || {}).publicKey; if (!key) return;
+        var b = document.createElement("div"); b.id = "o-pushnudge"; b.className = "o-pushnudge"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Notifications");
+        b.innerHTML = '<div class="o-pushnudge-t"><b>Get notifications on this phone?</b><span>New applicants, Claude chats, approvals and your tasks, on your lock screen.</span></div>' +
+          '<div class="o-pushnudge-b"><button class="btn sm" id="pn-later">Not now</button><button class="btn sm pri u-accent" id="pn-on">Turn on</button></div>';
+        document.body.appendChild(b);
+        b.querySelector("#pn-later").onclick = function () { try { localStorage.setItem(k, String(Date.now())); } catch (e) { } b.remove(); };
+        b.querySelector("#pn-on").onclick = async function () {
+          this.disabled = true;
+          try { localStorage.setItem(k, "-1"); } catch (e) { }
+          try { if (await pushEnable()) toast("Notifications are on. Choose what you get in My profile."); } catch (e) { toast("Could not turn on notifications: " + ((e && e.message) || e)); }
+          b.remove();
+        };
+      }, 4000);
     } catch (e) { }
   }
   // My profile > Phone notifications: on/off for this device, what to send, a test.

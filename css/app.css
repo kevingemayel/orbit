@@ -3881,3 +3881,8 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .pf-push-on{font-weight:600;color:var(--good-t)}
 .pf-push-k{display:flex;flex-direction:column;gap:6px}
 .pf-push-b{display:flex;gap:8px;flex-wrap:wrap}
+/* First open from the Home Screen: one-tap offer to turn on notifications */
+.o-pushnudge{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9997;max-width:460px;margin:0 auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.o-pushnudge-t{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.o-pushnudge-t span{color:var(--ink2)}
+.o-pushnudge-b{display:flex;justify-content:flex-end;gap:8px}
