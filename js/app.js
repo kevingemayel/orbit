@@ -149,6 +149,8 @@
   function colPrefs(action) { var p = COL_PREFS[action || "_"] || {}; if (!p.hidden) p.hidden = {}; if (!p.width) p.width = {}; COL_PREFS[action || "_"] = p; return p; }
   function saveColPrefs() { try { localStorage.setItem("orbit_cols", JSON.stringify(COL_PREFS)); } catch (e) { } }
   function colKey(c, i) { return c && c.label ? "L:" + c.label : "#" + i; }
+  // the heading shown for a column: a renamed heading (Rename heading in the column menu, or a shared layout) or its own label
+  function colLabel(c, i) { var l = L && L.cols && L.cols.labels; return (l && l[colKey(c, i)]) || (c && c.label) || ""; }
   // A column can start hidden (c.hide) until the person shows it; the saved preference wins either way.
   function colHidden(c, i) { var h = (L && L.cols && L.cols.hidden) || {}, k = colKey(c, i); return h[k] == null ? !!(c && c.hide) : !!h[k]; }
   var STMT_PRESET_PARTNER = null; // one-shot: preselect this partner when the statement screen next opens
@@ -5614,6 +5616,7 @@
     }
     var _lv = (key && LIST_VIEW[key]) || {};
     var _cp = colPrefs(key);   // per-screen prefs: {hidden, width, size}
+    layoutAdopt(key, _cp);
     applyExtraCols(cfg, _cp);
     L = { cfg: cfg, key: key, all: [], view: (cfg.views === false ? "list" : _lv.view || cfg.defaultView) || "list", page: 0, size: _cp.size || 100, query: "", filters: {}, group: null, sort: null, colGroup: null, colFilters: {}, selMode: false, sel: {}, ncoll: {}, recent: [], cols: _cp, kanbanGroupIdx: _lv.kanbanGroupIdx || 0, kwidth: _lv.kwidth || "m" };
     var _newBtn = document.getElementById("o-new"); if (_newBtn && cfg.onNew) _newBtn.onclick = cfg.onNew;
@@ -5641,7 +5644,7 @@
   function exportListCsv(selectedOnly) {
     var cfg = L.cfg, rows = applyRows(), cols = cfg.columns;
     if (selectedOnly) rows = rows.filter(function (r) { return L.sel[r.id]; });
-    var out = [cols.map(function (c) { return csvCell(c.label); }).join(",")];
+    var out = [cols.map(function (c, i) { return csvCell(colLabel(c, i)); }).join(",")];
     rows.forEach(function (r) { out.push(cols.map(function (c) { return csvCell(htmlToText(c.get(r))); }).join(",")); });
     var csv = "﻿" + out.join("\r\n");
     var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -6042,6 +6045,31 @@
     L.sort = null; L.colGroup = null; L.colFilters = {};   // those point by index, and the indexes just moved
     saveColPrefs(); paintBody();
   }
+  // ---- one column layout for everyone ----
+  // Column choices live in each browser. Make this everyone's layout copies
+  // the order, shown columns, widths, headings and frozen columns into the
+  // company (profile.list_layouts), and every browser takes it the next time
+  // the screen opens. After that a person's own changes stay theirs until the
+  // shared layout is saved again, which every browser then takes once more.
+  function sharedLayout(key) { var p = S.company && S.company.profile, ls = p && p.list_layouts; return (ls && key && ls[key]) || null; }
+  function layoutAdopt(key, cp) {
+    var sl = sharedLayout(key); if (!sl || cp.sv === sl.v) return;
+    cp.order = (sl.order || []).slice(); cp.hidden = Object.assign({}, sl.hidden || {}); cp.width = Object.assign({}, sl.width || {});
+    cp.labels = Object.assign({}, sl.labels || {}); if (sl.freeze != null) cp.freeze = sl.freeze; else delete cp.freeze;
+    cp.sv = sl.v; saveColPrefs();
+  }
+  async function layoutShare(cfg) {
+    if (!confirm("Make this column layout (order, shown columns, widths, headings and frozen columns) the one everyone in " + (S.company.name || "this company") + " sees on " + (cfg.title || "this list") + "? Their own column changes on this screen are replaced once.")) return;
+    var hidden = {}; cfg.columns.forEach(function (c, i) { hidden[colKey(c, i)] = colHidden(c, i) ? 1 : 0; });
+    var lay = { v: Date.now(), order: orderedCols(cfg).map(function (o) { return o.k; }), hidden: hidden, width: Object.assign({}, L.cols.width || {}), labels: Object.assign({}, L.cols.labels || {}) };
+    if (L.cols.freeze != null) lay.freeze = L.cols.freeze;
+    var cur = await sb.from("companies").select("profile").eq("id", S.company.id).maybeSingle();
+    if (cur.error) { toast(errMsg(cur.error)); return; }
+    var prof = (cur.data && cur.data.profile) || {}; prof.list_layouts = prof.list_layouts || {}; prof.list_layouts[L.key] = lay;
+    var r = await sb.from("companies").update({ profile: prof }).eq("id", S.company.id);
+    if (r.error) { toast("Could not share the layout: " + errMsg(r.error)); return; }
+    S.company.profile = prof; L.cols.sv = lay.v; saveColPrefs(); toast("Everyone now gets this layout");
+  }
   // ---- spreadsheet habits, for every list at once ----
   // Columns keep the order the person dragged them into. A column the list did
   // not have when the order was saved falls in at the end.
@@ -6181,7 +6209,7 @@
       var c = o.c, i = o.i;
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "↑" : "↓") + '</span>' : "";
       var on = (L.sort && L.sort.i === i) || (L.colGroup === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
-      return '<th class="' + (c.num ? "num" : "") + '" data-ck="' + esc(colKey(c, i)) + '"><span class="o-th-wrap"><span class="o-th-l">' + esc(c.label) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(c.label) + '" aria-label="Column options for ' + esc(c.label) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
+      return '<th class="' + (c.num ? "num" : "") + '" data-ck="' + esc(colKey(c, i)) + '"><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
     }).join("") + '</tr>';
   }
   var _colStyled = false;
@@ -6193,16 +6221,20 @@
     var extras = cfg.columns.filter(function (c) { return c.extra; });
     var cands = fieldCandidates(cfg);
     dd.innerHTML = '<div class="sec">Show columns</div>' +
-      orderedCols(cfg).map(function (o) { var c = o.c, i = o.i, vis = !colHidden(c, i); return '<button class="it" data-ci="' + i + '">' + (vis ? "&#10003; " : '<span style="opacity:0">&#10003;</span> ') + esc(c.label || ("Column " + (i + 1))) + (c.extra ? ' <span class="o-colf-n">added</span>' : "") + '</button>'; }).join("") +
+      orderedCols(cfg).map(function (o) { var c = o.c, i = o.i, vis = !colHidden(c, i); return '<button class="it" data-ci="' + i + '">' + (vis ? "&#10003; " : '<span style="opacity:0">&#10003;</span> ') + esc(colLabel(c, i) || ("Column " + (i + 1))) + (c.extra ? ' <span class="o-colf-n">added</span>' : "") + '</button>'; }).join("") +
       (extras.length ? '<div class="sep"></div><div class="sec">Added fields</div>' + extras.map(function (c) { return '<button class="it" data-rm="' + esc(c.extra) + '">&times; Remove ' + esc(c.label) + '</button>'; }).join("") : "") +
       '<div class="sep"></div><div class="sec">Add a field from the record</div>' +
       (cands.length ? '<div class="o-addf"><select class="o-addf-sel" aria-label="Field to add">' + cands.map(function (c) { var lab = c.label || humanizeField(c.field); if (c.field.indexOf("spec.") === 0) lab += " (attribute)"; return '<option value="' + esc(c.field) + '" data-t="' + c.type + '" data-label="' + esc(c.label || humanizeField(c.field)) + '">' + esc(lab) + '</option>'; }).join("") + '</select><button type="button" class="btn sm o-addf-btn">Add</button></div>' : '<div class="o-addf-none">Every field of this record is already a column.</div>') +
-      '<div class="sep"></div><button class="it" data-a="reset">Reset columns, widths &amp; added fields</button>';
+      '<div class="sep"></div><button class="it" data-a="reset">Reset columns, widths &amp; added fields</button>' +
+      (sharedLayout(L.key) ? '<button class="it" data-a="shared">Use the layout shared with everyone</button>' : '') +
+      (canManageApp(S.app) ? '<button class="it" data-a="share">Make this everyone\'s layout</button>' : '');
     dd.querySelectorAll("[data-ci]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.ci, k = colKey(cfg.columns[i], i), hiding = !colHidden(cfg.columns[i], i); if (hiding && visibleCols(cfg).length <= 1) { toast("Keep at least one column showing"); return; } if (hiding) L.cols.hidden[k] = 1; else L.cols.hidden[k] = 0; saveColPrefs(); paintBody(); openColsDropdown(btn); }; });
     dd.querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { removeExtraCol(cfg, b.dataset.rm); openColsDropdown(btn); }; });
     var addBtn = dd.querySelector(".o-addf-btn");
     if (addBtn) addBtn.onclick = function (e) { e.stopPropagation(); var sel = dd.querySelector(".o-addf-sel"), op = sel.options[sel.selectedIndex]; if (!op) return; addExtraCol(cfg, { field: op.value, type: op.dataset.t, label: op.dataset.label }); openColsDropdown(btn); };
     var selEl = dd.querySelector(".o-addf-sel"); if (selEl) selEl.onclick = function (e) { e.stopPropagation(); };
+    var shU = dd.querySelector('[data-a="shared"]'); if (shU) shU.onclick = function () { L.cols.sv = null; layoutAdopt(L.key, L.cols); L.sort = null; L.colGroup = null; L.colFilters = {}; saveColPrefs(); closeDropdowns(); paintBody(); toast("Shared layout applied"); };
+    var shS = dd.querySelector('[data-a="share"]'); if (shS) shS.onclick = function () { closeDropdowns(); layoutShare(cfg); };
     dd.querySelector('[data-a="reset"]').onclick = function () { L.cols.hidden = {}; L.cols.width = {}; L.cols.order = []; L.cols.extra = []; cfg.columns = cfg.columns.filter(function (c) { return !c.extra; }); L.sort = null; L.colGroup = null; L.colFilters = {}; saveColPrefs(); paintBody(); closeDropdowns(); };
     document.body.appendChild(dd);
   }
@@ -6235,13 +6267,14 @@
     L.all.forEach(function (row) { var v = colText(c, row); if (!(v in vals)) { vals[v] = 0; order.push(v); } vals[v]++; });
     order.sort(keyCmp);
     var cf = L.colFilters[i] || null;
-    dd.innerHTML = '<div class="sec">' + esc(c.label) + '</div>' +
+    dd.innerHTML = '<div class="sec">' + esc(colLabel(c, i)) + '</div>' +
       '<button class="it" data-a="asc">' + (asc ? "✓ " : "") + '&#8593; Sort ascending</button>' +
       '<button class="it" data-a="desc">' + (desc ? "✓ " : "") + '&#8595; Sort descending</button>' +
       ((L.sort && L.sort.i === i) ? '<button class="it" data-a="nosort">Clear sort</button>' : '') +
       '<div class="sep"></div>' +
       '<button class="it" data-a="group">' + (isG ? "✓ Grouped &ndash; ungroup" : "Group by this column") + '</button>' +
       '<button class="it" data-a="hide">Hide this column</button>' +
+      '<button class="it" data-a="rename">Rename heading...</button>' +
       '<button class="it" data-a="left">&#8592; Move left</button><button class="it" data-a="right">Move right &#8594;</button>' +
       '<div class="sep"></div><div class="sec">Filter values</div>' +
       '<div class="o-colf-tools"><input class="o-colf-q" placeholder="Search values..."><button class="o-colf-all" data-a="selall">All</button><button class="o-colf-all" data-a="selnone">None</button></div>' +
@@ -6253,6 +6286,12 @@
     var ns = dd.querySelector('[data-a="nosort"]'); if (ns) ns.onclick = function () { L.sort = null; paintBody(); closeDropdowns(); };
     dd.querySelector('[data-a="group"]').onclick = function () { L.colGroup = (L.colGroup === i ? null : i); L.group = null; L.page = 0; paintBody(); closeDropdowns(); };
     dd.querySelector('[data-a="hide"]').onclick = function () { if (visibleCols(cfg).length <= 1) { toast("Keep at least one column showing"); closeDropdowns(); return; } L.cols.hidden[colKey(c, i)] = 1; saveColPrefs(); paintBody(); closeDropdowns(); };
+    dd.querySelector('[data-a="rename"]').onclick = function () {
+      closeDropdowns(); var k = colKey(c, i), now = colLabel(c, i);
+      var v = prompt("Heading for this column (leave empty for the original, " + c.label + ")", now); if (v == null) return;
+      L.cols.labels = L.cols.labels || {}; v = v.trim(); if (!v || v === c.label) delete L.cols.labels[k]; else L.cols.labels[k] = v;
+      saveColPrefs(); paintBody();
+    };
     var _vis = visibleCols(cfg), _vi = _vis.map(function (o) { return o.i; }).indexOf(i);
     dd.querySelector('[data-a="left"]').onclick = function () { if (_vi > 0) moveCol(cfg, colKey(c, i), colKey(_vis[_vi - 1].c, _vis[_vi - 1].i), false); closeDropdowns(); };
     dd.querySelector('[data-a="right"]').onclick = function () { if (_vi < _vis.length - 1) moveCol(cfg, colKey(c, i), colKey(_vis[_vi + 1].c, _vis[_vi + 1].i), true); closeDropdowns(); };
@@ -6382,7 +6421,11 @@
     if (o.c.num) return 90;
     return Math.max(110, Math.min(220, String(o.c.label || "").length * 8 + 60));
   }
-  function svEditable(cfg, c) { return !!((cfg.editTable || cfg.table) && c && c.edit && c.edit.field && canManageApp(S.app)); }
+  // a column edits in the grid through c.gridEdit when it has one (a key inside a
+  // jsonb field such as answers, which the list's own inline editor cannot write), else c.edit
+  function svEd(c) { return c && (c.gridEdit || c.edit); }
+  function svGet(row, e) { return e.key ? (row[e.field] || {})[e.key] : row[e.field]; }
+  function svEditable(cfg, c) { var e = svEd(c); return !!((cfg.editTable || cfg.table) && e && e.field && canManageApp(S.app)); }
   function svFreeze() { var f = L.cols.freeze; return f == null ? (L.cfg && L.cfg.freeze != null ? +L.cfg.freeze : 1) : +f; }
   function svColName(n) { var s = ""; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
   function svClamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -6397,9 +6440,9 @@
     var head = '<tr><th class="o-sv-rn o-sv-corner" scope="col" aria-label="Row number"></th>' + cols.map(function (o, k) {
       var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "";
-      return '<th scope="col" class="' + (c.num ? "num " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (k < fz ? ' style="left:' + lefts[k] + 'px"' : "") + ' title="' + esc(c.label) + '">' +
-        '<span class="o-sv-letter" aria-hidden="true">' + svColName(k) + '</span><span class="o-sv-hl">' + esc(c.label) + srt + '</span>' +
-        '<button type="button" class="o-sv-menu' + (on ? " on" : "") + '" data-ci="' + i + '" aria-label="Sort or filter ' + esc(c.label) + '" title="Sort or filter ' + esc(c.label) + '">&#9662;</button>' +
+      return '<th scope="col" class="' + (c.num ? "num " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (k < fz ? ' style="left:' + lefts[k] + 'px"' : "") + ' title="' + esc(colLabel(c, i)) + '">' +
+        '<span class="o-sv-letter" aria-hidden="true">' + svColName(k) + '</span><span class="o-sv-hl">' + esc(colLabel(c, i)) + srt + '</span>' +
+        '<button type="button" class="o-sv-menu' + (on ? " on" : "") + '" data-ci="' + i + '" aria-label="Sort or filter ' + esc(colLabel(c, i)) + '" title="Sort or filter ' + esc(colLabel(c, i)) + '">&#9662;</button>' +
         '<span class="o-sv-rs" data-k="' + k + '" title="Drag to resize"></span></th>';
     }).join("") + '</tr>';
     var colgroup = '<colgroup><col style="width:' + SV_RN + 'px">' + cols.map(function (o) { return '<col style="width:' + svWidth(o) + 'px">'; }).join("") + '</colgroup>';
@@ -6462,7 +6505,7 @@
     if (!ref || !cols) return;
     var r = rows[g.r], o = cols[g.c];
     ref.textContent = rows.length ? svColName(g.c) + (g.r + 1) : "";
-    val.textContent = r && o ? (o.c.label + ":  " + colText(o.c, r)) : "";
+    val.textContent = r && o ? (colLabel(o.c, o.i) + ":  " + colText(o.c, r)) : "";
     var rg = svRange(), cells = (rg.r1 - rg.r0 + 1) * (rg.c1 - rg.c0 + 1), stat = rows.length.toLocaleString() + (rows.length === 1 ? " row" : " rows");
     if (L.all && rows.length !== L.all.length) stat += " of " + L.all.length.toLocaleString();
     if (cells > 1 && rows.length) {
@@ -6531,16 +6574,16 @@
     if (k === "Enter" || k === "F2") { e.preventDefault(); if (svEditable(L.cfg, cols[g.c].c)) svEdit(); else if (k === "Enter") svOpenRow(g.r); return; }
     if (k === "Escape") { if (g.ar !== g.r || g.ac !== g.c) { e.preventDefault(); svSelect(g.r, g.c, false); } return; }
     if ((k === "Delete" || k === "Backspace") && !mod) { e.preventDefault(); svClear(); return; }
-    if (k === " " && !mod) { var cc = cols[g.c].c; if (svEditable(L.cfg, cc) && cc.edit.type === "checkbox") { e.preventDefault(); svSave([{ row: rows[g.r], col: cc, val: !rows[g.r][cc.edit.field] }]); return; } }
+    if (k === " " && !mod) { var cc = cols[g.c].c; if (svEditable(L.cfg, cc) && svEd(cc).type === "checkbox") { e.preventDefault(); svSave([{ row: rows[g.r], col: cc, val: !svGet(rows[g.r], svEd(cc)) }]); return; } }
     if (k.length === 1 && !mod && !e.altKey) {
       var col = cols[g.c].c;
-      if (svEditable(L.cfg, col) && col.edit.type !== "checkbox") { e.preventDefault(); svEdit(col.edit.type === "select" ? null : k); }
+      if (svEditable(L.cfg, col) && svEd(col).type !== "checkbox") { e.preventDefault(); svEdit(svEd(col).type === "select" ? null : k); }
     }
   }
   // in-place editor over the active cell; typed starts it with that key in place of the value
   function svEdit(typed) {
     var g = L.gs, cfg = L.cfg, row = L.gsRows[g.r], col = L.gsCols[g.c].c; if (!row || !svEditable(cfg, col)) return;
-    var e = col.edit, cur = row[e.field];
+    var e = svEd(col), cur = svGet(row, e);
     if (e.type === "checkbox") { svSave([{ row: row, col: col, val: !cur }]); return; }
     var td = document.querySelector('#o-sv-tb tr[data-ri="' + g.r + '"] td[data-k="' + g.c + '"]'); if (!td) return;
     var ed;
@@ -6553,7 +6596,7 @@
       ed.type = e.type === "number" ? "number" : e.type === "date" ? "date" : "text"; if (e.type === "number") ed.step = "any";
       ed.value = typed != null ? typed : (cur == null ? "" : cur);
     }
-    ed.className = "o-sv-editor"; ed.setAttribute("aria-label", col.label);
+    ed.className = "o-sv-editor"; ed.setAttribute("aria-label", colLabel(col, L.gsCols[g.c].i));
     var box = td.querySelector(".o-sv-c"); box.innerHTML = ""; box.appendChild(ed); td.classList.add("o-sv-editing");
     ed.focus(); if (typed == null && ed.select) try { ed.select(); } catch (x) { }
     var done = false;
@@ -6578,7 +6621,7 @@
   }
   // turns typed or pasted text into the value a column stores; undefined when it does not fit
   function svCoerce(col, text) {
-    var e = col.edit, t = String(text == null ? "" : text).trim();
+    var e = svEd(col), t = String(text == null ? "" : text).trim();
     if (e.type === "checkbox") { if (/^(true|yes|y|1|x|✓)$/i.test(t)) return true; if (/^(false|no|n|0|)$/i.test(t)) return false; return undefined; }
     if (e.type === "number") { if (t === "") return null; var n = numify(t); return n == null ? undefined : n; }
     if (e.type === "select") {
@@ -6592,7 +6635,13 @@
   // saves changed cells, one update per record, and redraws them
   async function svSave(changes) {
     var cfg = L.cfg, table = cfg.editTable || cfg.table, byRow = {}, order = [];
-    changes.forEach(function (ch) { var id = ch.row.id; if (!byRow[id]) { byRow[id] = { row: ch.row, patch: {} }; order.push(id); } byRow[id].patch[ch.col.edit.field] = ch.val; });
+    changes.forEach(function (ch) {
+      var id = ch.row.id, e = svEd(ch.col); if (!byRow[id]) { byRow[id] = { row: ch.row, patch: {} }; order.push(id); }
+      var pt = byRow[id].patch;
+      // a key inside a jsonb field writes the whole object back with that one key changed
+      if (e.key) { pt[e.field] = pt[e.field] || Object.assign({}, ch.row[e.field] || {}); if (ch.val == null) delete pt[e.field][e.key]; else pt[e.field][e.key] = ch.val; }
+      else pt[e.field] = ch.val;
+    });
     if (!order.length) return;
     var myL = L, failed = 0, firstErr = null, done = 0;
     for (var i = 0; i < order.length; i += 8) {
@@ -6612,8 +6661,8 @@
   function svClear() {
     var rg = svRange(), cfg = L.cfg, ch = [];
     for (var ri = rg.r0; ri <= rg.r1; ri++) for (var k = rg.c0; k <= rg.c1; k++) {
-      var c = L.gsCols[k].c; if (!svEditable(cfg, c) || c.edit.type === "select" || c.edit.type === "checkbox") continue;
-      var row = L.gsRows[ri]; if (row[c.edit.field] != null && row[c.edit.field] !== "") ch.push({ row: row, col: c, val: null });
+      var c = L.gsCols[k].c; if (!svEditable(cfg, c) || svEd(c).type === "select" || svEd(c).type === "checkbox") continue;
+      var row = L.gsRows[ri], cv = svGet(row, svEd(c)); if (cv != null && cv !== "") ch.push({ row: row, col: c, val: null });
     }
     if (!ch.length) { toast("Nothing here can be cleared"); return; }
     if (ch.length > 1 && !confirm("Clear " + ch.length + " cells? This saves straight away.")) return;
@@ -6642,7 +6691,7 @@
       if (src === undefined) continue;
       if (!svEditable(cfg, c)) { skipped++; continue; }
       var v = svCoerce(c, src); if (v === undefined) { skipped++; continue; }
-      var row = L.gsRows[ri]; if (String(row[c.edit.field] == null ? "" : row[c.edit.field]) === String(v == null ? "" : v)) continue;
+      var row = L.gsRows[ri], cv = svGet(row, svEd(c)); if (String(cv == null ? "" : cv) === String(v == null ? "" : v)) continue;
       ch.push({ row: row, col: c, val: v });
     }
     if (!ch.length) { toast(skipped ? "Nothing pasted: those cells cannot be edited here, or the values do not fit them" : "Nothing changed"); return; }
@@ -17069,6 +17118,13 @@
     (forms || []).forEach(function (f) { (f.questions || []).forEach(function (q) { if (q && q.id && q.type !== "section" && !seen[q.id]) { seen[q.id] = 1; out.push(q); } }); });
     return out;
   }
+  var AP_OFFICE_KEYS = { "Excel status": 1, "Excel description": 1, "Excel history": 1 };
+  // age in years with two decimals, worked out from the date-of-birth answer, as a spreadsheet formula would
+  function apAge(a) {
+    var d = (a.answers || {}).dob; if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return "";
+    var y = (Date.now() - new Date(d.slice(0, 10) + "T00:00:00").getTime()) / (365.25 * 86400000);
+    return y > 0 && y < 120 ? y.toFixed(2) : "";
+  }
   function cfgApplicants() {
     var forms = [];
     var core = { name: 1, first_name: 1, last_name: 1, email: 1, phone: 1, position: 1 };
@@ -17076,7 +17132,7 @@
       title: "Applicants", pageSize: 100, table: "applicants", editTable: "applicants", defaultView: "grid", freeze: 2,
       fetch: function () {
         return Promise.all([
-          allRows(function () { return sb.from("applicants").select("*, hr_jobs(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }); }),
+          allRows(function () { return sb.from("applicants").select("*, hr_jobs(name)").eq("company_id", S.company.id).order("applied_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id"); }),
           sb.from("applicant_forms").select("id,title,questions").eq("company_id", S.company.id).order("created_at")
         ]).then(function (res) {
           forms = (res[1] && res[1].data) || [];
@@ -17085,18 +17141,29 @@
             cfg._qcols = true;
             apQuestionList(forms).forEach(function (q) {
               if (q.maps && core[q.maps]) return;
-              cfg.columns.push({ label: q.label, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
+              // two questions with one heading (Position applied for, Position at the last job) need two names: the second is "Position 2"
+              var lab = q.label || q.id, n = 2, taken = function (l) { return cfg.columns.some(function (c) { return c.label === l; }); };
+              while (taken(lab)) lab = (q.label || q.id) + " " + (n++);
+              cfg.columns.push({ label: lab, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
                 get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
             });
           }
           // answers kept under keys no form asks (an import's own columns, e.g. "Excel status") get columns too
           var rows = res[0] || [], known = {};
           apQuestionList(forms).forEach(function (q) { known[q.id] = 1; });
+          known["Completion time"] = 1;   // has its own column
           cfg.columns.forEach(function (c) { if (c.key && c.key.indexOf("x_") === 0) known[c.key.slice(2)] = 1; });
           var extra = [];
           rows.forEach(function (a) { Object.keys(a.answers || {}).forEach(function (k) { if (!known[k]) { known[k] = 1; extra.push(k); } }); });
+          var labels = {}; cfg.columns.forEach(function (c) { labels[c.label] = 1; });
           extra.sort().forEach(function (k) {
-            cfg.columns.push({ label: k, key: "x_" + k, hide: true, get: function (a) { return esc(apAnswerText((a.answers || {})[k])); } });
+            // an import's own columns keep the import's heading: "Excel status" shows as Status
+            var lab = k.replace(/^Excel (.)/, function (m, c) { return c.toUpperCase(); }); if (labels[lab]) lab = k; labels[lab] = 1;
+            var col = { label: lab, key: "x_" + k, hide: true, get: function (a) { return esc(apAnswerText((a.answers || {})[k])); } };
+            // what the office wrote about the person (status, description, history) can be changed in the spreadsheet;
+            // what the applicant answered stays as they wrote it
+            if (AP_OFFICE_KEYS[k]) col.gridEdit = { field: "answers", key: k, type: "text" };
+            cfg.columns.push(col);
           });
           return rows;
         });
@@ -17104,7 +17171,11 @@
       searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.phone || "") + " " + (a.position || "") + " " + (a.source || "") + " " + JSON.stringify(a.answers || {}); },
       columns: [
         { label: "Applied", key: "applied", get: function (a) { return '<span class="muted">' + esc(a.applied_date || (a.created_at || "").slice(0, 10)) + '</span>'; } },
+        { label: "Completion time", key: "completed", hide: true, get: function (a) { var t = (a.answers || {})["Completion time"] || String(a.created_at || "").replace("T", " "); return '<span class="muted">' + esc(String(t).slice(0, 16)) + '</span>'; } },
         { label: "Name", key: "name", width: 200, edit: { field: "name", type: "text" }, get: function (a) { return '<b>' + esc(a.name) + '</b>'; } },
+        { label: "First name", key: "first_name", hide: true, get: function (a) { var v = (a.answers || {}).first_name; return esc(v != null ? apAnswerText(v) : String(a.name || "").split(" ")[0]); } },
+        { label: "Last name", key: "last_name", hide: true, get: function (a) { var v = (a.answers || {}).last_name; return esc(v != null ? apAnswerText(v) : String(a.name || "").split(" ").slice(1).join(" ")); } },
+        { label: "Age", key: "age", num: true, hide: true, get: function (a) { return esc(apAge(a)); } },
         { label: "Position", key: "position", get: function (a) { return esc(a.hr_jobs ? a.hr_jobs.name : (a.position || "")); } },
         { label: "Stage", key: "stage", edit: { field: "stage", type: "select", options: APP_STAGES.map(function (s) { return [s[0], s[1]]; }) }, get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
         { label: "Score", key: "score", num: true, get: function (a) { return a.score == null ? '<span class="muted">-</span>' : esc(String(Number(a.score))); } },
