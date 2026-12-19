@@ -258,13 +258,49 @@
       var fr = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {};
       Object.keys(COL_PREFS).forEach(function (k) {
         var mine = COL_PREFS[k], j = JSON.stringify(mine); if (j === COL_SNAP[k]) return;
-        var m = colMerge(mine, JSON.parse(COL_SNAP[k] || "{}"), fr[k] || {});
+        var m = colMerge(mine, JSON.parse(COL_SNAP[k] || "{}"), fr[k] || {}); m._t = Date.now();
         // the open screen keeps the same object, now holding the other tab's changes too
         Object.keys(mine).forEach(function (f) { if (!(f in m)) delete mine[f]; }); Object.assign(mine, m);
-        fr[k] = mine; COL_SNAP[k] = JSON.stringify(mine);
+        fr[k] = mine; COL_SNAP[k] = JSON.stringify(mine); prefsPush(k, mine);
       });
       localStorage.setItem("orbit_cols", JSON.stringify(fr));
     } catch (e) { }
+  }
+  // ---- list settings follow the person, not the browser ----
+  // Each screen's settings (orbit_cols[key]) and the list view per screen (orbit_listview) are also kept
+  // in user_list_prefs with the account. At sign-in the newer copy wins (_t, ms), so a new browser
+  // gets them and a browser with newer changes sends them up. Saves go up a moment after the change.
+  var PREFS_Q = {}, PREFS_TMR = null, PREFS_OFF = false;
+  function prefsPush(k, v) {
+    if (PREFS_OFF || !S.user) return;
+    PREFS_Q[k] = v; clearTimeout(PREFS_TMR); PREFS_TMR = setTimeout(prefsFlush, 1200);
+  }
+  async function prefsFlush() {
+    var keys = Object.keys(PREFS_Q); if (!keys.length || !S.user) return;
+    var rows = keys.map(function (k) { return { user_id: S.user.id, key: k, prefs: PREFS_Q[k], updated_at: new Date().toISOString() }; }); PREFS_Q = {};
+    try { var r = await sb.from("user_list_prefs").upsert(rows, { onConflict: "user_id,key" }); if (r.error && /user_list_prefs|relation|schema cache/i.test(r.error.message || "")) PREFS_OFF = true; } catch (e) { }
+  }
+  window.addEventListener("pagehide", function () { if (Object.keys(PREFS_Q).length) prefsFlush(); });
+  async function prefsPull() {
+    if (!S.user) return;
+    var r; try { r = await sb.from("user_list_prefs").select("key,prefs").eq("user_id", S.user.id); } catch (e) { return; }
+    if (r.error) { if (/user_list_prefs|relation|schema cache/i.test(r.error.message || "")) PREFS_OFF = true; return; }
+    var have = {}, changed = false;
+    (r.data || []).forEach(function (row) {
+      var k = row.key, v = row.prefs || {}; have[k] = 1;
+      if (k === "__listview") {
+        if ((v._t || 0) > (LIST_VIEW._t || 0)) { LIST_VIEW = v; try { localStorage.setItem("orbit_listview", JSON.stringify(v)); } catch (e) { } }
+        else if ((LIST_VIEW._t || 0) > (v._t || 0)) prefsPush(k, LIST_VIEW);
+        return;
+      }
+      var mine = COL_PREFS[k];
+      if (!mine || (mine._t || 0) < (v._t || 0)) { COL_PREFS[k] = v; COL_SNAP[k] = JSON.stringify(v); changed = true; }
+      else if ((mine._t || 0) > (v._t || 0)) prefsPush(k, mine);
+    });
+    // what this browser has and the account does not yet goes up once
+    Object.keys(COL_PREFS).forEach(function (k) { if (!have[k]) prefsPush(k, COL_PREFS[k]); });
+    if (!have.__listview && Object.keys(LIST_VIEW).length) prefsPush("__listview", LIST_VIEW);
+    if (changed) try { var fr = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {}; Object.keys(COL_PREFS).forEach(function (k) { fr[k] = COL_PREFS[k]; }); localStorage.setItem("orbit_cols", JSON.stringify(fr)); } catch (e) { }
   }
   function colKey(c, i) { return c && c.label ? "L:" + c.label : "#" + i; }
   // the heading shown for a column: a renamed heading (Rename heading in the column menu, or a shared layout) or its own label
@@ -2796,6 +2832,7 @@
     if (!sess) { renderLogin("in"); return; }
     S.user = sess.user;
     S.profile = (await sb.from("profiles").select("*").eq("id", S.user.id).maybeSingle()).data || {};
+    await prefsPull();   // this person's list settings from their account, so they follow them to any browser
     S.companies = (await sb.from("companies").select("*").order("name")).data || [];
     // platform (operator) support access: am I an operator, and which orgs are truly mine?
     try {
@@ -5868,7 +5905,7 @@
       };
     });
   }
-  function saveListView() { var k = (L && L.key) || S.action; if (k) { LIST_VIEW[k] = { view: L.view, kanbanGroupIdx: L.kanbanGroupIdx, kwidth: L.kwidth }; try { localStorage.setItem("orbit_listview", JSON.stringify(LIST_VIEW)); } catch (e) { } } }
+  function saveListView() { var k = (L && L.key) || S.action; if (k) { LIST_VIEW[k] = { view: L.view, kanbanGroupIdx: L.kanbanGroupIdx, kwidth: L.kwidth }; LIST_VIEW._t = Date.now(); try { localStorage.setItem("orbit_listview", JSON.stringify(LIST_VIEW)); } catch (e) { } prefsPush("__listview", LIST_VIEW); } }
   // One list engine for every table in Orbit. Normally it owns the whole screen
   // (title bar, toolbar, body). Give it cfg.host and it lives inside another page
   // instead, the guest list inside an event for one, with the same toolbar, the
