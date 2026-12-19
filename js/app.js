@@ -17261,11 +17261,17 @@
   // form (Recruitment > Application forms). A website applicant carries every
   // answer in applicants.answers, keyed by question id, and the CV as a media file.
   var APP_STAGES = [["new", "New"], ["screening", "Screening"], ["interview", "Interview"], ["offer", "Offer"], ["hired", "Hired"], ["rejected", "Rejected"]];
-  var APQ_TYPES = [["section", "Section heading"], ["text", "Short answer"], ["textarea", "Long answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "Choice (pick one)"], ["multi", "Choice (pick several)"], ["dropdown", "Dropdown"], ["rating", "Rating"], ["file", "File upload"]];
+  var APQ_TYPES = [["section", "Section heading"], ["text", "Short answer"], ["textarea", "Long answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "Choice (pick one)"], ["multi", "Choice (pick several)"], ["dropdown", "Dropdown"], ["rating", "Rating"], ["file", "File upload"], ["address", "Address (country, state, city, street)"]];
   var APQ_MAPS = [["", "(nothing)"], ["name", "Applicant name"], ["first_name", "First name"], ["last_name", "Last name"], ["email", "Email"], ["phone", "Phone"], ["position", "Position applied for"]];
   function appStageLabel(s) { var m = APP_STAGES.filter(function (x) { return x[0] === s; })[0]; return m ? m[1] : s; }
   // an answer as text: lists joined, dates as typed, nothing as ""
-  function apAnswerText(v) { return v == null ? "" : Array.isArray(v) ? v.join(", ") : String(v); }
+  function apAnswerText(v) {
+    if (v == null) return "";
+    if (Array.isArray(v)) return v.join(", ");
+    // an address question's answer: street, building, floor, city, state, country
+    if (typeof v === "object") return ["street", "building", "floor", "city", "state", "country"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
+    return String(v);
+  }
   // every question of the company's forms, in form order, one entry per question id
   function apQuestionList(forms) {
     var seen = {}, out = [];
@@ -17315,6 +17321,11 @@
               while (taken(lab)) lab = (q.label || q.id) + " " + (n++);
               cfg.columns.push({ label: lab, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
                 get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
+              // an address also gets one column per list, so applicants can be filtered by country, state or city
+              if (q.type === "address") [["country", "Country"], ["state", "State"], ["city", "City"]].forEach(function (pt) {
+                cfg.columns.push({ label: lab + ": " + pt[1], key: "q_" + q.id + "_" + pt[0], hide: !q.col,
+                  get: function (a) { var v = (a.answers || {})[q.id]; return esc(v && typeof v === "object" && v[pt[0]] ? v[pt[0]] : ""); } });
+              });
             });
           }
           // answers kept under keys no form asks (an import's own columns, e.g. "Excel status") get columns too
@@ -17476,6 +17487,8 @@
           (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span>' +
             '<span class="apf-ck" title="The positions published under Website > Careers replace the choices above. When none is published, the choices above are used."><input type="checkbox" data-k="options_from"' + (q.options_from === "openings" ? " checked" : "") + '> Use the open positions (Website &gt; Careers) as the choices</span></label>' : "") +
           (t === "phone" ? '<label class="apf-l">Country code shown first<input data-k="country_code" value="' + esc(q.country_code || "") + '" placeholder="+961" maxlength="6"></label><label class="apf-l">Area code example<input data-k="area_example" value="' + esc(q.area_example || "") + '" placeholder="03" maxlength="6"></label><label class="apf-l">Number example<input data-k="number_example" value="' + esc(q.number_example || "") + '" placeholder="123 456" maxlength="20"></label>' : "") +
+          (t === "address" ? '<label class="apf-l">Country chosen first (two-letter code, for example LB)<input data-k="country" value="' + esc(q.country || "") + '" placeholder="LB" maxlength="2"></label>' : "") +
+          (t === "section" ? "" : '<span class="apf-ck" title="No longer asked on the form, but old answers keep their column and their score"><input type="checkbox" data-k="retired"' + (q.retired ? " checked" : "") + '> Retired (not asked any more)</span>') +
           (t === "number" ? '<label class="apf-l">Lowest<input type="number" data-k="min" value="' + (q.min != null ? q.min : "") + '"></label><label class="apf-l">Highest<input type="number" data-k="max" value="' + (q.max != null ? q.max : "") + '"></label>' : "") +
           (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
           (t === "file" ? '<span class="apf-ck" title="On a phone the front camera opens at once; on a computer the applicant gets a Use my camera button. Allow image types such as jpg,jpeg,png."><input type="checkbox" data-k="capture"' + (q.capture ? " checked" : "") + '> Take a photo with the camera</span>' : "") +
@@ -17510,7 +17523,7 @@
           else if (k === "show_q") { if (v) { q.show_if = q.show_if && q.show_if.q === v ? q.show_if : { q: v, "in": [] }; } else delete q.show_if; }
           else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
           else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
-          else if (k === "required" || k === "other" || k === "col" || k === "capture") { if (v) q[k] = true; else delete q[k]; }
+          else if (k === "required" || k === "other" || k === "col" || k === "capture" || k === "retired") { if (v) q[k] = true; else delete q[k]; }
           else if (k === "options_from") { if (v) q.options_from = "openings"; else delete q.options_from; }
           else if (v === "") delete q[k]; else q[k] = v;
         });

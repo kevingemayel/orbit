@@ -22,6 +22,11 @@
   "use strict";
   var SB = "https://hlkwzbkgkwywomuvilwe.supabase.co";
   var KEY = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
+  // where this script was loaded from; the country, state and city lists sit beside it in /geo
+  var BASE = ((document.currentScript && document.currentScript.src) || "https://orbit.spacework.ai/js/orbit-apply.js").replace(/\/js\/[^\/]*$/, "");
+  var GEO = {};
+  function geo(name) { return GEO[name] || (GEO[name] = fetch(BASE + "/geo/" + name + ".json").then(function (r) { if (!r.ok) throw new Error("geo"); return r.json(); }).catch(function (e) { delete GEO[name]; throw e; })); }
+  var ADDR_CSS = ".oa-addr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.oa-addr>*{min-width:0;width:100%;box-sizing:border-box}@media(max-width:560px){.oa-addr{grid-template-columns:1fr}}";
   // a phone answer is three boxes in a row: country code, area code, number
   // (boxes may shrink, so the row never pushes a phone screen wider than itself)
   var TEL_CSS = ".oa-q{min-width:0}.oa-tel{display:flex;gap:8px;align-items:stretch;max-width:34em;min-width:0}.oa-tel>*{min-width:0}.oa-tel .oa-cc{flex:0 1 10.5em;width:auto}.oa-tel .oa-area{flex:0 1 5.5em;width:auto}.oa-tel .oa-num{flex:1 1 6em;width:auto}";
@@ -52,7 +57,7 @@
     ".oa-btn{margin-top:22px;padding:12px 22px;border:0;border-radius:6px;background:#1e1c1d;color:#fff;font:inherit;font-weight:600;cursor:pointer}.oa-btn[disabled]{opacity:.6;cursor:wait}" +
     ".oa-alert{padding:14px 16px;border-radius:6px;margin:14px 0}.oa-ok{background:#e8f6ee;color:#14532d}.oa-no{background:#fdecea;color:#7f1d1d}" +
     ".oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" +
-    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS + CAM_CSS;
+    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS + CAM_CSS + ADDR_CSS;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function rpc(fn, body) {
@@ -77,7 +82,7 @@
     if (!document.getElementById(sid)) {
       // unstyled still needs hidden questions to stay hidden and the spam trap off screen
       var st = document.createElement("style"); st.id = sid;
-      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS + NAV_CSS + CAM_CSS : CSS;
+      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS + NAV_CSS + CAM_CSS + ADDR_CSS : CSS;
       document.head.appendChild(st);
     }
     el.innerHTML = '<p class="oa-load" role="status">Loading the application form...</p>';
@@ -88,7 +93,7 @@
   }
 
   function render(el, f, company, key, cls) {
-    var qs = f.questions || [], uid = "oa" + Math.random().toString(36).slice(2, 7);
+    var qs = (f.questions || []).filter(function (q) { return q && !q.retired; }), uid = "oa" + Math.random().toString(36).slice(2, 7);
     var h = '<form class="oa" novalidate>' + (el.hasAttribute("data-hide-title") ? "" : '<h2 class="oa-title">' + esc(f.title) + '</h2>') +
       (f.intro ? '<p class="oa-intro">' + esc(f.intro) + '</p>' : "") +
       '<div class="oa-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="oa_hp" tabindex="-1" autocomplete="off"></label></div>';
@@ -104,7 +109,7 @@
       pageOf[q.id] = pg; pgUsed = true;
       if (q.type === "section") { closeGrid(); h += '<div class="oa-secw" data-q="' + esc(q.id) + '"><h3 class="oa-sec">' + esc(q.label) + '</h3>' + (q.help ? '<p class="oa-sec-h">' + esc(q.help) + '</p>' : "") + '</div>'; return; }
       openGrid();
-      var wide = /^(textarea|choice|multi|file|rating|phone)$/.test(q.type) || q.wide;
+      var wide = /^(textarea|choice|multi|file|rating|phone|address)$/.test(q.type) || q.wide;
       var lab = '<span class="oa-l">' + esc(q.label) + (req ? '<span class="oa-req" aria-hidden="true">*</span>' : "") + '</span>';
       var help = q.help ? '<span class="oa-h" id="' + id + '-h">' + esc(q.help) + '</span>' : "";
       var ctl = "", ra = req ? " required aria-required=\"true\"" : "";
@@ -127,6 +132,17 @@
         ctl = '<input type="file" id="' + id + '" name="' + esc(q.id) + '" accept="' + esc(acc) + '"' + (q.capture ? ' capture="user"' : "") + ((q.max_files || 1) > 1 ? " multiple" : "") + ra + hid + '>' +
           (q.capture ? '<div class="oa-cam" data-cam="' + esc(q.id) + '"><div class="oa-cam-row"><button type="button" class="oa-cam-btn oa-cam-on">Use my camera</button></div></div>' : "");
         if (!q.help) help = '<span class="oa-h" id="' + id + '-h">' + esc((q.accept || "pdf,doc,docx").toUpperCase().replace(/,/g, ", ")) + ', up to ' + (q.max_mb || 10) + ' MB</span>';
+      } else if (t === "address") {
+        // country, then its states, then the state's cities (type to search, or type a place that is not listed), then street, building and floor
+        var nm = esc(q.id);
+        ctl = '<div class="oa-addr" role="group" aria-labelledby="' + id + '-l"' + hid + ' data-addr="' + nm + '" data-country="' + esc(String(q.country || "").toUpperCase()) + '">' +
+          '<select id="' + id + '" name="' + nm + '__country" aria-label="Country" autocomplete="country"' + ra + '><option value="">Country...</option></select>' +
+          '<select name="' + nm + '__state" aria-label="State, province or governorate"' + ra + ' disabled><option value="">State...</option></select>' +
+          '<input type="text" name="' + nm + '__city" aria-label="City or town" placeholder="City or town" list="' + id + '-cities" maxlength="200" autocomplete="off"' + ra + ' disabled><datalist id="' + id + '-cities"></datalist>' +
+          '<input type="text" name="' + nm + '__street" aria-label="Street" placeholder="Street" maxlength="200" autocomplete="address-line1">' +
+          '<input type="text" name="' + nm + '__building" aria-label="Building" placeholder="Building" maxlength="200" autocomplete="off">' +
+          '<input type="text" name="' + nm + '__floor" aria-label="Floor" placeholder="Floor" maxlength="50" autocomplete="off">' +
+          '</div>';
       } else if (t === "phone") {
         // grey examples in each box; the label points at the area code, the other two carry their own names
         var dcc = q.country_code || "+961", list = CC.some(function (c) { return c[0] === dcc; }) ? CC : [[dcc, ""]].concat(CC);
@@ -156,6 +172,7 @@
     el.innerHTML = h;
     var form = el.querySelector("form"), byId = {};
     camSetup(form);
+    addrSetup(form);
     var secOf = {}, curSec = null;
     qs.forEach(function (q) { byId[q.id] = q; if (q.type === "section") curSec = q.id; else if (curSec) secOf[q.id] = curSec; });
     function shown(q) { return (!secOf[q.id] || visible(byId[secOf[q.id]])) && visible(q); }
@@ -171,6 +188,7 @@
         return t === "multi" ? (picked.length ? picked : null) : (picked[0] || null);
       }
       if (t === "phone") return telVal(q);
+      if (t === "address") return addrVal(form, q);
       var e = form.querySelector('[name="' + q.id + '"]'); var v = e ? e.value.trim() : "";
       if (v === "__other") { var oo = form.querySelector('[data-other="' + q.id + '"]'); v = oo ? oo.value.trim() : ""; }
       return v || null;
@@ -229,6 +247,7 @@
         if (on) {
           if (q.required && (v == null || (q.type === "file" && !v.length))) msg = "This question is required.";
           else if (v != null && q.type === "phone" && (function (p) { return !p.area || p.area.length > 5 || p.num.length < 5 || p.num.length > 10; })(telParts(q))) msg = "Enter the area code and the number, for example 03 and 123 456.";
+          else if (q.type === "address" && (q.required || v != null) && (function (a) { return !a || !a.country || (!a.state && addrHasStates(form, q)) || !a.city; })(v)) msg = "Choose the country and the state, then type or pick the city.";
           else if (v != null && q.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) msg = "Enter a valid email address.";
           else if (v != null && q.type === "number" && (!/^-?\d+(\.\d+)?$/.test(v) || (q.min != null && +v < q.min) || (q.max != null && +v > q.max)))
             msg = "Enter a number" + (q.min != null && q.max != null ? " between " + q.min + " and " + q.max : q.min != null ? " of at least " + q.min : q.max != null ? " up to " + q.max : "") + ".";
@@ -295,7 +314,7 @@
       Array.prototype.forEach.call(form.querySelectorAll("input,select,textarea"), function (e) {
         var k = boxKey(e); if (!k || e.type === "file" || k === "oa_hp") return;
         if (e.type === "radio" || e.type === "checkbox") { d[k] = d[k] || []; if (e.checked) { d[k].push(e.value); any = true; } }
-        else { d[k] = e.value; if (e.value && !/__cc$/.test(k)) any = true; }
+        else { d[k] = e.value; if (e.value && !/__(cc|country)$/.test(k)) any = true; }
       });
       return any ? d : null;
     }
@@ -313,8 +332,9 @@
           var k = boxKey(e); if (!k || e.type === "file" || !(k in saved.a)) return;
           var v = saved.a[k];
           if (e.type === "radio" || e.type === "checkbox") e.checked = Array.isArray(v) && v.indexOf(e.value) >= 0;
-          else if (typeof v === "string") e.value = v;
+          else if (typeof v === "string") { e.value = v; if (e.tagName === "SELECT" && e.value !== v) e.setAttribute("data-want", v); }
         });
+        addrSetup(form, true);
         restored = true; refresh();
         if (paged && saved.page > 0 && saved.page < pageEls.length) cur = saved.page;
       } else if (saved) drop();
@@ -364,6 +384,59 @@
 
   function run() { document.querySelectorAll("[data-orbit-apply]").forEach(mount); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
+  // ---- address: lists load from /geo (countries.json, then one file per country)
+  function addrBox(form, q) { return form.querySelector('[data-addr="' + q.id + '"]'); }
+  function addrHasStates(form, q) { var b = addrBox(form, q), s = b && b.querySelector('[name$="__state"]'); return !!(s && s.options.length > 1); }
+  function addrVal(form, q) {
+    var b = addrBox(form, q); if (!b) return null;
+    var g = function (k) { var e = b.querySelector('[name="' + q.id + '__' + k + '"]'); return e ? e.value.trim() : ""; };
+    var a = { country: "", state: g("state"), city: g("city"), street: g("street"), building: g("building"), floor: g("floor") };
+    var cs = b.querySelector('[name$="__country"]'), co = cs && cs.selectedOptions[0];
+    if (co && co.value) { a.country = co.textContent; a.iso = co.value; }
+    var hit = b._cities && b._cities[a.city.toLowerCase()];
+    if (hit) { a.city = hit[0]; if (hit[1] != null) { a.lat = hit[1]; a.lng = hit[2]; } }
+    if (!a.state && !a.city && !a.street && !a.building && !a.floor) return null;
+    Object.keys(a).forEach(function (k) { if (a[k] === "") delete a[k]; });
+    return a;
+  }
+  function addrSetup(form, again) {
+    Array.prototype.forEach.call(form.querySelectorAll(".oa-addr"), function (b) {
+      var cs = b.querySelector('[name$="__country"]'), ss = b.querySelector('[name$="__state"]'), ci = b.querySelector('[name$="__city"]'), dl = b.querySelector("datalist");
+      if (again) { if (b._ready) b._ready(); return; }
+      var data = null;
+      function want(sel) { var w = sel.getAttribute("data-want"); if (w != null) { sel.value = w; sel.removeAttribute("data-want"); } }
+      function fillCities() {
+        var st = data && data.s.filter(function (x) { return x.n === ss.value; })[0], list = st ? st.c : [];
+        b._cities = {}; dl.innerHTML = "";
+        var frag = document.createDocumentFragment();
+        list.forEach(function (c) { b._cities[String(c[0]).toLowerCase()] = c; var o = document.createElement("option"); o.value = c[0]; frag.appendChild(o); });
+        dl.appendChild(frag);
+        ci.disabled = !ss.value && !!(data && data.s.length);
+      }
+      function fillStates() {
+        ss.innerHTML = '<option value="">State...</option>'; data = null; b._cities = {}; dl.innerHTML = "";
+        if (!cs.value) { ss.disabled = true; ci.disabled = true; return; }
+        ss.disabled = true; ci.disabled = true;
+        var iso = cs.value;
+        geo(iso).then(function (d) {
+          if (cs.value !== iso) return;
+          data = d;
+          d.s.forEach(function (x) { var o = document.createElement("option"); o.value = x.n; o.textContent = x.n; ss.appendChild(o); });
+          ss.disabled = !d.s.length; ss.required = !!d.s.length && cs.required; want(ss); fillCities();
+        }).catch(function () { ss.disabled = true; ss.required = false; ci.disabled = false; });
+      }
+      b._ready = function () { if (b._loaded) { want(cs); fillStates(); } };
+      cs.addEventListener("change", function () { ci.value = ""; fillStates(); });
+      ss.addEventListener("change", function () { ci.value = ""; fillCities(); });
+      geo("countries").then(function (list) {
+        var frag = document.createDocumentFragment();
+        list.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; frag.appendChild(o); });
+        cs.appendChild(frag); b._loaded = true;
+        var w = cs.getAttribute("data-want"); cs.value = w != null ? w : (b.getAttribute("data-country") || ""); cs.removeAttribute("data-want");
+        fillStates();
+      });
+    });
+  }
   // the in-page camera for photo questions, where the browser has one; phones use their own camera through capture
   function camSetup(form) {
     var boxes = form.querySelectorAll(".oa-cam");

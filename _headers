@@ -48,3 +48,9 @@
 
 /config.js
   Cache-Control: no-cache
+
+# country, state and city lists for address questions on application forms hosted on
+# other sites (fetched cross-origin by js/orbit-apply.js); they change rarely
+/geo/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
