@@ -803,8 +803,12 @@ orbitScreenHelp({
       ["Mode", "Sea, Air or Land.", "optional"],
       ["Incoterm", "Who is responsible for the goods at each stage: EXW, FCA, FOB, CFR, CIF, CPT, CIP, DAP, DPU or DDP.", "optional"],
       ["Status", "Booked, In transit, Arrived, Customs cleared, Received or Cancelled. It starts as Booked.", "optional"],
-      ["Container no., BL / AWB no., Vessel / flight, Carrier / forwarder", "The shipping references. BL is the bill of lading for sea, AWB the air waybill.", "optional"],
+      ["Container no., BL / AWB no., Vessel / flight, Carrier", "The shipping references. BL is the bill of lading for sea, AWB the air waybill. Carrier is the shipping line or airline.", "optional"],
+      ["Forwarder", "The freight forwarder handling the shipment, picked from your vendors. Picking a freight quote fills it in.", "optional"],
       ["Customs status", "Free text, such as <i>under clearance</i>.", "optional"],
+      ["Customs declaration no. and Released by customs on", "The customs declaration number and the day customs released the goods.", "optional"],
+      ["Freight quotes", "Every forwarder offer for this shipment: forwarder, quote ref, date, valid until, transit days, amount and currency. Tick <b>Pick</b> on the one you accept; its amount is copied into Freight when it is in the same currency.", "optional"],
+      ["Bills for this shipment", "Vendor bills tied to this shipment, such as the forwarder's freight bill, the clearing agent's bill or the customs receipt, with the total billed so far per currency. Shown once the shipment is saved.", "optional"],
       ["Port of loading and Port of discharge", "Where the goods leave and arrive. Port of discharge has a default on a new shipment; change it to your port.", "optional"],
       ["ETD (departure), ETA (arrival), Actual arrival", "The planned departure and arrival dates, and the real arrival. The list is sorted by ETA.", "optional"],
       ["Freight, Insurance, Customs duty, Clearing / handling", "The costs of getting the goods to you, in your company currency. Together they are spread over the goods by value.", "optional"],
@@ -820,6 +824,8 @@ orbitScreenHelp({
       ["Discard", "Goes back to the list."],
       ["+ Import lines from a PO...", "Adds the lines of a draft, sent or confirmed purchase order as goods."],
       ["+ Add item", "Adds an empty goods line. The &times; removes one."],
+      ["+ Add quote", "Adds a freight quote line. The &times; removes one."],
+      ["+ Tie a vendor bill to this shipment...", "Links a vendor bill or refund that is not tied to another shipment. The &times; next to a linked bill unties it; the bill itself is not changed."],
       ["Create goods receipt", "Shown when the saved status is Arrived or Customs cleared. Saves, then opens a Goods Receipt with each product line at its landed unit cost, going to the warehouse. Lines imported from a purchase order stay linked to that order line: the receipt adds to the order's Received quantity, cannot take more than is still outstanding, and lines already fully received are left off. The shipment is marked Received only when you confirm the receipt; Discard takes you back to the shipment as it was."],
       ["Delete", "On a saved shipment. Removes it for good after you confirm."],
       ["Filters and Group By (list)", "Show In transit, At port / customs, Cleared or Received shipments, or gather them by status or supplier."]
@@ -834,6 +840,8 @@ orbitScreenHelp({
     mistakes: [
       ["Save failed", "Saving an existing shipment did not work, often because your role cannot manage Purchase. Reload and try again."],
       ["Items failed: (reason)", "The shipment was saved but its goods lines were not. Check the lines and save again."],
+      ["Pick one freight quote only", "More than one quote is ticked. Untick all but the accepted one and save again."],
+      ["This quote is in (currency) and the shipment in (currency)", "The picked quote was not copied into Freight because the currencies differ. Type the Freight amount in the shipment currency."],
       ["Create goods receipt is not shown", "The status saved on the shipment is not Arrived or Customs cleared. Set the Status, click Save, and the button appears."],
       ["Cannot receive more than ordered on (line): only (quantity) left on the PO.", "Part of that order line was already received, for example with Receive goods on the order. Lower the quantity to what is left."],
       ["No line on this shipment has a product, so there is nothing to receive into stock.", "Pick a product on each goods line you stock, save the shipment, and click Create goods receipt again."]

@@ -124,6 +124,14 @@
       { id: "00000000-0000-4000-8000-0000000e0050", company_id: CO_ID, number: "GTE/2026/0001", kind: "performance", side: "given", issuer: "Test Bank", bank_ref: "RU7026", applicant: "Smoke Test Company", beneficiary: "Client", currency_code: "USD", amount: 100000, current_amount: 100000, issue_date: "2026-01-10", expiry_date: "2027-01-10", status: "issued" },
       { id: "00000000-0000-4000-8000-0000000e0051", company_id: CO_ID, number: "GTE/2026/0002", kind: "lc", side: "received", issuer: null, bank_ref: "LCI0004/NBB/25", beneficiary: "Glass supplier", currency_code: "EUR", amount: 548976.51, current_amount: 300000, status: "reduced" }
     ],
+    // one sea shipment with two freight quotes, one picked
+    shipments: [
+      { id: "00000000-0000-4000-8000-0000000e0060", company_id: CO_ID, number: "SHP-0001", status: "in_transit", mode: "sea", incoterm: "FOB", container_no: "TRLU6427656", bl_no: "HBL123", currency_code: "USD", freight: 1200, insurance: 0, duty: 0, clearing: 0, eta: "2026-12-28" }
+    ],
+    shipment_freight_quotes: [
+      { id: "00000000-0000-4000-8000-0000000e0061", company_id: CO_ID, shipment_id: "00000000-0000-4000-8000-0000000e0060", forwarder_name: "Forwarder A", quote_ref: "Q006338", quoted_on: "2026-12-01", valid_until: "2026-12-31", transit_days: 30, amount: 1200, currency_code: "USD", selected: true },
+      { id: "00000000-0000-4000-8000-0000000e0062", company_id: CO_ID, shipment_id: "00000000-0000-4000-8000-0000000e0060", forwarder_name: "Forwarder B", quote_ref: "FB-77", quoted_on: "2026-12-02", amount: 1350, currency_code: "USD", selected: false }
+    ],
     project_meeting_actions: [
       { id: "00000000-0000-4000-8000-0000000e0041", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 10, description: "Submit calculation note rev. 02", owner: "ALGECO engineering", due_date: "2026-12-14", status: "open" },
       { id: "00000000-0000-4000-8000-0000000e0042", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 20, description: "Start weekly list", owner: "Both PMs", due_date: "2026-12-13", status: "done", done_on: "2026-12-13" }
