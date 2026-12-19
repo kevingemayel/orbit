@@ -171,6 +171,7 @@
   renderAppraisalForm = navScreen("renderAppraisalForm", renderAppraisalForm);
   renderSignForm = navScreen("renderSignForm", renderSignForm);
   renderApplicantForm = navScreen("renderApplicantForm", renderApplicantForm);
+  renderEmailForm = navScreen("renderEmailForm", renderEmailForm);
   renderApplicantFormSetup = navScreen("renderApplicantFormSetup", renderApplicantFormSetup);
   renderArticleView = navScreen("renderArticleView", renderArticleView);
   renderArticleForm = navScreen("renderArticleForm", renderArticleForm);
@@ -2109,6 +2110,7 @@
       // File search across everything. The project document registers (drawings,
       // submittals, RFIs, transmittals) live in Contracting > Documentation.
       menus: [
+        { label: "Inbox", action: "mail.inbox" },
         { label: "Search & OCR", action: "doc.search" },
         { label: "Document registers", action: "doc.drawings" },
         { label: "Projects", action: "proj.list" }
@@ -2315,7 +2317,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.trans": "site",
+    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -5083,6 +5085,7 @@
       case "mfg.boms": return renderList(cfgBoms());
       case "inst.jobs": return renderList(cfgInstallJobs());
       case "doc.search": return renderDocSearch();
+      case "mail.inbox": return renderList(cfgEmailInbox());
       case "doc.drawings": return renderList(cfgDrawings());
       case "doc.subs": return renderList(cfgSubmittals());
       case "doc.rfis": return renderList(cfgRfis());
@@ -12128,6 +12131,7 @@
   }
   function wireAttach(entity) {
     renderAttachGrid(entity);
+    (function () { var w = document.querySelector('.o-att[data-entity="' + entity + '"]'); if (w && w.dataset.id) corrMount(entity, w.dataset.id).catch(function () { }); })();
     var inp = document.getElementById("att-input-" + entity); if (!inp) return;
     inp.onchange = async function () {
       var wrap = document.querySelector('.o-att[data-entity="' + entity + '"]'), eid = wrap ? wrap.dataset.id : "";
@@ -21069,6 +21073,7 @@
       '<div class="sub u-mt6">Freight, insurance, duty and clearing are spread across the goods by value to give each item its <b>landed cost</b>. When the shipment arrives, use <b>Create goods receipt</b> to bring it into stock at that landed cost.</div>' +
       fld("Notes", '<textarea id="sh-notes" rows="2">' + esc(s.notes || "") + '</textarea>') + '</div>';
     document.getElementById("sh-discard").onclick = function () { go("shp.list"); };
+    if (id !== "new") corrMount("shipment", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
     var itemsBody = document.getElementById("sh-items");
     function recalcLanded() {
       var rows = itemsBody.querySelectorAll("tr"), goods = 0;
@@ -22571,6 +22576,177 @@
       if (upd.status === "issued") await sb.from("drawings").update({ status: "issued" }).eq("id", drawingId);
       toast("Revision saved"); m.remove(); renderDrawingForm(drawingId);
     };
+  }
+  // ===== Email capture (migration 272): Documents > Inbox + Correspondence on records =====
+  // Every business email is stored once (email_messages), classified and, where a
+  // reference matches exactly one record, linked to it (email_links). People confirm,
+  // add or remove links here; the money documents themselves are never created
+  // automatically. A record's Correspondence block lists the emails linked to it.
+  var EMAIL_KINDS = [["quotation", "Quotation sent"], ["rfq", "RFQ / inquiry"], ["order", "Order"], ["invoice", "Invoice / PI"], ["payment", "Payment / transfer"],
+    ["certificate", "Payment certificate"], ["shipment", "Shipping"], ["lc", "LC / guarantee"], ["soa", "Statement of account"], ["ncr", "NCR"], ["letter", "Letter / notice"],
+    ["meeting", "Meeting"], ["submittal", "Submittal / method statement"], ["service", "After-sales"], ["hr", "HR"], ["other", "Other"]];
+  var EMAIL_KIND_LABEL = {}; EMAIL_KINDS.forEach(function (k) { EMAIL_KIND_LABEL[k[0]] = k[1]; });
+  var EMAIL_ENT = {
+    partner: { label: "Contact", table: "partners", name: "name", org: true },
+    project: { label: "Project", table: "projects", name: "name" },
+    lead: { label: "Lead", table: "crm_leads", name: "name" },
+    purchase_order: { label: "Purchase order", table: "purchase_orders", name: "number" },
+    sale_order: { label: "Sales order / quote", table: "sale_orders", name: "number" },
+    invoice: { label: "Invoice / bill", table: "invoices", name: "number" },
+    shipment: { label: "Shipment", table: "shipments", name: "number" },
+    certificate: { label: "Payment certificate", table: "project_certificates", name: "number" },
+    submittal: { label: "Submittal", table: "submittals", name: "number" },
+    rfi: { label: "RFI", table: "rfis", name: "number" },
+    snag: { label: "Snag", table: "snags", name: "number" },
+    tender: { label: "Tender", table: "tenders", name: "number" },
+    applicant: { label: "Applicant", table: "applicants", name: "name" },
+    employee: { label: "Employee", table: "hr_employees", name: "name" }
+  };
+  function emailKindBadge(k) { return '<span class="badge' + (k === "ncr" || k === "letter" ? " unpaid" : k === "certificate" || k === "payment" || k === "invoice" ? " partial" : "") + '">' + esc(EMAIL_KIND_LABEL[k] || k || "Other") + '</span>'; }
+  function emailStatusBadge(s) { return '<span class="badge' + (s === "linked" || s === "done" ? " paid" : s === "ignored" ? "" : " draft") + '">' + esc({ "new": "To review", linked: "Linked", done: "Done", ignored: "Ignored" }[s] || s) + '</span>'; }
+  function emailWhen(t) { return t ? String(t).slice(0, 16).replace("T", " ") : ""; }
+  function emailParty(e) { return e.direction === "out" ? "To " + esc((e.to_emails || [])[0] || "") : esc(e.from_name || e.from_email || ""); }
+  function emailRefChips(refs) {
+    var out = [];
+    Object.keys(refs || {}).forEach(function (k) { (refs[k] || []).forEach(function (v) { if (k !== "nums" || out.length < 6) out.push('<span class="o-facet" title="' + esc(k) + '">' + esc((k === "ipc" ? "IPC " : "") + v) + '</span>'); }); });
+    return out.join(" ");
+  }
+  function cfgEmailInbox() {
+    return {
+      title: "Inbox", pageSize: 100, key: "mail.inbox",
+      fetch: function () {
+        return allRows(function () { return sb.from("email_messages").select("id,direction,from_email,from_name,to_emails,subject,sent_at,snippet,kind,refs,status,has_attachments,restricted,email_links(entity)").eq("company_id", S.company.id).order("sent_at", { ascending: false }); });
+      },
+      searchText: function (e) { return (e.subject || "") + " " + (e.from_email || "") + " " + (e.from_name || "") + " " + (e.to_emails || []).join(" ") + " " + JSON.stringify(e.refs || {}); },
+      emptyHint: "Emails appear here once a mailbox is connected; connected mailboxes are read every hour. Each one is stored once and linked to its project, order, shipment or contact.",
+      columns: [
+        { label: "Date", get: function (e) { return '<span class="muted">' + esc(emailWhen(e.sent_at)) + '</span>'; } },
+        { label: "From / to", get: function (e) { return (e.direction === "out" ? '<span class="badge">Sent</span> ' : "") + emailParty(e); } },
+        { label: "Subject", get: function (e) { return '<b>' + esc(e.subject || "(no subject)") + '</b>' + (e.has_attachments ? ' <span class="muted" title="Has attachments">&#128206;</span>' : "") + (e.restricted ? ' <span class="badge unpaid">Restricted</span>' : ""); } },
+        { label: "Type", get: function (e) { return emailKindBadge(e.kind); } },
+        { label: "References", get: function (e) { return emailRefChips(e.refs); } },
+        { label: "Linked to", get: function (e) { var l = e.email_links || []; if (!l.length) return '<span class="muted">-</span>'; var c = {}; l.forEach(function (x) { c[x.entity] = (c[x.entity] || 0) + 1; }); return Object.keys(c).map(function (k) { return esc((EMAIL_ENT[k] || { label: k }).label) + (c[k] > 1 ? " x" + c[k] : ""); }).join(", "); } },
+        { label: "Status", get: function (e) { return emailStatusBadge(e.status); } }
+      ],
+      filters: [
+        { label: "To review", test: function (e) { return e.status === "new"; } },
+        { label: "Linked", test: function (e) { return e.status === "linked"; } },
+        { label: "Not linked", test: function (e) { return !(e.email_links || []).length && e.status !== "ignored"; } },
+        { label: "Money (invoices, payments, certificates, LC)", test: function (e) { return ["invoice", "payment", "certificate", "lc", "soa"].indexOf(e.kind) >= 0; } },
+        { label: "Contract (NCR, letters, meetings)", test: function (e) { return ["ncr", "letter", "meeting"].indexOf(e.kind) >= 0; } },
+        { label: "Sent by us", test: function (e) { return e.direction === "out"; } }
+      ],
+      groupBy: [{ label: "Type", get: function (e) { return EMAIL_KIND_LABEL[e.kind] || e.kind; } }, { label: "Status", get: function (e) { return e.status; } }, { label: "Sender", get: function (e) { return e.direction === "out" ? "Sent by us" : (String(e.from_email || "").split("@")[1] || "unknown"); } }],
+      onOpen: function (e) { renderEmailForm(e.id); }
+    };
+  }
+  function emailOpenLinked(entity, id) {
+    if (entity === "partner") return openRecord("partner", id, "vendor");
+    if (entity === "project") return openRecord("project", id);
+    if (entity === "lead") return openRecord("lead", id);
+    if (entity === "purchase_order") return openRecord("po", id);
+    if (entity === "sale_order") return renderOrderForm(id, "sale");
+    if (entity === "invoice") return (async function () { var r = (await sb.from("invoices").select("move_type").eq("id", id).maybeSingle()).data; openRecord("invoice", id, r ? r.move_type : "out_invoice"); })();
+    if (entity === "shipment") return renderShipmentForm(id);
+    if (entity === "certificate") return renderCertificateForm(id);
+    if (entity === "submittal") return renderSubmittalForm(id);
+    if (entity === "rfi") return renderRfiForm(id);
+    if (entity === "tender") return openRecord("tender", id);
+    if (entity === "applicant") return renderApplicantForm(id);
+    if (entity === "employee") return openRecord("employee", id);
+    toast("This record type opens from its own app");
+  }
+  async function emailLinkNames(links) {
+    var by = {}; links.forEach(function (l) { (by[l.entity] = by[l.entity] || []).push(l.entity_id); });
+    var names = {};
+    for (var ent in by) {
+      var d = EMAIL_ENT[ent]; if (!d) continue;
+      var r = await sb.from(d.table).select("id," + d.name).in("id", by[ent]);
+      (r.data || []).forEach(function (x) { names[ent + ":" + x.id] = x[d.name] || "(no name)"; });
+    }
+    return names;
+  }
+  async function renderEmailForm(id) {
+    var parent = { action: "mail.inbox", title: "Inbox" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var e = (await sb.from("email_messages").select("*").eq("id", id).maybeSingle()).data;
+    if (!e) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty2"><div class="o-empty2-t">Email not found</div><div class="o-empty2-h">It may be restricted to administrators, or belong to another company.</div></div></div>'; return; }
+    bcTitle(e.subject || "(no subject)");
+    var atts = (await sb.from("email_attachments").select("name,mime,bytes,is_inline").eq("email_id", id).eq("is_inline", false).order("name")).data || [];
+    var links = (await sb.from("email_links").select("id,entity,entity_id,how,reason").eq("email_id", id).order("created_at")).data || [];
+    var thread = e.conversation_id ? ((await sb.from("email_messages").select("id,subject,sent_at,direction,from_name,from_email,to_emails").eq("company_id", e.company_id).eq("conversation_id", e.conversation_id).neq("id", id).order("sent_at")).data || []) : [];
+    var names = await emailLinkNames(links);
+    var can = canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm");
+    var btns = can ? ((e.status !== "done" ? '<button class="pri" id="em-done">Mark reviewed</button>' : '<button id="em-reopen">Back to review</button>') + (e.status !== "ignored" ? '<button id="em-ignore">Ignore</button>' : "")) : "";
+    if (e.web_link) btns += '<a class="btn" href="' + esc(e.web_link) + '" target="_blank" rel="noopener">Open in Outlook</a>';
+    var linkRows = links.length ? links.map(function (l) {
+      var d = EMAIL_ENT[l.entity] || { label: l.entity };
+      return '<tr><td>' + esc(d.label) + '</td><td><a href="#" data-open="' + l.entity + '|' + l.entity_id + '">' + esc(names[l.entity + ":" + l.entity_id] || "(not visible)") + '</a></td><td class="muted">' + esc(l.how === "manual" ? "By hand" : l.reason || "Automatic") + '</td><td>' + (can ? '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-unlink="' + l.id + '" aria-label="Remove link">Remove</button>' : "") + '</td></tr>';
+    }).join("") : '<tr><td colspan="4" class="muted">Not linked to any record yet.</td></tr>';
+    var entOpts = Object.keys(EMAIL_ENT).map(function (k) { return '<option value="' + k + '">' + esc(EMAIL_ENT[k].label) + '</option>'; }).join("");
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div class="o-stages">' + emailStatusBadge(e.status) + " " + emailKindBadge(e.kind) + (e.restricted ? ' <span class="badge unpaid">Restricted</span>' : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><span style="font-size:20px;font-weight:700">' + esc(e.subject || "(no subject)") + '</span></div>' +
+      '<div class="o-groups"><div>' +
+      fld("From", '<span class="v">' + esc(e.from_name ? e.from_name + " <" + e.from_email + ">" : e.from_email) + '</span>') +
+      fld("To", '<span class="v">' + esc((e.to_emails || []).join(", ")) + '</span>') +
+      ((e.cc_emails || []).length ? fld("Cc", '<span class="v">' + esc(e.cc_emails.join(", ")) + '</span>') : "") +
+      '</div><div>' +
+      fld("Date", '<span class="v">' + esc(emailWhen(e.sent_at)) + '</span>') +
+      fld("Mailbox", '<span class="v">' + esc(e.mailbox + (e.folder ? " / " + (e.folder === "sentitems" ? "Sent" : "Inbox") : "")) + '</span>') +
+      fld("Type", can ? '<select id="em-kind">' + EMAIL_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === e.kind ? " selected" : "") + '>' + k[1] + '</option>'; }).join("") + '</select>' : emailKindBadge(e.kind), "Orbit's guess from the subject. Change it if wrong.") +
+      fld("References found", '<span class="v">' + (emailRefChips(e.refs) || "-") + '</span>') +
+      '</div></div>' +
+      '<div class="o-cf-head" style="margin-top:14px">Linked records</div>' +
+      '<table class="o-lines"><thead><tr><th>Type</th><th>Record</th><th>How</th><th></th></tr></thead><tbody>' + linkRows + '</tbody></table>' +
+      (can ? '<div class="o-groups" style="margin-top:10px"><div>' + fld("Link to", '<select id="em-ent" aria-label="Record type">' + entOpts + '</select>', "The kind of record this email belongs to.") + '</div><div>' + fld("Find", '<input id="em-q" placeholder="Type a name or number..." autocomplete="off" aria-label="Search records">', "At least two letters.") + '</div></div><div id="em-hits" style="margin:4px 0 6px"></div><div class="muted" style="font-size:12px">Linking an email to a contact teaches Orbit that sender\'s domain: their next emails link by themselves.</div>' : "") +
+      (atts.length ? '<div class="o-cf-head" style="margin-top:16px">Attachments (' + atts.length + ')</div><ul class="o-em-atts">' + atts.map(function (a) { return '<li>' + esc(a.name) + ' <span class="muted">' + (a.bytes ? Math.max(1, Math.round(a.bytes / 1024)) + " KB" : "") + '</span></li>'; }).join("") + '</ul><div class="muted" style="font-size:12px">Open the email in Outlook to download the files.</div>' : "") +
+      '<div class="o-cf-head" style="margin-top:16px">Message</div><div class="o-em-body" style="white-space:pre-wrap;max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:13px;line-height:1.5">' + esc((e.body_text || e.snippet || "").replace(/\n{3,}/g, "\n\n")) + '</div>' +
+      (thread.length ? '<div class="o-cf-head" style="margin-top:16px">Same conversation (' + thread.length + ')</div><table class="o-lines"><tbody>' + thread.map(function (t) { return '<tr><td class="muted">' + esc(emailWhen(t.sent_at)) + '</td><td>' + (t.direction === "out" ? "Sent" : esc(t.from_name || t.from_email)) + '</td><td><a href="#" data-mail="' + t.id + '">' + esc(t.subject || "(no subject)") + '</a></td></tr>'; }).join("") + '</tbody></table>' : "") +
+      '</div>';
+    var root = document.querySelector(".o-form");
+    root.querySelectorAll("[data-open]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var p = a.dataset.open.split("|"); emailOpenLinked(p[0], p[1]); }; });
+    root.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
+    root.querySelectorAll("[data-unlink]").forEach(function (b) { b.onclick = async function () { var r = await sb.from("email_links").delete().eq("id", b.dataset.unlink); if (r.error) { toast(errMsg(r.error)); return; } renderEmailForm(id); }; });
+    async function setStatus(st) { var r = await sb.from("email_messages").update({ status: st, reviewed_at: new Date().toISOString(), reviewed_by: S.user ? S.user.id : null }).eq("id", id); if (r.error) { toast(errMsg(r.error)); return; } toast(st === "ignored" ? "Ignored" : "Saved"); renderEmailForm(id); }
+    var b1 = document.getElementById("em-done"); if (b1) b1.onclick = function () { setStatus("done"); };
+    var b2 = document.getElementById("em-reopen"); if (b2) b2.onclick = function () { setStatus(links.length ? "linked" : "new"); };
+    var b3 = document.getElementById("em-ignore"); if (b3) b3.onclick = function () { setStatus("ignored"); };
+    var ks = document.getElementById("em-kind"); if (ks) ks.onchange = async function () { var r = await sb.from("email_messages").update({ kind: ks.value }).eq("id", id); toast(r.error ? errMsg(r.error) : "Type saved"); };
+    var q = document.getElementById("em-q"), entSel = document.getElementById("em-ent"), hits = document.getElementById("em-hits"), tmr = null;
+    if (q) {
+      var search = async function () {
+        var term = q.value.trim(), d = EMAIL_ENT[entSel.value]; if (!d || term.length < 2) { hits.innerHTML = ""; return; }
+        var qb = sb.from(d.table).select("id," + d.name).ilike(d.name, "%" + term.replace(/[%_]/g, "") + "%").limit(8);
+        qb = d.org ? qb.eq("org_id", S.company.org_id) : qb.eq("company_id", e.company_id);
+        var r = await qb;
+        hits.innerHTML = (r.data || []).map(function (x) { return '<button type="button" class="btn" data-pick="' + x.id + '" style="margin:2px 6px 2px 0;padding:5px 10px;font-size:12px">' + esc(x[d.name] || "(no name)") + '</button>'; }).join("") || '<span class="muted">No match.</span>';
+        hits.querySelectorAll("[data-pick]").forEach(function (b) { b.onclick = async function () { var ins = await sb.from("email_links").insert({ email_id: id, company_id: e.company_id, entity: entSel.value, entity_id: b.dataset.pick }); if (ins.error) { toast(errMsg(ins.error)); return; } toast("Linked"); renderEmailForm(id); }; });
+      };
+      q.oninput = function () { clearTimeout(tmr); tmr = setTimeout(search, 250); };
+      entSel.onchange = search;
+    }
+  }
+  // Correspondence block: the emails linked to one record, newest first. Mounted by
+  // wireAttach() under the record's files, and directly by forms without files.
+  async function corrMount(entity, entityId, host) {
+    var mapEnt = { po: "purchase_order" }; entity = mapEnt[entity] || entity;
+    if (!entityId || !EMAIL_ENT[entity]) return;
+    var wrapId = "corr-" + entity;
+    var old = document.getElementById(wrapId); if (old) old.remove();
+    var r = await sb.from("email_links").select("email_id,email_messages(id,subject,sent_at,direction,from_name,from_email,to_emails,kind,has_attachments)").eq("entity", entity).eq("entity_id", entityId);
+    var rows = (r.data || []).map(function (x) { return x.email_messages; }).filter(Boolean).sort(function (a, b) { return String(b.sent_at).localeCompare(String(a.sent_at)); });
+    if (!rows.length) return;
+    var anchor = host || document.querySelector('.o-att[data-entity="' + (entity === "purchase_order" ? "purchase_order" : entity) + '"]');
+    if (!anchor) return;
+    var div = document.createElement("div"); div.id = wrapId; div.className = "o-corr"; div.style.marginTop = "16px";
+    div.innerHTML = '<div class="o-cf-head">Correspondence (' + rows.length + ')</div><table class="o-lines"><tbody>' + rows.slice(0, 50).map(function (m) {
+      return '<tr><td class="muted" style="white-space:nowrap">' + esc(emailWhen(m.sent_at).slice(0, 10)) + '</td><td>' + (m.direction === "out" ? "Sent" : esc(m.from_name || m.from_email)) + '</td><td><a href="#" data-mail="' + m.id + '">' + esc(m.subject || "(no subject)") + '</a>' + (m.has_attachments ? ' <span class="muted">&#128206;</span>' : "") + '</td><td>' + emailKindBadge(m.kind) + '</td></tr>';
+    }).join("") + '</tbody></table>' + (rows.length > 50 ? '<div class="muted">Showing the 50 newest. All of them are in Documents &rsaquo; Inbox.</div>' : "");
+    if (!host && anchor.classList.contains("slot")) host = anchor.closest(".o-sheet") || null;
+    if (host) host.appendChild(div); else anchor.parentNode.insertBefore(div, anchor.nextSibling);
+    div.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
   }
   function cfgSubmittals() {
     return {
