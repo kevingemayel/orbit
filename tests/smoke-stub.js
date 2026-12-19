@@ -119,6 +119,11 @@
     project_meetings: [
       { id: "00000000-0000-4000-8000-0000000e0040", company_id: CO_ID, number: "MOM/2026/0001", title: "Weekly coordination no. 1", kind: "coordination", held_on: "2026-12-12", status: "issued", issued_on: "2026-12-12", attendees: "PM ALGECO\nPM client", minutes: "Shared site-observation list agreed.", project_meeting_actions: [{ status: "open", due_date: "2026-12-14" }, { status: "done", due_date: "2026-12-13" }] }
     ],
+    // a running performance guarantee expiring soon, and an LC with no expiry date
+    bank_guarantees: [
+      { id: "00000000-0000-4000-8000-0000000e0050", company_id: CO_ID, number: "GTE/2026/0001", kind: "performance", side: "given", issuer: "Test Bank", bank_ref: "RU7026", applicant: "Smoke Test Company", beneficiary: "Client", currency_code: "USD", amount: 100000, current_amount: 100000, issue_date: "2026-01-10", expiry_date: "2027-01-10", status: "issued" },
+      { id: "00000000-0000-4000-8000-0000000e0051", company_id: CO_ID, number: "GTE/2026/0002", kind: "lc", side: "received", issuer: null, bank_ref: "LCI0004/NBB/25", beneficiary: "Glass supplier", currency_code: "EUR", amount: 548976.51, current_amount: 300000, status: "reduced" }
+    ],
     project_meeting_actions: [
       { id: "00000000-0000-4000-8000-0000000e0041", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 10, description: "Submit calculation note rev. 02", owner: "ALGECO engineering", due_date: "2026-12-14", status: "open" },
       { id: "00000000-0000-4000-8000-0000000e0042", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 20, description: "Start weekly list", owner: "Both PMs", due_date: "2026-12-13", status: "done", done_on: "2026-12-13" }

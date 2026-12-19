@@ -189,6 +189,7 @@
   renderNcrForm = navScreen("renderNcrForm", renderNcrForm);
   renderLetterForm = navScreen("renderLetterForm", renderLetterForm);
   renderMeetingForm = navScreen("renderMeetingForm", renderMeetingForm);
+  renderGuaranteeForm = navScreen("renderGuaranteeForm", renderGuaranteeForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2175,7 +2176,7 @@
         { label: "Site", items: [["Install Jobs", "inst.jobs"], ["Snags", "site.snags"], ["Inspections", "site.insp"], ["Inspection Checklists", "site.inspt"], ["Site Diary", "site.diary"], ["Incidents", "site.incidents"]] },
         { label: "Plant & Tools", items: [["Plant & Equipment", "site.plant"], ["Equipment utilization", "site.plantutil"], ["Tools & Equipment", "tools.list"]] },
         { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Letters and notices", "doc.letters"], ["Minutes of meeting", "doc.meetings"], ["Transmittals", "doc.trans"]] },
-        { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Subcontracts", "sc.list"]] },
+        { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Guarantees and LCs", "proj.guarantees"], ["Subcontracts", "sc.list"]] },
         { label: "Costs", items: [["Job Cost", "proj.jobcost"], ["Project P&L", "proj.pnl"], ["Cost Codes", "cost.codes"], ["Materials & Remnants", "proj.materials"]] },
         { label: "Projects", action: "proj.list" }
       ]
@@ -2372,7 +2373,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2462,14 +2463,14 @@
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
     ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
-    ["sc.list", "proj.pnl", "proj.retention", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
+    ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
   // Screens that moved into the Contracting app but must keep their original permission
   // module, so existing roles don't silently lose access to them.
   var ACTION_MODULE = {
     "pc.list": "projects", "var.list": "projects", "sc.list": "projects", "proj.pnl": "projects",
-    "proj.retention": "projects", "proj.wip": "projects", "proj.jobcost": "projects",
+    "proj.retention": "projects", "proj.guarantees": "projects", "proj.wip": "projects", "proj.jobcost": "projects",
     "cost.codes": "projects", "proj.materials": "projects",
     "doc.drawings": "documents", "doc.subs": "documents", "doc.rfis": "documents", "doc.ncrs": "documents", "doc.letters": "documents", "doc.meetings": "documents", "doc.trans": "documents"
   };
@@ -4067,6 +4068,7 @@
     if (act === "ncr" && lid) { go("doc.ncrs"); setTimeout(function () { renderNcrForm(lid); }, 250); return; }
     if (act === "letter" && lid) { go("doc.letters"); setTimeout(function () { renderLetterForm(lid); }, 250); return; }
     if (act === "meeting" && lid) { go("doc.meetings"); setTimeout(function () { renderMeetingForm(lid); }, 250); return; }
+    if (act === "guarantee" && lid) { go("proj.guarantees"); setTimeout(function () { renderGuaranteeForm(lid); }, 250); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
     // a notification about one record opens that record once its list has drawn
@@ -5383,6 +5385,7 @@
       case "proj.jobcost": return renderJobCost();
       case "cost.codes": return renderList(cfgCostCodes());
       case "proj.retention": return renderRetention();
+      case "proj.guarantees": return renderList(cfgGuarantees());
       case "proj.wip": return renderWIP();
       case "proj.schedule": return renderSchedule();
       case "proj.board": return renderBoard();
@@ -17138,6 +17141,8 @@
     ltrC.forEach(function (x) { var d = letterDue(x); if (d && d >= fromStr && d <= toStr) push(d, (d === x.time_bar ? "Time bar: " : "Letter reply due: ") + (x.ref || x.number || x.subject), "rfi", "doc.letters"); });
     var mtgC = (await sb.from("project_meetings").select("title,next_meeting").eq("company_id", cid).not("next_meeting", "is", null).gte("next_meeting", fromStr).lte("next_meeting", toStr)).data || [];
     mtgC.forEach(function (x) { push(x.next_meeting, "Next meeting: " + (x.title || ""), "rfi", "doc.meetings"); });
+    var gteC = (await sb.from("bank_guarantees").select("bank_ref,number,expiry_date").eq("company_id", cid).in("status", ["issued", "reduced"]).not("expiry_date", "is", null).gte("expiry_date", fromStr).lte("expiry_date", toStr)).data || [];
+    gteC.forEach(function (x) { push(x.expiry_date, "Guarantee expires: " + (x.bank_ref || x.number), "cert", "proj.guarantees"); });
     var certs = (await sb.from("certifications").select("name,expiry_date, hr_employees(name)").eq("company_id", cid).not("expiry_date", "is", null).gte("expiry_date", fromStr).lte("expiry_date", toStr)).data || [];
     certs.forEach(function (c) { push(c.expiry_date, "Cert expires: " + (c.name || "") + (c.hr_employees ? " (" + c.hr_employees.name + ")" : ""), "cert", "hr.certs"); });
     var invs = (await sb.from("invoices").select("number,due_date,move_type,state,amount_residual").eq("company_id", cid).eq("state", "posted").eq("move_type", "out_invoice").gt("amount_residual", 0.005).not("due_date", "is", null).gte("due_date", fromStr).lte("due_date", toStr)).data || [];
@@ -22897,6 +22902,7 @@
     ncr: { label: "NCR", table: "ncrs", name: "client_ref" },
     letter: { label: "Letter / notice", table: "letters", name: "ref" },
     meeting: { label: "Meeting", table: "project_meetings", name: "number" },
+    guarantee: { label: "Guarantee / LC", table: "bank_guarantees", name: "bank_ref" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -22954,6 +22960,7 @@
     if (entity === "ncr") return renderNcrForm(id);
     if (entity === "letter") return renderLetterForm(id);
     if (entity === "meeting") return renderMeetingForm(id);
+    if (entity === "guarantee") return renderGuaranteeForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23590,6 +23597,128 @@
       pdocSign([["Prepared by", "For " + pfDisplayName(printTplData())], ["Agreed by", "Name, signature and date"]]) +
       pdocFoot() + '</div>';
     pdocPrint(html, { party: projName || "", draft: m.status === "draft" });
+  }
+
+  // ============================ GUARANTEES AND LETTERS OF CREDIT (277) ============================
+  var GTE_KIND = [["performance", "Performance guarantee"], ["advance", "Advance payment guarantee"], ["retention", "Retention guarantee"], ["bid", "Bid bond"], ["warranty", "Warranty / maintenance"], ["customs", "Customs guarantee"], ["lc", "Letter of credit"], ["sblc", "Standby letter of credit"], ["other", "Other"]];
+  var GTE_STATUS = [["requested", "Requested"], ["issued", "Issued"], ["reduced", "Reduced"], ["released", "Released"], ["expired", "Expired"], ["claimed", "Claimed"], ["cancelled", "Cancelled"]];
+  function gteKindLabel(k) { return (GTE_KIND.filter(function (x) { return x[0] === k; })[0] || [0, k || ""])[1]; }
+  function gteActive(r) { return r.status === "issued" || r.status === "reduced"; }
+  function gteDays(r) { if (!r.expiry_date) return null; return Math.round((new Date(r.expiry_date + "T00:00:00") - new Date(today() + "T00:00:00")) / 86400000); }
+  function gteStatusBadge(r) {
+    var d = gteDays(r);
+    if (gteActive(r) && d != null && d < 0) return docBadge("Past expiry", "var(--bad)");
+    var m = { requested: ["Requested", "var(--warn)"], issued: ["Issued", "var(--good)"], reduced: ["Reduced", "var(--good)"], released: ["Released", "var(--slate)"], expired: ["Expired", "var(--slate)"], claimed: ["Claimed", "var(--bad)"], cancelled: ["Cancelled", "var(--slate)"] }[r.status] || [r.status || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  function cfgGuarantees() {
+    return {
+      title: "Guarantees and LCs", pageSize: 100, table: "bank_guarantees",
+      fetch: function () { return sb.from("bank_guarantees").select("*, projects(name)").eq("company_id", S.company.id).order("expiry_date", { ascending: true, nullsFirst: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.bank_ref, r.issuer, r.applicant, r.beneficiary, r.notes, r.projects ? r.projects.name : ""].join(" "); },
+      columns: [
+        { label: "Reference", get: function (r) { return '<b>' + esc(r.bank_ref || r.number || "/") + '</b>' + (r.bank_ref && r.number ? '<div class="muted" style="font-size:11px">' + esc(r.number) + '</div>' : ''); } },
+        { label: "Kind", get: function (r) { return esc(gteKindLabel(r.kind)) + '<div class="muted" style="font-size:11px">' + (r.side === "received" ? "In our favour" : "Given on our behalf") + '</div>'; } },
+        { label: "Issuer", get: function (r) { return esc(r.issuer || ""); } },
+        { label: "Beneficiary", get: function (r) { return esc(r.beneficiary || ""); } },
+        { label: "Project", get: function (r) { return esc(r.projects ? r.projects.name : ""); } },
+        { label: "Amount", num: true, get: function (r) { var cur = r.current_amount == null ? r.amount : r.current_amount; return moneyC(cur, r.currency_code) + (Number(cur) !== Number(r.amount) ? '<div class="muted" style="font-size:11px">of ' + moneyC(r.amount, r.currency_code) + '</div>' : ''); } },
+        { label: "Expires", get: function (r) { var d = gteDays(r); if (!r.expiry_date) return '<span class="muted">' + (gteActive(r) ? "not set" : "-") + '</span>'; return esc(r.expiry_date) + (gteActive(r) && d != null && d <= 30 ? ' <span class="ob-flag">' + (d < 0 ? "past" : d + " d") + '</span>' : ''); } },
+        { label: "Status", get: function (r) { return gteStatusBadge(r); } }
+      ],
+      filters: [
+        { label: "Active", test: function (r) { return gteActive(r); } },
+        { label: "Expiring in 60 days or past", test: function (r) { var d = gteDays(r); return gteActive(r) && d != null && d <= 60; } },
+        { label: "No expiry date", test: function (r) { return gteActive(r) && !r.expiry_date; } },
+        { label: "Given on our behalf", test: function (r) { return r.side === "given"; } },
+        { label: "In our favour", test: function (r) { return r.side === "received"; } },
+        { label: "Letters of credit", test: function (r) { return r.kind === "lc" || r.kind === "sblc"; } }
+      ],
+      groupBy: [{ label: "Project", get: function (r) { return r.projects ? r.projects.name : "None"; } }, { label: "Kind", get: function (r) { return gteKindLabel(r.kind); } }, { label: "Issuer", get: function (r) { return r.issuer || "None"; } }, { label: "Status", get: function (r) { return (GTE_STATUS.filter(function (x) { return x[0] === r.status; })[0] || [0, r.status])[1]; } }],
+      onOpen: function (r) { renderGuaranteeForm(r.id); }, onNew: function () { renderGuaranteeForm("new"); }
+    };
+  }
+  async function renderGuaranteeForm(id) {
+    var parent = { action: "proj.guarantees", title: "Guarantees and LCs" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var r = id === "new" ? { kind: "performance", side: "given", status: "issued", currency_code: S.company.currency_code, amount: 0 } : (await sb.from("bank_guarantees").select("*").eq("id", id).maybeSingle()).data;
+    if (!r) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This guarantee no longer exists.</div></div>'; return; }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var pos = (await sb.from("purchase_orders").select("id,number").eq("company_id", S.company.id).order("number", { ascending: false }).limit(500)).data || [];
+    bcTitle(id === "new" ? "New" : (r.bank_ref || r.number || "Guarantee"));
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var idOpts = function (list, cur, lab) { return '<option value="">(none)</option>' + list.map(function (p) { return '<option value="' + p.id + '"' + (cur === p.id ? " selected" : "") + '>' + esc(p[lab]) + '</option>'; }).join(""); };
+    var st = r.status || "issued", act = gteActive(r), d = gteDays(r);
+    var btns = '<button class="pri" id="gt-save">Save</button><button id="gt-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("bank_guarantees", id, "proj.guarantees", "guarantee") : "");
+    if (id !== "new" && st === "requested") btns += '<button id="gt-issued">Issued</button>';
+    if (id !== "new" && act) btns += '<button id="gt-renew">Renew</button><button id="gt-release">Released</button><button id="gt-expire">Expired</button><button id="gt-claim">Claimed</button>';
+    if (id !== "new" && !act && st !== "requested") btns += '<button id="gt-reopen">Back to issued</button>';
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div>' + (id !== "new" ? gteStatusBadge(r) : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="gt-ref" style="max-width:none" value="' + esc(r.bank_ref || "") + '" placeholder="Reference printed on the guarantee or LC"></div>' +
+      (act && r.expiry_date ? '<div class="sub" style="margin:-2px 0 8px">' + (d < 0 ? 'Past its expiry date of <b>' + esc(r.expiry_date) + '</b>: renew it, or mark it released or expired.' : 'Expires on <b>' + esc(r.expiry_date) + '</b>, in ' + d + ' days.') + '</div>' : (act ? '<div class="sub" style="margin:-2px 0 8px">No expiry date: Orbit cannot remind you before it lapses.</div>' : '')) +
+      '<div class="o-groups"><div>' +
+      fld("Our number", '<input value="' + esc(r.number || "") + '" disabled placeholder="given on save">', "Orbit's own register number.") +
+      fld("Kind", '<select id="gt-kind">' + opt(GTE_KIND, r.kind || "performance") + '</select>', "What the instrument secures.") +
+      fld("Side", '<select id="gt-side">' + opt([["given", "Given on our behalf (we are the applicant)"], ["received", "In our favour, or paying our supplier"]], r.side || "given") + '</select>', "Given: our bank guarantees us to a client. In our favour: a supplier's bond to us, or an LC that pays a supplier.") +
+      fld("Issuer", '<input id="gt-issuer" value="' + esc(r.issuer || "") + '" placeholder="Bank or insurer, e.g. BGFIBank Cameroun">', "The bank or insurance company that issued it.") +
+      fld("Applicant", '<input id="gt-app" value="' + esc(r.applicant || "") + '" placeholder="Who asked for it">', "The party on whose behalf it was issued.") +
+      fld("Beneficiary", '<input id="gt-ben" value="' + esc(r.beneficiary || "") + '" placeholder="Who can call it">', "The party that can claim under it.") +
+      fld("Contact", '<select id="gt-partner">' + idOpts(partners, r.partner_id, "name") + '</select>', "The company on the other side, from your contacts.") +
+      fld("Project", '<select id="gt-proj">' + idOpts(projs, r.project_id, "name") + '</select>', "The contract it secures.") +
+      fld("Purchase order", '<select id="gt-po">' + idOpts(pos, r.purchase_order_id, "number") + '</select>', "For a letter of credit, the order it pays.") +
+      '</div><div>' +
+      fld("Currency", '<input id="gt-cur" value="' + esc(r.currency_code || "") + '" placeholder="e.g. XAF, EUR" style="text-transform:uppercase">', "The currency the amount is written in.") +
+      fld("Amount", '<input id="gt-amt" type="number" step="0.01" value="' + (r.amount == null ? "" : r.amount) + '">', "The face amount when issued.") +
+      fld("Current amount", '<input id="gt-cuamt" type="number" step="0.01" value="' + (r.current_amount == null ? "" : r.current_amount) + '">', "What it is worth today, after reductions (an advance guarantee shrinks as the advance is recovered). Left empty, the face amount.") +
+      fld("Issued on", '<input id="gt-issue" type="date" value="' + esc(r.issue_date || "") + '">', "The date printed on it.") +
+      fld("Expires on", '<input id="gt-exp" type="date" value="' + esc(r.expiry_date || "") + '">', "Reminders go out 30, 14 and 7 days before, then daily from 3 days before.") +
+      fld("Claims until", '<input id="gt-claimd" type="date" value="' + esc(r.claim_deadline || "") + '">', "The last day a demand can be made, if the text gives one.") +
+      fld("Original held by", '<input id="gt-held" value="' + esc(r.original_held_by || "") + '" placeholder="e.g. Client site office, our safe">', "Where the signed original is. Banks usually need it back to release the guarantee.") +
+      fld("Commission %", '<input id="gt-comm" type="number" step="0.001" value="' + (r.commission_pct == null ? "" : r.commission_pct) + '">', "The bank's yearly fee, kept for your follow-up only.") +
+      fld("Cash margin", '<input id="gt-margin" type="number" step="0.01" value="' + (r.cash_margin == null ? "" : r.cash_margin) + '">', "Cash the bank blocked against it, if any.") +
+      fld("Status", '<select id="gt-status">' + opt(GTE_STATUS, st) + '</select>', "Reminders run only while it is Issued or Reduced.") +
+      '</div></div>' +
+      fld("Notes", '<textarea id="gt-notes" rows="4" style="width:100%;font:inherit" placeholder="Wording, conditions, reductions, renewals">' + esc(r.notes || "") + '</textarea>') +
+      '</div>';
+    document.getElementById("gt-discard").onclick = function () { go("proj.guarantees"); };
+    async function persist(extra) {
+      var amt = gv("gt-amt"), cu = gv("gt-cuamt"), num = function (v) { return v === "" || v == null ? null : Number(v); };
+      if (amt === "" || amt == null || isNaN(Number(amt))) { toast("Enter the amount of the guarantee"); return null; }
+      if (!(gv("gt-cur") || "").trim()) { toast("Enter the currency"); return null; }
+      var row = Object.assign({
+        bank_ref: (gv("gt-ref") || "").trim() || null, kind: gv("gt-kind"), side: gv("gt-side"), issuer: (gv("gt-issuer") || "").trim() || null,
+        applicant: (gv("gt-app") || "").trim() || null, beneficiary: (gv("gt-ben") || "").trim() || null, partner_id: gv("gt-partner") || null,
+        project_id: gv("gt-proj") || null, purchase_order_id: gv("gt-po") || null, currency_code: (gv("gt-cur") || "").trim().toUpperCase(),
+        amount: Number(amt), current_amount: num(cu), issue_date: gv("gt-issue") || null, expiry_date: gv("gt-exp") || null,
+        claim_deadline: gv("gt-claimd") || null, original_held_by: (gv("gt-held") || "").trim() || null, commission_pct: num(gv("gt-comm")),
+        cash_margin: num(gv("gt-margin")), status: gv("gt-status") || "issued", notes: (document.getElementById("gt-notes") || {}).value || ""
+      }, extra || {});
+      var dupMsg = function (e) { return /bank_guarantees_ref_uq|duplicate/i.test(errMsg(e)) ? "A guarantee with that reference is already in the register" : errMsg(e); };
+      var sid = id;
+      if (id === "new") {
+        row.company_id = S.company.id; row.number = await nextDocNumber("bank_guarantees", "GTE");
+        var ins = await sb.from("bank_guarantees").insert(row).select("id").single();
+        if (ins.error) { toast(dupMsg(ins.error)); return null; }
+        sid = ins.data.id;
+      } else {
+        var up = await sb.from("bank_guarantees").update(row).eq("id", id);
+        if (up.error) { toast(dupMsg(up.error)); return null; }
+      }
+      return sid;
+    }
+    function actBtn(btnId, extra, msg, check) { var b = document.getElementById(btnId); if (!b) return; b.onclick = async function () { var ex = typeof extra === "function" ? extra() : extra; if (ex === null || (check && !check())) return; var sid = await persist(ex); if (sid) { toast(msg); renderGuaranteeForm(sid); } }; }
+    document.getElementById("gt-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderGuaranteeForm(sid); } };
+    actBtn("gt-issued", { status: "issued" }, "Marked issued");
+    actBtn("gt-release", { status: "released" }, "Marked released");
+    actBtn("gt-expire", { status: "expired" }, "Marked expired");
+    actBtn("gt-claim", { status: "claimed" }, "Marked claimed");
+    actBtn("gt-reopen", { status: "issued" }, "Back to issued");
+    actBtn("gt-renew", function () { if (!gv("gt-exp")) { toast("Type the new expiry date in Expires on, then click Renew"); return null; } return { status: "issued" }; }, "Renewed");
+    if (id !== "new") corrMount("guarantee", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
   function cfgTransmittals() {
