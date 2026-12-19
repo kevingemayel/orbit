@@ -8,8 +8,13 @@
  * Optional attributes on the div:
  *   data-unstyled          use the host site's CSS only (no built-in styles)
  *   data-hide-title        do not print the form title (the page has its own)
- *   data-class-grid / -field / -full / -button / -alert-ok / -alert-err
+ *   data-class-grid / -field / -full / -button / -button-back / -alert-ok / -alert-err
  *                          extra classes so the form picks up the site's own look
+ *   data-one-page          show every section at once (default: one page per section,
+ *                          and the next page opens only once this one is complete)
+ *   data-no-autosave       do not keep unsent answers on this device
+ * Answers are kept in this browser's storage as they are typed (never the CV), so an
+ * applicant who leaves the page finds them again; they are deleted once the form is sent.
  * Only public, anonymous calls: the published form, file uploads into a one-time
  * folder, and one submit. Nothing else in Orbit is reachable from here.
  */
@@ -17,6 +22,21 @@
   "use strict";
   var SB = "https://hlkwzbkgkwywomuvilwe.supabase.co";
   var KEY = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
+  // a phone answer is three boxes in a row: country code, area code, number
+  // (boxes may shrink, so the row never pushes a phone screen wider than itself)
+  var TEL_CSS = ".oa-q{min-width:0}.oa-tel{display:flex;gap:8px;align-items:stretch;max-width:34em;min-width:0}.oa-tel>*{min-width:0}.oa-tel .oa-cc{flex:0 1 10.5em;width:auto}.oa-tel .oa-area{flex:0 1 5.5em;width:auto}.oa-tel .oa-num{flex:1 1 6em;width:auto}";
+  // country calling codes offered in the first box; the form's question can set its own default with country_code
+  var CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+965", "Kuwait"], ["+968", "Oman"], ["+973", "Bahrain"],
+    ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+90", "Turkey"], ["+357", "Cyprus"], ["+33", "France"], ["+49", "Germany"],
+    ["+39", "Italy"], ["+34", "Spain"], ["+44", "United Kingdom"], ["+1", "USA / Canada"], ["+61", "Australia"], ["+229", "Benin"], ["+237", "Cameroon"],
+    ["+225", "Ivory Coast"], ["+221", "Senegal"], ["+234", "Nigeria"], ["+243", "DR Congo"], ["+241", "Gabon"], ["+228", "Togo"], ["+233", "Ghana"],
+    ["+91", "India"], ["+92", "Pakistan"], ["+63", "Philippines"], ["+94", "Sri Lanka"], ["+880", "Bangladesh"], ["+7", "Russia"], ["+86", "China"]];
+  // page buttons and the saved-answers note; kept even when the host site styles the rest
+  var NAV_CSS = ".oa-nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}.oa-nav .oa-btn{margin-top:0}" +
+    ".oa-back{background:transparent!important;color:inherit!important;border:1px solid currentColor!important}" +
+    ".oa-step{margin:0 0 4px;font-size:.9em;opacity:.75}.oa-save{margin:14px 0 0;font-size:.85em;opacity:.75}" +
+    ".oa-link{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}" +
+    ".oa-page>.oa-secw:first-child .oa-sec{margin-top:12px}";
   var CSS = ".oa [hidden]{display:none!important}.oa{font:inherit;color:inherit}.oa *{box-sizing:border-box}.oa-intro{margin:0 0 18px;white-space:pre-line}" +
     ".oa-sec{margin:28px 0 6px;font-size:1.15em;font-weight:700}.oa-sec-h{margin:0 0 12px;opacity:.75;white-space:pre-line}" +
     ".oa-grid{display:grid;grid-template-columns:1fr;gap:18px}.oa-q{display:flex;flex-direction:column;gap:6px}" +
@@ -29,7 +49,7 @@
     ".oa-btn{margin-top:22px;padding:12px 22px;border:0;border-radius:6px;background:#1e1c1d;color:#fff;font:inherit;font-weight:600;cursor:pointer}.oa-btn[disabled]{opacity:.6;cursor:wait}" +
     ".oa-alert{padding:14px 16px;border-radius:6px;margin:14px 0}.oa-ok{background:#e8f6ee;color:#14532d}.oa-no{background:#fdecea;color:#7f1d1d}" +
     ".oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" +
-    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}";
+    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible,.oa-link:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS + NAV_CSS;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function rpc(fn, body) {
@@ -54,7 +74,7 @@
     if (!document.getElementById(sid)) {
       // unstyled still needs hidden questions to stay hidden and the spam trap off screen
       var st = document.createElement("style"); st.id = sid;
-      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" : CSS;
+      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS + NAV_CSS : CSS;
       document.head.appendChild(st);
     }
     el.innerHTML = '<p class="oa-load" role="status">Loading the application form...</p>';
@@ -69,14 +89,19 @@
     var h = '<form class="oa" novalidate>' + (el.hasAttribute("data-hide-title") ? "" : '<h2 class="oa-title">' + esc(f.title) + '</h2>') +
       (f.intro ? '<p class="oa-intro">' + esc(f.intro) + '</p>' : "") +
       '<div class="oa-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="oa_hp" tabindex="-1" autocomplete="off"></label></div>';
+    var paged = !el.hasAttribute("data-one-page") && qs.some(function (q) { return q.type === "section"; });
+    var pageOf = {}, pg = 0, pgUsed = false;
+    h += '<p class="oa-step" aria-live="polite"' + (paged ? "" : " hidden") + '></p><div class="oa-page" data-page="0">';
     var open = false;
     function openGrid() { if (!open) { h += '<div class="oa-grid ' + cls("grid") + '">'; open = true; } }
     function closeGrid() { if (open) { h += '</div>'; open = false; } }
     qs.forEach(function (q) {
       var id = uid + "-" + q.id, req = !!q.required, hid = q.help ? ' aria-describedby="' + id + '-h"' : "";
+      if (q.type === "section" && paged && pgUsed) { closeGrid(); pg++; h += '</div><div class="oa-page" data-page="' + pg + '">'; }
+      pageOf[q.id] = pg; pgUsed = true;
       if (q.type === "section") { closeGrid(); h += '<div class="oa-secw" data-q="' + esc(q.id) + '"><h3 class="oa-sec">' + esc(q.label) + '</h3>' + (q.help ? '<p class="oa-sec-h">' + esc(q.help) + '</p>' : "") + '</div>'; return; }
       openGrid();
-      var wide = /^(textarea|choice|multi|file|rating)$/.test(q.type) || q.wide;
+      var wide = /^(textarea|choice|multi|file|rating|phone)$/.test(q.type) || q.wide;
       var lab = '<span class="oa-l">' + esc(q.label) + (req ? '<span class="oa-req" aria-hidden="true">*</span>' : "") + '</span>';
       var help = q.help ? '<span class="oa-h" id="' + id + '-h">' + esc(q.help) + '</span>' : "";
       var ctl = "", ra = req ? " required aria-required=\"true\"" : "";
@@ -97,6 +122,14 @@
         var acc = (q.accept || "pdf,doc,docx").split(",").map(function (x) { return "." + x.trim().toLowerCase(); }).join(",");
         ctl = '<input type="file" id="' + id + '" name="' + esc(q.id) + '" accept="' + esc(acc) + '"' + ((q.max_files || 1) > 1 ? " multiple" : "") + ra + hid + '>';
         if (!q.help) help = '<span class="oa-h" id="' + id + '-h">' + esc((q.accept || "pdf,doc,docx").toUpperCase().replace(/,/g, ", ")) + ', up to ' + (q.max_mb || 10) + ' MB</span>';
+      } else if (t === "phone") {
+        // grey examples in each box; the label points at the area code, the other two carry their own names
+        var dcc = q.country_code || "+961", list = CC.some(function (c) { return c[0] === dcc; }) ? CC : [[dcc, ""]].concat(CC);
+        ctl = '<div class="oa-tel" role="group" aria-labelledby="' + id + '-l"' + hid + '>' +
+          '<select class="oa-cc" name="' + esc(q.id) + '__cc" aria-label="Country code" autocomplete="tel-country-code">' + list.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === dcc ? " selected" : "") + '>' + c[0] + (c[1] ? " " + esc(c[1]) : "") + '</option>'; }).join("") + '</select>' +
+          '<input type="tel" class="oa-area" id="' + id + '" name="' + esc(q.id) + '__area" inputmode="numeric" maxlength="5" placeholder="' + esc(q.area_example || "03") + '" aria-label="Area code"' + ra + ' autocomplete="off">' +
+          '<input type="tel" class="oa-num" name="' + esc(q.id) + '__num" inputmode="numeric" maxlength="14" placeholder="' + esc(q.number_example || "123 456") + '" aria-label="Number"' + ra + ' autocomplete="off">' +
+          '</div>';
       } else {
         var ty = t === "phone" ? "tel" : (t === "email" || t === "number" || t === "date") ? t : "text";
         var ac = q.maps === "email" ? "email" : q.maps === "phone" ? "tel" : q.maps === "name" ? "name" : q.maps === "first_name" ? "given-name" : q.maps === "last_name" ? "family-name" : "off";
@@ -108,7 +141,13 @@
         '<span class="oa-err" role="alert" hidden></span></div>';
     });
     closeGrid();
-    h += '<div class="oa-msg"></div><button type="submit" class="oa-btn ' + cls("button") + '">Submit application</button></form>';
+    var autosave = !el.hasAttribute("data-no-autosave");
+    h += '</div><div class="oa-msg"></div><div class="oa-nav">' +
+      (paged ? '<button type="button" class="oa-btn oa-back ' + (cls("button-back") || cls("button")) + '" hidden>Back</button>' +
+        '<button type="button" class="oa-btn oa-next ' + cls("button") + '">Next</button>' : "") +
+      '<button type="submit" class="oa-btn oa-send ' + cls("button") + '">Submit application</button></div>' +
+      (autosave ? '<p class="oa-save">Your answers are saved on this device as you type, so you can leave and finish later. They are deleted once you submit. ' +
+        '<button type="button" class="oa-link oa-clear">Clear my answers</button></p>' : "") + '</form>';
     el.innerHTML = h;
     var form = el.querySelector("form"), byId = {};
     var secOf = {}, curSec = null;
@@ -125,9 +164,20 @@
         }).filter(Boolean);
         return t === "multi" ? (picked.length ? picked : null) : (picked[0] || null);
       }
+      if (t === "phone") return telVal(q);
       var e = form.querySelector('[name="' + q.id + '"]'); var v = e ? e.value.trim() : "";
       if (v === "__other") { var oo = form.querySelector('[data-other="' + q.id + '"]'); v = oo ? oo.value.trim() : ""; }
       return v || null;
+    }
+    // the three phone boxes as one international number: "+961 3 123456" (an area code's leading 0 is
+    // dropped after a country code, as it is when dialling from abroad); null when area and number are empty
+    function telParts(q) {
+      var g = function (s) { var e = form.querySelector('[name="' + q.id + '__' + s + '"]'); return e ? e.value : ""; };
+      return { cc: g("cc"), area: g("area").replace(/\D/g, ""), num: g("num").replace(/\D/g, "") };
+    }
+    function telVal(q) {
+      var p = telParts(q); if (!p.area && !p.num) return null;
+      return (p.cc ? p.cc + " " : "") + (p.cc ? p.area.replace(/^0+/, "") : p.area) + (p.area ? " " : "") + p.num;
     }
     function visible(q, seen) {
       var r = q.show_if; if (!r || !r.q) return true;
@@ -164,13 +214,15 @@
       var w = form.querySelector('[data-q="' + q.id + '"]'); if (!w) return;
       var e = w.querySelector(".oa-err"); w.classList.toggle("bad", !!msg); e.hidden = !msg; e.textContent = msg || "";
     }
-    function check() {
+    // checks one page (or the whole form when page is null); returns the first question needing a fix
+    function check(page) {
       var first = null;
       qs.forEach(function (q) {
-        if (q.type === "section") return;
+        if (q.type === "section" || (page != null && pageOf[q.id] !== page)) return;
         var msg = "", on = shown(q), v = on ? val(q) : null;
         if (on) {
           if (q.required && (v == null || (q.type === "file" && !v.length))) msg = "This question is required.";
+          else if (v != null && q.type === "phone" && (function (p) { return !p.area || p.area.length > 5 || p.num.length < 5 || p.num.length > 10; })(telParts(q))) msg = "Enter the area code and the number, for example 03 and 123 456.";
           else if (v != null && q.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) msg = "Enter a valid email address.";
           else if (v != null && q.type === "number" && (!/^-?\d+(\.\d+)?$/.test(v) || (q.min != null && +v < q.min) || (q.max != null && +v > q.max)))
             msg = "Enter a number" + (q.min != null && q.max != null ? " between " + q.min + " and " + q.max : q.min != null ? " of at least " + q.min : q.max != null ? " up to " + q.max : "") + ".";
@@ -188,12 +240,100 @@
       });
       return first;
     }
+    function focusQ(q) { var w = form.querySelector('[data-q="' + q.id + '"]'); var inp = w && w.querySelector("input,select,textarea"); if (inp) inp.focus(); }
+
+    // ---- pages: one per section, like the Microsoft Form; a page is skipped while none of its questions apply
+    var pageEls = form.querySelectorAll(".oa-page"), cur = 0;
+    function livePages() {
+      var on = {};
+      qs.forEach(function (q) { if (q.type !== "section" && shown(q)) on[pageOf[q.id]] = 1; });
+      var out = []; for (var i = 0; i < pageEls.length; i++) if (on[i]) out.push(i);
+      return out.length ? out : [0];
+    }
+    function lastPage() { var l = livePages(); return l[l.length - 1]; }
+    function navState() {
+      if (!paged) return;
+      var l = livePages(), at = l.indexOf(cur);
+      if (at < 0) { at = 0; for (var i = 0; i < l.length; i++) if (l[i] <= cur) at = i; cur = l[at]; }
+      for (var j = 0; j < pageEls.length; j++) pageEls[j].hidden = j !== cur;
+      form.querySelector(".oa-back").hidden = at === 0;
+      form.querySelector(".oa-next").hidden = at === l.length - 1;
+      form.querySelector(".oa-send").hidden = at !== l.length - 1;
+      var sec = pageEls[cur].querySelector(".oa-sec");
+      form.querySelector(".oa-step").textContent = "Page " + (at + 1) + " of " + l.length + (sec ? ": " + sec.textContent.trim() : "");
+    }
+    function go(i, toTop) {
+      cur = i; navState(); save();
+      if (toTop) {
+        var top = form.getBoundingClientRect().top + (window.pageYOffset || 0) - 110;
+        if (form.getBoundingClientRect().top < 0) window.scrollTo(0, Math.max(0, top));
+        var st = form.querySelector(".oa-step"); st.setAttribute("tabindex", "-1"); st.focus({ preventScroll: true });
+      }
+    }
+    function next() {
+      var bad = check(cur); if (bad) { focusQ(bad); return; }
+      var l = livePages(), at = l.indexOf(cur); if (at < l.length - 1) go(l[at + 1], true);
+    }
+    if (paged) {
+      form.querySelector(".oa-next").addEventListener("click", next);
+      form.querySelector(".oa-back").addEventListener("click", function () { var l = livePages(), at = l.indexOf(cur); if (at > 0) go(l[at - 1], true); });
+      form.addEventListener("change", navState); form.addEventListener("input", navState);
+    }
+
+    // ---- autosave: every box except files, in this browser only, for 30 days
+    var store = null, sk = "orbit-apply:" + company + ":" + key, sent = false, tmr = 0;
+    try { if (autosave) { store = window.localStorage; store.getItem(sk); } } catch (e) { store = null; }
+    function boxKey(e) { return e.name ? e.name : e.getAttribute("data-other") ? "other:" + e.getAttribute("data-other") : ""; }
+    function snap() {
+      var d = {}, any = false;
+      Array.prototype.forEach.call(form.querySelectorAll("input,select,textarea"), function (e) {
+        var k = boxKey(e); if (!k || e.type === "file" || k === "oa_hp") return;
+        if (e.type === "radio" || e.type === "checkbox") { d[k] = d[k] || []; if (e.checked) { d[k].push(e.value); any = true; } }
+        else { d[k] = e.value; if (e.value && !/__cc$/.test(k)) any = true; }
+      });
+      return any ? d : null;
+    }
+    function save() {
+      if (!store || sent) return;
+      try { var d = snap(); if (d) store.setItem(sk, JSON.stringify({ v: 1, t: Date.now(), page: cur, a: d })); else store.removeItem(sk); } catch (e) { /* storage full or blocked */ }
+    }
+    function drop() { clearTimeout(tmr); try { if (store) store.removeItem(sk); } catch (e) { } }
+    function later() { clearTimeout(tmr); tmr = setTimeout(save, 400); }
+    var restored = false;
+    if (store) {
+      var saved = null; try { saved = JSON.parse(store.getItem(sk) || "null"); } catch (e) { }
+      if (saved && saved.a && Date.now() - (saved.t || 0) < 30 * 864e5) {
+        Array.prototype.forEach.call(form.querySelectorAll("input,select,textarea"), function (e) {
+          var k = boxKey(e); if (!k || e.type === "file" || !(k in saved.a)) return;
+          var v = saved.a[k];
+          if (e.type === "radio" || e.type === "checkbox") e.checked = Array.isArray(v) && v.indexOf(e.value) >= 0;
+          else if (typeof v === "string") e.value = v;
+        });
+        restored = true; refresh();
+        if (paged && saved.page > 0 && saved.page < pageEls.length) cur = saved.page;
+      } else if (saved) drop();
+      form.addEventListener("input", later); form.addEventListener("change", later);
+      window.addEventListener("pagehide", save);
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); });
+      form.querySelector(".oa-clear").addEventListener("click", function () {
+        drop(); form.reset(); qs.forEach(function (q) { if (q.type !== "section") setErr(q, ""); });
+        form.querySelector(".oa-msg").innerHTML = ""; var bn = form.querySelector(".oa-back-note"); if (bn) bn.remove();
+        refresh(); cur = 0; navState();
+        var st = form.querySelector(".oa-step"); st.setAttribute("tabindex", "-1"); st.focus();
+      });
+    } else if (autosave) { var sv = form.querySelector(".oa-save"); if (sv) sv.hidden = true; }
+    navState();
+    if (restored) form.querySelector(".oa-step").insertAdjacentHTML("beforebegin", '<div class="oa-alert oa-ok oa-back-note ' + cls("alert-ok") + '" role="status">Welcome back. We restored the answers you had saved on this device' +
+      (qs.some(function (q) { return q.type === "file"; }) ? ". Files are not saved, so please attach your CV again before you submit." : ".") + '</div>');
+
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var msgBox = form.querySelector(".oa-msg"); msgBox.innerHTML = "";
+      // Enter in a box on an earlier page means Next, not Submit
+      if (paged && cur !== lastPage()) { next(); return; }
       var bad = check();
-      if (bad) { var w = form.querySelector('[data-q="' + bad.id + '"]'); var inp = w && w.querySelector("input,select,textarea"); if (inp) inp.focus(); return; }
-      var btn = form.querySelector(".oa-btn"); btn.disabled = true; btn.textContent = "Sending...";
+      if (bad) { if (paged) go(pageOf[bad.id]); focusQ(bad); return; }
+      var btn = form.querySelector(".oa-send"); btn.disabled = true; btn.textContent = "Sending...";
       var answers = {}, ups = [];
       qs.forEach(function (q) {
         if (q.type === "section" || !shown(q)) return;
@@ -206,10 +346,11 @@
         return rpc("applicant_submit", { p_company: company, p_key: key, p_ticket: f.ticket, p_answers: answers, p_hp: hp });
       }).then(function (r) {
         if (!r || !r.ok) throw { msg: (r && r.error) || "" };
+        sent = true; drop();
         el.innerHTML = '<div class="oa-alert oa-ok ' + cls("alert-ok") + '" role="status" tabindex="-1">' + esc(r.thanks || f.thanks || "Thank you. Your application was received.") + '</div>';
         var a = el.querySelector(".oa-alert"); if (a) a.focus();
       }).catch(function (e) {
-        btn.disabled = false; btn.textContent = "Submit application";
+        btn.disabled = false; btn.textContent = "Submit application"; save();
         msgBox.innerHTML = '<div class="oa-alert oa-no ' + cls("alert-err") + '" role="alert">' + esc((e && e.msg) || "Sorry, your application could not be sent. Please try again.") + '</div>';
       });
     });
