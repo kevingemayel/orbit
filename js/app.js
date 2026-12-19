@@ -2788,7 +2788,7 @@
     };
     document.getElementById("np").onkeydown = function (e) { if (e.key === "Enter") document.getElementById("npgo").click(); };
   }
-  async function signOut() { await sb.auth.signOut(); renderLogin("in"); }
+  async function signOut() { try { await pushDisable(); } catch (e) { } await sb.auth.signOut(); renderLogin("in"); }
 
   // ============================ BOOT ============================
   async function boot() {
@@ -2830,6 +2830,8 @@
     generateRecurringDaily();   // best-effort; generates any recurring invoices that are due
     handleScanParam();  // /?scan=CODE deep-link from a QR label -> open that tool / item
     handleEvInvite();   // /?evinvite=TOKEN -> accept an event-collaboration invite
+    handleNotifParam(); // /?notif=ID -> a tapped phone notification opens its record
+    pushResync();       // a device that said yes stays registered to whoever is signed in
   }
   // Onboarding safety net: a newly created/approved company starts with an empty
   // accounting shell (apply_for_company doesn't seed one), so nothing can post. If the
@@ -3902,9 +3904,11 @@
       '<div><label>Email</label><input value="' + esc(S.user.email) + '" disabled></div>' +
       (hasName ? '<div><label>Display name</label><input id="pf-name" value="' + esc(nameVal) + '"></div>' : "") +
       '<div><label>Phone</label>' + phoneFieldHTML("pf-phone", prof) + '</div>' +
+      '<div class="pf-push" id="pf-push"><label>Phone notifications</label><div class="pf-push-st">Checking this device...</div></div>' +
       '</div><div class="foot"><button class="btn" id="pf-cancel">Close</button><button class="btn pri u-accent" id="pf-save">Save</button></div></div>';
     document.body.appendChild(m);
     wireAttach("profile");
+    pushPanel(document.getElementById("pf-push"));
     document.getElementById("pf-cancel").onclick = function () { m.remove(); };
     document.getElementById("pf-save").onclick = async function () {
       var pn = collectPhone("pf-phone");
@@ -4023,7 +4027,7 @@
     try {
       var r = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("is_read", false).or(notifMineOr());
       var n = r.count || 0;
-      if (n > 0) { dot.style.display = "flex"; dot.textContent = n > 9 ? "9+" : String(n); } else dot.style.display = "none"; var tb = document.getElementById("tb-dot"); if (tb) { tb.hidden = n === 0; tb.textContent = n > 9 ? "9+" : String(n); }
+      if (n > 0) { dot.style.display = "flex"; dot.textContent = n > 9 ? "9+" : String(n); } else dot.style.display = "none"; appBadge(n); var tb = document.getElementById("tb-dot"); if (tb) { tb.hidden = n === 0; tb.textContent = n > 9 ? "9+" : String(n); }
     } catch (e) {}
   }
   async function notify(opts) {
@@ -4071,10 +4075,159 @@
     if (act === "letter" && lid) { go("doc.letters"); setTimeout(function () { renderLetterForm(lid); }, 250); return; }
     if (act === "meeting" && lid) { go("doc.meetings"); setTimeout(function () { renderMeetingForm(lid); }, 250); return; }
     if (act === "guarantee" && lid) { go("proj.guarantees"); setTimeout(function () { renderGuaranteeForm(lid); }, 250); return; }
-    if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
-    go(act);
+    if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; goApp("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
+    goApp(act);
     // a notification about one record opens that record once its list has drawn
     if (lid) { var tries = 0, t2 = setInterval(function () { var el = document.querySelector('#o-main [data-id="' + lid + '"]'); if (el || ++tries > 20) { clearInterval(t2); if (el) el.click(); } }, 150); }
+  }
+
+  // ============================ PHONE NOTIFICATIONS (Web Push) ============================
+  // Any bell notification can also reach the phone's lock screen. Each device
+  // opts in from My profile; the database decides who a notification is for
+  // (280-web-push.sql) and /api/send-push delivers it. An iPhone needs iOS 16.4+
+  // and Orbit opened from its Home Screen icon: Safari tabs cannot receive pushes.
+  var PUSH_GROUPS = [
+    ["applicant", "New applicants", ["applicant"]],
+    ["ask", "Claude chats", ["ask"]],
+    ["approval", "Approvals", ["approval_request", "approval_result"]],
+    ["task", "My tasks (assigned, mentions, comments, overdue)", ["assignment", "mention", "comment", "reminder"]]
+  ];
+  function pushStandalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function pushSupported() { return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window) && window.isSecureContext === true; }
+  function pushDeviceName() {
+    var u = navigator.userAgent || "";
+    if (/iPhone/.test(u)) return "iPhone"; if (/iPad/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iPad";
+    if (/Android/.test(u)) return "Android"; if (/Windows/.test(u)) return "Windows"; if (/Mac/.test(u)) return "Mac"; return "Browser";
+  }
+  function pushKeyBytes(b64) {
+    var s = String(b64).replace(/-/g, "+").replace(/_/g, "/"); s += "===".slice((s.length + 3) % 4);
+    var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
+  }
+  async function pushCurrent() {
+    if (!pushSupported()) return null;
+    try { var reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; }
+  }
+  async function pushSave(sub) {
+    var j = sub.toJSON ? sub.toJSON() : sub;
+    var r = await sb.rpc("push_subscribe", { p_endpoint: j.endpoint, p_p256dh: j.keys && j.keys.p256dh, p_auth: j.keys && j.keys.auth, p_device: pushDeviceName() });
+    if (r.error) throw new Error(errMsg(r.error));
+  }
+  // Must start from a tap: iOS only shows the permission question then.
+  async function pushEnable() {
+    if (!pushSupported()) {
+      if (isIOS() && !pushStandalone()) { installOrbit(); return false; }
+      toast("This browser cannot receive notifications."); return false;
+    }
+    var perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast(perm === "denied" ? "Notifications are blocked for Orbit. Allow them in the phone's Settings > Notifications > Orbit." : "Notifications were not turned on."); return false; }
+    var reg = await navigator.serviceWorker.ready;
+    var key = ((await (await fetch("/api/send-push", { cache: "no-store" })).json()) || {}).publicKey;
+    if (!key) { toast("Phone notifications are not set up on the server yet."); return false; }
+    var opts = { userVisibleOnly: true, applicationServerKey: pushKeyBytes(key) };
+    var sub;
+    try { sub = await reg.pushManager.subscribe(opts); }
+    catch (e) {   // an old subscription made with another key: replace it
+      var old = await reg.pushManager.getSubscription(); if (old) { try { await old.unsubscribe(); } catch (x) { } }
+      sub = await reg.pushManager.subscribe(opts);
+    }
+    await pushSave(sub);
+    return true;
+  }
+  // Also run on sign-out, so a phone stops buzzing for someone who left it.
+  async function pushDisable() {
+    var sub = await pushCurrent(); if (!sub) return;
+    try { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); } catch (e) { }
+    try { await sub.unsubscribe(); } catch (e) { }
+  }
+  // After a sign-in, a key rotation or a phone that changed hands, re-save the
+  // subscription under whoever is signed in now. Never asks anything.
+  async function pushResync() {
+    try {
+      if (!pushSupported() || Notification.permission !== "granted") return;
+      var sub = await pushCurrent(); if (sub) await pushSave(sub);
+    } catch (e) { }
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+    var d = e.data || {};
+    if (d.type === "orbit-notif" && d.url) { var m = /[?&]notif=([0-9a-f-]{36})/.exec(d.url); if (m && S.user) openNotifById(m[1]); }
+    if (d.type === "orbit-push-resubscribe" && S.user) {
+      (async function () { try { if (Notification.permission === "granted") { var reg = await navigator.serviceWorker.ready; var key = ((await (await fetch("/api/send-push", { cache: "no-store" })).json()) || {}).publicKey; if (key) await pushSave(await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(key) })); } } catch (x) { } })();
+    }
+  });
+  function appBadge(n) {
+    try { if (navigator.setAppBadge) { if (n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { }
+  }
+  async function openNotifById(id) {
+    try {
+      var n = (await sb.from("notifications").select("id,company_id,link_action,link_id").eq("id", id).maybeSingle()).data;
+      if (!n) return;
+      if (S.company && n.company_id !== S.company.id) { if (!(await setCompany(n.company_id, { quiet: true }))) return; }
+      await sb.from("notifications").update({ is_read: true }).eq("id", n.id);
+      refreshBell();
+      if (n.link_action) notifOpen(n.link_action, n.link_id);
+      else if (canGo("proj.updates")) goApp("proj.updates");
+    } catch (e) { }
+  }
+  function handleNotifParam() {
+    try {
+      var id = new URLSearchParams(location.search).get("notif"); if (!id) return;
+      history.replaceState(history.state, "", location.pathname + location.hash);
+      if (/^[0-9a-f-]{36}$/.test(id)) openNotifById(id);
+    } catch (e) { }
+  }
+  // My profile > Phone notifications: on/off for this device, what to send, a test.
+  async function pushPanel(box) {
+    if (!box) return;
+    var st = box.querySelector(".pf-push-st");
+    var prefs = (await sb.from("push_prefs").select("*").eq("user_id", S.user.id).maybeSingle()).data || { company_wide: false, off_kinds: [] };
+    var off = prefs.off_kinds || [];
+    async function savePrefs() {
+      var kinds = [];
+      box.querySelectorAll(".pf-pk").forEach(function (c) { if (!c.checked) kinds = kinds.concat(PUSH_GROUPS.filter(function (g) { return g[0] === c.value; })[0][2]); });
+      var cw = box.querySelector("#pf-pcw");
+      var r = await sb.from("push_prefs").upsert({ user_id: S.user.id, off_kinds: kinds, company_wide: !!(cw && cw.checked), updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      if (r.error) toast("Could not save: " + errMsg(r.error)); else { off = kinds; prefs.company_wide = !!(cw && cw.checked); }
+    }
+    async function draw() {
+      var sub = await pushCurrent();
+      var on = !!sub && typeof Notification !== "undefined" && Notification.permission === "granted";
+      var html;
+      if (!pushSupported() && isIOS() && !pushStandalone()) {
+        html = '<div class="muted">On an iPhone, notifications work once Orbit is on your Home Screen (iOS 16.4 or later). Open Orbit from that icon, then come back here.</div>' +
+          '<button class="btn sm" id="pf-pinst">Show me how</button>';
+      } else if (!pushSupported()) {
+        html = '<div class="muted">This browser cannot receive notifications.</div>';
+      } else if (typeof Notification !== "undefined" && Notification.permission === "denied") {
+        html = '<div class="muted">Notifications are blocked for Orbit on this device. Allow them in the device settings (iPhone: Settings &gt; Notifications &gt; Orbit), then reopen Orbit.</div>';
+      } else if (!on) {
+        html = '<div class="muted">Get new applicants, Claude chats, approvals and your tasks on this device&rsquo;s lock screen.</div>' +
+          '<button class="btn sm pri u-accent" id="pf-pon">Turn on notifications on this device</button>';
+      } else {
+        html = '<div class="pf-push-on">On for this device (' + esc(pushDeviceName()) + ')</div>' +
+          '<div class="pf-push-k">' + PUSH_GROUPS.map(function (g) {
+            return '<label class="rl-feat"><input type="checkbox" class="pf-pk" value="' + g[0] + '"' + (g[2].some(function (k) { return off.indexOf(k) >= 0; }) ? "" : " checked") + '> ' + esc(g[1]) + '</label>';
+          }).join("") +
+          '<label class="rl-feat"><input type="checkbox" id="pf-pcw"' + (prefs.company_wide ? " checked" : "") + '> Company-wide reminders (overdue invoices, backups)</label></div>' +
+          '<div class="pf-push-b"><button class="btn sm" id="pf-ptest">Send a test</button><button class="btn sm" id="pf-poff">Turn off on this device</button></div>';
+      }
+      st.innerHTML = html;
+      var b;
+      if ((b = st.querySelector("#pf-pinst"))) b.onclick = function () { installOrbit(); };
+      if ((b = st.querySelector("#pf-pon"))) b.onclick = async function () {
+        var me = this; me.disabled = true;
+        try { if (await pushEnable()) toast("Notifications are on for this device"); } catch (e) { toast("Could not turn on notifications: " + ((e && e.message) || e)); }
+        me.disabled = false; draw();
+      };
+      if ((b = st.querySelector("#pf-poff"))) b.onclick = async function () { this.disabled = true; await pushDisable(); toast("Notifications are off for this device"); draw(); };
+      if ((b = st.querySelector("#pf-ptest"))) b.onclick = async function () {
+        var me = this; me.disabled = true;
+        var r = await sb.rpc("push_test", { p_company: S.company.id });
+        me.disabled = false;
+        if (r.error) toast("Could not send: " + errMsg(r.error)); else toast(r.data ? "Test sent. It should arrive in a few seconds." : "This device is not registered. Turn notifications off and on again.");
+      };
+      st.querySelectorAll(".pf-pk, #pf-pcw").forEach(function (c) { c.onchange = savePrefs; });
+    }
+    draw();
   }
 
   // ============================ AUTOMATIONS (rules -> notifications) ============================
