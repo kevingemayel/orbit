@@ -27,32 +27,105 @@
   // reload only the app and menu screen survive, so Back falls back to those.
   // A re-render of the same record (after a save, a tab, a prev/next step) replaces
   // the entry instead of adding one. Back with a popup open closes the popup.
-  var NAV = { sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seq: 0, cur: null, booted: false, lock: 0, ignore: 0, replace: 0, replay: {} };
+  // The entry also goes into the address (#/app/screen, plus the record for a record
+  // page), and history keeps it through a reload, so a refresh redraws the same screen
+  // (navRestore) instead of dropping the person on the home screen.
+  var NAV = { sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), seq: 0, cur: null, booted: false, lock: 0, ignore: 0, replace: 0, replay: {}, fns: {} };
   function navWrite(entry, redraw) {
     if (NAV.lock) return;
     var st = history.state, cur = st && st.orbitNav ? st : NAV.cur;
     var same = cur && NAV.booted && cur.k === entry.k && (cur.id === entry.id || cur.id == null || entry.id == null || NAV.replace);
-    var rec = { orbitNav: 1, sid: NAV.sid, seq: ++NAV.seq, n: cur && NAV.booted ? cur.n + (same ? 0 : 1) : 0, k: entry.k, id: entry.id == null ? null : entry.id, app: S.app || null, action: S.action || null };
+    // the first entry of a page load takes the place of the one on screen, keeping its position, so Back still works after a reload
+    var n = !NAV.booted ? (cur && typeof cur.n === "number" ? cur.n : 0) : (cur ? cur.n + (same ? 0 : 1) : 0);
+    var rec = { orbitNav: 1, sid: NAV.sid, seq: ++NAV.seq, n: n, k: entry.k, id: entry.id == null ? null : entry.id, a: entry.a || null, app: S.app || null, action: S.action || null, co: S.company ? S.company.id : null };
     if (redraw) NAV.replay[rec.seq] = redraw;
-    try { if (!NAV.booted || same) history.replaceState(rec, ""); else history.pushState(rec, ""); } catch (e) { }
+    var url = location.pathname + location.search + navHash(rec);
+    try { if (!NAV.booted || same) history.replaceState(rec, "", url); else history.pushState(rec, "", url); } catch (e) { }
     NAV.booted = true;
+  }
+  // #/<app>/<menu screen>[/<record screen>/<arg>...]; the home screen has no address of its own
+  function navHash(rec) {
+    if (!rec || !rec.k || rec.k === "renderHome") return "";
+    var isGo = rec.k.indexOf("go:") === 0;
+    var parts = [rec.app || "-", isGo ? rec.k.slice(3) : (rec.action || "-")];
+    if (!isGo) { parts.push(rec.k); (rec.a || []).forEach(function (v) { parts.push(v == null ? null : String(v)); }); }
+    return "#/" + parts.map(function (x) { return x == null ? "~" : encodeURIComponent(x); }).join("/");
+  }
+  function navParseHash() {
+    var h = location.hash || ""; if (h.indexOf("#/") !== 0 || h.length < 3) return null;
+    var p = h.slice(2).split("/").map(function (x) { if (x === "~") return null; try { return decodeURIComponent(x); } catch (e) { return x; } });
+    var app = p[0] && p[0] !== "-" ? p[0] : null, action = p[1] && p[1] !== "-" ? p[1] : null;
+    if (!p[2] && !action) return null;
+    var args = p.slice(3).map(function (v) { return v === "true" ? true : v === "false" ? false : v; });
+    return { orbitNav: 1, k: p[2] || "go:" + action, a: args, id: args.length && args[0] != null ? String(args[0]) : null, app: app, action: action };
+  }
+  // Draw a screen from a history entry that this page load did not draw itself (after a
+  // reload, or Back into an entry from before one). Record pages reopen their record;
+  // anything that cannot be rebuilt falls back to its menu screen. False = nothing drawn.
+  var NAV_NOARGS = { renderWorkdesk: 1, renderAppStore: 1 };
+  function navDraw(rec) {
+    if (!rec || !rec.k) return false;
+    if (rec.k === "renderHome") { renderHome(); return true; }
+    var isGo = rec.k.indexOf("go:") === 0, action = isGo ? rec.k.slice(3) : rec.action;
+    var fn = isGo ? null : NAV.fns[rec.k], args = Array.isArray(rec.a) ? rec.a : [];
+    var recordOk = fn && (NAV_NOARGS[rec.k] || (args.length && args[0] != null && args[0] !== "" && args[0] !== "new"));
+    var app = rec.app || (action && ACTION_APP[action]) || null;
+    if (app && (!APPS[app] || !canViewApp(app))) return false;
+    if (action && !canGo(action)) return false;
+    if (recordOk) {
+      S.app = app; S.action = action || null;
+      if (app) { applyAppColor(); renderShell(); highlightSide(); }
+      try { var r = fn.apply(null, args); if (r && r.catch) r.catch(function () { if (action) go(action); else renderHome(); }); } catch (e) { if (action) go(action); else renderHome(); }
+      return true;
+    }
+    if (!action) return false;
+    S.app = app; if (app) { applyAppColor(); renderShell(); }
+    go(action); return true;
+  }
+  // after sign-in: put back the screen the reload left, in the company it belonged to
+  async function navRestore() {
+    var st = history.state && history.state.orbitNav ? history.state : null;
+    var rec = navParseHash() || st;
+    if (!rec) return false;
+    if (st && st.co && rec !== st && st.k === rec.k) rec.co = st.co;
+    if (rec.co && S.company && rec.co !== S.company.id && S.companies.some(function (c) { return c.id === rec.co; })) { try { await setCompany(rec.co, { quiet: true }); } catch (e) { } }
+    try { return navDraw(rec); } catch (e) { return false; }
+  }
+  // The Back arrow in the top bar: an installed Orbit has no browser bar, so this is the
+  // only way back. One step back in this tab; with nothing earlier, one level up.
+  function navBack() {
+    var cur = history.state && history.state.orbitNav ? history.state : NAV.cur;
+    if (cur && cur.n > 0) { history.back(); return; }
+    if (__dirty && !confirm("You have unsaved changes on this page. Leave without saving?")) return;
+    __dirty = false;
+    var onRecord = cur && cur.k && cur.k.indexOf("go:") !== 0 && cur.k !== "renderHome";
+    var appHome = S.app && APPS[S.app] && APPS[S.app].home;
+    if (onRecord && S.action) go(S.action);
+    else if (appHome && S.action && S.action !== appHome && canGo(appHome)) go(appHome);
+    else renderHome();
   }
   // wrap a function that draws a whole screen so calling it records a history entry
   function navScreen(name, fn) {
-    return function () {
+    var wrapped = function () {
       var self = this, args = arguments;
       if (!NAV.lock) {
-        var a0 = args[0];
-        navWrite({ k: name, id: (typeof a0 === "string" || typeof a0 === "number") ? String(a0) : null }, function () { return fn.apply(self, args); });
+        var a0 = args[0], keep = [];
+        // the leading plain arguments (ids, kinds, flags) are enough to reopen the screen after a reload
+        for (var i = 0; i < args.length && i < 4; i++) { var v = args[i]; if (v == null || typeof v === "string" || typeof v === "number" || typeof v === "boolean") keep.push(v == null ? null : v); else break; }
+        while (keep.length && keep[keep.length - 1] == null) keep.pop();
+        navWrite({ k: name, id: (typeof a0 === "string" || typeof a0 === "number") ? String(a0) : null, a: keep }, function () { return fn.apply(self, args); });
       }
       NAV.lock++;
       try { return fn.apply(self, args); } finally { NAV.lock--; }
     };
+    NAV.fns[name] = wrapped;
+    return wrapped;
   }
   window.addEventListener("popstate", function (e) {
     if (NAV.ignore) { NAV.ignore--; return; }
     if (!S.user || !S.company) return;
-    var to = e.state && e.state.orbitNav ? e.state : null;
+    if (!e.state && location.hash && location.hash.indexOf("#/") !== 0) return;   // an in-page anchor such as Skip to content
+    var to = e.state && e.state.orbitNav ? e.state : (location.hash.indexOf("#/") === 0 ? navParseHash() : null);   // or an Orbit address typed or pasted into this tab
     var from = NAV.cur || null;
     // put the browser back where it was without redrawing anything
     function stay() { if (from && to && from.n !== to.n) { NAV.ignore++; history.go(from.n - to.n); } else if (from) { try { history.pushState(from, ""); } catch (x) { } } }
@@ -71,7 +144,7 @@
       if (to && to.app) { S.app = to.app; applyAppColor(); }
       if (to && to.k.indexOf("go:") === 0) { if (needShell) renderShell(); go(to.k.slice(3)); }
       else if (redraw) { if (to.app && needShell) { S.action = to.action; renderShell(); } else if (to.app) S.action = to.action; redraw(); }
-      else if (to && to.action) { if (needShell) renderShell(); go(to.action); }
+      else if (to && navDraw(to)) { }
       else renderHome();
     } catch (x) { try { renderHome(); } catch (y) { } }
     finally { NAV.lock--; }
@@ -2693,7 +2766,7 @@
     await ensureCompanySetup();
     S.types = (await sb.from("account_types").select("*")).data || [];
     maybeLogSupport();
-    renderHome();
+    if (!(await navRestore())) renderHome();
     // some companies open here and some do not: say which, or the picker just looks short
     if (ipGone.length) toast("Not open from this connection: " + ipGone.join(", ") + ". Ask whoever looks after Settings.");
     maybeWelcome();
@@ -3559,6 +3632,7 @@
       '<div class="o-app' + (isSupportView() ? " has-support" : "") + '">' + supportBarHTML() +
       '<a href="#o-main" class="o-skip">Skip to content</a>' +
       '<header class="o-navbar">' +
+      '<button class="o-back" id="oback" title="Back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
       '<button class="o-waffle" id="waffle" title="All apps" aria-label="All apps">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="6" height="6" rx="1.4"/><rect x="9.5" y="2" width="6" height="6" rx="1.4"/><rect x="17" y="2" width="6" height="6" rx="1.4"/><rect x="2" y="9.5" width="6" height="6" rx="1.4"/><rect x="9.5" y="9.5" width="6" height="6" rx="1.4"/><rect x="17" y="9.5" width="6" height="6" rx="1.4"/><rect x="2" y="17" width="6" height="6" rx="1.4"/><rect x="9.5" y="17" width="6" height="6" rx="1.4"/><rect x="17" y="17" width="6" height="6" rx="1.4"/></svg>' +
       '</button>' +
@@ -3580,6 +3654,7 @@
     try { document.documentElement.style.setProperty("--app-accent", (a && a.color) || (getComputedStyle(document.documentElement).getPropertyValue("--app").trim() || "#16171c")); } catch (e) { }
     function goHome() { if (__dirty && !confirm("You have unsaved changes on this page. Leave without saving?")) return; __dirty = false; renderHome(); }
     document.getElementById("waffle").onclick = goHome;
+    document.getElementById("oback").onclick = navBack;
     var _ob = document.getElementById("obrand"); if (_ob) _ob.onclick = goHome;
     var _op = document.getElementById("oprint"); if (_op) _op.onclick = printCurrentPage;
     var _lg = document.getElementById("olang"); if (_lg) _lg.onclick = ensureTranslate;
