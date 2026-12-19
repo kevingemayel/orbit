@@ -11327,6 +11327,8 @@
     return n;
   }
   function gv(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
+  // a blank number box saves as null (unknown), not 0
+  function numOrNull(v) { v = String(v == null ? "" : v).trim(); if (v === "") return null; var n = parseFloat(v); return isNaN(n) ? null : n; }
 
   // ============================ ACCOUNT FORM ============================
   async function renderAccountForm(id) {
@@ -25191,6 +25193,15 @@
       fld("Retention %", '<input id="pf-ret" type="number" step="0.1" value="' + (p.retention_pct || 0) + '">', "Percent held back on each progress certificate, e.g. 10.") +
       fld("Advance Payment", '<input id="pf-adv" type="number" step="0.01" value="' + (p.advance_amount || 0) + '">', "Advance / mobilisation paid up front, recovered across certificates.") +
       '</div></div>' +
+      // what was signed against what it is now: the client's letters quote both
+      '<div class="o-groups"><div>' +
+      fld("Client contract ref.", '<input id="pf-cref" value="' + esc(p.client_contract_ref || "") + '" placeholder="Their contract or sub-contract number">', "The client's own reference for the contract, as it appears on their certificates and letters.") +
+      fld("Original contract value", '<input id="pf-orig" type="number" step="0.01" value="' + (p.original_value == null ? "" : p.original_value) + '">', "The sum in the contract as first signed. Contract Value above is the sum as it stands now.") +
+      fld("Addenda approved", '<input id="pf-addn" type="number" step="0.01" value="' + (p.addenda_value == null ? "" : p.addenda_value) + '">', "Total of signed addenda and approved variations added to the original sum.") +
+      '</div><div>' +
+      fld("Advance %", '<input id="pf-advpct" type="number" step="0.01" value="' + (p.advance_pct == null ? "" : p.advance_pct) + '">', "The advance as a share of the contract, e.g. 15. Recovered from the certificates at the same rate.") +
+      fld("Paid by client for us (LC)", '<input id="pf-lc" type="number" step="0.01" value="' + (p.lc_amount == null ? "" : p.lc_amount) + '">', "Money the client paid suppliers on your behalf (letters of credit, direct payments). It is recovered from the certificates like the advance.") +
+      '</div></div>' +
       customFieldsHTML("project", p) +
       (id !== "new" ? '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Tasks</div></div><div class="o-nb-pg">' + tasksTab + '</div></div>' : "") +
       '</div>';
@@ -25208,7 +25219,8 @@
       var pcode = normProjCode(gv("pf-code"));
       if (!pcode) { toast("Enter a project code: a short abbreviation printed on RFQs and purchase orders instead of the project name."); document.getElementById("pf-code").focus(); return; }
       var pcTaken = await projCodeTaken(pcode, id === "new" ? null : id); if (pcTaken) { toast(pcTaken); document.getElementById("pf-code").focus(); return; }
-      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, is_active: document.getElementById("pf-active").value === "1", status: document.getElementById("pf-status").value, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0, unit_billing: document.getElementById("pf-unit").value === "1" };
+      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, is_active: document.getElementById("pf-active").value === "1", status: document.getElementById("pf-status").value, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0, unit_billing: document.getElementById("pf-unit").value === "1",
+        client_contract_ref: gv("pf-cref") || null, original_value: numOrNull(gv("pf-orig")), addenda_value: numOrNull(gv("pf-addn")), advance_pct: numOrNull(gv("pf-advpct")), lc_amount: numOrNull(gv("pf-lc")) };
       var cerrPj = customError("project"); if (cerrPj) { toast(cerrPj); return; }
       row.custom = collectCustom("project");
       if (id === "new") { row.company_id = S.company.id; var r = await sb.from("projects").insert(row).select("id").single(); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } await mediaFlush("project", r.data.id); }
@@ -27753,7 +27765,7 @@
     var parent = { action: "pc.list", title: "Progress Certificates" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
-    var projs = (await sb.from("projects").select("id,name,contract_value,retention_pct,advance_amount,partner_id,unit_billing").eq("company_id", S.company.id).order("name")).data || [];
+    var projs = (await sb.from("projects").select("id,name,contract_value,retention_pct,advance_amount,advance_pct,lc_amount,partner_id,unit_billing").eq("company_id", S.company.id).order("name")).data || [];
     var cert = id === "new" ? { state: "draft", date_to: today(), project_id: presetProject || (projs[0] ? projs[0].id : null) } : (await sb.from("project_certificates").select("*").eq("id", id).maybeSingle()).data || {};
     var proj = projs.filter(function (p) { return p.id === cert.project_id; })[0] || {};
     var cc = S.company.currency_code, posted = cert.state === "certified" || cert.state === "invoiced";
@@ -27799,10 +27811,17 @@
       '<div class="o-groups"><div>' +
       fld("Project", projField, "The contract being certified.") +
       fld("Certificate No.", '<input id="pc-num" value="' + esc(cert.number || "") + '"' + (posted ? " disabled" : "") + '>', "This certificate's number, e.g. IPC-03.") +
+      fld("Our application No.", '<input id="pc-app" value="' + esc(cert.application_no || "") + '"' + (posted ? " disabled" : "") + ' placeholder="e.g. Application 29">', "The number of the payment application you sent. It often differs from the client's certificate number.") +
+      fld("Client's certificate No.", '<input id="pc-ccn" value="' + esc(cert.client_cert_no || "") + '" placeholder="e.g. PC 28">', "The number the client or engineer gave the certificate they signed. Can be filled in after certifying.") +
+      fld("Amount applied", '<input id="pc-appamt" type="number" step="0.01" value="' + (cert.applied_amount == null ? "" : cert.applied_amount) + '"' + (posted ? " disabled" : "") + '>', "What you asked for this period, before the client's checks. Compared with the amount certified below.") +
+      fld("Certified on", '<input id="pc-certon" type="date" value="' + esc(cert.certified_on || "") + '">', "The date on the client's signed certificate.") +
       '</div><div>' +
       fld("Date", '<input id="pc-date" type="date" value="' + (cert.date_to || today()) + '"' + (posted ? " disabled" : "") + '>', "Valuation date / period end.") +
       fld("Materials on site", '<input id="pc-mat" type="number" step="0.01" value="' + (cert.materials_on_site || 0) + '"' + (posted ? " disabled" : "") + '>', "Value of materials delivered but not yet built in.") +
-      fld("Advance recovery", '<input id="pc-adv" type="number" step="0.01" value="' + (cert.advance_recovery || 0) + '"' + (posted ? " disabled" : "") + '>', "Advance payment recovered on this certificate.") +
+      fld("Advance recovery", '<input id="pc-adv" type="number" step="0.01" value="' + (cert.advance_recovery || 0) + '"' + (posted ? " disabled" : "") + '>', "Advance payment recovered on this certificate." + (Number(proj.advance_pct) > 0 ? " The contract recovers " + Number(proj.advance_pct) + "%." : "")) +
+      fld("LC recovery", '<input id="pc-lc" type="number" step="0.01" value="' + (cert.lc_recovery || 0) + '"' + (posted ? " disabled" : "") + '>', "Money the client paid suppliers for you (letter of credit, direct payment) taken back on this certificate.") +
+      fld("Other deductions", '<input id="pc-oth" type="number" step="0.01" value="' + (cert.other_deductions || 0) + '"' + (posted ? " disabled" : "") + '>', "Penalties, back-charges or anything else the client deducted on this certificate.") +
+      fld("Reason for deductions", '<input id="pc-othwhy" value="' + esc(cert.deductions_note || "") + '"' + (posted ? " disabled" : "") + ' placeholder="e.g. delay penalty, glass replaced by client">', "Why the other deductions were made, as written on the certificate.") +
       fld("VAT", '<select id="pc-tax"' + (posted ? " disabled" : "") + '><option value="">No VAT</option>' + certTaxes.map(function (t) { return '<option value="' + t.id + '"' + (certDefTax === t.id ? " selected" : "") + '>' + esc(t.name) + ' (' + Number(t.amount) + '%)</option>'; }).join("") + '</select>', "VAT applied to the amount invoiced on this certificate.") +
       '</div></div>' +
       '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Claim breakdown &middot; valuation</div></div><div class="o-nb-pg"><div id="pc-grid" class="sg-host"></div><div class="o-tot u-mt12" id="pc-sum"></div></div></div>' +
@@ -27811,11 +27830,17 @@
     if (id === "new") { var ps = document.getElementById("pc-proj"); if (ps) ps.onchange = function () { renderCertificateForm("new", ps.value); }; }
     var retPct = Number(proj.retention_pct) || 0;
     var ipcGrid = renderSheetGrid(document.getElementById("pc-grid"), claimSheet, { readOnly: posted, onChange: function (sh, tot) { paintSummary(tot); } });
+    // Advance, LC and other deductions are typed per certificate; net to date
+    // takes off everything recovered so far (earlier certificates + this one),
+    // so each certificate's amount due drops by its own recoveries only.
+    function priorSum(field) { var d = gv("pc-date") || cert.date_to || "9999"; return prevCerts.filter(function (c) { return String(c.date_to || "") <= d; }).reduce(function (a, c) { return a + (Number(c[field]) || 0); }, 0); }
     function summaryFrom(tot) {
-      var work = Number(tot.todate || 0), mat = parseFloat(gv("pc-mat")) || 0, adv = parseFloat(gv("pc-adv")) || 0;
-      var gross = work + mat, retention = gross * retPct / 100, net = gross - retention - adv;
+      var work = Number(tot.todate || 0), mat = parseFloat(gv("pc-mat")) || 0, adv = parseFloat(gv("pc-adv")) || 0, lc = parseFloat(gv("pc-lc")) || 0, oth = parseFloat(gv("pc-oth")) || 0;
+      var advCum = priorSum("advance_recovery") + adv, lcCum = priorSum("lc_recovery") + lc, othCum = priorSum("other_deductions") + oth;
+      var gross = work + mat, retention = gross * retPct / 100, net = gross - retention - advCum - lcCum - othCum;
       var prevNet = prevCert ? Number(prevCert.net_to_date) : 0, current = net - prevNet;
-      return { work: work, mat: mat, gross: gross, retention: retention, adv: adv, net: net, prevNet: prevNet, current: current, period: Number(tot.period || 0) };
+      var applied = numOrNull(gv("pc-appamt"));
+      return { work: work, mat: mat, gross: gross, retention: retention, adv: adv, lc: lc, oth: oth, advCum: advCum, lcCum: lcCum, othCum: othCum, net: net, prevNet: prevNet, current: current, applied: applied, period: Number(tot.period || 0) };
     }
     function paintSummary(tot) {
       var s = summaryFrom(tot || ipcGrid.totals());
@@ -27825,12 +27850,16 @@
         '<div class="r"><span class="k">Materials on site</span><span>' + cc + " " + money(s.mat) + '</span></div>' +
         '<div class="r"><span class="k">Gross value to date</span><span>' + cc + " " + money(s.gross) + '</span></div>' +
         '<div class="r"><span class="k">Less retention (' + retPct + '%)</span><span>-' + cc + " " + money(s.retention) + '</span></div>' +
-        '<div class="r"><span class="k">Less advance recovery</span><span>-' + cc + " " + money(s.adv) + '</span></div>' +
+        '<div class="r"><span class="k">Less advance recovered to date</span><span>-' + cc + " " + money(s.advCum) + '</span></div>' +
+        (s.lcCum ? '<div class="r"><span class="k">Less LC recovered to date</span><span>-' + cc + " " + money(s.lcCum) + '</span></div>' : "") +
+        (s.othCum ? '<div class="r"><span class="k">Less other deductions to date</span><span>-' + cc + " " + money(s.othCum) + '</span></div>' : "") +
         '<div class="r"><span class="k">Net to date</span><span>' + cc + " " + money(s.net) + '</span></div>' +
         '<div class="r"><span class="k">Less previously certified</span><span>-' + cc + " " + money(s.prevNet) + '</span></div>' +
-        '<div class="r tt"><span class="k">Amount due this certificate</span><span>' + cc + " " + money(s.current) + '</span></div>';
+        '<div class="r tt"><span class="k">Amount due this certificate</span><span>' + cc + " " + money(s.current) + '</span></div>' +
+        (s.applied != null ? '<div class="r"><span class="k">Amount applied</span><span>' + cc + " " + money(s.applied) + '</span></div>' +
+          '<div class="r"><span class="k">Cut by the client</span><span' + (s.applied - s.current > 0.005 ? ' style="color:var(--bad)"' : '') + '>' + cc + " " + money(s.applied - s.current) + '</span></div>' : "");
     }
-    var mi = document.getElementById("pc-mat"), ai = document.getElementById("pc-adv"); if (mi) mi.addEventListener("input", paintSummary); if (ai) ai.addEventListener("input", paintSummary);
+    ["pc-mat", "pc-adv", "pc-lc", "pc-oth", "pc-appamt", "pc-date"].forEach(function (k) { var el = document.getElementById(k); if (el) el.addEventListener("input", function () { paintSummary(); }); });
     paintSummary();
     async function valueFromUnits(silent) {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
@@ -27860,7 +27889,7 @@
     async function persist() {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
       var s = summaryFrom(ipcGrid.totals());
-      var row = { project_id: projId, number: gv("pc-num"), date_to: gv("pc-date"), work_done: s.work, materials_on_site: s.mat, variations_done: 0, gross_to_date: s.gross, retention_pct: retPct, retention_amount: s.retention, advance_recovery: s.adv, net_to_date: s.net, previous_certified: s.prevNet, current_certified: s.current, claim_sheet: ipcGrid.getSheet(), tax_id: (document.getElementById("pc-tax") ? (document.getElementById("pc-tax").value || null) : (cert.tax_id || null)) };
+      var row = { project_id: projId, number: gv("pc-num"), date_to: gv("pc-date"), work_done: s.work, materials_on_site: s.mat, variations_done: 0, gross_to_date: s.gross, retention_pct: retPct, retention_amount: s.retention, advance_recovery: s.adv, lc_recovery: s.lc, other_deductions: s.oth, deductions_note: gv("pc-othwhy") || null, application_no: gv("pc-app") || null, client_cert_no: gv("pc-ccn") || null, applied_amount: s.applied, certified_on: gv("pc-certon") || null, net_to_date: s.net, previous_certified: s.prevNet, current_certified: s.current, claim_sheet: ipcGrid.getSheet(), tax_id: (document.getElementById("pc-tax") ? (document.getElementById("pc-tax").value || null) : (cert.tax_id || null)) };
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.state = "draft"; var ins = await sb.from("project_certificates").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("project_certificates").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
@@ -27885,7 +27914,9 @@
         '<div class="pr"><span>Materials on site</span><span>' + cc2 + " " + money(s.mat) + '</span></div>' +
         '<div class="pr"><span>Gross value to date</span><span>' + cc2 + " " + money(s.gross) + '</span></div>' +
         '<div class="pr"><span>Less retention (' + retPct + '%)</span><span>-' + cc2 + " " + money(s.retention) + '</span></div>' +
-        '<div class="pr"><span>Less advance recovery</span><span>-' + cc2 + " " + money(s.adv) + '</span></div>' +
+        '<div class="pr"><span>Less advance recovered to date</span><span>-' + cc2 + " " + money(s.advCum) + '</span></div>' +
+        (s.lcCum ? '<div class="pr"><span>Less LC recovered to date</span><span>-' + cc2 + " " + money(s.lcCum) + '</span></div>' : "") +
+        (s.othCum ? '<div class="pr"><span>Less other deductions to date' + (gv("pc-othwhy") ? " (" + esc(gv("pc-othwhy")) + ")" : "") + '</span><span>-' + cc2 + " " + money(s.othCum) + '</span></div>' : "") +
         '<div class="pr"><span>Net to date</span><span>' + cc2 + " " + money(s.net) + '</span></div>' +
         '<div class="pr"><span>Less previously certified</span><span>-' + cc2 + " " + money(s.prevNet) + '</span></div>' +
         '<div class="pr ptt"><span>Amount due this certificate</span><span>' + cc2 + " " + money(s.current) + '</span></div>';
@@ -27915,7 +27946,7 @@
       var prevRet = prevCert ? Number(prevCert.retention_amount || 0) : 0;
       await postRetentionEntry("4110", "7000", Number(cert.retention_amount || 0) - prevRet, "Retention receivable " + (cert.number || "") + " - " + (proj.name || ""), ins.data.id);
       // advance recovered this period: clear the customer-advance liability and recognise that revenue (Dr 4190 / Cr 7000)
-      await postRetentionEntry("4190", "7000", Number(cert.advance_recovery || 0), "Advance recovery " + (cert.number || "") + " - " + (proj.name || ""), ins.data.id, "advance");
+      await postRetentionEntry("4190", "7000", Number(cert.advance_recovery || 0) + Number(cert.lc_recovery || 0), "Advance recovery " + (cert.number || "") + (Number(cert.lc_recovery || 0) ? " (incl. LC " + money(cert.lc_recovery) + ")" : "") + " - " + (proj.name || ""), ins.data.id, "advance");
       await sb.from("project_certificates").update({ state: "invoiced", invoice_id: ins.data.id }).eq("id", cert.id);
       toast("Draft invoice created"); renderInvoiceForm(ins.data.id, "out_invoice");
     };
