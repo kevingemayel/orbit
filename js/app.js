@@ -192,6 +192,7 @@
   renderGuaranteeForm = navScreen("renderGuaranteeForm", renderGuaranteeForm);
   renderTransferForm = navScreen("renderTransferForm", renderTransferForm);
   renderStatementRcvForm = navScreen("renderStatementRcvForm", renderStatementRcvForm);
+  renderTripForm = navScreen("renderTripForm", renderTripForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2314,7 +2315,7 @@
         { label: "Attendances", items: [["Attendances", "hr.att"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"]] },
         { label: "Time Off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
         { label: "Payroll", items: [["Payslip Runs", "hr.runs"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
-        { label: "Expenses", action: "hr.exp" }
+        { label: "Expenses", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] }
       ]
     },
     settings: {
@@ -2413,7 +2414,7 @@
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
     "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
-    "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr",
+    "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
@@ -5605,6 +5606,7 @@
       case "hr.leaves": return renderList(cfgLeaves());
       case "hr.att": return renderList(cfgAttendances());
       case "hr.exp": return renderList(cfgExpenses());
+      case "hr.trips": return renderList(cfgTrips());
       case "hr.contracts": return renderList(cfgContracts());
       case "hr.roster": return renderList(cfgRoster());
       case "hr.rosterweek": return renderRoster();
@@ -23213,6 +23215,7 @@
     guarantee: { label: "Guarantee / LC", table: "bank_guarantees", name: "bank_ref" },
     transfer: { label: "Bank transfer", table: "bank_transfers", name: "number" },
     statement: { label: "Statement received", table: "statements_received", name: "number" },
+    trip: { label: "Business trip", table: "business_trips", name: "number" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -23273,6 +23276,7 @@
     if (entity === "guarantee") return renderGuaranteeForm(id);
     if (entity === "transfer") return renderTransferForm(id);
     if (entity === "statement") return renderStatementRcvForm(id);
+    if (entity === "trip") return renderTripForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -27439,6 +27443,104 @@
       m.remove(); toast("Attendance logged"); renderView();
     };
   }
+  // ============================ BUSINESS TRIPS (284) ============================
+  // Who travels where, why and for which project, with the bookings that come by
+  // email. Recording a trip posts nothing; the fare is claimed as an expense.
+  var TRIP_STATUS = [["planned", "Planned"], ["booked", "Booked"], ["travelling", "Travelling"], ["done", "Done"], ["cancelled", "Cancelled"]];
+  function tripBadge(t) {
+    var m = { planned: ["Planned", "var(--slate)"], booked: ["Booked", "var(--accent)"], travelling: ["Travelling", "var(--warn)"], done: ["Done", "var(--good)"], cancelled: ["Cancelled", "var(--slate)"] }[t.status] || [t.status || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  function tripDates(t) { return t.depart_on ? pdocDate(t.depart_on) + (t.return_on ? " to " + pdocDate(t.return_on) : "") : ""; }
+  function cfgTrips() {
+    return {
+      title: "Business trips", pageSize: 100, table: "business_trips",
+      fetch: function () { return sb.from("business_trips").select("*, projects(name)").eq("company_id", S.company.id).order("depart_on", { ascending: false, nullsFirst: true }).then(function (r) { return r.data || []; }); },
+      searchText: function (t) { return [t.number, t.traveller, t.destination, t.purpose, t.route, t.pnr, t.ticket_no, t.carrier, t.projects ? t.projects.name : ""].join(" "); },
+      columns: [
+        { label: "Number", get: function (t) { return '<b>' + esc(t.number || "/") + '</b>'; } },
+        { label: "Traveller", get: function (t) { return esc(t.traveller || ""); } },
+        { label: "Destination", get: function (t) { return esc(t.destination || "") + (t.route ? '<div class="muted" style="font-size:11px">' + esc(t.route) + '</div>' : ""); } },
+        { label: "Dates", get: function (t) { return esc(tripDates(t)); } },
+        { label: "Purpose", get: function (t) { return esc(t.purpose || "") + (t.projects ? '<div class="muted" style="font-size:11px">' + esc(t.projects.name) + '</div>' : ""); } },
+        { label: "Booking", get: function (t) { return esc([t.carrier, t.pnr].filter(Boolean).join(" ")); } },
+        { label: "Fare", num: true, get: function (t) { return t.fare == null ? "" : moneyC(t.fare, t.currency_code); } },
+        { label: "Status", get: function (t) { return tripBadge(t); } }
+      ],
+      filters: [
+        { label: "Coming up", test: function (t) { return t.status !== "cancelled" && t.depart_on && t.depart_on >= today(); } },
+        { label: "No purpose yet", test: function (t) { return !t.purpose; } },
+        { label: "Not claimed", test: function (t) { return t.fare != null && !t.expense_id && t.status !== "cancelled"; } }
+      ],
+      groupBy: [{ label: "Traveller", get: function (t) { return t.traveller || "None"; } }, { label: "Project", get: function (t) { return t.projects ? t.projects.name : "None"; } }, { label: "Year", get: function (t) { return (t.depart_on || "").slice(0, 4) || "No date"; } }],
+      onOpen: function (t) { renderTripForm(t.id); }, onNew: function () { renderTripForm("new"); }
+    };
+  }
+  async function renderTripForm(id) {
+    var parent = { action: "hr.trips", title: "Business trips" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var t = id === "new" ? { status: "planned", currency_code: S.company.currency_code } : (await sb.from("business_trips").select("*").eq("id", id).maybeSingle()).data;
+    if (!t) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This trip no longer exists.</div></div>'; return; }
+    var emps = (await sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (t.employee_id && !emps.some(function (x) { return x.id === t.employee_id; })) { var e0 = (await sb.from("hr_employees").select("id,name").eq("id", t.employee_id).maybeSingle()).data; if (e0) emps.push(e0); }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (t.project_id && !projs.some(function (p) { return p.id === t.project_id; })) { var p0 = (await sb.from("projects").select("id,name").eq("id", t.project_id).maybeSingle()).data; if (p0) projs.push(p0); }
+    var exp = t.expense_id ? (await sb.from("hr_expenses").select("id,name,amount,currency_code,state").eq("id", t.expense_id).maybeSingle()).data : null;
+    bcTitle(id === "new" ? "New" : (t.number || "Trip"));
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var idOpts = function (list, cur) { return '<option value="">(none)</option>' + list.map(function (p) { return '<option value="' + p.id + '"' + (cur === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join(""); };
+    var btns = '<button class="pri" id="tp-save">Save</button><button id="tp-discard">Discard</button>';
+    if (id !== "new" && !t.expense_id && t.employee_id && t.fare != null && t.status !== "cancelled") btns += '<button id="tp-claim">Create expense claim</button>';
+    if (id !== "new" && canManageApp(S.app)) btns += formDelBtn("business_trips", id, "hr.trips", "trip");
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div>' + (id !== "new" ? tripBadge(t) : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="tp-purpose" value="' + esc(t.purpose || "") + '" placeholder="Purpose of the trip, e.g. Site visit and client meeting"></div>' +
+      '<div class="o-groups"><div>' +
+      fld("Employee", '<select id="tp-emp">' + idOpts(emps, t.employee_id) + '</select>', "Who travels. Pick the employee; for someone who is not an employee, type the name in Traveller instead.") +
+      fld("Traveller", '<input id="tp-who" value="' + esc(t.traveller || "") + '">', "The name on the ticket. Filled from the employee when left empty.") +
+      fld("Destination", '<input id="tp-dest" value="' + esc(t.destination || "") + '" placeholder="City or site">', "Where the trip goes.") +
+      fld("Route", '<input id="tp-route" value="' + esc(t.route || "") + '" placeholder="BEY - IST - MUC">', "The flights or legs, as on the ticket.") +
+      fld("Project", '<select id="tp-proj">' + idOpts(projs, t.project_id) + '</select>', "The project the trip is for, if any, so its cost can be traced to the job.") +
+      fld("Departs", '<input id="tp-dep" type="date" value="' + esc(t.depart_on || "") + '">', "The departure date.") +
+      fld("Returns", '<input id="tp-ret" type="date" value="' + esc(t.return_on || "") + '">', "The return date. It cannot be before the departure date.") +
+      '</div><div>' +
+      fld("Status", '<select id="tp-status">' + opt(TRIP_STATUS, t.status) + '</select>', "Planned, Booked (tickets issued), Travelling, Done or Cancelled.") +
+      fld("Carrier", '<input id="tp-carrier" value="' + esc(t.carrier || "") + '">', "The airline or travel agent.") +
+      fld("Reservation code", '<input id="tp-pnr" value="' + esc(t.pnr || "") + '" placeholder="6 letters, e.g. VLWZ78">', "The airline's booking reference (PNR). With it the airline can find the booking.") +
+      fld("Ticket number", '<input id="tp-tk" value="' + esc(t.ticket_no || "") + '">', "The 13-digit ticket number, needed for refunds and changes.") +
+      fld("Fare", '<input id="tp-fare" type="number" step="0.01" value="' + (t.fare == null ? "" : Number(t.fare)) + '">', "The total ticket price including taxes.") +
+      fld("Currency", currencySelectHTML("tp-cur", t.currency_code || S.company.currency_code, "", false), "The currency of the fare.") +
+      fld("Hotel", '<input id="tp-hotel" value="' + esc(t.hotel || "") + '">', "Where the traveller stays, with the booking reference if there is one.") +
+      fld("Expense claim", '<span class="v">' + (exp ? esc(exp.name || "Claim") + ' &middot; ' + moneyC(exp.amount, exp.currency_code) + ' &middot; ' + esc(exp.state || "") : "-") + '</span>', "The expense claim made for the fare with Create expense claim.") +
+      '</div></div>' +
+      fld("Notes", '<textarea id="tp-notes" rows="3">' + esc(t.notes || "") + '</textarea>', "Flight times, visa, per diem, anything else about the trip.") +
+      '</div>';
+    document.getElementById("tp-discard").onclick = function () { go("hr.trips"); };
+    async function persist(extra) {
+      var fare = gv("tp-fare");
+      var row = Object.assign({ purpose: gv("tp-purpose") || null, employee_id: gv("tp-emp") || null, traveller: gv("tp-who") || null, destination: gv("tp-dest") || null, route: gv("tp-route") || null, project_id: gv("tp-proj") || null, depart_on: gv("tp-dep") || null, return_on: gv("tp-ret") || null, status: gv("tp-status") || "planned", carrier: gv("tp-carrier") || null, pnr: gv("tp-pnr") || null, ticket_no: gv("tp-tk") || null, fare: fare === "" ? null : Number(fare), currency_code: gv("tp-cur") || null, hotel: gv("tp-hotel") || null, notes: (document.getElementById("tp-notes") || {}).value || null }, extra || {});
+      if (!row.employee_id && !row.traveller) { toast("Pick the employee or type the traveller"); return null; }
+      if (row.fare != null && isNaN(row.fare)) { toast("Type the fare as a number"); return null; }
+      if (row.depart_on && row.return_on && row.return_on < row.depart_on) { toast("The return date is before the departure date"); return null; }
+      if (row.employee_id && emps.some(function (x) { return x.id === row.employee_id; }) && (!row.traveller || id === "new")) row.traveller = emps.filter(function (x) { return x.id === row.employee_id; })[0].name;
+      if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("business_trips").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } return ins.data.id; }
+      var up = await sb.from("business_trips").update(row).eq("id", id); if (up.error) { toast(errMsg(up.error)); return null; } return id;
+    }
+    document.getElementById("tp-save").onclick = async function () { var tid = await persist(); if (tid) { toast("Saved"); renderTripForm(tid); } };
+    var cb = document.getElementById("tp-claim");
+    if (cb) cb.onclick = async function () {
+      var tid = await persist(); if (!tid) return;
+      var name = "Air ticket " + (gv("tp-route") || gv("tp-dest") || "") + (gv("tp-pnr") ? " (" + gv("tp-pnr") + ")" : "");
+      var ins = await sb.from("hr_expenses").insert({ company_id: S.company.id, employee_id: gv("tp-emp"), name: name.trim(), amount: Number(gv("tp-fare")) || 0, currency_code: gv("tp-cur") || S.company.currency_code, expense_date: today(), state: "draft" }).select("id").single();
+      if (ins.error) { toast(errMsg(ins.error)); return; }
+      var up = await sb.from("business_trips").update({ expense_id: ins.data.id }).eq("id", tid);
+      if (up.error) { toast(errMsg(up.error)); return; }
+      toast("Expense claim created as a draft"); renderTripForm(tid);
+    };
+    if (id !== "new") corrMount("trip", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+
   function cfgExpenses() {
     return {
       title: "Expenses", pageSize: 80, table: "hr_expenses",
