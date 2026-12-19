@@ -17428,12 +17428,12 @@
     if (v == null) return "";
     if (Array.isArray(v)) return v.join(", ");
     // an address question's answer: street, building, floor, city, state, country
-    if (typeof v === "object") return ["street", "building", "floor", "city", "district", "state", "country"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
+    if (typeof v === "object") return ["text", "street", "building", "floor", "city", "district", "state", "country"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
     return String(v);
   }
   function apStreetText(v) {
     if (!v || typeof v !== "object") return v == null ? "" : String(v);
-    return ["street", "building", "floor"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
+    return ["text", "street", "building", "floor"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
   }
   // every question of the company's forms, in form order, one entry per question id
   function apQuestionList(forms) {
