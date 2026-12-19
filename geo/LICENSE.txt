@@ -1,0 +1,11 @@
+Country, state and city lists used by address questions on Orbit application forms.
+
+Built from:
+- Countries States Cities Database by dr5hn (https://github.com/dr5hn/countries-states-cities-database),
+  npm package @countrystatecity/countries 3.0.1, Open Database License (ODbL 1.0).
+- Lebanon towns and neighbourhoods: GeoNames (https://www.geonames.org), LB.txt populated places,
+  Creative Commons Attribution 4.0. Governorates from the database above.
+
+These files are a derived database and are made available under the ODbL 1.0
+(https://opendatacommons.org/licenses/odbl/1-0/). Format: countries.json = [[ISO2, name, phone code]];
+XX.json = {s: [{n: state, c: [[city, lat, lng], ...]}]}.
