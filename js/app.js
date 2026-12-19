@@ -12831,7 +12831,7 @@
   }
 
   // ============================ PHONE (country code / area / number) ===========
-  var PHONE_CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+965", "Kuwait"], ["+968", "Oman"], ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+212", "Morocco"], ["+216", "Tunisia"], ["+218", "Libya"], ["+90", "Turkey"], ["+98", "Iran"], ["+1", "US / Canada"], ["+44", "UK"], ["+33", "France"], ["+49", "Germany"], ["+39", "Italy"], ["+34", "Spain"], ["+31", "Netherlands"], ["+41", "Switzerland"], ["+32", "Belgium"], ["+351", "Portugal"], ["+30", "Greece"], ["+7", "Russia"], ["+380", "Ukraine"], ["+91", "India"], ["+92", "Pakistan"], ["+86", "China"], ["+81", "Japan"], ["+82", "South Korea"], ["+65", "Singapore"], ["+60", "Malaysia"], ["+62", "Indonesia"], ["+63", "Philippines"], ["+61", "Australia"], ["+64", "New Zealand"], ["+27", "South Africa"], ["+234", "Nigeria"], ["+254", "Kenya"], ["+55", "Brazil"], ["+52", "Mexico"], ["+54", "Argentina"]];
+  var PHONE_CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+965", "Kuwait"], ["+968", "Oman"], ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+212", "Morocco"], ["+216", "Tunisia"], ["+218", "Libya"], ["+90", "Turkey"], ["+98", "Iran"], ["+1", "US / Canada"], ["+44", "UK"], ["+33", "France"], ["+49", "Germany"], ["+39", "Italy"], ["+34", "Spain"], ["+31", "Netherlands"], ["+41", "Switzerland"], ["+32", "Belgium"], ["+351", "Portugal"], ["+30", "Greece"], ["+7", "Russia"], ["+380", "Ukraine"], ["+91", "India"], ["+92", "Pakistan"], ["+86", "China"], ["+81", "Japan"], ["+82", "South Korea"], ["+65", "Singapore"], ["+60", "Malaysia"], ["+62", "Indonesia"], ["+63", "Philippines"], ["+61", "Australia"], ["+64", "New Zealand"], ["+27", "South Africa"], ["+229", "Benin"], ["+237", "Cameroon"], ["+225", "Cote d'Ivoire"], ["+221", "Senegal"], ["+228", "Togo"], ["+241", "Gabon"], ["+234", "Nigeria"], ["+254", "Kenya"], ["+55", "Brazil"], ["+52", "Mexico"], ["+54", "Argentina"]];
   // One way to write a phone number, by country: +961 3 123 456, +961 70 570 833, +966 54 551 1100.
   // Reads what people type (70570833, 03/123456, 009613123456, +1 313...); a number it cannot place stays as typed.
   // A plain 7 or 8 digit number is taken as Lebanese, the default of the forms this is used for.
@@ -22714,6 +22714,9 @@
     "syria": { currency: "SYP", taxIdLabel: "Tax No.", dateFmt: "DD/MM/YYYY", decimals: 2, thousands: ",", decimal: ".", taxes: [] },
     "russia": { currency: "RUB", taxIdLabel: "INN", dateFmt: "DD.MM.YYYY", decimals: 2, thousands: " ", decimal: ",", taxes: [{ name: "VAT 20%", rate: 20 }, { name: "VAT 10%", rate: 10 }] },
     "india": { currency: "INR", taxIdLabel: "GSTIN", dateFmt: "DD/MM/YYYY", decimals: 2, thousands: ",", decimal: ".", taxes: [{ name: "GST 18%", rate: 18 }, { name: "GST 12%", rate: 12 }, { name: "GST 5%", rate: 5 }, { name: "GST 28%", rate: 28 }] },
+    // West / Central Africa (OHADA): fiscal ID is the IFU in Benin and the NIU in Cameroon
+    "benin": { currency: "XOF", taxIdLabel: "IFU", dateFmt: "DD/MM/YYYY", decimals: 0, thousands: " ", decimal: ",", taxes: [{ name: "TVA 18%", rate: 18 }] },
+    "cameroon": { currency: "XAF", taxIdLabel: "NIU", dateFmt: "DD/MM/YYYY", decimals: 0, thousands: " ", decimal: ",", taxes: [{ name: "TVA 19.25%", rate: 19.25 }] },
     "china": { currency: "CNY", taxIdLabel: "USCC", dateFmt: "YYYY-MM-DD", decimals: 2, thousands: ",", decimal: ".", taxes: [{ name: "VAT 13%", rate: 13 }, { name: "VAT 9%", rate: 9 }, { name: "VAT 6%", rate: 6 }] }
   };
   function countryPack(country) {
