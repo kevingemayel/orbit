@@ -26,7 +26,7 @@
   var BASE = ((document.currentScript && document.currentScript.src) || "https://orbit.spacework.ai/js/orbit-apply.js").replace(/\/js\/[^\/]*$/, "");
   var GEO = {};
   function geo(name) { return GEO[name] || (GEO[name] = fetch(BASE + "/geo/" + name + ".json").then(function (r) { if (!r.ok) throw new Error("geo"); return r.json(); }).catch(function (e) { delete GEO[name]; throw e; })); }
-  var ADDR_CSS = ".oa-addr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.oa-addr>*{min-width:0;width:100%;box-sizing:border-box}@media(max-width:560px){.oa-addr{grid-template-columns:1fr}}";
+  var ADDR_CSS = ".oa-addr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.oa-addr>*{min-width:0;width:100%;box-sizing:border-box}.oa-addr>[hidden]{display:none}@media(max-width:560px){.oa-addr{grid-template-columns:1fr}}";
   // a phone answer is three boxes in a row: country code, area code, number
   // (boxes may shrink, so the row never pushes a phone screen wider than itself)
   var TEL_CSS = ".oa-q{min-width:0}.oa-tel{display:flex;gap:8px;align-items:stretch;max-width:34em;min-width:0}.oa-tel>*{min-width:0}.oa-tel .oa-cc{flex:0 1 10.5em;width:auto}.oa-tel .oa-area{flex:0 1 5.5em;width:auto}.oa-tel .oa-num{flex:1 1 6em;width:auto}";
@@ -144,6 +144,8 @@
         ctl = '<div class="oa-addr" role="group" aria-labelledby="' + id + '-l"' + hid + ' data-addr="' + nm + '" data-country="' + esc(String(q.country || "").toUpperCase()) + '">' +
           '<select id="' + id + '" name="' + nm + '__country" aria-label="Country" autocomplete="country"' + ra + '><option value="">Country...</option></select>' +
           '<select name="' + nm + '__state" aria-label="State, province or governorate"' + ra + ' disabled><option value="">State...</option></select>' +
+          // a country whose lists have districts (Lebanon: Matn, Keserwan, Koura...) asks for the district too
+          '<select name="' + nm + '__district" aria-label="District" disabled hidden><option value="">District...</option></select>' +
           '<input type="text" name="' + nm + '__city" aria-label="City or town" placeholder="City or town" list="' + id + '-cities" maxlength="200" autocomplete="off"' + ra + ' disabled><datalist id="' + id + '-cities"></datalist>' +
           '<input type="text" name="' + nm + '__street" aria-label="Street" placeholder="Street" maxlength="200" autocomplete="address-line1">' +
           '<input type="text" name="' + nm + '__building" aria-label="Building" placeholder="Building" maxlength="200" autocomplete="off">' +
@@ -204,9 +206,15 @@
       var g = function (s) { var e = form.querySelector('[name="' + q.id + '__' + s + '"]'); return e ? e.value : ""; };
       return { cc: g("cc"), area: g("area").replace(/\D/g, ""), num: g("num").replace(/\D/g, "") };
     }
+    // the number in groups of three, the last group taking what is left: 123 456, 123 4567, 1234 5678
+    function telGroup(n) {
+      if (n.length <= 4) return n;
+      if (n.length === 8) return n.slice(0, 4) + " " + n.slice(4);
+      var out = []; while (n.length > 4) { out.push(n.slice(0, 3)); n = n.slice(3); } out.push(n); return out.join(" ");
+    }
     function telVal(q) {
       var p = telParts(q); if (!p.area && !p.num) return null;
-      return (p.cc ? p.cc + " " : "") + (p.cc ? p.area.replace(/^0+/, "") : p.area) + (p.area ? " " : "") + p.num;
+      return (p.cc ? p.cc + " " : "") + (p.cc ? p.area.replace(/^0+/, "") : p.area) + (p.area ? " " : "") + telGroup(p.num);
     }
     function visible(q, seen) {
       var r = q.show_if; if (!r || !r.q) return true;
@@ -252,7 +260,8 @@
         if (on) {
           if (q.required && (v == null || (q.type === "file" && !v.length))) msg = "This question is required.";
           else if (v != null && q.type === "phone" && (function (p) { return !p.area || p.area.length > 5 || p.num.length < 5 || p.num.length > 10; })(telParts(q))) msg = "Enter the area code and the number, for example 03 and 123 456.";
-          else if (q.type === "address" && (q.required || v != null) && (function (a) { return !a || !a.country || (!a.state && addrHasStates(form, q)) || !a.city; })(v)) msg = "Choose the country and the state, then type or pick the city.";
+          else if (q.type === "address" && (q.required || v != null) && (function (a) { return !a || !a.country || (!a.state && addrHasStates(form, q)) || (!a.district && addrHasDistricts(form, q)) || !a.city; })(v))
+            msg = addrHasDistricts(form, q) ? "Choose the country, the state and the district, then type or pick the city or town." : "Choose the country and the state, then type or pick the city.";
           else if (v != null && q.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) msg = "Enter a valid email address.";
           else if (v != null && q.type === "number" && (!/^-?\d+(\.\d+)?$/.test(v) || (q.min != null && +v < q.min) || (q.max != null && +v > q.max)))
             msg = "Enter a number" + (q.min != null && q.max != null ? " between " + q.min + " and " + q.max : q.min != null ? " of at least " + q.min : q.max != null ? " up to " + q.max : "") + ".";
@@ -401,11 +410,13 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else run();
   // ---- address: lists load from /geo (countries.json, then one file per country)
   function addrBox(form, q) { return form.querySelector('[data-addr="' + q.id + '"]'); }
+  function addrHasDistricts(form, q) { var b = addrBox(form, q), s = b && b.querySelector('[name$="__district"]'); return !!(s && !s.hidden && s.options.length > 1); }
   function addrHasStates(form, q) { var b = addrBox(form, q), s = b && b.querySelector('[name$="__state"]'); return !!(s && s.options.length > 1); }
   function addrVal(form, q) {
     var b = addrBox(form, q); if (!b) return null;
     var g = function (k) { var e = b.querySelector('[name="' + q.id + '__' + k + '"]'); return e ? e.value.trim() : ""; };
-    var a = { country: "", state: g("state"), city: g("city"), street: g("street"), building: g("building"), floor: g("floor") };
+    var ds = b.querySelector('[name$="__district"]');
+    var a = { country: "", state: g("state"), district: ds && !ds.hidden ? ds.value : "", city: g("city"), street: g("street"), building: g("building"), floor: g("floor") };
     var cs = b.querySelector('[name$="__country"]'), co = cs && cs.selectedOptions[0];
     if (co && co.value) { a.country = co.textContent; a.iso = co.value; }
     var hit = b._cities && b._cities[a.city.toLowerCase()];
@@ -416,7 +427,7 @@
   }
   function addrSetup(form, again) {
     Array.prototype.forEach.call(form.querySelectorAll(".oa-addr"), function (b) {
-      var cs = b.querySelector('[name$="__country"]'), ss = b.querySelector('[name$="__state"]'), ci = b.querySelector('[name$="__city"]'), dl = b.querySelector("datalist");
+      var cs = b.querySelector('[name$="__country"]'), ss = b.querySelector('[name$="__state"]'), ds = b.querySelector('[name$="__district"]'), ci = b.querySelector('[name$="__city"]'), dl = b.querySelector("datalist");
       if (again) { if (b._ready) b._ready(); return; }
       var data = null;
       function want(sel) { var w = sel.getAttribute("data-want"); if (w != null) { sel.value = w; sel.removeAttribute("data-want"); } }
@@ -427,9 +438,19 @@
         list.forEach(function (c) { b._cities[String(c[0]).toLowerCase()] = c; var o = document.createElement("option"); o.value = c[0]; frag.appendChild(o); });
         dl.appendChild(frag);
         ci.disabled = !ss.value && !!(data && data.s.length);
+        fillDistricts(st);
+      }
+      function fillDistricts(st) {
+        var list = (st && st.d) || [];
+        ds.innerHTML = '<option value="">District...</option>';
+        list.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; ds.appendChild(o); });
+        var has = !!(data && data.s.some(function (x) { return x.d && x.d.length; }));
+        ds.hidden = !has; ds.disabled = !list.length; ds.required = !!list.length && cs.required;
+        if (list.length === 1) ds.value = list[0];   // a state with one district (Beirut, Akkar) needs no choice
+        if (list.length) want(ds);
       }
       function fillStates() {
-        ss.innerHTML = '<option value="">State...</option>'; data = null; b._cities = {}; dl.innerHTML = "";
+        ss.innerHTML = '<option value="">State...</option>'; data = null; b._cities = {}; dl.innerHTML = ""; fillDistricts(null);
         if (!cs.value) { ss.disabled = true; ci.disabled = true; return; }
         ss.disabled = true; ci.disabled = true;
         var iso = cs.value;
