@@ -104,6 +104,11 @@
     tender_revisions: [
       { id: "00000000-0000-4000-8000-0000000e0011", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 1, variant: "Discount", sent_at: "2026-12-10T09:00:00Z", sent_to: ["buyer@client.test"], amount: 12500, currency: "USD", email_id: "00000000-0000-4000-8000-0000000e0001", files: ["AV.1000.26 Smoke villa-R1.pdf"] },
       { id: "00000000-0000-4000-8000-0000000e0012", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 0, sent_at: "2026-12-01T09:00:00Z", sent_to: [], amount: null, currency: "USD", email_id: null, files: [] }
+    ],
+    // two NCRs: one open past its response date, one on hold with an action date
+    ncrs: [
+      { id: "00000000-0000-4000-8000-0000000e0020", company_id: CO_ID, number: "NCR/2026/0001", client_ref: "NCR-AR-01-A", title: "Joint between mullions", direction: "received", issued_by: "Client QA/QC", raised_date: "2026-12-01", response_due: "2026-12-08", status: "open", location: "Zone 1, ground floor" },
+      { id: "00000000-0000-4000-8000-0000000e0021", company_id: CO_ID, number: "NCR/2026/0002", client_ref: "NCR-AR-02-A", title: "Steel bracket thickness", direction: "received", raised_date: "2026-12-03", response_due: "2026-12-10", responded_date: "2026-12-05", action_due: "2027-01-15", status: "on_hold", our_position: "Calculation note rev. 02 will justify it." }
     ]
   };
   // What an rpc returns when an empty company would not return []. The user is

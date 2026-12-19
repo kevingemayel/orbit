@@ -9,7 +9,7 @@
  * ts.list, proj.labels.
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
- * doc.drawings, doc.subs, doc.rfis, doc.trans, pc.list, var.list, proj.wip,
+ * doc.drawings, doc.subs, doc.rfis, doc.ncrs, doc.trans, pc.list, var.list, proj.wip,
  * proj.retention, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
  *
  * The shape of a page (every part except title and what is optional):
@@ -1394,6 +1394,82 @@ orbitScreenHelp({
     ],
     tips: [
       "Always set Needed by. Without it an RFI can never show as overdue, and a late answer is harder to prove."
+    ]
+  },
+
+  "doc.ncrs": {
+    title: "NCRs",
+    what: "An <b>NCR</b> (non-conformity report) is a formal notice that work, material or a method does not meet the contract, the approved drawings or the specification. The <b>NCR register</b> keeps every NCR a client or consultant issues to you, and every one you issue to a supplier or subcontractor, with the other side's own reference, what they found and where, your position, the corrective action and its CAR, and the two dates that matter: when your written response is due and when the corrective action is due. Orbit reminds you the day before either date and every day it is late, and links each email whose subject carries the NCR's reference.",
+    when: [
+      "A client, consultant or main contractor sends you an NCR.",
+      "You reply to an NCR, put one on hold pending a document, or finish the corrective action.",
+      "The client verifies the correction and closes the NCR, or agrees to withdraw it.",
+      "You want to see, before a site meeting or a payment discussion, every NCR still open and what you said about it."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Documentation &rsaquo; NCRs</b> and click <span class='man-key'>New</span>.",
+      "At the top type what it is about, for example <i>Joint between two aluminium mullions</i>.",
+      "In <b>Their reference</b> type the number printed on the NCR, for example <i>NCR-AR-14-A</i>. Pick the <b>Project</b>, type <i>Client QA/QC</i> in <b>Issued by</b> and <i>Podium, zones 5 to 7, ground floor</i> in <b>Location</b>.",
+      "Set <b>Raised on</b> to the date on the NCR, for example 3 December. Leave <b>Response due</b> empty and Orbit sets it to 10 December, 7 days later; type another date if the contract gives a different period.",
+      "Copy the finding into <b>What they found</b> and click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a number such as <i>NCR/2026/0019</i> and the stage bar on Open.",
+      "Write your reply in <b>Our position</b>, for example <i>The 10 mm joint is the manufacturer's expansion joint. Calculation note rev. 02 will justify it.</i>, set <b>Action due</b> to the date you promised, and click <span class='man-key'>Mark responded</span>, or <span class='man-key'>Put on hold</span> when you asked the client to wait for a document.",
+      "When the work is corrected, type the <b>CAR reference</b> and click <span class='man-key'>Action done</span>. The NCR now waits for the client to verify and close it.",
+      "When the client closes it, click <span class='man-key'>Closed by client</span>; if they agree to cancel it, click <span class='man-key'>Withdrawn</span>.",
+      "Each morning use <span class='man-key'>Filters</span> &rsaquo; <b>Late</b> and <b>Due in 3 days</b> to see what needs a reply or an action now."
+    ],
+    fields: [
+      ["Subject", "What the NCR is about, in a few words. Shown in the list and in reminders.", "required"],
+      ["Their reference", "The number printed on the NCR, such as NCR-AR-14-A. Each reference can be in the register once per company. An email whose subject carries it is linked to this NCR.", "optional"],
+      ["Our number", "Orbit's own register number, such as NCR/2026/0019, given on the first save.", "auto"],
+      ["Direction", "Received: issued to you. Raised by us: you issued it to a supplier or subcontractor. Reminders are sent only for received NCRs.", "optional"],
+      ["Project", "The project it concerns.", "optional"],
+      ["Issued by", "Who wrote it, for example the client's QA/QC or the consultant.", "optional"],
+      ["Contact", "The company on the other side, from your contacts.", "optional"],
+      ["Location", "Where on site, so the team can find it.", "optional"],
+      ["Raised on", "The date on the NCR.", "required"],
+      ["Response due", "When your written response is due. Left empty on a new NCR, it becomes Raised on plus 7 days. While the NCR is Open, this is the date the list, the calendar and the reminders follow.", "optional"],
+      ["Responded on", "When you replied. Filled with today when you mark it responded, put it on hold or mark the action done, if it was empty.", "auto"],
+      ["Action due", "When the corrective action, or the document that answers the NCR, is due. While the NCR is Responded or On hold, this is the date that is followed.", "optional"],
+      ["CAR reference", "Your corrective action report, if you issued one.", "optional"],
+      ["Cost impact", "What putting it right costs you, if known. For your own follow-up; nothing is posted to the accounts.", "optional"],
+      ["What they found", "The non-conformity as written on the NCR.", "optional"],
+      ["Our position", "Your reply: accepted, disputed, withdrawal requested, and why. Needed before Mark responded.", "optional"],
+      ["Corrective action", "What you will do, or did, to put it right.", "optional"],
+      ["Closed on", "Set when the NCR is closed or withdrawn, cleared if it is reopened.", "auto"],
+      ["Due (list)", "Reply and the response date while Open, Action and the action date while Responded or On hold, flagged late once the date has passed.", "auto"],
+      ["Correspondence", "On a saved NCR, the emails linked to it, newest first.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens a blank NCR."],
+      ["Save", "Saves the NCR as it is on screen."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Delete", "Shown on a saved NCR to people who can manage the app. Deletes it after a confirmation."],
+      ["Mark responded", "Shown on an Open NCR. Saves it as Responded; Our position must be filled in."],
+      ["Put on hold", "Shown on an Open NCR. Saves it as On hold, for an NCR waiting on a document such as a revised calculation note."],
+      ["Action done", "Shown on a Responded or On hold NCR. Saves it as Action done: the correction is made and the client has to verify and close it."],
+      ["Closed by client", "Shown until the NCR is closed or withdrawn. Saves it as Closed with today's date."],
+      ["Withdrawn", "Shown until the NCR is closed or withdrawn. Saves it as Withdrawn with today's date, for an NCR the client cancelled."],
+      ["Reopen", "Shown on a Closed or Withdrawn NCR. Saves it back to Open."],
+      ["Filters", "Not closed, Reply due or late, Late, Due in 3 days, Waiting for the client to close, Closed or withdrawn."],
+      ["Group By", "Project, Status or Issued by."],
+      ["Select and Export", "Export the ticked rows, or the whole list, as a CSV file."]
+    ],
+    after: "Every morning Orbit sends a reminder for each received NCR whose response is due tomorrow or late while it is Open, and for each one whose action is due tomorrow or late while it is Responded or On hold. Open and running NCRs also show on the Calendar on their due date. When an email comes into the Inbox with an NCR reference in its subject, it is linked to the NCR with that reference; the first email of a new NCR in a series already in the register (same start, such as NCR-AR-) creates the NCR in the same project, Open, with Response due 7 days later. NCRs post nothing to the accounts and send no email.",
+    links: [
+      { name: "Inbox", how: "Emails carrying an NCR reference are linked and show under Correspondence.", to: "mail.inbox" },
+      { name: "RFIs", how: "A design question to the consultant is an RFI; an NCR is a finding against work done.", to: "doc.rfis" },
+      { name: "Snags", how: "Small punch-list items found at inspection are snags, not NCRs.", to: "site.snags" }
+    ],
+    mistakes: [
+      ["Say what the NCR is about", "The subject at the top is empty."],
+      ["Enter the date on the NCR", "Raised on is empty."],
+      ["Write our position first", "You clicked Mark responded with Our position empty."],
+      ["An NCR with that reference is already in the register", "Their reference is already used by another NCR in this company. Open that one, or check the number."],
+      ["No reminder came", "Reminders follow Response due while Open and Action due while Responded or On hold. An NCR without that date, raised by you, or already Action done, Closed or Withdrawn gets none."]
+    ],
+    tips: [
+      "Always fill Action due when you promise a date in your reply. It is the date the client will hold you to, and the one the reminders follow.",
+      "Use Put on hold, not Mark responded, when you asked the client to wait for a document. The list then shows that it is waiting on you."
     ]
   },
 
