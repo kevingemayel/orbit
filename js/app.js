@@ -191,6 +191,7 @@
   renderMeetingForm = navScreen("renderMeetingForm", renderMeetingForm);
   renderGuaranteeForm = navScreen("renderGuaranteeForm", renderGuaranteeForm);
   renderTransferForm = navScreen("renderTransferForm", renderTransferForm);
+  renderStatementRcvForm = navScreen("renderStatementRcvForm", renderStatementRcvForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2077,7 +2078,7 @@
         { label: "Dashboard", action: "dashboard" },
         { label: "Cockpit", action: "cockpit" },
         { label: "Customers", items: [["Invoices", "inv.out"], ["Recurring Invoices", "inv.recurring"], ["Credit Notes", "inv.outr"], ["Payments", "pay.in"], ["Customers", "cust"]] },
-        { label: "Vendors", items: [["Bills", "inv.in"], ["Refunds", "inv.inr"], ["Payments", "pay.out"], ["Bank transfers", "pay.trf"], ["Vendors", "vend"]] },
+        { label: "Vendors", items: [["Bills", "inv.in"], ["Refunds", "inv.inr"], ["Payments", "pay.out"], ["Bank transfers", "pay.trf"], ["Statements received", "pay.soa"], ["Vendors", "vend"]] },
         { label: "Accounting", items: [["Journal Entries", "moves"], ["Bank Statements", "bank"], ["Cheque Register", "acc.cheques"], ["Assets", "assets.list"], ["Asset dashboard", "assets.dash"], ["Chart of Accounts", "accounts"], ["FX Revaluation", "acc.revalue"]] },
         { label: "Reporting", items: [["Profit and Loss", "rep.pl"], ["Balance Sheet", "rep.bs"], ["General Ledger", "rep.gl"], ["Trial Balance", "rep.tb"], ["Partner Ledger", "rep.partner"], ["Aged Receivable", "rep.aged.recv"], ["Aged Payable", "rep.aged.pay"], ["Budgets", "budget.list"], ["Cash Flow Forecast", "rep.cashfwd"], ["Cheque Position", "acc.chqpos"], ["Collections", "rep.collections"], ["VAT / Tax Report", "rep.tax"], ["Statement of Account", "rep.stmt"], ["Consolidation", "rep.cons"], ["Data Health Check", "rep.health"], ["Traceability", "rep.trace"]] },
         { label: "Configuration", items: [["Taxes", "taxes"], ["E-invoicing", "acc.einvoice"], ["Payment Terms", "acc.payterms"], ["Branches", "acc.branches"], ["Exchange Rates", "rates"], ["Period Lock", "settings.lock"], ["Follow-up Levels", "fu.levels"], ["Products", "products"], ["Companies", "companies"]] }
@@ -2365,7 +2366,7 @@
   // which app owns an action (for breadcrumb when navigated directly)
   var ACTION_APP = {
     dashboard: "accounting", "inv.out": "accounting", "inv.in": "accounting", "pay.in": "accounting",
-    "pay.out": "accounting", "pay.trf": "accounting", cust: "accounting", vend: "accounting", moves: "accounting",
+    "pay.out": "accounting", "pay.trf": "accounting", "pay.soa": "accounting", cust: "accounting", vend: "accounting", moves: "accounting",
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
@@ -5124,6 +5125,7 @@
       case "pay.in": return renderList(cfgPayments("inbound"));
       case "pay.out": return renderList(cfgPayments("outbound"));
       case "pay.trf": return renderList(cfgBankTransfers());
+      case "pay.soa": return renderList(cfgStatementsRcv());
       case "cust": return renderList(cfgPartners("customer"));
       case "vend": return renderList(cfgPartners("vendor"));
       case "accounts": return renderList(cfgAccounts());
@@ -23020,6 +23022,7 @@
     meeting: { label: "Meeting", table: "project_meetings", name: "number" },
     guarantee: { label: "Guarantee / LC", table: "bank_guarantees", name: "bank_ref" },
     transfer: { label: "Bank transfer", table: "bank_transfers", name: "number" },
+    statement: { label: "Statement received", table: "statements_received", name: "number" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -23079,6 +23082,7 @@
     if (entity === "meeting") return renderMeetingForm(id);
     if (entity === "guarantee") return renderGuaranteeForm(id);
     if (entity === "transfer") return renderTransferForm(id);
+    if (entity === "statement") return renderStatementRcvForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23858,6 +23862,102 @@
     actBtn("gt-reopen", { status: "issued" }, "Back to issued");
     actBtn("gt-renew", function () { if (!gv("gt-exp")) { toast("Type the new expiry date in Expires on, then click Renew"); return null; } return { status: "issued" }; }, "Renewed");
     if (id !== "new") corrMount("guarantee", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+
+  // ======================= STATEMENTS OF ACCOUNT RECEIVED (282) =======================
+  // A supplier's or client's statement, kept beside what our ledger shows for that
+  // partner on the same date. The database re-reads our side on every save until the
+  // statement is agreed, so the difference is always against the current ledger.
+  var SOA_STATUS = [["received", "Received"], ["reconciling", "Reconciling"], ["agreed", "Agreed"], ["disputed", "Disputed"]];
+  function soaStatusBadge(r) {
+    var m = { received: ["Received", "var(--warn)"], reconciling: ["Reconciling", "var(--accent)"], agreed: ["Agreed", "var(--good)"], disputed: ["Disputed", "var(--bad)"] }[r.status] || [r.status || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  function soaDiffHTML(r) {
+    if (r.their_balance == null) return '<span class="muted">balance not typed</span>';
+    var d = Number(r.difference) || 0;
+    return Math.abs(d) < 0.005 ? '<span style="color:var(--good-t)">matches</span>' : '<span style="color:var(--bad-t)">' + moneyC(d, r.currency_code) + '</span>';
+  }
+  function cfgStatementsRcv() {
+    return {
+      title: "Statements received", pageSize: 100, table: "statements_received",
+      fetch: function () { return sb.from("statements_received").select("*, partners(name), projects(name)").eq("company_id", S.company.id).order("statement_date", { ascending: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.counterparty, r.partners ? r.partners.name : "", r.their_ref, r.notes].join(" "); },
+      columns: [
+        { label: "Number", get: function (r) { return '<b>' + esc(r.number || "/") + '</b>'; } },
+        { label: "Statement date", get: function (r) { return esc(pdocDate(r.statement_date)); } },
+        { label: "From", get: function (r) { return esc(r.partners ? r.partners.name : (r.counterparty || "")); } },
+        { label: "Side", get: function (r) { return r.side === "receivable" ? "They owe us" : "We owe them"; } },
+        { label: "Their balance", num: true, get: function (r) { return r.their_balance == null ? "" : moneyC(r.their_balance, r.currency_code); } },
+        { label: "Our ledger", num: true, get: function (r) { return r.our_balance == null ? "" : moneyC(r.our_balance, r.currency_code); } },
+        { label: "Difference", num: true, get: function (r) { return soaDiffHTML(r); } },
+        { label: "Status", get: function (r) { return soaStatusBadge(r); } }
+      ],
+      filters: [
+        { label: "Open", test: function (r) { return r.status !== "agreed"; } },
+        { label: "Does not match", test: function (r) { return r.their_balance != null && Math.abs(Number(r.difference) || 0) >= 0.005; } },
+        { label: "Balance not typed", test: function (r) { return r.their_balance == null; } },
+        { label: "Disputed", test: function (r) { return r.status === "disputed"; } }
+      ],
+      groupBy: [{ label: "From", get: function (r) { return r.partners ? r.partners.name : (r.counterparty || "None"); } }, { label: "Status", get: function (r) { return r.status; } }, { label: "Currency", get: function (r) { return r.currency_code || ""; } }],
+      onOpen: function (r) { renderStatementRcvForm(r.id); }, onNew: function () { renderStatementRcvForm("new"); }
+    };
+  }
+  async function renderStatementRcvForm(id) {
+    var parent = { action: "pay.soa", title: "Statements received" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var r = id === "new" ? { side: "payable", status: "received", currency_code: S.company.currency_code, statement_date: today() } : (await sb.from("statements_received").select("*").eq("id", id).maybeSingle()).data;
+    if (!r) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This statement no longer exists.</div></div>'; return; }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    if (r.partner_id && !partners.some(function (p) { return p.id === r.partner_id; })) { var p0 = (await sb.from("partners").select("id,name").eq("id", r.partner_id).maybeSingle()).data; if (p0) partners.push(p0); }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    bcTitle(id === "new" ? "New" : (r.number || "Statement"));
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var idOpts = function (list, cur) { return '<option value="">(none)</option>' + list.map(function (p) { return '<option value="' + p.id + '"' + (cur === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join(""); };
+    var btns = '<button class="pri" id="sr-save">Save</button><button id="sr-discard">Discard</button>';
+    if (id !== "new") {
+      if (r.status !== "agreed") btns += '<button id="sr-agree">Mark agreed</button>';
+      if (r.status !== "disputed" && r.status !== "agreed") btns += '<button id="sr-dispute">Dispute</button>';
+      if (r.status === "agreed" || r.status === "disputed") btns += '<button id="sr-reopen">Reopen</button>';
+      if (r.partner_id) btns += '<button id="sr-ours">Our statement</button>';
+      if (canManageApp(S.app)) btns += formDelBtn("statements_received", id, "pay.soa", "statement");
+    }
+    var diffLine = id === "new" ? "" : '<div class="sub" style="margin:-2px 0 10px">Their balance ' + (r.their_balance == null ? "not typed yet" : moneyC(r.their_balance, r.currency_code)) + ', our ledger ' + (r.our_balance == null ? "-" : moneyC(r.our_balance, r.currency_code)) + ' on ' + esc(pdocDate(r.statement_date)) + '. Difference: ' + soaDiffHTML(r) + (r.status === "agreed" ? ' (frozen when agreed)' : '') + '.</div>';
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div>' + (id !== "new" ? soaStatusBadge(r) : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><span class="muted" style="font-size:13px">' + esc(r.number || "New statement received") + '</span></div>' + diffLine +
+      '<div class="o-groups"><div>' +
+      fld("From", '<select id="sr-partner">' + idOpts(partners, r.partner_id) + '</select>', "The supplier or client who sent the statement. Our ledger balance is read for this contact.") +
+      fld("Side", '<select id="sr-side">' + opt([["payable", "We owe them (supplier)"], ["receivable", "They owe us (client)"]], r.side) + '</select>', "Which way their balance runs. Both balances are shown in this sense, so a positive number on a supplier statement is what we owe.") +
+      fld("Statement date", '<input id="sr-date" type="date" value="' + esc(r.statement_date || "") + '">', "The date printed on their statement. Our ledger balance is taken on this date.") +
+      fld("Period from", '<input id="sr-from" type="date" value="' + esc(r.period_from || "") + '">', "First date their statement covers, if it shows one.") +
+      fld("Project", '<select id="sr-proj">' + idOpts(projs, r.project_id) + '</select>', "Only when the statement is for one project.") +
+      '</div><div>' +
+      fld("Currency", currencySelectHTML("sr-cur", r.currency_code || S.company.currency_code, "", false), "The currency of their statement. In another currency than the company's, our side adds up only the lines booked in that currency.") +
+      fld("Their balance", '<input id="sr-bal" type="number" step="0.01" value="' + (r.their_balance == null ? "" : Number(r.their_balance)) + '">', "The closing balance printed on their statement. Leave empty until someone reads it from the file.") +
+      fld("Their reference", '<input id="sr-ref" value="' + esc(r.their_ref || "") + '">', "Their account number, statement number or the file name.") +
+      fld("Status", '<select id="sr-status">' + opt(SOA_STATUS, r.status) + '</select>', "Received: not checked yet. Reconciling: being matched line by line. Agreed: both sides match or the difference is explained; our balance is then frozen. Disputed: we do not accept their balance.") +
+      '</div></div>' +
+      fld("Notes", '<textarea id="sr-notes" rows="4">' + esc(r.notes || "") + '</textarea>', "What their statement lists that our ledger does not (or the reverse), and what was done about it.") +
+      '</div>';
+    document.getElementById("sr-discard").onclick = function () { go("pay.soa"); };
+    async function persist(extra) {
+      var bal = gv("sr-bal");
+      var row = Object.assign({ partner_id: gv("sr-partner") || null, side: gv("sr-side"), statement_date: gv("sr-date") || today(), period_from: gv("sr-from") || null, project_id: gv("sr-proj") || null, currency_code: gv("sr-cur") || S.company.currency_code, their_balance: bal === "" ? null : Number(bal), their_ref: gv("sr-ref") || null, status: gv("sr-status") || "received", notes: (document.getElementById("sr-notes") || {}).value || null }, extra || {});
+      if (row.their_balance != null && isNaN(row.their_balance)) { toast("Type their balance as a number"); return null; }
+      if (!row.partner_id) { toast("Pick who sent the statement"); return null; }
+      if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("statements_received").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } return ins.data.id; }
+      var up = await sb.from("statements_received").update(row).eq("id", id); if (up.error) { toast(errMsg(up.error)); return null; } return id;
+    }
+    document.getElementById("sr-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderStatementRcvForm(sid); } };
+    function act(bid, extra, msg) { var b = document.getElementById(bid); if (b) b.onclick = async function () { var sid = await persist(extra); if (sid) { toast(msg); renderStatementRcvForm(sid); } }; }
+    act("sr-agree", { status: "agreed" }, "Marked agreed");
+    act("sr-dispute", { status: "disputed" }, "Marked disputed");
+    act("sr-reopen", { status: "reconciling" }, "Reopened");
+    var ob = document.getElementById("sr-ours"); if (ob) ob.onclick = function () { STMT_CCY = r.currency_code && r.currency_code !== S.company.currency_code ? r.currency_code : ""; renderStatement(r.partner_id); };
+    if (id !== "new") corrMount("statement", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
   // ============================ BANK TRANSFERS (279) ============================
@@ -37658,7 +37758,7 @@
     },
     paybill: {
       title: "Pay a supplier bill", desc: "Find a bill that is due and register the payment.", mins: 2,
-      apps: ["accounting", "purchase"], screens: ["inv.in", "pay.out", "pay.trf", "rep.aged.pay"], manage: "accounting",
+      apps: ["accounting", "purchase"], screens: ["inv.in", "pay.out", "pay.trf", "pay.soa", "rep.aged.pay"], manage: "accounting",
       track: { pay: ["payments", function (q) { return q.eq("payment_type", "outbound"); }] },
       steps: [
         { go: "inv.in", sel: "#o-fbtn", label: "Filters", t: "Find the bill to pay", b: "Open <b>Filters</b> and pick <b>Not Paid</b> to see only bills still due, then click the bill you are paying.", until: function () { return wkHas("#f-pay"); }, wait: "Waiting for you to open a posted bill with an amount due." },

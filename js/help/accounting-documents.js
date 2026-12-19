@@ -868,6 +868,60 @@ orbitScreenHelp({
     ]
   },
 
+  "pay.soa": {
+    title: "Statements received",
+    what: "A register of the <b>statements of account</b> that suppliers and clients send you. Each one keeps the balance printed on their statement beside the balance our ledger shows for that contact on the same date, and the difference between the two. Until the statement is agreed, our side is read again every time it is saved, so the difference always reflects the ledger as it is now.",
+    when: [
+      "A supplier emails its statement of account and asks you to confirm the balance.",
+      "A client sends its own list of what it has paid and what it still owes.",
+      "Year end, when auditors want balance confirmations for the main suppliers and clients."
+    ],
+    how: [
+      "Open <b>Accounting &rsaquo; Vendors &rsaquo; Statements received</b> and click <span class='man-key'>New</span>.",
+      "Pick the supplier in <b>From</b>, leave <b>Side</b> on <i>We owe them (supplier)</i>, and set <b>Statement date</b> to the date printed on their statement, for example 16 Dec 2026.",
+      "Set <b>Currency</b> to USD, type their closing balance <i>6453</i> in <b>Their balance</b>, and their account number <i>19100</i> in <b>Their reference</b>.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a number such as <i>SOA/2026/0001</i>, and a line under the title with their balance, our ledger balance and the difference.",
+      "If the difference is not zero, click <span class='man-key'>Our statement</span> to open our statement for that contact and find the bills or payments that one side has and the other does not. Write what you find in <b>Notes</b>.",
+      "When both sides match, or the difference is explained, click <span class='man-key'>Mark agreed</span>. If you do not accept their balance, click <span class='man-key'>Dispute</span>."
+    ],
+    fields: [
+      ["From", "The supplier or client who sent the statement. Needed to save.", "required"],
+      ["Side", "We owe them (supplier) or They owe us (client). Both balances are shown in that sense.", "optional"],
+      ["Statement date", "The date printed on their statement. Our ledger balance is taken on this date.", "optional"],
+      ["Period from", "The first date their statement covers, if it shows one.", "optional"],
+      ["Project", "Only when the statement is for one project.", "optional"],
+      ["Currency", "Their statement's currency. In a currency other than the company's, our side adds up only the lines booked in that currency, at their own amounts.", "optional"],
+      ["Their balance", "The closing balance on their statement. Leave it empty until someone reads it from the file; the list shows <i>balance not typed</i>.", "optional"],
+      ["Their reference", "Their account number, statement number or file name.", "optional"],
+      ["Status", "Received, Reconciling, Agreed or Disputed. Agreed freezes our ledger balance as it was at that moment.", "optional"],
+      ["Notes", "What one side shows that the other does not, and what was done about it.", "optional"],
+      ["Our ledger", "Our balance with this contact on the statement date, from posted entries only.", "auto"],
+      ["Difference", "Their balance minus our ledger balance.", "auto"],
+      ["Number", "Given when the statement is first saved, for example SOA/2026/0001.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens a blank statement."],
+      ["Save", "Saves the statement and reads our ledger balance again."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Mark agreed", "Saves it as Agreed. Our ledger balance stops updating."],
+      ["Dispute", "Saves it as Disputed."],
+      ["Reopen", "Shown on an agreed or disputed statement. Puts it back to Reconciling, so our side updates again."],
+      ["Our statement", "Opens our statement for the same contact, in the statement's currency when it is not the company's."],
+      ["Delete", "Shown to people who can manage the app. Deletes the statement after a confirmation. Nothing in the ledger changes."],
+      ["Filters", "Open, Does not match, Balance not typed, or Disputed."]
+    ],
+    after: "A statement received posts nothing to the ledger. When an email whose subject says statement of account, SOA or releve de compte arrives from a contact Orbit knows by its email domain, a Received statement is created and linked to the email, with their balance left for you to type from the attachment.",
+    links: [
+      { name: "Contact statement", how: "Our side of the same account, line by line.", to: "rep.stmt" },
+      { name: "Bank transfers", how: "Payments sent by SWIFT that may explain a difference.", to: "pay.trf" },
+      { name: "Inbox", how: "The email the statement came with.", to: "mail.inbox" }
+    ],
+    mistakes: [
+      ["Pick who sent the statement", "From is empty."],
+      ["Type their balance as a number", "Their balance holds something that is not a number."],
+      ["That contact belongs to another company", "The contact picked belongs to another company. Pick this company's contact."]
+    ]
+  },
   "vend": {
     title: "Vendors",
     what: "<b>Vendors</b> are the suppliers and subcontractors you buy from. Each record holds their contact details and address, the payment terms they give you, their bank accounts, what they can supply and how you rate them, and the people you deal with there. Bills, vendor credit notes and purchasing all pick from this list, which belongs to the company you are working in.",
