@@ -190,6 +190,7 @@
   renderLetterForm = navScreen("renderLetterForm", renderLetterForm);
   renderMeetingForm = navScreen("renderMeetingForm", renderMeetingForm);
   renderGuaranteeForm = navScreen("renderGuaranteeForm", renderGuaranteeForm);
+  renderTransferForm = navScreen("renderTransferForm", renderTransferForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2076,7 +2077,7 @@
         { label: "Dashboard", action: "dashboard" },
         { label: "Cockpit", action: "cockpit" },
         { label: "Customers", items: [["Invoices", "inv.out"], ["Recurring Invoices", "inv.recurring"], ["Credit Notes", "inv.outr"], ["Payments", "pay.in"], ["Customers", "cust"]] },
-        { label: "Vendors", items: [["Bills", "inv.in"], ["Refunds", "inv.inr"], ["Payments", "pay.out"], ["Vendors", "vend"]] },
+        { label: "Vendors", items: [["Bills", "inv.in"], ["Refunds", "inv.inr"], ["Payments", "pay.out"], ["Bank transfers", "pay.trf"], ["Vendors", "vend"]] },
         { label: "Accounting", items: [["Journal Entries", "moves"], ["Bank Statements", "bank"], ["Cheque Register", "acc.cheques"], ["Assets", "assets.list"], ["Asset dashboard", "assets.dash"], ["Chart of Accounts", "accounts"], ["FX Revaluation", "acc.revalue"]] },
         { label: "Reporting", items: [["Profit and Loss", "rep.pl"], ["Balance Sheet", "rep.bs"], ["General Ledger", "rep.gl"], ["Trial Balance", "rep.tb"], ["Partner Ledger", "rep.partner"], ["Aged Receivable", "rep.aged.recv"], ["Aged Payable", "rep.aged.pay"], ["Budgets", "budget.list"], ["Cash Flow Forecast", "rep.cashfwd"], ["Cheque Position", "acc.chqpos"], ["Collections", "rep.collections"], ["VAT / Tax Report", "rep.tax"], ["Statement of Account", "rep.stmt"], ["Consolidation", "rep.cons"], ["Data Health Check", "rep.health"], ["Traceability", "rep.trace"]] },
         { label: "Configuration", items: [["Taxes", "taxes"], ["E-invoicing", "acc.einvoice"], ["Payment Terms", "acc.payterms"], ["Branches", "acc.branches"], ["Exchange Rates", "rates"], ["Period Lock", "settings.lock"], ["Follow-up Levels", "fu.levels"], ["Products", "products"], ["Companies", "companies"]] }
@@ -2364,7 +2365,7 @@
   // which app owns an action (for breadcrumb when navigated directly)
   var ACTION_APP = {
     dashboard: "accounting", "inv.out": "accounting", "inv.in": "accounting", "pay.in": "accounting",
-    "pay.out": "accounting", cust: "accounting", vend: "accounting", moves: "accounting",
+    "pay.out": "accounting", "pay.trf": "accounting", cust: "accounting", vend: "accounting", moves: "accounting",
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
@@ -5122,6 +5123,7 @@
       case "inv.inr": return renderList(cfgInvoices("in_refund"));
       case "pay.in": return renderList(cfgPayments("inbound"));
       case "pay.out": return renderList(cfgPayments("outbound"));
+      case "pay.trf": return renderList(cfgBankTransfers());
       case "cust": return renderList(cfgPartners("customer"));
       case "vend": return renderList(cfgPartners("vendor"));
       case "accounts": return renderList(cfgAccounts());
@@ -10169,8 +10171,11 @@
       invCount = liveBills.length; firstInvId = liveBills[0] ? liveBills[0].id : null; }
     // receipts made from this purchase order, and the versions kept by each edit
     var rcpts = (order && !isSale) ? ((await sb.from("stock_pickings").select("id,number,type,scheduled_date").eq("po_id", order.id).order("created_at")).data || []) : [];
+    // bank transfers already sent against this purchase order (279), recorded from the
+    // bank's SWIFT copies: the order says what was paid ahead of any bill
+    var otrf = (order && !isSale) ? ((await sb.from("bank_transfers").select("id,number,value_date,currency_code,amount,debit_currency,debit_amount,status").eq("purchase_order_id", order.id).neq("status", "cancelled").order("value_date")).data || []) : [];
     var orevs = order ? ((await sb.from("document_revisions").select("id,created_at,actor_email,reposted_at,snapshot").eq("doc_type", isSale ? "sale_order" : "purchase_order").eq("doc_id", order.id).order("created_at", { ascending: false })).data || []) : [];
-    var smart = (order && (invCount || rcpts.length)) ? '<div class="o-smart">' + (invCount ? '<button class="sb" id="o-sm-inv"><span class="v">' + invCount + '</span><span class="k">' + (isSale ? "Invoices" : "Bills") + '</span></button>' : '') + (rcpts.length ? '<button class="sb" id="o-sm-rcp"><span class="v">' + rcpts.length + '</span><span class="k">Receipts</span></button>' : '') + '</div>' : "";
+    var smart = (order && (invCount || rcpts.length || otrf.length)) ? '<div class="o-smart">' + (invCount ? '<button class="sb" id="o-sm-inv"><span class="v">' + invCount + '</span><span class="k">' + (isSale ? "Invoices" : "Bills") + '</span></button>' : '') + (rcpts.length ? '<button class="sb" id="o-sm-rcp"><span class="v">' + rcpts.length + '</span><span class="k">Receipts</span></button>' : '') + (otrf.length ? '<button class="sb" id="o-sm-trf" title="Bank transfers sent against this order"><span class="v">' + esc(trfPaidLabel(otrf, order.currency_code || S.company.currency_code)) + '</span><span class="k">Paid by transfer</span></button>' : '') + '</div>' : "";
 
     // PO closure control (audit P0-5): once every product line is fully received AND
     // fully billed, stop offering unrestricted Receive / Create Bill and show it Closed.
@@ -10257,6 +10262,16 @@
     rtWire("o-terms");
     if (order && invCount) { var _smb = document.getElementById("o-sm-inv"); if (_smb) _smb.onclick = function () { renderInvoiceForm(firstInvId, isSale ? "out_invoice" : "in_invoice"); }; }
     wireRevisions(orevs, isSale ? "sale_order" : "purchase_order");
+    var _smt = document.getElementById("o-sm-trf"); if (_smt) _smt.onclick = function () {
+      var oc = order.currency_code || S.company.currency_code, paid = trfPaidIn(otrf, oc), tot = Number(order.amount_total) || 0;
+      var tm = document.createElement("div"); tm.className = "modal on";
+      tm.innerHTML = '<div class="sheet" style="max-width:520px"><h3>Bank transfers for ' + esc(order.number || "this order") + '</h3><div>' + otrf.map(function (t, i) { return '<button type="button" class="btn" style="display:flex;justify-content:space-between;gap:12px;width:100%;margin:0 0 6px" data-tf="' + i + '"><b>' + esc(t.number || "Transfer") + '</b><span class="muted">' + esc(t.value_date || "") + '</span><span>' + moneyC(t.amount, t.currency_code) + '</span></button>'; }).join("") + '</div>' +
+        '<p class="sub" style="margin:10px 4px">Paid in ' + esc(oc) + ': <b>' + moneyC(paid, oc) + '</b> of ' + moneyC(tot, oc) + ' (' + (tot ? Math.round(paid / tot * 1000) / 10 : 0) + '%). Still to pay: <b>' + moneyC(Math.max(0, tot - paid), oc) + '</b>. Recorded only: not yet in the ledger.</p>' +
+        '<div class="foot"><button class="btn" id="tf-close">Close</button></div></div>';
+      document.body.appendChild(tm);
+      document.getElementById("tf-close").onclick = function () { tm.remove(); };
+      tm.querySelectorAll("[data-tf]").forEach(function (b) { b.onclick = function () { tm.remove(); renderTransferForm(otrf[+b.dataset.tf].id); }; });
+    };
     var _smr = document.getElementById("o-sm-rcp"); if (_smr) _smr.onclick = function () {
       if (rcpts.length === 1) { renderReceiptView(rcpts[0].id); return; }
       var rm = document.createElement("div"); rm.className = "modal on";
@@ -22965,6 +22980,7 @@
     letter: { label: "Letter / notice", table: "letters", name: "ref" },
     meeting: { label: "Meeting", table: "project_meetings", name: "number" },
     guarantee: { label: "Guarantee / LC", table: "bank_guarantees", name: "bank_ref" },
+    transfer: { label: "Bank transfer", table: "bank_transfers", name: "number" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -23023,6 +23039,7 @@
     if (entity === "letter") return renderLetterForm(id);
     if (entity === "meeting") return renderMeetingForm(id);
     if (entity === "guarantee") return renderGuaranteeForm(id);
+    if (entity === "transfer") return renderTransferForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23781,6 +23798,123 @@
     actBtn("gt-reopen", { status: "issued" }, "Back to issued");
     actBtn("gt-renew", function () { if (!gv("gt-exp")) { toast("Type the new expiry date in Expires on, then click Renew"); return null; } return { status: "issued" }; }, "Renewed");
     if (id !== "new") corrMount("guarantee", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+
+  // ============================ BANK TRANSFERS (279) ============================
+  // One row per transfer as the bank's SWIFT copy (MT103) shows it. Recorded only:
+  // posting to the ledger waits for the accountant to confirm the accounts.
+  var TRF_STATUS = [["requested", "Requested"], ["recorded", "Recorded"], ["posted", "Posted"], ["returned", "Returned"], ["cancelled", "Cancelled"]];
+  function trfStatusBadge(r) {
+    var m = { requested: ["Requested", "var(--warn)"], recorded: ["Recorded", "var(--accent)"], posted: ["Posted", "var(--good)"], returned: ["Returned", "var(--bad)"], cancelled: ["Cancelled", "var(--slate)"] }[r.status] || [r.status || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  // what a list of transfers paid in one currency: the amount sent when it is in that
+  // currency, else what was debited when that is
+  function trfPaidIn(list, ccy) { return (list || []).reduce(function (s, t) { if (t.status === "cancelled" || t.status === "returned") return s; if (t.currency_code === ccy) return s + Number(t.amount || 0); if (t.debit_currency === ccy) return s + Number(t.debit_amount || 0); return s; }, 0); }
+  function trfPaidLabel(list, ccy) { var p = trfPaidIn(list, ccy); return p ? moneyC(p, ccy) : list.length + (list.length === 1 ? " transfer" : " transfers"); }
+  function cfgBankTransfers() {
+    return {
+      title: "Bank transfers", pageSize: 100, table: "bank_transfers",
+      fetch: function () { return sb.from("bank_transfers").select("*, partners(name), purchase_orders(number)").eq("company_id", S.company.id).order("value_date", { ascending: false, nullsFirst: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.counterparty, r.partners ? r.partners.name : "", r.purchase_orders ? r.purchase_orders.number : "", r.remittance, r.uetr, r.bank_ref, r.notes].join(" "); },
+      columns: [
+        { label: "Number", get: function (r) { return '<b>' + esc(r.number || "/") + '</b>'; } },
+        { label: "Value date", get: function (r) { return esc(r.value_date || ""); } },
+        { label: "Direction", get: function (r) { return r.direction === "in" ? "Received" : "Sent"; } },
+        { label: "Beneficiary / payer", get: function (r) { return esc(r.partners ? r.partners.name : (r.counterparty || "")) + (r.partners && r.counterparty ? '<div class="muted" style="font-size:11px">' + esc(r.counterparty) + '</div>' : ''); } },
+        { label: "Purchase order", get: function (r) { return esc(r.purchase_orders ? r.purchase_orders.number : ""); } },
+        { label: "Amount", num: true, get: function (r) { return moneyC(r.amount, r.currency_code) + (r.debit_currency && r.debit_currency !== r.currency_code ? '<div class="muted" style="font-size:11px">debited ' + moneyC(r.debit_amount, r.debit_currency) + '</div>' : ''); } },
+        { label: "Purpose", get: function (r) { var t = r.remittance || ""; return '<span class="muted">' + esc(t.length > 70 ? t.slice(0, 70) + "..." : t) + '</span>'; } },
+        { label: "Status", get: function (r) { return trfStatusBadge(r); } }
+      ],
+      filters: [
+        { label: "Sent", test: function (r) { return r.direction === "out"; } },
+        { label: "Received", test: function (r) { return r.direction === "in"; } },
+        { label: "Not posted yet", test: function (r) { return r.status === "recorded" || r.status === "requested"; } },
+        { label: "No purchase order", test: function (r) { return r.direction === "out" && !r.purchase_order_id; } }
+      ],
+      groupBy: [{ label: "Supplier", get: function (r) { return r.partners ? r.partners.name : (r.counterparty || "None"); } }, { label: "Currency", get: function (r) { return r.currency_code || ""; } }, { label: "Month", get: function (r) { return (r.value_date || "").slice(0, 7) || "None"; } }, { label: "Status", get: function (r) { return (TRF_STATUS.filter(function (x) { return x[0] === r.status; })[0] || [0, r.status])[1]; } }],
+      onOpen: function (r) { renderTransferForm(r.id); }, onNew: function () { renderTransferForm("new"); }
+    };
+  }
+  async function renderTransferForm(id) {
+    var parent = { action: "pay.trf", title: "Bank transfers" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var r = id === "new" ? { direction: "out", status: "recorded", currency_code: S.company.currency_code, value_date: today(), amount: 0 } : (await sb.from("bank_transfers").select("*").eq("id", id).maybeSingle()).data;
+    if (!r) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This transfer no longer exists.</div></div>'; return; }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var pos = (await sb.from("purchase_orders").select("id,number,partner_id,currency_code,amount_total").eq("company_id", S.company.id).order("number", { ascending: false }).limit(500)).data || [];
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    var bills = (await sb.from("invoices").select("id,number,move_type").eq("company_id", S.company.id).in("move_type", ["in_invoice", "in_refund", "out_invoice"]).not("number", "is", null).order("invoice_date", { ascending: false }).limit(500)).data || [];
+    var po = r.purchase_order_id ? pos.filter(function (x) { return x.id === r.purchase_order_id; })[0] : null;
+    var poTr = po ? ((await sb.from("bank_transfers").select("id,amount,currency_code,debit_amount,debit_currency,status").eq("purchase_order_id", po.id)).data || []) : [];
+    bcTitle(id === "new" ? "New" : (r.number || "Transfer"));
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var idOpts = function (list, cur, lab) { return '<option value="">(none)</option>' + list.map(function (p) { return '<option value="' + p.id + '"' + (cur === p.id ? " selected" : "") + '>' + esc(p[lab]) + '</option>'; }).join(""); };
+    var btns = '<button class="pri" id="tf-save">Save</button><button id="tf-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) && r.status !== "posted" ? formDelBtn("bank_transfers", id, "pay.trf", "transfer") : "");
+    var poLine = "";
+    if (po) { var oc = po.currency_code || S.company.currency_code, paid = trfPaidIn(poTr, oc), tot = Number(po.amount_total) || 0; poLine = '<div class="sub" style="margin:-2px 0 8px">' + esc(po.number) + ': ' + moneyC(paid, oc) + ' paid by transfer of ' + moneyC(tot, oc) + ' (' + (tot ? Math.round(paid / tot * 1000) / 10 : 0) + '%), ' + moneyC(Math.max(0, tot - paid), oc) + ' still to pay.</div>'; }
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div>' + (id !== "new" ? trfStatusBadge(r) : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="tf-cp" style="max-width:none" value="' + esc(r.counterparty || "") + '" placeholder="Beneficiary as the bank wrote it"></div>' + poLine +
+      (r.status === "recorded" ? '<div class="sub" style="margin:-2px 0 8px">Recorded from the bank\'s copy. It is not in the ledger yet: posting waits for the accountant to confirm the bank and advance accounts.</div>' : '') +
+      '<div class="o-groups"><div>' +
+      fld("Number", '<input value="' + esc(r.number || "") + '" disabled placeholder="given on save">', "Orbit's own register number, TRF/year/sequence.") +
+      fld("Direction", '<select id="tf-dir">' + opt([["out", "Sent by us"], ["in", "Received by us"]], r.direction || "out") + '</select>', "Sent: we paid someone. Received: someone paid us.") +
+      fld("Supplier / contact", '<select id="tf-partner">' + idOpts(partners, r.partner_id, "name") + '</select>', "The contact in Orbit. Picking a purchase order fills it in.") +
+      fld("Purchase order", '<select id="tf-po">' + idOpts(pos, r.purchase_order_id, "number") + '</select>', "The order this transfer pays, fully or as an advance. The order then shows what is paid and what is left.") +
+      fld("Bill / invoice", '<select id="tf-inv">' + idOpts(bills, r.invoice_id, "number") + '</select>', "The bill it settles, once there is one.") +
+      fld("Project", '<select id="tf-proj">' + idOpts(projs, r.project_id, "name") + '</select>', "The job it was for, if any.") +
+      fld("Beneficiary account", '<input id="tf-cpacct" value="' + esc(r.counterparty_account || "") + '" placeholder="IBAN or account number">', "The account the money went to, as on the SWIFT copy.") +
+      fld("Purpose", '<textarea id="tf-rem" rows="3" style="width:100%;font:inherit" placeholder="Remittance information (field 70)">' + esc(r.remittance || "") + '</textarea>', "What the bank was told the payment is for (field 70 on the SWIFT copy).") +
+      '</div><div>' +
+      fld("Value date", '<input id="tf-date" type="date" value="' + esc(r.value_date || "") + '">', "The date the money moves (field 32A).") +
+      fld("Currency", '<input id="tf-cur" value="' + esc(r.currency_code || "") + '" placeholder="e.g. USD, AED, EUR" style="text-transform:uppercase">', "The currency the beneficiary receives.") +
+      fld("Amount", '<input id="tf-amt" type="number" step="0.01" value="' + (r.amount == null ? "" : r.amount) + '">', "The amount sent (field 32A).") +
+      fld("Debited currency", '<input id="tf-dcur" value="' + esc(r.debit_currency || "") + '" placeholder="e.g. USD" style="text-transform:uppercase">', "The currency taken from our account, when it differs (field 33B).") +
+      fld("Debited amount", '<input id="tf-damt" type="number" step="0.01" value="' + (r.debit_amount == null ? "" : r.debit_amount) + '">', "What left our account for it (field 33B).") +
+      fld("Rate", '<input id="tf-rate" type="number" step="0.0000000001" value="' + (r.fx_rate == null ? "" : r.fx_rate) + '">', "The exchange rate the bank applied (field 36).") +
+      fld("Charges", '<select id="tf-chg">' + opt([["", "(not given)"], ["SHA", "SHA: shared"], ["OUR", "OUR: we pay all"], ["BEN", "BEN: beneficiary pays"]], r.charges || "") + '</select>', "Who pays the bank fees (field 71A).") +
+      fld("Our bank", '<input id="tf-bank" value="' + esc(r.our_bank || "") + '" placeholder="e.g. Bank Audi">', "The bank the money left from or came into.") +
+      fld("Our account", '<input id="tf-acct" value="' + esc(r.our_account || "") + '" placeholder="IBAN">', "Our account on the transfer.") +
+      fld("UETR", '<input id="tf-uetr" value="' + esc(r.uetr || "") + '" placeholder="36-character SWIFT tracking id">', "The transfer's unique tracking id. The bank can trace a payment with it. Each UETR can be recorded once.") +
+      fld("Bank reference", '<input id="tf-ref" value="' + esc(r.bank_ref || "") + '" placeholder="Sender\'s reference (field 20)">', "The sending bank's own reference.") +
+      fld("Status", '<select id="tf-status">' + opt(TRF_STATUS, r.status || "recorded") + '</select>', "Recorded: on file, not in the ledger. Posted is set when the ledger entry is made.") +
+      '</div></div>' +
+      fld("Notes", '<textarea id="tf-notes" rows="3" style="width:100%;font:inherit">' + esc(r.notes || "") + '</textarea>') +
+      '</div>';
+    document.getElementById("tf-discard").onclick = function () { go("pay.trf"); };
+    document.getElementById("tf-po").onchange = function () { var x = pos.filter(function (p) { return p.id === gv("tf-po"); })[0]; if (x && x.partner_id) document.getElementById("tf-partner").value = x.partner_id; if (x && x.currency_code && !(gv("tf-cur") || "").trim()) document.getElementById("tf-cur").value = x.currency_code; };
+    document.getElementById("tf-save").onclick = async function () {
+      var amt = gv("tf-amt"), num = function (v) { return v === "" || v == null ? null : Number(v); };
+      if (amt === "" || amt == null || isNaN(Number(amt))) { toast("Enter the amount of the transfer"); return; }
+      if (!(gv("tf-cur") || "").trim()) { toast("Enter the currency"); return; }
+      var uetr = (gv("tf-uetr") || "").trim();
+      if (uetr && !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(uetr)) { toast("A UETR has 36 characters, like 433f3901-a46c-474b-96de-9bc9494bf764"); return; }
+      var row = {
+        counterparty: (gv("tf-cp") || "").trim() || null, direction: gv("tf-dir"), partner_id: gv("tf-partner") || null, purchase_order_id: gv("tf-po") || null,
+        invoice_id: gv("tf-inv") || null, project_id: gv("tf-proj") || null, counterparty_account: (gv("tf-cpacct") || "").trim() || null,
+        remittance: (document.getElementById("tf-rem") || {}).value || null, value_date: gv("tf-date") || null, currency_code: (gv("tf-cur") || "").trim().toUpperCase(),
+        amount: Number(amt), debit_currency: (gv("tf-dcur") || "").trim().toUpperCase() || null, debit_amount: num(gv("tf-damt")), fx_rate: num(gv("tf-rate")),
+        charges: gv("tf-chg") || null, our_bank: (gv("tf-bank") || "").trim() || null, our_account: (gv("tf-acct") || "").trim() || null,
+        uetr: uetr || null, bank_ref: (gv("tf-ref") || "").trim() || null, status: gv("tf-status") || "recorded", notes: (document.getElementById("tf-notes") || {}).value || ""
+      };
+      var dupMsg = function (e) { return /bank_transfers_uetr_uq|duplicate/i.test(errMsg(e)) ? "A transfer with that UETR is already in the register" : errMsg(e); };
+      var sid = id;
+      if (id === "new") {
+        row.company_id = S.company.id; row.number = await nextDocNumber("bank_transfers", "TRF");
+        var ins = await sb.from("bank_transfers").insert(row).select("id").single();
+        if (ins.error) { toast(dupMsg(ins.error)); return; }
+        sid = ins.data.id;
+      } else {
+        var up = await sb.from("bank_transfers").update(row).eq("id", id);
+        if (up.error) { toast(dupMsg(up.error)); return; }
+      }
+      toast("Saved"); renderTransferForm(sid);
+    };
+    if (id !== "new") corrMount("transfer", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
   function cfgTransmittals() {
@@ -37464,7 +37598,7 @@
     },
     paybill: {
       title: "Pay a supplier bill", desc: "Find a bill that is due and register the payment.", mins: 2,
-      apps: ["accounting", "purchase"], screens: ["inv.in", "pay.out", "rep.aged.pay"], manage: "accounting",
+      apps: ["accounting", "purchase"], screens: ["inv.in", "pay.out", "pay.trf", "rep.aged.pay"], manage: "accounting",
       track: { pay: ["payments", function (q) { return q.eq("payment_type", "outbound"); }] },
       steps: [
         { go: "inv.in", sel: "#o-fbtn", label: "Filters", t: "Find the bill to pay", b: "Open <b>Filters</b> and pick <b>Not Paid</b> to see only bills still due, then click the bill you are paying.", until: function () { return wkHas("#f-pay"); }, wait: "Waiting for you to open a posted bill with an amount due." },

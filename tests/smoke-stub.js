@@ -124,6 +124,14 @@
       { id: "00000000-0000-4000-8000-0000000e0050", company_id: CO_ID, number: "GTE/2026/0001", kind: "performance", side: "given", issuer: "Test Bank", bank_ref: "RU7026", applicant: "Smoke Test Company", beneficiary: "Client", currency_code: "USD", amount: 100000, current_amount: 100000, issue_date: "2026-01-10", expiry_date: "2027-01-10", status: "issued" },
       { id: "00000000-0000-4000-8000-0000000e0051", company_id: CO_ID, number: "GTE/2026/0002", kind: "lc", side: "received", issuer: null, bank_ref: "LCI0004/NBB/25", beneficiary: "Glass supplier", currency_code: "EUR", amount: 548976.51, current_amount: 300000, status: "reduced" }
     ],
+    // a supplier advance sent by SWIFT and a receipt from a sister company
+    purchase_orders: [
+      { id: "00000000-0000-4000-8000-0000000e0072", company_id: CO_ID, number: "PO/2026/0010", state: "purchase", currency_code: "EUR", amount_untaxed: 40366.56, amount_tax: 0, amount_total: 40366.56, date_order: "2026-12-08" }
+    ],
+    bank_transfers: [
+      { id: "00000000-0000-4000-8000-0000000e0070", company_id: CO_ID, number: "TRF/2026/0001", direction: "out", status: "recorded", purchase_order_id: "00000000-0000-4000-8000-0000000e0072", counterparty: "TVITEC SYSTEM GLASS", value_date: "2026-12-15", currency_code: "EUR", amount: 20183.28, debit_currency: "USD", debit_amount: 22091.11, fx_rate: 1.0945253348, our_bank: "Test Bank", uetr: "433f3901-a46c-474b-96de-9bc9494bf764", bank_ref: "005OCB3263420020", remittance: "50 PCT ADVANCE PAYMT FOR OC 4412204", charges: "SHA" },
+      { id: "00000000-0000-4000-8000-0000000e0071", company_id: CO_ID, number: "TRF/2026/0002", direction: "in", status: "recorded", counterparty: "SISTER CO SARL", value_date: "2026-11-26", currency_code: "USD", amount: 91587.96, debit_currency: "USD", debit_amount: 91587.96, remittance: "SETTLEMENT INVOICE 608/2026", charges: "OUR" }
+    ],
     // one sea shipment with two freight quotes, one picked
     shipments: [
       { id: "00000000-0000-4000-8000-0000000e0060", company_id: CO_ID, number: "SHP-0001", status: "in_transit", mode: "sea", incoterm: "FOB", container_no: "TRLU6427656", bl_no: "HBL123", currency_code: "USD", freight: 1200, insurance: 0, duty: 0, clearing: 0, eta: "2026-12-28" }
