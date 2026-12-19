@@ -17264,6 +17264,19 @@
     return out;
   }
   var AP_OFFICE_KEYS = { "Excel status": 1, "Excel description": 1, "Excel history": 1 };
+  // Position groups: [{name, match: ["word", ...]}] in the company profile, checked in order.
+  // A group picked by hand (answers["Position group"]) wins over the words.
+  function apGroups() { var g = S.company && S.company.profile && S.company.profile.applicant_groups; return Array.isArray(g) ? g : []; }
+  function apGroup(a) {
+    var set = (a.answers || {})["Position group"]; if (set) return set;
+    var gs = apGroups(); if (!gs.length) return "";
+    var t = " " + String((a.hr_jobs ? a.hr_jobs.name : "") + " " + (a.position || "")).toLowerCase().replace(/[^a-z0-9\u00e0-\u00ff]+/g, " ") + " ";
+    for (var i = 0; i < gs.length; i++) {
+      var m = gs[i].match || [];
+      for (var j = 0; j < m.length; j++) { var w = String(m[j]).toLowerCase().trim(); if (w && t.indexOf(" " + w) >= 0) return gs[i].name; }
+    }
+    return apGroups().some(function (g) { return g.name === "Other"; }) ? "Other" : "";
+  }
   var AP_STATUS_LIST = ["To call", "Pending", "Interview", "AlgRej", "AppRej", "BadResponse", "Hired", "Fired", "Resigned"];
   // age in years with two decimals, worked out from the date-of-birth answer, as a spreadsheet formula would
   function apAge(a) {
@@ -17298,6 +17311,7 @@
           var rows = res[0] || [], known = {};
           apQuestionList(forms).forEach(function (q) { known[q.id] = 1; });
           known["Completion time"] = 1;   // has its own column
+          known["Position group"] = 1;    // so does the group picked by hand
           cfg.columns.forEach(function (c) { if (c.key && c.key.indexOf("x_") === 0) known[c.key.slice(2)] = 1; });
           var extra = [];
           rows.forEach(function (a) { Object.keys(a.answers || {}).forEach(function (k) { if (!known[k]) { known[k] = 1; extra.push(k); } }); });
@@ -17329,6 +17343,10 @@
         { label: "Last name", key: "last_name", hide: true, get: function (a) { var v = (a.answers || {}).last_name; return esc(v != null ? apAnswerText(v) : String(a.name || "").split(" ").slice(1).join(" ")); } },
         { label: "Age", key: "age", num: true, hide: true, get: function (a) { return esc(apAge(a)); } },
         { label: "Position", key: "position", get: function (a) { return esc(a.hr_jobs ? a.hr_jobs.name : (a.position || "")); } },
+        // the company's own short list of roles (Settings: profile.applicant_groups); each applicant
+        // falls into one by the words in the position they gave, and the office can change it
+        { label: "Position group", key: "pgroup", hide: true, get: function (a) { return esc(apGroup(a)); },
+          gridEdit: { field: "answers", key: "Position group", type: "select", options: function () { return [["", "(from the position)"]].concat(apGroups().map(function (g) { return [g.name, g.name]; })); } } },
         { label: "Stage", key: "stage", edit: { field: "stage", type: "select", options: APP_STAGES.map(function (s) { return [s[0], s[1]]; }) }, get: function (a) { return '<span class="badge ' + (a.stage === "hired" ? "paid" : a.stage === "rejected" ? "unpaid" : "partial") + '">' + appStageLabel(a.stage) + '</span>'; } },
         { label: "Score", key: "score", num: true, get: function (a) { return a.score == null ? '<span class="muted">-</span>' : esc(String(Number(a.score))); } },
         { label: "Rating", key: "rating", num: true, edit: { field: "rating", type: "number" }, get: function (a) { var n = Number(a.rating || 0); return n ? "★".repeat(Math.min(5, n)) : '<span class="muted">-</span>'; } },
@@ -17338,7 +17356,7 @@
         { label: "Notes", key: "notes", hide: true, edit: { field: "notes", type: "text" }, get: function (a) { return esc((a.notes || "").slice(0, 120)); } }
       ],
       filters: APP_STAGES.map(function (s) { return { label: s[1], test: function (a) { return a.stage === s[0]; } }; }).concat([{ label: "From the website", test: function (a) { return a.source === "Website" || a.source === "Careers page" || a.source === "website"; } }]),
-      groupBy: [{ label: "Stage", get: function (a) { return appStageLabel(a.stage); } }, { label: "Position", get: function (a) { return a.hr_jobs ? a.hr_jobs.name : (a.position || "None"); } }, { label: "Source", get: function (a) { return a.source || "None"; } }],
+      groupBy: [{ label: "Stage", get: function (a) { return appStageLabel(a.stage); } }, { label: "Position group", get: function (a) { return apGroup(a) || "None"; } }, { label: "Position", get: function (a) { return a.hr_jobs ? a.hr_jobs.name : (a.position || "None"); } }, { label: "Source", get: function (a) { return a.source || "None"; } }],
       kanbanCard: function (a) { return '<div class="t">' + esc(a.name) + '</div><div class="muted">' + esc(a.hr_jobs ? a.hr_jobs.name : (a.position || a.email || "")) + '</div><div class="r"><span>' + esc(a.source || "") + '</span><span>' + (Number(a.rating || 0) ? "★".repeat(a.rating) : "") + '</span></div>'; },
       onOpen: function (a) { renderApplicantForm(a.id); }, onNew: function () { renderApplicantForm("new"); },
       emptyHint: "Applicants you add, and everyone who applies through your website application form, show here."
