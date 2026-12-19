@@ -186,6 +186,7 @@
   renderDrawingForm = navScreen("renderDrawingForm", renderDrawingForm);
   renderSubmittalForm = navScreen("renderSubmittalForm", renderSubmittalForm);
   renderRfiForm = navScreen("renderRfiForm", renderRfiForm);
+  renderNcrForm = navScreen("renderNcrForm", renderNcrForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2171,7 +2172,7 @@
         { label: "Field (phone)", action: "site.field" },
         { label: "Site", items: [["Install Jobs", "inst.jobs"], ["Snags", "site.snags"], ["Inspections", "site.insp"], ["Inspection Checklists", "site.inspt"], ["Site Diary", "site.diary"], ["Incidents", "site.incidents"]] },
         { label: "Plant & Tools", items: [["Plant & Equipment", "site.plant"], ["Equipment utilization", "site.plantutil"], ["Tools & Equipment", "tools.list"]] },
-        { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["Transmittals", "doc.trans"]] },
+        { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Transmittals", "doc.trans"]] },
         { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Subcontracts", "sc.list"]] },
         { label: "Costs", items: [["Job Cost", "proj.jobcost"], ["Project P&L", "proj.pnl"], ["Cost Codes", "cost.codes"], ["Materials & Remnants", "proj.materials"]] },
         { label: "Projects", action: "proj.list" }
@@ -2364,7 +2365,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.trans": "site",
+    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2468,7 +2469,7 @@
     "pc.list": "projects", "var.list": "projects", "sc.list": "projects", "proj.pnl": "projects",
     "proj.retention": "projects", "proj.wip": "projects", "proj.jobcost": "projects",
     "cost.codes": "projects", "proj.materials": "projects",
-    "doc.drawings": "documents", "doc.subs": "documents", "doc.rfis": "documents", "doc.trans": "documents"
+    "doc.drawings": "documents", "doc.subs": "documents", "doc.rfis": "documents", "doc.ncrs": "documents", "doc.trans": "documents"
   };
   function moduleForAction(action) { if (ACTION_MODULE[action]) return ACTION_MODULE[action]; var app = ACTION_APP[action] || S.app; return app ? modKey(app) : null; }
   // A role gives each app a level: "-" none, "O" own records only, "V" view, "W" work
@@ -4061,6 +4062,7 @@
     if (!act) return;
     if (lid) notifSeen(lid);
     if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
+    if (act === "ncr" && lid) { go("doc.ncrs"); setTimeout(function () { renderNcrForm(lid); }, 250); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
     // a notification about one record opens that record once its list has drawn
@@ -5136,6 +5138,7 @@
       case "doc.drawings": return renderList(cfgDrawings());
       case "doc.subs": return renderList(cfgSubmittals());
       case "doc.rfis": return renderList(cfgRfis());
+      case "doc.ncrs": return renderList(cfgNcrs());
       case "doc.trans": return renderList(cfgTransmittals());
       case "rep.pl": return renderReport("pl");
       case "rep.bs": return renderReport("bs");
@@ -17123,6 +17126,8 @@
     subs.forEach(function (s) { if (["approved", "approved_comments", "superseded"].indexOf(s.status) < 0) push(s.due_date, "Submittal due: " + (s.title || s.number), "submittal", "doc.subs"); });
     var rfis = (await sb.from("rfis").select("number,subject,needed_by,status").eq("company_id", cid).not("needed_by", "is", null).gte("needed_by", fromStr).lte("needed_by", toStr)).data || [];
     rfis.forEach(function (r) { if (r.status === "open") push(r.needed_by, "RFI due: " + (r.subject || r.number), "rfi", "doc.rfis"); });
+    var ncrsC = (await sb.from("ncrs").select("client_ref,number,title,status,direction,response_due,action_due").eq("company_id", cid).in("status", ["open", "responded", "on_hold"])).data || [];
+    ncrsC.forEach(function (x) { var d = ncrDue(x); if (d) push(d, (x.status === "open" ? "NCR reply due: " : "NCR action due: ") + (x.client_ref || x.number || x.title), "rfi", "doc.ncrs"); });
     var certs = (await sb.from("certifications").select("name,expiry_date, hr_employees(name)").eq("company_id", cid).not("expiry_date", "is", null).gte("expiry_date", fromStr).lte("expiry_date", toStr)).data || [];
     certs.forEach(function (c) { push(c.expiry_date, "Cert expires: " + (c.name || "") + (c.hr_employees ? " (" + c.hr_employees.name + ")" : ""), "cert", "hr.certs"); });
     var invs = (await sb.from("invoices").select("number,due_date,move_type,state,amount_residual").eq("company_id", cid).eq("state", "posted").eq("move_type", "out_invoice").gt("amount_residual", 0.005).not("due_date", "is", null).gte("due_date", fromStr).lte("due_date", toStr)).data || [];
@@ -22879,6 +22884,7 @@
     certificate: { label: "Payment certificate", table: "project_certificates", name: "number" },
     submittal: { label: "Submittal", table: "submittals", name: "number" },
     rfi: { label: "RFI", table: "rfis", name: "number" },
+    ncr: { label: "NCR", table: "ncrs", name: "client_ref" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -22933,6 +22939,7 @@
     if (entity === "certificate") return renderCertificateForm(id);
     if (entity === "submittal") return renderSubmittalForm(id);
     if (entity === "rfi") return renderRfiForm(id);
+    if (entity === "ncr") return renderNcrForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23184,6 +23191,136 @@
     var an = document.getElementById("rf-answer"); if (an) an.onclick = async function () { if (!((document.getElementById("rf-a") || {}).value || "").trim()) { toast("Enter the answer first"); return; } var sid = await persist({ status: "answered", answered_date: today() }); if (sid) { toast("Marked answered"); renderRfiForm(sid); } };
     var cl = document.getElementById("rf-close"); if (cl) cl.onclick = async function () { var sid = await persist({ status: "closed" }); if (sid) { toast("Closed"); renderRfiForm(sid); } };
     var ro = document.getElementById("rf-reopen"); if (ro) ro.onclick = async function () { var sid = await persist({ status: "open" }); if (sid) { toast("Reopened"); renderRfiForm(sid); } };
+  }
+
+  // ---- NCR register (275). Non-conformity reports a client or consultant issues to
+  // us, or that we issue to a supplier. Keeps their reference, our position, the
+  // corrective action, and the two dates that matter: response due and action due.
+  var NCR_STATUS = [["open", "Open"], ["responded", "Responded"], ["on_hold", "On hold"], ["action_done", "Action done"], ["closed", "Closed"], ["withdrawn", "Withdrawn"]];
+  function ncrStatusBadge(s) {
+    var m = { open: ["Open", "var(--bad)"], responded: ["Responded", "var(--warn)"], on_hold: ["On hold", "var(--warn)"], action_done: ["Action done", "var(--good)"], closed: ["Closed", "var(--slate)"], withdrawn: ["Withdrawn", "var(--slate)"] }[s] || [s || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  // the date that is running for this NCR: our response while it is open, else the action
+  function ncrDue(r) {
+    if (!r || r.direction === "raised") return null;
+    if (r.status === "open") return r.response_due || null;
+    if (r.status === "responded" || r.status === "on_hold") return r.action_due || null;
+    return null;
+  }
+  function ncrIsLate(r) { var d = ncrDue(r); return !!d && isOverdue(d); }
+  function ncrDueSoon(r) { var d = ncrDue(r); return !!d && !isOverdue(d) && d <= isoShift(3); }
+  function cfgNcrs() {
+    return {
+      title: "NCRs", pageSize: 100, table: "ncrs",
+      fetch: function () { return sb.from("ncrs").select("*, projects(name)").eq("company_id", S.company.id).order("raised_date", { ascending: false }).order("client_ref", { ascending: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.client_ref, r.title, r.location, r.car_ref, r.issued_by, r.projects ? r.projects.name : ""].join(" "); },
+      columns: [
+        { label: "Reference", get: function (r) { return '<b>' + esc(r.client_ref || r.number || "/") + '</b>' + (r.client_ref && r.number ? '<div class="muted" style="font-size:11px">' + esc(r.number) + '</div>' : ''); } },
+        { label: "Subject", get: function (r) { return esc(r.title || "") + (r.location ? '<div class="muted" style="font-size:11px">' + esc(r.location) + '</div>' : ''); } },
+        { label: "Project", get: function (r) { return esc(r.projects ? r.projects.name : ""); } },
+        { label: "Raised", get: function (r) { return '<span class="muted">' + esc(r.raised_date || "") + '</span>'; } },
+        { label: "Due", get: function (r) { var d = ncrDue(r); if (!d) return '<span class="muted">-</span>'; return (r.status === "open" ? "Reply " : "Action ") + esc(d) + (ncrIsLate(r) ? ' <span class="ob-flag">late</span>' : ''); } },
+        { label: "Status", get: function (r) { return ncrStatusBadge(r.status) + (r.direction === "raised" ? ' <span class="muted" style="font-size:11px">we raised</span>' : ''); } }
+      ],
+      filters: [
+        { label: "Not closed", test: function (r) { return r.status !== "closed" && r.status !== "withdrawn"; } },
+        { label: "Reply due or late", test: function (r) { return r.status === "open"; } },
+        { label: "Late", test: function (r) { return ncrIsLate(r); } },
+        { label: "Due in 3 days", test: function (r) { return ncrDueSoon(r); } },
+        { label: "Waiting for the client to close", test: function (r) { return r.status === "action_done"; } },
+        { label: "Closed or withdrawn", test: function (r) { return r.status === "closed" || r.status === "withdrawn"; } }
+      ],
+      groupBy: [{ label: "Project", get: function (r) { return r.projects ? r.projects.name : "None"; } }, { label: "Status", get: function (r) { return (NCR_STATUS.filter(function (x) { return x[0] === r.status; })[0] || [0, r.status])[1]; } }, { label: "Issued by", get: function (r) { return r.issued_by || "None"; } }],
+      onOpen: function (r) { renderNcrForm(r.id); }, onNew: function () { renderNcrForm("new"); }
+    };
+  }
+  async function renderNcrForm(id) {
+    var parent = { action: "doc.ncrs", title: "NCRs" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var r = id === "new" ? { status: "open", direction: "received", raised_date: today() } : (await sb.from("ncrs").select("*").eq("id", id).maybeSingle()).data;
+    if (!r) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This NCR no longer exists.</div></div>'; return; }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    bcTitle(id === "new" ? "New" : (r.client_ref || r.number || "NCR"));
+    var st = r.status || "open", closedish = st === "closed" || st === "withdrawn";
+    var btns = '<button class="pri" id="nc-save">Save</button><button id="nc-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("ncrs", id, "doc.ncrs", "NCR") : "");
+    if (id !== "new" && st === "open") btns += '<button id="nc-resp">Mark responded</button><button id="nc-hold">Put on hold</button>';
+    if (id !== "new" && (st === "responded" || st === "on_hold")) btns += '<button id="nc-done">Action done</button>';
+    if (id !== "new" && !closedish) btns += '<button id="nc-close">Closed by client</button><button id="nc-wd">Withdrawn</button>';
+    if (id !== "new" && closedish) btns += '<button id="nc-reopen">Reopen</button>';
+    var order = ["open", "responded", "action_done", "closed"], at = order.indexOf(st === "on_hold" ? "responded" : (st === "withdrawn" ? "closed" : st));
+    var stages = '<div class="o-stages">' + [["open", "Open"], ["responded", st === "on_hold" ? "On hold" : "Responded"], ["action_done", "Action done"], ["closed", st === "withdrawn" ? "Withdrawn" : "Closed"]].map(function (s, i) { return '<span class="st ' + (i === at ? "on" : (i < at ? "done" : "")) + '">' + s[1] + '</span>'; }).join("") + '</div>';
+    var projOpts = '<option value="">(none)</option>' + projs.map(function (p) { return '<option value="' + p.id + '"' + (r.project_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var partOpts = '<option value="">(none)</option>' + partners.map(function (p) { return '<option value="' + p.id + '"' + (r.partner_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var dirOpts = [["received", "Received (issued to us)"], ["raised", "Raised by us (to a supplier or subcontractor)"]].map(function (d) { return '<option value="' + d[0] + '"' + ((r.direction || "received") === d[0] ? " selected" : "") + '>' + d[1] + '</option>'; }).join("");
+    var due = ncrDue(r);
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="nc-title" value="' + esc(r.title || "") + '" placeholder="What the NCR is about"></div>' +
+      (due ? '<div class="sub" style="margin:-2px 0 8px">' + (st === "open" ? "Our response is due " : "The corrective action is due ") + '<b>' + esc(due) + '</b>' + (ncrIsLate(r) ? ' <span class="ob-flag">late</span>' : '') + '</div>' : '') +
+      '<div class="o-groups"><div>' +
+      fld("Their reference", '<input id="nc-ref" value="' + esc(r.client_ref || "") + '" placeholder="e.g. NCR-AR-14-A">', "The number printed on the NCR. Emails whose subject carries it are linked here.") +
+      fld("Our number", '<input id="nc-num" value="' + esc(r.number || "") + '" disabled placeholder="given on save">', "Orbit's own number for the register.") +
+      fld("Direction", '<select id="nc-dir">' + dirOpts + '</select>', "Received: a client or consultant issued it to us. Raised: we issued it to a supplier or subcontractor.") +
+      fld("Project", '<select id="nc-proj">' + projOpts + '</select>', "Which project it concerns.") +
+      fld("Issued by", '<input id="nc-by" value="' + esc(r.issued_by || "") + '" placeholder="e.g. Client QA/QC, Consultant">', "Who wrote the NCR.") +
+      fld("Contact", '<select id="nc-partner">' + partOpts + '</select>', "The company on the other side.") +
+      fld("Location", '<input id="nc-loc" value="' + esc(r.location || "") + '" placeholder="e.g. Zone 1, facade 2, ground floor">', "Where on site, so the team can find it.") +
+      '</div><div>' +
+      fld("Raised on", '<input id="nc-raised" type="date" value="' + (r.raised_date || today()) + '">', "The date on the NCR.") +
+      fld("Response due", '<input id="nc-rdue" type="date" value="' + (r.response_due || "") + '">', "When our written response is due. Left blank, 7 days after it was raised.") +
+      fld("Responded on", '<input id="nc-rdate" type="date" value="' + (r.responded_date || "") + '">', "Filled in when you mark it responded.") +
+      fld("Action due", '<input id="nc-adue" type="date" value="' + (r.action_due || "") + '">', "When the corrective action (or the document that answers it) is due.") +
+      fld("CAR reference", '<input id="nc-car" value="' + esc(r.car_ref || "") + '" placeholder="e.g. CAR-003">', "Our corrective action report, if one was issued.") +
+      fld("Cost impact", '<input id="nc-cost" type="number" step="0.01" value="' + (r.cost_impact == null ? "" : r.cost_impact) + '">', "What putting it right costs us, if known. For your own follow-up; it posts nothing.") +
+      (r.closed_date ? fld("Closed on", '<input value="' + esc(r.closed_date) + '" disabled>') : '') +
+      '</div></div>' +
+      fld("What they found", '<textarea id="nc-desc" rows="3" style="width:100%;font:inherit" placeholder="The non-conformity as written on the NCR">' + esc(r.description || "") + '</textarea>') +
+      fld("Our position", '<textarea id="nc-pos" rows="3" style="width:100%;font:inherit" placeholder="Our reply: accepted, disputed, withdrawal requested, and why">' + esc(r.our_position || "") + '</textarea>') +
+      fld("Corrective action", '<textarea id="nc-act" rows="3" style="width:100%;font:inherit" placeholder="What we will do or did to put it right">' + esc(r.corrective_action || "") + '</textarea>') +
+      '</div>';
+    document.getElementById("nc-discard").onclick = function () { go("doc.ncrs"); };
+    async function persist(extra) {
+      var title = (gv("nc-title") || "").trim();
+      if (!title) { toast("Say what the NCR is about"); return null; }
+      if (!gv("nc-raised")) { toast("Enter the date on the NCR"); return null; }
+      var cost = gv("nc-cost");
+      var row = Object.assign({
+        title: title, client_ref: (gv("nc-ref") || "").trim() || null, direction: gv("nc-dir") || "received",
+        project_id: gv("nc-proj") || null, partner_id: gv("nc-partner") || null, issued_by: (gv("nc-by") || "").trim() || null,
+        location: (gv("nc-loc") || "").trim() || null, raised_date: gv("nc-raised"), response_due: gv("nc-rdue") || null,
+        responded_date: gv("nc-rdate") || null, action_due: gv("nc-adue") || null, car_ref: (gv("nc-car") || "").trim() || null,
+        cost_impact: cost === "" || cost == null ? null : Number(cost),
+        description: (document.getElementById("nc-desc") || {}).value || "", our_position: (document.getElementById("nc-pos") || {}).value || "",
+        corrective_action: (document.getElementById("nc-act") || {}).value || ""
+      }, extra || {});
+      var sid = id;
+      if (id === "new") {
+        row.company_id = S.company.id; row.status = row.status || "open"; row.number = await nextDocNumber("ncrs", "NCR");
+        var ins = await sb.from("ncrs").insert(row).select("id").single();
+        if (ins.error) { toast(/ncrs_company_ref_uq|duplicate/i.test(errMsg(ins.error)) ? "An NCR with that reference is already in the register" : errMsg(ins.error)); return null; }
+        sid = ins.data.id;
+      } else {
+        var up = await sb.from("ncrs").update(row).eq("id", id);
+        if (up.error) { toast(/ncrs_company_ref_uq|duplicate/i.test(errMsg(up.error)) ? "An NCR with that reference is already in the register" : "Save failed"); return null; }
+      }
+      return sid;
+    }
+    function act(btnId, extra, msg, check) {
+      var b = document.getElementById(btnId); if (!b) return;
+      b.onclick = async function () { if (check && !check()) return; var sid = await persist(extra); if (sid) { toast(msg); renderNcrForm(sid); } };
+    }
+    document.getElementById("nc-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderNcrForm(sid); } };
+    act("nc-resp", { status: "responded" }, "Marked responded", function () { if (!((document.getElementById("nc-pos") || {}).value || "").trim()) { toast("Write our position first"); return false; } return true; });
+    act("nc-hold", { status: "on_hold" }, "Put on hold");
+    act("nc-done", { status: "action_done" }, "Action done, waiting for the client to close it");
+    act("nc-close", { status: "closed" }, "Closed");
+    act("nc-wd", { status: "withdrawn" }, "Marked withdrawn");
+    act("nc-reopen", { status: "open", closed_date: null }, "Reopened");
+    if (id !== "new") corrMount("ncr", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
   function cfgTransmittals() {
