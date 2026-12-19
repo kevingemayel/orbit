@@ -217,7 +217,8 @@
     history.replaceState = function (s) { var r = rs.apply(history, arguments); NAV.cur = s && s.orbitNav ? s : NAV.cur; return r; };
   })();
   var L = null; // current list state
-  var LIST_VIEW = {}; // per-screen (keyed by S.action) view prefs: {view, kanbanGroupIdx, kwidth} - keeps list/kanban/thumb sticky per screen
+  // per-screen (keyed by S.action) view prefs: {view, kanbanGroupIdx, kwidth} - keeps list/kanban/thumb/grid sticky per screen, across reloads too
+  var LIST_VIEW = {}; try { LIST_VIEW = JSON.parse(localStorage.getItem("orbit_listview") || "{}") || {}; } catch (e) { LIST_VIEW = {}; }
   // Per-screen column prefs (which columns show + their widths), remembered across sessions.
   var COL_PREFS = {}; try { COL_PREFS = JSON.parse(localStorage.getItem("orbit_cols") || "{}") || {}; } catch (e) { COL_PREFS = {}; }
   function colPrefs(action) { var p = COL_PREFS[action || "_"] || {}; if (!p.hidden) p.hidden = {}; if (!p.width) p.width = {}; COL_PREFS[action || "_"] = p; return p; }
@@ -233,9 +234,13 @@
   // the nearest of the new ones rather than being left on a setting the picker
   // can no longer show; the two that were really just a colour bring their
   // colour with them.
-  var LEGACY_THEME = { spacework: "light", system: "light", corporate: "light", blue: "colorful", pink: "colorful" };
-  var LEGACY_ACCENT = { blue: "#2563eb", pink: "#db2777", corporate: "#1f4e79" };
+  // loadUI runs when S is built, at the top of the file, before any var below it
+  // has a value: these two maps must live inside it. As plain vars out here they
+  // were still undefined at that moment, the lookup threw, and the catch handed
+  // back the default theme, so every reload dropped the theme, font and size.
   function loadUI() {
+    var LEGACY_THEME = { spacework: "light", system: "light", corporate: "light", blue: "colorful", pink: "colorful" };
+    var LEGACY_ACCENT = { blue: "#2563eb", pink: "#db2777", corporate: "#1f4e79" };
     try {
       var u = JSON.parse(localStorage.getItem("orbit_ui"));
       if (u && u.theme) {
@@ -5652,7 +5657,7 @@
       };
     });
   }
-  function saveListView() { var k = (L && L.key) || S.action; if (k) LIST_VIEW[k] = { view: L.view, kanbanGroupIdx: L.kanbanGroupIdx, kwidth: L.kwidth }; }
+  function saveListView() { var k = (L && L.key) || S.action; if (k) { LIST_VIEW[k] = { view: L.view, kanbanGroupIdx: L.kanbanGroupIdx, kwidth: L.kwidth }; try { localStorage.setItem("orbit_listview", JSON.stringify(LIST_VIEW)); } catch (e) { } } }
   // One list engine for every table in Orbit. Normally it owns the whole screen
   // (title bar, toolbar, body). Give it cfg.host and it lives inside another page
   // instead, the guest list inside an event for one, with the same toolbar, the
