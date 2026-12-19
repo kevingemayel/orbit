@@ -17,6 +17,14 @@
   "use strict";
   var SB = "https://hlkwzbkgkwywomuvilwe.supabase.co";
   var KEY = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
+  // a phone answer is three boxes in a row: country code, area code, number
+  var TEL_CSS = ".oa-tel{display:flex;gap:8px;align-items:stretch;max-width:34em}.oa-tel>*{min-width:0}.oa-tel .oa-cc{flex:0 0 10.5em;width:auto}.oa-tel .oa-area{flex:0 0 5.5em;width:auto}.oa-tel .oa-num{flex:1 1 auto;width:auto}";
+  // country calling codes offered in the first box; the form's question can set its own default with country_code
+  var CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+965", "Kuwait"], ["+968", "Oman"], ["+973", "Bahrain"],
+    ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+90", "Turkey"], ["+357", "Cyprus"], ["+33", "France"], ["+49", "Germany"],
+    ["+39", "Italy"], ["+34", "Spain"], ["+44", "United Kingdom"], ["+1", "USA / Canada"], ["+61", "Australia"], ["+229", "Benin"], ["+237", "Cameroon"],
+    ["+225", "Ivory Coast"], ["+221", "Senegal"], ["+234", "Nigeria"], ["+243", "DR Congo"], ["+241", "Gabon"], ["+228", "Togo"], ["+233", "Ghana"],
+    ["+91", "India"], ["+92", "Pakistan"], ["+63", "Philippines"], ["+94", "Sri Lanka"], ["+880", "Bangladesh"], ["+7", "Russia"], ["+86", "China"]];
   var CSS = ".oa [hidden]{display:none!important}.oa{font:inherit;color:inherit}.oa *{box-sizing:border-box}.oa-intro{margin:0 0 18px;white-space:pre-line}" +
     ".oa-sec{margin:28px 0 6px;font-size:1.15em;font-weight:700}.oa-sec-h{margin:0 0 12px;opacity:.75;white-space:pre-line}" +
     ".oa-grid{display:grid;grid-template-columns:1fr;gap:18px}.oa-q{display:flex;flex-direction:column;gap:6px}" +
@@ -29,7 +37,7 @@
     ".oa-btn{margin-top:22px;padding:12px 22px;border:0;border-radius:6px;background:#1e1c1d;color:#fff;font:inherit;font-weight:600;cursor:pointer}.oa-btn[disabled]{opacity:.6;cursor:wait}" +
     ".oa-alert{padding:14px 16px;border-radius:6px;margin:14px 0}.oa-ok{background:#e8f6ee;color:#14532d}.oa-no{background:#fdecea;color:#7f1d1d}" +
     ".oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" +
-    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}";
+    ".oa input:focus-visible,.oa select:focus-visible,.oa textarea:focus-visible,.oa-btn:focus-visible{outline:2px solid #2f6bff;outline-offset:2px}" + TEL_CSS;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function rpc(fn, body) {
@@ -54,7 +62,7 @@
     if (!document.getElementById(sid)) {
       // unstyled still needs hidden questions to stay hidden and the spam trap off screen
       var st = document.createElement("style"); st.id = sid;
-      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" : CSS;
+      st.textContent = unstyled ? ".oa [hidden]{display:none!important}.oa-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}" + TEL_CSS : CSS;
       document.head.appendChild(st);
     }
     el.innerHTML = '<p class="oa-load" role="status">Loading the application form...</p>';
@@ -76,7 +84,7 @@
       var id = uid + "-" + q.id, req = !!q.required, hid = q.help ? ' aria-describedby="' + id + '-h"' : "";
       if (q.type === "section") { closeGrid(); h += '<div class="oa-secw" data-q="' + esc(q.id) + '"><h3 class="oa-sec">' + esc(q.label) + '</h3>' + (q.help ? '<p class="oa-sec-h">' + esc(q.help) + '</p>' : "") + '</div>'; return; }
       openGrid();
-      var wide = /^(textarea|choice|multi|file|rating)$/.test(q.type) || q.wide;
+      var wide = /^(textarea|choice|multi|file|rating|phone)$/.test(q.type) || q.wide;
       var lab = '<span class="oa-l">' + esc(q.label) + (req ? '<span class="oa-req" aria-hidden="true">*</span>' : "") + '</span>';
       var help = q.help ? '<span class="oa-h" id="' + id + '-h">' + esc(q.help) + '</span>' : "";
       var ctl = "", ra = req ? " required aria-required=\"true\"" : "";
@@ -97,6 +105,14 @@
         var acc = (q.accept || "pdf,doc,docx").split(",").map(function (x) { return "." + x.trim().toLowerCase(); }).join(",");
         ctl = '<input type="file" id="' + id + '" name="' + esc(q.id) + '" accept="' + esc(acc) + '"' + ((q.max_files || 1) > 1 ? " multiple" : "") + ra + hid + '>';
         if (!q.help) help = '<span class="oa-h" id="' + id + '-h">' + esc((q.accept || "pdf,doc,docx").toUpperCase().replace(/,/g, ", ")) + ', up to ' + (q.max_mb || 10) + ' MB</span>';
+      } else if (t === "phone") {
+        // grey examples in each box; the label points at the area code, the other two carry their own names
+        var dcc = q.country_code || "+961", list = CC.some(function (c) { return c[0] === dcc; }) ? CC : [[dcc, ""]].concat(CC);
+        ctl = '<div class="oa-tel" role="group" aria-labelledby="' + id + '-l"' + hid + '>' +
+          '<select class="oa-cc" name="' + esc(q.id) + '__cc" aria-label="Country code" autocomplete="tel-country-code">' + list.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === dcc ? " selected" : "") + '>' + c[0] + (c[1] ? " " + esc(c[1]) : "") + '</option>'; }).join("") + '</select>' +
+          '<input type="tel" class="oa-area" id="' + id + '" name="' + esc(q.id) + '__area" inputmode="numeric" maxlength="5" placeholder="' + esc(q.area_example || "03") + '" aria-label="Area code"' + ra + ' autocomplete="off">' +
+          '<input type="tel" class="oa-num" name="' + esc(q.id) + '__num" inputmode="numeric" maxlength="14" placeholder="' + esc(q.number_example || "123 456") + '" aria-label="Number"' + ra + ' autocomplete="off">' +
+          '</div>';
       } else {
         var ty = t === "phone" ? "tel" : (t === "email" || t === "number" || t === "date") ? t : "text";
         var ac = q.maps === "email" ? "email" : q.maps === "phone" ? "tel" : q.maps === "name" ? "name" : q.maps === "first_name" ? "given-name" : q.maps === "last_name" ? "family-name" : "off";
@@ -125,9 +141,20 @@
         }).filter(Boolean);
         return t === "multi" ? (picked.length ? picked : null) : (picked[0] || null);
       }
+      if (t === "phone") return telVal(q);
       var e = form.querySelector('[name="' + q.id + '"]'); var v = e ? e.value.trim() : "";
       if (v === "__other") { var oo = form.querySelector('[data-other="' + q.id + '"]'); v = oo ? oo.value.trim() : ""; }
       return v || null;
+    }
+    // the three phone boxes as one international number: "+961 3 123456" (an area code's leading 0 is
+    // dropped after a country code, as it is when dialling from abroad); null when area and number are empty
+    function telParts(q) {
+      var g = function (s) { var e = form.querySelector('[name="' + q.id + '__' + s + '"]'); return e ? e.value : ""; };
+      return { cc: g("cc"), area: g("area").replace(/\D/g, ""), num: g("num").replace(/\D/g, "") };
+    }
+    function telVal(q) {
+      var p = telParts(q); if (!p.area && !p.num) return null;
+      return (p.cc ? p.cc + " " : "") + (p.cc ? p.area.replace(/^0+/, "") : p.area) + (p.area ? " " : "") + p.num;
     }
     function visible(q, seen) {
       var r = q.show_if; if (!r || !r.q) return true;
@@ -171,6 +198,7 @@
         var msg = "", on = shown(q), v = on ? val(q) : null;
         if (on) {
           if (q.required && (v == null || (q.type === "file" && !v.length))) msg = "This question is required.";
+          else if (v != null && q.type === "phone" && (function (p) { return !p.area || p.area.length > 5 || p.num.length < 5 || p.num.length > 10; })(telParts(q))) msg = "Enter the area code and the number, for example 03 and 123 456.";
           else if (v != null && q.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) msg = "Enter a valid email address.";
           else if (v != null && q.type === "number" && (!/^-?\d+(\.\d+)?$/.test(v) || (q.min != null && +v < q.min) || (q.max != null && +v > q.max)))
             msg = "Enter a number" + (q.min != null && q.max != null ? " between " + q.min + " and " + q.max : q.min != null ? " of at least " + q.min : q.max != null ? " up to " + q.max : "") + ".";
