@@ -6163,13 +6163,13 @@
   function layoutAdopt(key, cp) {
     var sl = sharedLayout(key); if (!sl || cp.sv === sl.v) return;
     cp.order = (sl.order || []).slice(); cp.hidden = Object.assign({}, sl.hidden || {}); cp.width = Object.assign({}, sl.width || {});
-    cp.labels = Object.assign({}, sl.labels || {}); if (sl.freeze != null) cp.freeze = sl.freeze; else delete cp.freeze;
+    cp.labels = Object.assign({}, sl.labels || {}); cp.hc = Object.assign({}, sl.hc || {}); if (sl.freeze != null) cp.freeze = sl.freeze; else delete cp.freeze;
     cp.sv = sl.v; saveColPrefs();
   }
   async function layoutShare(cfg) {
-    if (!confirm("Make this column layout (order, shown columns, widths, headings and frozen columns) the one everyone in " + (S.company.name || "this company") + " sees on " + (cfg.title || "this list") + "? Their own column changes on this screen are replaced once.")) return;
+    if (!confirm("Make this column layout (order, shown columns, widths, headings, heading colours and frozen columns) the one everyone in " + (S.company.name || "this company") + " sees on " + (cfg.title || "this list") + "? Their own column changes on this screen are replaced once.")) return;
     var hidden = {}; cfg.columns.forEach(function (c, i) { hidden[colKey(c, i)] = colHidden(c, i) ? 1 : 0; });
-    var lay = { v: Date.now(), order: orderedCols(cfg).map(function (o) { return o.k; }), hidden: hidden, width: Object.assign({}, L.cols.width || {}), labels: Object.assign({}, L.cols.labels || {}) };
+    var lay = { v: Date.now(), order: orderedCols(cfg).map(function (o) { return o.k; }), hidden: hidden, width: Object.assign({}, L.cols.width || {}), labels: Object.assign({}, L.cols.labels || {}), hc: Object.assign({}, L.cols.hc || {}) };
     if (L.cols.freeze != null) lay.freeze = L.cols.freeze;
     var cur = await sb.from("companies").select("profile").eq("id", S.company.id).maybeSingle();
     if (cur.error) { toast(errMsg(cur.error)); return; }
@@ -6317,7 +6317,8 @@
       var c = o.c, i = o.i;
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "↑" : "↓") + '</span>' : "";
       var on = (L.sort && L.sort.i === i) || (L.colGroup === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
-      return '<th class="' + (c.num ? "num" : "") + '" data-ck="' + esc(colKey(c, i)) + '"><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
+      var hc = (L.cols.hc || {})[colKey(c, i)];
+      return '<th class="' + (c.num ? "num" : "") + (hc ? " o-sv-hc" : "") + '" data-ck="' + esc(colKey(c, i)) + '"' + (hc ? ' style="--hc:' + hc + '"' : "") + '><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
     }).join("") + '</tr>';
   }
   var _colStyled = false;
@@ -6383,6 +6384,7 @@
       '<button class="it" data-a="group">' + (isG ? "✓ Grouped &ndash; ungroup" : "Group by this column") + '</button>' +
       '<button class="it" data-a="hide">Hide this column</button>' +
       '<button class="it" data-a="rename">Rename heading...</button>' +
+      '<div class="o-colclr" role="group" aria-label="Heading colour"><span>Colour</span>' + SV_COLORS.map(function (sw) { var cur = (L.cols.hc || {})[colKey(c, i)] || ""; return '<button type="button" class="o-swatch' + (cur === sw[0] ? " on" : "") + '" data-hc="' + sw[0] + '" title="' + sw[1] + '" aria-label="' + sw[1] + '"' + (sw[0] ? ' style="--hc:' + sw[0] + '"' : "") + '></button>'; }).join("") + '</div>' +
       '<button class="it" data-a="left">&#8592; Move left</button><button class="it" data-a="right">Move right &#8594;</button>' +
       '<div class="sep"></div><div class="sec">Filter values</div>' +
       '<div class="o-colf-tools"><input class="o-colf-q" placeholder="Search values..."><button class="o-colf-all" data-a="selall">All</button><button class="o-colf-all" data-a="selnone">None</button></div>' +
@@ -6400,6 +6402,7 @@
       L.cols.labels = L.cols.labels || {}; v = v.trim(); if (!v || v === c.label) delete L.cols.labels[k]; else L.cols.labels[k] = v;
       saveColPrefs(); paintBody();
     };
+    dd.querySelectorAll("[data-hc]").forEach(function (b) { b.onclick = function () { L.cols.hc = L.cols.hc || {}; if (b.dataset.hc) L.cols.hc[colKey(c, i)] = b.dataset.hc; else delete L.cols.hc[colKey(c, i)]; saveColPrefs(); paintBody(); closeDropdowns(); }; });
     var _vis = visibleCols(cfg), _vi = _vis.map(function (o) { return o.i; }).indexOf(i);
     dd.querySelector('[data-a="left"]').onclick = function () { if (_vi > 0) moveCol(cfg, colKey(c, i), colKey(_vis[_vi - 1].c, _vis[_vi - 1].i), false); closeDropdowns(); };
     dd.querySelector('[data-a="right"]').onclick = function () { if (_vi < _vis.length - 1) moveCol(cfg, colKey(c, i), colKey(_vis[_vi + 1].c, _vis[_vi + 1].i), true); closeDropdowns(); };
@@ -6538,6 +6541,31 @@
   function svColName(n) { var s = ""; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
   function svClamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function svRange() { var g = L.gs; return { r0: Math.min(g.r, g.ar), r1: Math.max(g.r, g.ar), c0: Math.min(g.c, g.ac), c1: Math.max(g.c, g.ac) }; }
+  // a heading's fill colour: the person's own choice, else the one shared with the company
+  var SV_COLORS = [["", "None"], ["#fbbc04", "Yellow"], ["#ff6d01", "Orange"], ["#ea4335", "Red"], ["#34a853", "Green"], ["#46bdc6", "Teal"], ["#4285f4", "Blue"], ["#9334e6", "Purple"], ["#9aa0a6", "Grey"]];
+  function svHeadColor(o) { var hc = L.cols && L.cols.hc; return (hc && hc[colKey(o.c, o.i)]) || ""; }
+  // drag a heading sideways onto another to move the column there
+  function svHeadDrag(e) {
+    if (e.button !== 0 || e.target.closest(".o-sv-menu,.o-sv-rs")) return;
+    var th = e.currentTarget, from = L.gsCols[+th.dataset.k], x0 = e.clientX, moving = false, mark = null, drop = null;
+    function target(ev) {
+      var el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest ? el.closest(".o-sv-t thead th[data-k]") : null; if (!t) return null;
+      var r = t.getBoundingClientRect(); return { th: t, o: L.gsCols[+t.dataset.k], after: ev.clientX > r.left + r.width / 2 };
+    }
+    function mm(ev) {
+      if (!moving && Math.abs(ev.clientX - x0) < 6) return;
+      if (!moving) { moving = true; th.classList.add("o-sv-dragging"); document.body.style.cursor = "grabbing"; }
+      if (mark) mark.classList.remove("o-sv-drop-l", "o-sv-drop-r");
+      drop = target(ev); mark = drop && drop.o !== from ? drop.th : null;
+      if (mark) mark.classList.add(drop.after ? "o-sv-drop-r" : "o-sv-drop-l");
+    }
+    function mu() {
+      document.removeEventListener("pointermove", mm); document.removeEventListener("pointerup", mu);
+      document.body.style.cursor = ""; th.classList.remove("o-sv-dragging"); if (mark) mark.classList.remove("o-sv-drop-l", "o-sv-drop-r");
+      if (moving && drop && drop.o !== from) moveCol(L.cfg, colKey(from.c, from.i), colKey(drop.o.c, drop.o.i), drop.after);
+    }
+    document.addEventListener("pointermove", mm); document.addEventListener("pointerup", mu);
+  }
   function gridPaint(cfg, rows, body) {
     var cols = svCols(cfg), fz = Math.min(svFreeze(), cols.length), left = SV_RN, total = SV_RN;
     var lefts = cols.map(function (o, k) { var w = svWidth(o), l = left; total += w; if (k < fz) left += w; return l; });
@@ -6548,7 +6576,8 @@
     var head = '<tr><th class="o-sv-rn o-sv-corner" scope="col" aria-label="Row number"></th>' + cols.map(function (o, k) {
       var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length);
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "";
-      return '<th scope="col" class="' + (c.num ? "num " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (k < fz ? ' style="left:' + lefts[k] + 'px"' : "") + ' title="' + esc(colLabel(c, i)) + '">' +
+      var hc = svHeadColor(o), sty = (k < fz ? "left:" + lefts[k] + "px;" : "") + (hc ? "--hc:" + hc + ";" : "");
+      return '<th scope="col" class="' + (c.num ? "num " : "") + (hc ? "o-sv-hc " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (sty ? ' style="' + sty + '"' : "") + ' title="' + esc(colLabel(c, i)) + '. Drag to move">' +
         '<span class="o-sv-letter" aria-hidden="true">' + svColName(k) + '</span><span class="o-sv-hl">' + esc(colLabel(c, i)) + srt + '</span>' +
         '<button type="button" class="o-sv-menu' + (on ? " on" : "") + '" data-ci="' + i + '" aria-label="Sort or filter ' + esc(colLabel(c, i)) + '" title="Sort or filter ' + esc(colLabel(c, i)) + '">&#9662;</button>' +
         '<span class="o-sv-rs" data-k="' + k + '" title="Drag to resize"></span></th>';
@@ -6558,7 +6587,7 @@
     body.innerHTML = '<div class="o-sv">' +
       '<div class="o-sv-bar"><span class="o-sv-ref" id="o-sv-ref"></span><span class="o-sv-val" id="o-sv-val"></span></div>' +
       '<div class="o-sv-scroll" id="o-sv-scroll" tabindex="0" role="grid" aria-rowcount="' + (rows.length + 1) + '" aria-colcount="' + (cols.length + 1) + '" aria-label="' + esc(cfg.title || "Records") + ' spreadsheet. Arrow keys move, Enter edits or opens, Ctrl+C copies.">' +
-      '<table class="o-sv-t" style="width:' + total + 'px">' + colgroup + '<thead>' + head + '</thead><tbody id="o-sv-tb"></tbody></table></div>' +
+      '<table class="o-sv-t' + (canEditAny ? " o-sv-ro" : "") + '" style="width:' + total + 'px">' + colgroup + '<thead>' + head + '</thead><tbody id="o-sv-tb"></tbody></table></div>' +
       '<div class="o-sv-foot"><span id="o-sv-stat"></span><span class="gap"></span>' +
       '<label class="o-sv-fzsel">Freeze <select id="o-sv-fz" aria-label="Columns that stay on screen when you scroll sideways">' + [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === svFreeze() ? " selected" : "") + '>' + (n === 0 ? "no columns" : n === 1 ? "1 column" : n + " columns") + '</option>'; }).join("") + '</select></label>' +
       '<span class="o-sv-tip">' + (canEditAny ? "Type to edit &middot; " : "") + "Double-click or &#8599; opens a record &middot; Ctrl+C copies</span></div></div>";
@@ -6568,12 +6597,12 @@
     var raf = 0;
     sc.addEventListener("scroll", function () { g.top = sc.scrollTop; g.left = sc.scrollLeft; if (raf) return; raf = requestAnimationFrame(function () { raf = 0; svWindow(false); }); });
     sc.addEventListener("mousedown", svMouseDown);
-    sc.addEventListener("dblclick", svDblClick);
     sc.addEventListener("keydown", svKey);
     sc.addEventListener("copy", svCopy);
     sc.addEventListener("paste", svPaste);
     body.querySelectorAll(".o-sv-menu").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); openColMenu(+b.dataset.ci, b); }); });
     body.querySelectorAll(".o-sv-rs").forEach(function (h) { h.addEventListener("pointerdown", svResize); });
+    body.querySelectorAll(".o-sv-t thead th[data-k]").forEach(function (th) { th.addEventListener("pointerdown", svHeadDrag); });
     document.getElementById("o-sv-fz").addEventListener("change", function () { L.cols.freeze = +this.value; saveColPrefs(); paintBody(); });
     svStatus();
   }
@@ -6589,7 +6618,7 @@
     if (start) html += '<tr class="o-sv-pad" aria-hidden="true"><td colspan="' + (cols.length + 1) + '" style="height:' + (start * rh) + 'px"></td></tr>';
     for (var ri = start; ri < end; ri++) {
       var r = rows[ri], rsel = ri >= rg.r0 && ri <= rg.r1;
-      html += '<tr data-ri="' + ri + '" aria-rowindex="' + (ri + 2) + '"><th scope="row" class="o-sv-rn' + (rsel ? " on" : "") + '"><span>' + (ri + 1) + '</span>' + (cfg.onOpen ? '<button type="button" class="o-sv-open" data-ri="' + ri + '" tabindex="-1" title="Open the record" aria-label="Open row ' + (ri + 1) + '">&#8599;</button>' : "") + '</th>';
+      html += '<tr data-ri="' + ri + '"' + (rsel ? ' class="o-sv-row"' : "") + ' aria-rowindex="' + (ri + 2) + '"><th scope="row" class="o-sv-rn' + (rsel ? " on" : "") + '"><span>' + (ri + 1) + '</span>' + (cfg.onOpen ? '<button type="button" class="o-sv-open" data-ri="' + ri + '" tabindex="-1" title="Open the record" aria-label="Open row ' + (ri + 1) + '">&#8599;</button>' : "") + '</th>';
       for (var k = 0; k < cols.length; k++) {
         var c = cols[k].c, cls = (c.num ? "num" : "") + (k < fz ? " o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + (svEditable(cfg, c) ? " o-sv-ed" : "");
         if (rsel && k >= rg.c0 && k <= rg.c1) cls += " o-sv-sel";
@@ -6650,6 +6679,11 @@
     if (rn) { e.preventDefault(); sc.focus({ preventScroll: true }); var ri = +rn.closest("tr").dataset.ri, g = L.gs; if (e.shiftKey) { g.ar = ri; g.ac = L.gsCols.length - 1; g.c = 0; } else { g.r = ri; g.c = 0; g.ar = ri; g.ac = L.gsCols.length - 1; } svWindow(true); svStatus(); return; }
     var at = svCellAt(e.target); if (!at) return;
     e.preventDefault(); sc.focus({ preventScroll: true });
+    // a second press on the same cell soon after is a double-click; the browser
+    // does not report one itself because the first press redraws the rows
+    var now = Date.now(), lp = L.gsLastDown;
+    L.gsLastDown = { t: now, r: at.r, c: at.c };
+    if (!e.shiftKey && lp && now - lp.t < 450 && lp.r === at.r && lp.c === at.c) { L.gsLastDown = null; svDblClick(e); return; }
     svSelect(at.r, at.c, e.shiftKey);
     function mm(ev) { var hit = svCellAt(document.elementFromPoint(ev.clientX, ev.clientY)); if (hit && (hit.r !== L.gs.r || hit.c !== L.gs.c)) svSelect(hit.r, hit.c, true); }
     function mu() { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); }
@@ -6657,7 +6691,9 @@
   }
   function svDblClick(e) {
     if (e.target.closest(".o-sv-editor")) return;
-    var at = svCellAt(e.target); if (!at) return;
+    // the click before redrew the rows, so the event's own target may be gone: find the cell under the pointer
+    var at = svCellAt(document.elementFromPoint(e.clientX, e.clientY)) || svCellAt(e.target); if (!at) return;
+    if (at.r !== L.gs.r || at.c !== L.gs.c) svSelect(at.r, at.c, false);
     var c = L.gsCols[at.c].c;
     if (svEditable(L.cfg, c)) svEdit(); else svOpenRow(at.r);
   }
@@ -6707,6 +6743,7 @@
     ed.className = "o-sv-editor"; ed.setAttribute("aria-label", colLabel(col, L.gsCols[g.c].i));
     var box = td.querySelector(".o-sv-c"); box.innerHTML = ""; box.appendChild(ed); td.classList.add("o-sv-editing");
     ed.focus(); if (typed == null && ed.select) try { ed.select(); } catch (x) { }
+    if (e.type === "select" && ed.showPicker) try { ed.showPicker(); } catch (x) { }
     var done = false;
     function back(dr, dc) { var sc = document.getElementById("o-sv-scroll"); if (sc) sc.focus({ preventScroll: true }); if (dr || dc) svSelect(g.r + dr, g.c + dc, false); else svWindow(true); }
     function finish(save, dr, dc) {
@@ -17227,6 +17264,7 @@
     return out;
   }
   var AP_OFFICE_KEYS = { "Excel status": 1, "Excel description": 1, "Excel history": 1 };
+  var AP_STATUS_LIST = ["To call", "Pending", "Interview", "AlgRej", "AppRej", "BadResponse", "Hired", "Fired", "Resigned"];
   // age in years with two decimals, worked out from the date-of-birth answer, as a spreadsheet formula would
   function apAge(a) {
     var d = (a.answers || {}).dob; if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return "";
@@ -17271,6 +17309,12 @@
             // what the office wrote about the person (status, description, history) can be changed in the spreadsheet;
             // what the applicant answered stays as they wrote it
             if (AP_OFFICE_KEYS[k]) col.gridEdit = { field: "answers", key: k, type: "text" };
+            // the status is picked from a list, as in the sheet; values already used stay on the list
+            if (k === "Excel status") col.gridEdit = { field: "answers", key: k, type: "select", options: function () {
+              var seen = {}, out = [["", "-"]];
+              AP_STATUS_LIST.concat(rows.map(function (a) { return (a.answers || {})[k]; })).forEach(function (v) { if (v && !seen[v]) { seen[v] = 1; out.push([v, v]); } });
+              return out;
+            } };
             cfg.columns.push(col);
           });
           return rows;
@@ -17401,7 +17445,8 @@
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px">' +
           '<label class="apf-l">Help text<textarea data-k="help" rows="2" data-enter="own">' + esc(q.help || "") + '</textarea></label>' +
-          (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span></label>' : "") +
+          (hasOpts ? '<label class="apf-l">Choices, one per line<textarea data-k="options" rows="3" data-enter="own">' + esc((q.options || []).join("\n")) + '</textarea>' + '<span class="apf-ck"><input type="checkbox" data-k="other"' + (q.other ? " checked" : "") + '> Add "Other" with a text box</span>' +
+            '<span class="apf-ck" title="The positions published under Website > Careers replace the choices above. When none is published, the choices above are used."><input type="checkbox" data-k="options_from"' + (q.options_from === "openings" ? " checked" : "") + '> Use the open positions (Website &gt; Careers) as the choices</span></label>' : "") +
           (t === "phone" ? '<label class="apf-l">Country code shown first<input data-k="country_code" value="' + esc(q.country_code || "") + '" placeholder="+961" maxlength="6"></label><label class="apf-l">Area code example<input data-k="area_example" value="' + esc(q.area_example || "") + '" placeholder="03" maxlength="6"></label><label class="apf-l">Number example<input data-k="number_example" value="' + esc(q.number_example || "") + '" placeholder="123 456" maxlength="20"></label>' : "") +
           (t === "number" ? '<label class="apf-l">Lowest<input type="number" data-k="min" value="' + (q.min != null ? q.min : "") + '"></label><label class="apf-l">Highest<input type="number" data-k="max" value="' + (q.max != null ? q.max : "") + '"></label>' : "") +
           (t === "rating" ? '<label class="apf-l">Stars<input type="number" min="2" max="10" data-k="max" value="' + (q.max || 5) + '"></label>' : "") +
@@ -17437,6 +17482,7 @@
           else if (k === "show_in") { if (q.show_if) q.show_if["in"] = v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
           else if (k === "min" || k === "max" || k === "max_mb" || k === "max_files") { if (v === "") delete q[k]; else q[k] = Number(v); }
           else if (k === "required" || k === "other" || k === "col") { if (v) q[k] = true; else delete q[k]; }
+          else if (k === "options_from") { if (v) q.options_from = "openings"; else delete q.options_from; }
           else if (v === "") delete q[k]; else q[k] = v;
         });
       });
