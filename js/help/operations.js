@@ -1059,14 +1059,14 @@ orbitScreenHelp({
 
   "mail.inbox": {
     title: "Inbox",
-    what: "<b>Inbox</b> keeps every business email of the company in Orbit, once, and links each one to the record it is about: the project, the purchase order, the shipment, the contact, the applicant. Orbit reads the subject and suggests a <b>type</b> (quotation sent, invoice, payment, payment certificate, NCR, letter, shipping, and so on) and the <b>references</b> it found (an AV quotation number, PO/2026/0014, an NCR number, a container number). Where a reference matches exactly one record, the email is linked by itself. A few registers are filled from the mail too: a new letter or NCR in a known series, a bank SWIFT copy (Bank transfers, recorded only), a statement of account from a known supplier (Statements received, balance left to type), a consultant's answer on a submittal, and a new sender at a company Orbit knows by its email domain, who is added as a person under that company with the job title and phone numbers from their signature (an existing person is never overwritten, only empty fields are filled; free mail such as gmail.com is never matched to a company). Nothing is posted to the ledger: invoices, payments and orders are still entered in their own apps.",
+    what: "<b>Mail</b> keeps every business email of the company in Orbit, once, and links each one to the record it is about: the project, the purchase order, the shipment, the contact, the applicant. Orbit reads the subject and suggests a <b>type</b> (quotation sent, invoice, payment, payment certificate, NCR, letter, shipping, and so on) and the <b>references</b> it found (an AV quotation number, PO/2026/0014, an NCR number, a container number). Where a reference matches exactly one record, the email is linked by itself. A few registers are filled from the mail too: a new letter or NCR in a known series, a bank SWIFT copy (Bank transfers, recorded only), a statement of account from a known supplier (Statements received, balance left to type), a consultant's answer on a submittal, and a new sender at a company Orbit knows by its email domain, who is added as a person under that company with the job title and phone numbers from their signature (an existing person is never overwritten, only empty fields are filled; free mail such as gmail.com is never matched to a company). Nothing is posted to the ledger: invoices, payments and orders are still entered in their own apps. <b>Inbox</b> lists the emails received; <b>Sent</b>, <b>To review</b> and <b>All mail</b> are the same list cut other ways. Mail is its own app with its own access: give it in a role at View to read all the company's mail, or leave it at None and people still see, on each record they can open, the emails linked to it.",
     when: [
       "You want every email about a project, an order or a supplier in one place, next to the record, instead of searching Outlook.",
       "An email arrived that Orbit could not place, and you want to link it to the right record.",
       "You want to see which client letters, NCRs or payment certificates came in this week."
     ],
     how: [
-      "Open <b>Documents &rsaquo; Inbox</b>. For this example a supplier emailed a proforma invoice, and Orbit linked it to nothing because the supplier is new.",
+      "Open <b>Mail &rsaquo; To review</b>. For this example a supplier emailed a proforma invoice, and Orbit linked it to nothing because the supplier is new.",
       "Click <span class='man-key'>Filters</span> and pick <b>To review</b>. You should see the emails nobody has looked at yet, newest first.",
       "Click the supplier's email. You should see the sender, the date, the type Orbit guessed (<i>Invoice / PI</i>) and the references found in the subject.",
       "Under <b>Linked records</b>, pick <i>Contact</i> in the first box and type the first letters of the supplier's name in the second. Click the supplier in the list. You should see <i>Linked</i>, and the supplier in the table.",
@@ -1102,12 +1102,88 @@ orbitScreenHelp({
       ["The Inbox is empty", "No mailbox is connected yet, or emails are still being loaded. Mailboxes are read every hour once connected."],
       ["An email I expect is missing", "Emails matching an ignore rule (LinkedIn alerts, newsletters, personal mail) are never stored. Salary emails are stored as Restricted and only administrators see them."],
       ["No match. when searching for a record", "The search looks at the record's name or number in the company the email belongs to. Try fewer letters."],
-      ["Email not found", "It is restricted to administrators, or it belongs to another company."]
+      ["Email not found", "It is restricted to administrators, or it belongs to another company. People without the Mail app only see emails linked to records they can open."]
     ],
     tips: [
       "Link to a contact first: every later email from the same company links by itself.",
       "Use the filter Money to see invoices, payments, certificates, LCs and statements of account together.",
       "Sent emails are stored too, so the quotations and letters your team sends are on the record as well."
+    ]
+  },
+
+  "mail.review": {
+    title: "To review",
+    what: "<b>To review</b> lists the emails, received or sent, that nobody has looked at yet: Orbit stored them, maybe linked some, and is waiting for a person to check. It is the same list as the Inbox with only the emails whose status is <i>To review</i>. Work it down to empty: link what Orbit missed, mark the rest reviewed or ignored.",
+    when: [
+      "You start the day and want to deal with new business mail in one pass.",
+      "Orbit could not place an email and you want to link it to its project, order or contact."
+    ],
+    how: [
+      "Open <b>Mail &rsaquo; To review</b>. For this example a client letter arrived overnight and Orbit already linked it to the project from its reference.",
+      "Click the email. You should see the project under <b>Linked records</b>.",
+      "Click <span class='man-key'>Mark reviewed</span>. You should see the status change to <i>Done</i>, and the email leave this list."
+    ],
+    buttons: [
+      ["Mark reviewed", "Takes the email off this list. It stays linked and searchable in Inbox, Sent and All mail."],
+      ["Ignore", "For an email that belongs to no record. It stays stored, out of the way."]
+    ],
+    after: "An email leaves this list as soon as its status is no longer To review. Nothing is deleted.",
+    mistakes: [
+      ["The list is empty but I expect mail", "Every email has been reviewed, or the mailbox is not connected yet: an admin sees the mailbox and its last read time above the list."]
+    ],
+    links: [
+      { name: "Inbox", how: "The received emails, reviewed or not.", to: "mail.inbox" },
+      { name: "All mail", how: "Every email, received and sent.", to: "mail.all" }
+    ]
+  },
+
+  "mail.sent": {
+    title: "Sent",
+    what: "<b>Sent</b> lists the emails your team sent from a connected mailbox: quotations, letters, transmittals, replies. Orbit reads them like received mail, so an offer emailed to a client is filed against its tender, and a letter you sent closes the letter it answers.",
+    when: [
+      "You want to check what went out to a client or supplier, and when.",
+      "You need the date an offer revision or a notice was sent."
+    ],
+    how: [
+      "Open <b>Mail &rsaquo; Sent</b>. For this example you want to know when revision R2 of an offer went out.",
+      "Type the offer number, such as <i>AV.3682</i>, in the search box. You should see each email that carried it, newest first.",
+      "Click one to see who it went to, its attachments and the tender it is linked to."
+    ],
+    buttons: [
+      ["Open in Outlook", "Opens the original email in Outlook on the web, with its files."]
+    ],
+    after: "Sent emails are linked the same way as received ones, and show in each record's Correspondence list.",
+    mistakes: [
+      ["A sent email is missing", "It was sent from a mailbox Orbit does not read, or less than an hour ago."]
+    ],
+    links: [
+      { name: "Tenders", how: "Offers sent by email are filed as revisions of their tender.", to: "est.list" },
+      { name: "Inbox", how: "The emails received.", to: "mail.inbox" }
+    ]
+  },
+
+  "mail.all": {
+    title: "All mail",
+    what: "<b>All mail</b> is every email Orbit holds for this company, received and sent, in one list. Use it to search across both directions, such as a whole conversation with a supplier.",
+    when: [
+      "You want the full exchange with a client or supplier, both ways.",
+      "You are looking for an email and don't remember whether you sent it or received it."
+    ],
+    how: [
+      "Open <b>Mail &rsaquo; All mail</b>. For this example you want every email about a purchase order.",
+      "Type the order number in the search box. You should see the supplier's emails and your replies together, the sent ones marked <i>Sent</i>.",
+      "Click <span class='man-key'>Group by</span> and pick <b>Sender</b> to see who wrote the most."
+    ],
+    buttons: [
+      ["Filters", "Narrow to To review, Linked, Not linked, Money, Contract or Sent by us."]
+    ],
+    after: "Nothing here changes an email: open one to link it or mark it reviewed.",
+    mistakes: [
+      ["Email not found", "It is restricted to administrators, it belongs to another company, or your role has no Mail access and the email is not linked to a record you can see."]
+    ],
+    links: [
+      { name: "Inbox", how: "Only the emails received.", to: "mail.inbox" },
+      { name: "Sent", how: "Only the emails sent.", to: "mail.sent" }
     ]
   },
 

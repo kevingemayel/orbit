@@ -1076,7 +1076,7 @@ orbitScreenHelp({
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
       "Once sent, click <span class='man-key'>Mark Submitted</span>. The stage moves to <b>Submitted</b>.",
       "When the client accepts, click <span class='man-key'>Mark Won</span>. You should see <i>Tender won - project created with cost budget &amp; schedule of values</i> and the new project open.",
-      "Offers sent by email need no typing. Say the bidding team emails <i>AV.3682.26 Tilal views-R2</i> with the PDF attached: once the mailbox is read (Documents &rsaquo; Inbox), the list shows a tender <i>AV.3682.26</i>, Rev <i>R2</i>, Last sent and the client's address. Open it, type the total from the PDF (for example 127,747.11 USD) in <b>Offered amount</b> on the R2 row and press Tab. You should see <i>Saved</i>, and the list's <b>Offered</b> column shows USD 127,747.11."
+      "Offers sent by email need no typing. Say the bidding team emails <i>AV.3682.26 Tilal views-R2</i> with the PDF attached: once the mailbox is read (Mail &rsaquo; Sent), the list shows a tender <i>AV.3682.26</i>, Rev <i>R2</i>, Last sent and the client's address. Open it, type the total from the PDF (for example 127,747.11 USD) in <b>Offered amount</b> on the R2 row and press Tab. You should see <i>Saved</i>, and the list's <b>Offered</b> column shows USD 127,747.11."
     ],
     fields: [
       ["Tender name", "What the bid is for. It becomes the project name when won. Left blank, it saves as <i>Tender</i>.", "optional"],
