@@ -9,7 +9,7 @@
  * ts.list, proj.labels.
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
- * doc.drawings, doc.subs, doc.rfis, doc.ncrs, doc.trans, pc.list, var.list, proj.wip,
+ * doc.drawings, doc.subs, doc.rfis, doc.ncrs, doc.letters, doc.meetings, doc.trans, pc.list, var.list, proj.wip,
  * proj.retention, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
  *
  * The shape of a page (every part except title and what is optional):
@@ -1470,6 +1470,128 @@ orbitScreenHelp({
     tips: [
       "Always fill Action due when you promise a date in your reply. It is the date the client will hold you to, and the one the reminders follow.",
       "Use Put on hold, not Mark responded, when you asked the client to wait for a document. The list then shows that it is waiting on you."
+    ]
+  },
+
+  "doc.letters": {
+    title: "Letters and notices",
+    what: "The <b>letters register</b> keeps every formal letter or notice you receive from a client, consultant or supplier, and every one you send: the reference printed on it, its kind (notice of delay, claim, instruction, variation, guarantee...), the contract clause it relies on, when your reply is due, the <b>time bar</b> (the last day the contract lets you answer or claim), how you answered, and which letter answers which. Orbit reminds you before a reply or a time bar falls due, and links each email whose subject carries the letter's reference.",
+    when: [
+      "A client or consultant sends you a letter, a notice of delay, a claim or an instruction.",
+      "You send a formal letter, for example a reply, a notice of delay or a claim.",
+      "Before a site meeting, a payment discussion or a claim, you want every letter still unanswered and what you said in each one."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Documentation &rsaquo; Letters and notices</b> and click <span class='man-key'>New</span>.",
+      "At the top type the subject, for example <i>Calfeutrement coupe-feu de façade</i>.",
+      "In <b>Reference</b> type the number printed on the letter, for example <i>ACC-BEAC-LTR-1126-026-S-S000154</i>. Leave <b>Received or sent</b> on Received, pick the <b>Kind</b> (here <i>Instruction</i>) and the <b>Project</b>.",
+      "Set <b>Letter date</b> to the date on the letter, for example 20 November. Leave <b>Reply due</b> empty and Orbit sets it to 27 November, 7 days later. If the letter is a notice under a clause with a deadline, type the clause in <b>Contract clause</b> and the last day in <b>Time bar</b>.",
+      "Write a short summary in <b>What it says</b> and click <span class='man-key'>Save</span>. You should see <i>Saved</i>, a number such as <i>LTR/2026/0021</i> and the status <i>Reply owed</i>.",
+      "To answer it, click <span class='man-key'>Write our reply</span>. A new sent letter opens already linked to this one, with the project, the parties and a subject filled in. Type your own reference (for example <i>ALG-BEAC-LTR-019</i>), its date and your answer in <b>Our position</b>, and save: the letter you answered turns to <i>Replied</i>.",
+      "If you answered by plain email instead, open the letter, write what you said in <b>Our position</b> and click <span class='man-key'>Mark replied</span>.",
+      "Each morning use <span class='man-key'>Filters</span> &rsaquo; <b>Reply owed</b> and <b>Late</b>."
+    ],
+    fields: [
+      ["Subject", "What the letter is about. Shown in the list and in reminders.", "required"],
+      ["Reference", "The reference printed on the letter, such as ACC-BEAC-LTR-1226-026-S-S000162 or ALG-BEAC-LTR-018. Each can be in the register once per company. An email whose subject carries it is linked to this letter.", "optional"],
+      ["Our number", "Orbit's own register number, such as LTR/2026/0021, given on the first save.", "auto"],
+      ["Received or sent", "Received: written to you. Sent: written by you. Reminders are sent only for received letters.", "optional"],
+      ["Kind", "Letter, Notice, Notice of delay, Claim, Instruction, Variation, Guarantee / bond, Payment or Other. Used by the filters.", "optional"],
+      ["Project", "The project it concerns.", "optional"],
+      ["Contact", "The company on the other side, from your contacts.", "optional"],
+      ["From / To", "Who signed it and who it is addressed to.", "optional"],
+      ["Letter date", "The date printed on the letter.", "required"],
+      ["Reply needed", "Received: you owe an answer. Sent: you are waiting for theirs. Set to No, the status becomes No reply needed.", "optional"],
+      ["Reply due", "When your answer is due. Left empty on a new received letter that needs a reply, it becomes the letter date plus 7 days.", "optional"],
+      ["Time bar", "The last day the contract allows to answer, dispute or claim. When it comes before Reply due it is the date the list and reminders follow, from 3 days before.", "optional"],
+      ["Replied on", "When it was answered. Filled with today when you mark it replied, if empty, or with the date of the reply you write from it.", "auto"],
+      ["Contract clause", "The clause the letter relies on, such as 20.1.", "optional"],
+      ["In reply to", "The letter this one answers. Saving a sent letter with this set marks the one it answers as Replied.", "optional"],
+      ["Cost impact / Time impact", "Money and days at stake, if the letter states them. Nothing is posted to the accounts.", "optional"],
+      ["What it says / Our position", "A short summary, and how you answered or will answer.", "optional"],
+      ["Correspondence", "On a saved letter, the emails linked to it, newest first.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens a blank letter."],
+      ["Save", "Saves the letter as it is on screen."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Delete", "Shown on a saved letter to people who can manage the app. Deletes it after a confirmation."],
+      ["Write our reply", "Shown on a received letter. Saves it, then opens a new sent letter linked to it."],
+      ["Mark replied / They replied", "Shown while the letter is open. Saves it as Replied with today's date if Replied on is empty."],
+      ["Close", "Shown while the letter is open. Saves it as Closed, for a letter overtaken by events."],
+      ["Reopen", "Shown once the letter is replied, closed or needs no reply. Saves it back to open."],
+      ["Filters", "Reply owed, Late, Awaiting their reply, Received, Sent, Claims and notices of delay, Guarantees."],
+      ["Group By", "Project, Kind, or Received or sent."]
+    ],
+    after: "Every morning Orbit sends a reminder for each received letter still owed a reply whose Reply due is tomorrow or late, or whose Time bar is within 3 days or passed. Those dates also show on the Calendar. An email whose subject carries a letter reference is linked to that letter; the first email of a new letter in a series already in the register (same start up to LTR-, such as ACC-BEAC-LTR-) creates it in the same project: received letters arrive with Reply needed and a reply due 7 days later, your own sent letters as sent. Letters post nothing to the accounts and send no email.",
+    links: [
+      { name: "NCRs", how: "A non-conformity report has its own register; a letter about NCRs goes here.", to: "doc.ncrs" },
+      { name: "Minutes of meeting", how: "What was agreed in a meeting, with its actions.", to: "doc.meetings" },
+      { name: "Inbox", how: "Emails carrying a letter reference are linked and show under Correspondence.", to: "mail.inbox" }
+    ],
+    mistakes: [
+      ["Enter the subject of the letter", "The subject at the top is empty."],
+      ["Enter the date on the letter", "Letter date is empty."],
+      ["A letter with that reference is already in the register", "The reference is already used by another letter in this company. Open that one, or check the number."],
+      ["No reminder came", "Reminders are only for received letters that need a reply and are still open, with a Reply due or Time bar set."]
+    ],
+    tips: [
+      "Always fill the Time bar on a notice of delay or a claim. Missing it can cost you the right to claim; the reminder starts 3 days before.",
+      "Use Write our reply rather than a new letter: the link between the two is what proves when and how you answered."
+    ]
+  },
+
+  "doc.meetings": {
+    title: "Minutes of meeting",
+    what: "<b>Minutes of meeting</b> keep what was discussed and agreed at each meeting, who attended, and the <b>actions</b>: what has to be done, by whom and by when. Orbit reminds you each morning while actions are open and late, and shows the next meeting on the Calendar.",
+    when: [
+      "After a progress, site, coordination or client meeting.",
+      "Before the next meeting, to check which actions are still open."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Documentation &rsaquo; Minutes of meeting</b> and click <span class='man-key'>New</span>.",
+      "At the top type the title, for example <i>BEAC weekly coordination no. 3</i>. Pick the <b>Kind</b> and the <b>Project</b>, type the <b>Location</b> (for example <i>Site office</i> or <i>Microsoft Teams</i>) and set <b>Held on</b>.",
+      "List the <b>Attendees</b>, one per line, and write the <b>Minutes</b> point by point.",
+      "Under <b>Actions</b> type each action, who does it and by when, for example <i>Submit podium calculation note rev. 02</i>, <i>ALGECO engineering</i>, 18 December. Click <span class='man-key'>+ Add action</span> for more.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>MOM/2026/0001</i>.",
+      "Click <span class='man-key'>Print</span> to send the minutes as a PDF, then <span class='man-key'>Issue minutes</span>. When the other side confirms them, click <span class='man-key'>Agreed by all</span>.",
+      "As actions get done, set their status to Done and save."
+    ],
+    fields: [
+      ["Title", "The meeting's name. Shown in the list and in reminders.", "required"],
+      ["Number", "Orbit's own number, such as MOM/2026/0001, given on the first save.", "auto"],
+      ["Kind", "Progress, Site, Coordination, Design / technical, Client, Supplier, Internal or Other.", "optional"],
+      ["Project / Contact", "The project and the other company, if one.", "optional"],
+      ["Location / Held on", "Where and when the meeting took place.", "required"],
+      ["Next meeting", "Shown on the Calendar.", "optional"],
+      ["Issued on", "Set when you issue the minutes, cleared if you put them back to draft.", "auto"],
+      ["Attendees / Agenda / Minutes", "Who came, what was to be discussed, and what was said and agreed.", "optional"],
+      ["Actions", "One line per action: what, who, by when, and Open, Done or Dropped. A line with no text is not saved.", "optional"],
+      ["Correspondence", "On saved minutes, the emails linked to them.", "auto"]
+    ],
+    buttons: [
+      ["New", "Opens blank minutes."],
+      ["Save", "Saves the minutes and their actions."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Print", "Prints the minutes with the action table and signature boxes; a draft prints with a DRAFT watermark."],
+      ["Issue minutes", "Shown on a draft. Saves it as Issued with today's date."],
+      ["Agreed by all", "Shown once issued. Saves it as Agreed."],
+      ["Back to draft", "Shown once issued or agreed. Saves it back to Draft."],
+      ["Delete", "Shown on saved minutes to people who can manage the app. Deletes them and their actions after a confirmation."],
+      ["Filters", "Open actions, Late actions, Draft."],
+      ["Group By", "Project or Kind."]
+    ],
+    after: "Every morning Orbit sends one reminder per meeting that has open actions due today or late. Minutes post nothing to the accounts and send no email.",
+    links: [
+      { name: "Letters and notices", how: "Formal letters exchanged with the client.", to: "doc.letters" },
+      { name: "NCRs", how: "Non-conformity reports and their actions.", to: "doc.ncrs" }
+    ],
+    mistakes: [
+      ["Give the meeting a title", "The title at the top is empty."],
+      ["Enter the date the meeting was held", "Held on is empty."]
+    ],
+    tips: [
+      "Give every action a date. An action without one never shows as late and never gets a reminder."
     ]
   },
 

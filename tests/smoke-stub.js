@@ -109,6 +109,19 @@
     ncrs: [
       { id: "00000000-0000-4000-8000-0000000e0020", company_id: CO_ID, number: "NCR/2026/0001", client_ref: "NCR-AR-01-A", title: "Joint between mullions", direction: "received", issued_by: "Client QA/QC", raised_date: "2026-12-01", response_due: "2026-12-08", status: "open", location: "Zone 1, ground floor" },
       { id: "00000000-0000-4000-8000-0000000e0021", company_id: CO_ID, number: "NCR/2026/0002", client_ref: "NCR-AR-02-A", title: "Steel bracket thickness", direction: "received", raised_date: "2026-12-03", response_due: "2026-12-10", responded_date: "2026-12-05", action_due: "2027-01-15", status: "on_hold", our_position: "Calculation note rev. 02 will justify it." }
+    ],
+    // a received letter owed a reply past its date, and our reply to an earlier one
+    letters: [
+      { id: "00000000-0000-4000-8000-0000000e0030", company_id: CO_ID, number: "LTR/2026/0001", ref: "ACC-BEAC-LTR-1226-026-S-S000162", direction: "in", kind: "notice", subject: "Rejection of our letter on NCRs", letter_date: "2026-12-15", reply_required: true, reply_due: "2026-12-16", status: "open" },
+      { id: "00000000-0000-4000-8000-0000000e0031", company_id: CO_ID, number: "LTR/2026/0002", ref: "ALG-BEAC-LTR-018", direction: "out", kind: "letter", subject: "NCRs and site coordination", letter_date: "2026-12-10", reply_required: true, status: "replied", replied_date: "2026-12-15", in_reply_to: null }
+    ],
+    // one meeting with an open late action and a done one
+    project_meetings: [
+      { id: "00000000-0000-4000-8000-0000000e0040", company_id: CO_ID, number: "MOM/2026/0001", title: "Weekly coordination no. 1", kind: "coordination", held_on: "2026-12-12", status: "issued", issued_on: "2026-12-12", attendees: "PM ALGECO\nPM client", minutes: "Shared site-observation list agreed.", project_meeting_actions: [{ status: "open", due_date: "2026-12-14" }, { status: "done", due_date: "2026-12-13" }] }
+    ],
+    project_meeting_actions: [
+      { id: "00000000-0000-4000-8000-0000000e0041", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 10, description: "Submit calculation note rev. 02", owner: "ALGECO engineering", due_date: "2026-12-14", status: "open" },
+      { id: "00000000-0000-4000-8000-0000000e0042", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 20, description: "Start weekly list", owner: "Both PMs", due_date: "2026-12-13", status: "done", done_on: "2026-12-13" }
     ]
   };
   // What an rpc returns when an empty company would not return []. The user is

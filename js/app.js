@@ -187,6 +187,8 @@
   renderSubmittalForm = navScreen("renderSubmittalForm", renderSubmittalForm);
   renderRfiForm = navScreen("renderRfiForm", renderRfiForm);
   renderNcrForm = navScreen("renderNcrForm", renderNcrForm);
+  renderLetterForm = navScreen("renderLetterForm", renderLetterForm);
+  renderMeetingForm = navScreen("renderMeetingForm", renderMeetingForm);
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
@@ -2172,7 +2174,7 @@
         { label: "Field (phone)", action: "site.field" },
         { label: "Site", items: [["Install Jobs", "inst.jobs"], ["Snags", "site.snags"], ["Inspections", "site.insp"], ["Inspection Checklists", "site.inspt"], ["Site Diary", "site.diary"], ["Incidents", "site.incidents"]] },
         { label: "Plant & Tools", items: [["Plant & Equipment", "site.plant"], ["Equipment utilization", "site.plantutil"], ["Tools & Equipment", "tools.list"]] },
-        { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Transmittals", "doc.trans"]] },
+        { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Letters and notices", "doc.letters"], ["Minutes of meeting", "doc.meetings"], ["Transmittals", "doc.trans"]] },
         { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Subcontracts", "sc.list"]] },
         { label: "Costs", items: [["Job Cost", "proj.jobcost"], ["Project P&L", "proj.pnl"], ["Cost Codes", "cost.codes"], ["Materials & Remnants", "proj.materials"]] },
         { label: "Projects", action: "proj.list" }
@@ -2365,7 +2367,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.trans": "site",
+    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "documents", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2469,7 +2471,7 @@
     "pc.list": "projects", "var.list": "projects", "sc.list": "projects", "proj.pnl": "projects",
     "proj.retention": "projects", "proj.wip": "projects", "proj.jobcost": "projects",
     "cost.codes": "projects", "proj.materials": "projects",
-    "doc.drawings": "documents", "doc.subs": "documents", "doc.rfis": "documents", "doc.ncrs": "documents", "doc.trans": "documents"
+    "doc.drawings": "documents", "doc.subs": "documents", "doc.rfis": "documents", "doc.ncrs": "documents", "doc.letters": "documents", "doc.meetings": "documents", "doc.trans": "documents"
   };
   function moduleForAction(action) { if (ACTION_MODULE[action]) return ACTION_MODULE[action]; var app = ACTION_APP[action] || S.app; return app ? modKey(app) : null; }
   // A role gives each app a level: "-" none, "O" own records only, "V" view, "W" work
@@ -4063,6 +4065,8 @@
     if (lid) notifSeen(lid);
     if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
     if (act === "ncr" && lid) { go("doc.ncrs"); setTimeout(function () { renderNcrForm(lid); }, 250); return; }
+    if (act === "letter" && lid) { go("doc.letters"); setTimeout(function () { renderLetterForm(lid); }, 250); return; }
+    if (act === "meeting" && lid) { go("doc.meetings"); setTimeout(function () { renderMeetingForm(lid); }, 250); return; }
     if (act === "task" && lid) { var t = (await sb.from("project_tasks").select("project_id").eq("id", lid).maybeSingle()).data; if (t) { AGS.proj = t.project_id; go("proj.board"); setTimeout(function () { openTaskPanel(lid, t.project_id); }, 350); } return; }
     go(act);
     // a notification about one record opens that record once its list has drawn
@@ -5139,6 +5143,8 @@
       case "doc.subs": return renderList(cfgSubmittals());
       case "doc.rfis": return renderList(cfgRfis());
       case "doc.ncrs": return renderList(cfgNcrs());
+      case "doc.letters": return renderList(cfgLetters());
+      case "doc.meetings": return renderList(cfgMeetings());
       case "doc.trans": return renderList(cfgTransmittals());
       case "rep.pl": return renderReport("pl");
       case "rep.bs": return renderReport("bs");
@@ -17128,6 +17134,10 @@
     rfis.forEach(function (r) { if (r.status === "open") push(r.needed_by, "RFI due: " + (r.subject || r.number), "rfi", "doc.rfis"); });
     var ncrsC = (await sb.from("ncrs").select("client_ref,number,title,status,direction,response_due,action_due").eq("company_id", cid).in("status", ["open", "responded", "on_hold"])).data || [];
     ncrsC.forEach(function (x) { var d = ncrDue(x); if (d) push(d, (x.status === "open" ? "NCR reply due: " : "NCR action due: ") + (x.client_ref || x.number || x.title), "rfi", "doc.ncrs"); });
+    var ltrC = (await sb.from("letters").select("ref,number,subject,status,direction,reply_required,reply_due,time_bar").eq("company_id", cid).eq("status", "open").eq("direction", "in")).data || [];
+    ltrC.forEach(function (x) { var d = letterDue(x); if (d && d >= fromStr && d <= toStr) push(d, (d === x.time_bar ? "Time bar: " : "Letter reply due: ") + (x.ref || x.number || x.subject), "rfi", "doc.letters"); });
+    var mtgC = (await sb.from("project_meetings").select("title,next_meeting").eq("company_id", cid).not("next_meeting", "is", null).gte("next_meeting", fromStr).lte("next_meeting", toStr)).data || [];
+    mtgC.forEach(function (x) { push(x.next_meeting, "Next meeting: " + (x.title || ""), "rfi", "doc.meetings"); });
     var certs = (await sb.from("certifications").select("name,expiry_date, hr_employees(name)").eq("company_id", cid).not("expiry_date", "is", null).gte("expiry_date", fromStr).lte("expiry_date", toStr)).data || [];
     certs.forEach(function (c) { push(c.expiry_date, "Cert expires: " + (c.name || "") + (c.hr_employees ? " (" + c.hr_employees.name + ")" : ""), "cert", "hr.certs"); });
     var invs = (await sb.from("invoices").select("number,due_date,move_type,state,amount_residual").eq("company_id", cid).eq("state", "posted").eq("move_type", "out_invoice").gt("amount_residual", 0.005).not("due_date", "is", null).gte("due_date", fromStr).lte("due_date", toStr)).data || [];
@@ -22885,6 +22895,8 @@
     submittal: { label: "Submittal", table: "submittals", name: "number" },
     rfi: { label: "RFI", table: "rfis", name: "number" },
     ncr: { label: "NCR", table: "ncrs", name: "client_ref" },
+    letter: { label: "Letter / notice", table: "letters", name: "ref" },
+    meeting: { label: "Meeting", table: "project_meetings", name: "number" },
     snag: { label: "Snag", table: "snags", name: "number" },
     tender: { label: "Tender", table: "tenders", name: "number" },
     applicant: { label: "Applicant", table: "applicants", name: "name" },
@@ -22940,6 +22952,8 @@
     if (entity === "submittal") return renderSubmittalForm(id);
     if (entity === "rfi") return renderRfiForm(id);
     if (entity === "ncr") return renderNcrForm(id);
+    if (entity === "letter") return renderLetterForm(id);
+    if (entity === "meeting") return renderMeetingForm(id);
     if (entity === "tender") return openRecord("tender", id);
     if (entity === "applicant") return renderApplicantForm(id);
     if (entity === "employee") return openRecord("employee", id);
@@ -23259,7 +23273,7 @@
     var due = ncrDue(r);
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
-      '<div class="o-sheet"><div class="o-title"><input id="nc-title" value="' + esc(r.title || "") + '" placeholder="What the NCR is about"></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="nc-title" style="max-width:none" value="' + esc(r.title || "") + '" placeholder="What the NCR is about"></div>' +
       (due ? '<div class="sub" style="margin:-2px 0 8px">' + (st === "open" ? "Our response is due " : "The corrective action is due ") + '<b>' + esc(due) + '</b>' + (ncrIsLate(r) ? ' <span class="ob-flag">late</span>' : '') + '</div>' : '') +
       '<div class="o-groups"><div>' +
       fld("Their reference", '<input id="nc-ref" value="' + esc(r.client_ref || "") + '" placeholder="e.g. NCR-AR-14-A">', "The number printed on the NCR. Emails whose subject carries it are linked here.") +
@@ -23321,6 +23335,261 @@
     act("nc-wd", { status: "withdrawn" }, "Marked withdrawn");
     act("nc-reopen", { status: "open", closed_date: null }, "Reopened");
     if (id !== "new") corrMount("ncr", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+
+  // ============================ LETTERS AND NOTICES (276) ============================
+  var LETTER_KIND = [["letter", "Letter"], ["notice", "Notice"], ["delay", "Notice of delay"], ["claim", "Claim"], ["instruction", "Instruction"], ["variation", "Variation"], ["guarantee", "Guarantee / bond"], ["payment", "Payment"], ["other", "Other"]];
+  function letterKindLabel(k) { return (LETTER_KIND.filter(function (x) { return x[0] === k; })[0] || [0, k || ""])[1]; }
+  function letterStatusBadge(r) {
+    var m = { open: [r.direction === "out" ? "Awaiting their reply" : "Reply owed", r.direction === "out" ? "var(--warn)" : "var(--bad)"], replied: ["Replied", "var(--good)"], closed: ["Closed", "var(--slate)"], no_reply: ["No reply needed", "var(--slate)"] }[r.status] || [r.status || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  // the date that is running: the time bar when it is closer, else our reply
+  function letterDue(r) {
+    if (!r || r.direction !== "in" || r.status !== "open" || !r.reply_required) return null;
+    if (r.time_bar && (!r.reply_due || r.time_bar < r.reply_due)) return r.time_bar;
+    return r.reply_due || null;
+  }
+  function letterIsLate(r) { var d = letterDue(r); return !!d && isOverdue(d); }
+  function cfgLetters() {
+    return {
+      title: "Letters and notices", pageSize: 100, table: "letters",
+      fetch: function () { return sb.from("letters").select("*, projects(name)").eq("company_id", S.company.id).order("letter_date", { ascending: false }).order("number", { ascending: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.ref, r.subject, r.from_party, r.to_party, r.contract_clause, r.summary, r.projects ? r.projects.name : ""].join(" "); },
+      columns: [
+        { label: "Reference", get: function (r) { return '<b>' + esc(r.ref || r.number || "/") + '</b>' + (r.ref && r.number ? '<div class="muted" style="font-size:11px">' + esc(r.number) + '</div>' : ''); } },
+        { label: "Subject", get: function (r) { return esc(r.subject || "") + '<div class="muted" style="font-size:11px">' + esc(letterKindLabel(r.kind)) + (r.contract_clause ? " · clause " + esc(r.contract_clause) : "") + '</div>'; } },
+        { label: "Way", get: function (r) { return r.direction === "out" ? "Sent" : "Received"; } },
+        { label: "Project", get: function (r) { return esc(r.projects ? r.projects.name : ""); } },
+        { label: "Date", get: function (r) { return '<span class="muted">' + esc(r.letter_date || "") + '</span>'; } },
+        { label: "Reply due", get: function (r) { var d = letterDue(r); if (!d) return '<span class="muted">-</span>'; return esc(d) + (r.time_bar === d ? ' <span class="muted" style="font-size:11px">time bar</span>' : '') + (letterIsLate(r) ? ' <span class="ob-flag">late</span>' : ''); } },
+        { label: "Status", get: function (r) { return letterStatusBadge(r); } }
+      ],
+      filters: [
+        { label: "Reply owed", test: function (r) { return r.direction === "in" && r.status === "open"; } },
+        { label: "Late", test: function (r) { return letterIsLate(r); } },
+        { label: "Awaiting their reply", test: function (r) { return r.direction === "out" && r.status === "open"; } },
+        { label: "Received", test: function (r) { return r.direction === "in"; } },
+        { label: "Sent", test: function (r) { return r.direction === "out"; } },
+        { label: "Claims and notices of delay", test: function (r) { return r.kind === "claim" || r.kind === "delay"; } },
+        { label: "Guarantees", test: function (r) { return r.kind === "guarantee"; } }
+      ],
+      groupBy: [{ label: "Project", get: function (r) { return r.projects ? r.projects.name : "None"; } }, { label: "Kind", get: function (r) { return letterKindLabel(r.kind); } }, { label: "Received or sent", get: function (r) { return r.direction === "out" ? "Sent" : "Received"; } }],
+      onOpen: function (r) { renderLetterForm(r.id); }, onNew: function () { renderLetterForm("new"); }
+    };
+  }
+  async function renderLetterForm(id, opts) {
+    opts = opts || {};
+    var parent = { action: "doc.letters", title: "Letters and notices" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var r = id === "new" ? Object.assign({ direction: "in", kind: "letter", letter_date: today(), reply_required: true, status: "open" }, opts.preset || {}) : (await sb.from("letters").select("*").eq("id", id).maybeSingle()).data;
+    if (!r) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This letter no longer exists.</div></div>'; return; }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var others = (await sb.from("letters").select("id,number,ref,subject,direction,letter_date").eq("company_id", S.company.id).order("letter_date", { ascending: false }).limit(500)).data || [];
+    var answers = id === "new" ? [] : ((await sb.from("letters").select("id,number,ref,subject,direction,letter_date").eq("in_reply_to", id).order("letter_date")).data || []);
+    bcTitle(id === "new" ? "New" : (r.ref || r.number || "Letter"));
+    var st = r.status || "open", dirIn = (r.direction || "in") === "in";
+    var btns = '<button class="pri" id="lt-save">Save</button><button id="lt-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("letters", id, "doc.letters", "letter") : "");
+    if (id !== "new" && dirIn) btns += '<button id="lt-reply">Write our reply</button>';
+    if (id !== "new" && st === "open") btns += '<button id="lt-replied">' + (dirIn ? "Mark replied" : "They replied") + '</button><button id="lt-close">Close</button>';
+    if (id !== "new" && st !== "open") btns += '<button id="lt-reopen">Reopen</button>';
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var projOpts = '<option value="">(none)</option>' + projs.map(function (p) { return '<option value="' + p.id + '"' + (r.project_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var partOpts = '<option value="">(none)</option>' + partners.map(function (p) { return '<option value="' + p.id + '"' + (r.partner_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var replyOpts = '<option value="">(none)</option>' + others.filter(function (o) { return o.id !== id; }).map(function (o) { return '<option value="' + o.id + '"' + (r.in_reply_to === o.id ? " selected" : "") + '>' + esc((o.ref || o.number || "") + " · " + (o.subject || "").slice(0, 60) + " (" + (o.letter_date || "") + ")") + '</option>'; }).join("");
+    var due = letterDue(r);
+    var ans = answers.length ? '<div class="sub" style="margin:-2px 0 8px">Answered by ' + answers.map(function (a) { return '<a href="#" class="lt-open" data-id="' + a.id + '">' + esc(a.ref || a.number) + '</a> (' + esc(a.letter_date || "") + ')'; }).join(", ") + '</div>' : '';
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div><div>' + (id !== "new" ? letterStatusBadge(r) : "") + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="lt-subject" style="max-width:none" value="' + esc(r.subject || "") + '" placeholder="Subject of the letter"></div>' +
+      (due ? '<div class="sub" style="margin:-2px 0 8px">' + (due === r.time_bar ? "The time bar falls on " : "Our reply is due ") + '<b>' + esc(due) + '</b>' + (letterIsLate(r) ? ' <span class="ob-flag">late</span>' : '') + '</div>' : '') + ans +
+      '<div class="o-groups"><div>' +
+      fld("Reference", '<input id="lt-ref" value="' + esc(r.ref || "") + '" placeholder="e.g. ACC-BEAC-LTR-1226-026-S-S000162">', "The reference printed on the letter. Emails whose subject carries it are linked here, and new letters in the same series are created from their email.") +
+      fld("Our number", '<input id="lt-num" value="' + esc(r.number || "") + '" disabled placeholder="given on save">', "Orbit's own register number.") +
+      fld("Received or sent", '<select id="lt-dir">' + opt([["in", "Received (written to us)"], ["out", "Sent (written by us)"]], r.direction || "in") + '</select>', "Received: a client, consultant or supplier wrote to us. Sent: we wrote it.") +
+      fld("Kind", '<select id="lt-kind">' + opt(LETTER_KIND, r.kind || "letter") + '</select>', "Notices of delay, claims and instructions usually have contract deadlines: say which so the list can filter them.") +
+      fld("Project", '<select id="lt-proj">' + projOpts + '</select>', "Which project it concerns.") +
+      fld("Contact", '<select id="lt-partner">' + partOpts + '</select>', "The company on the other side.") +
+      fld("From", '<input id="lt-from" value="' + esc(r.from_party || "") + '" placeholder="Who signed or sent it">', "The person or company that signed it.") +
+      fld("To", '<input id="lt-to" value="' + esc(r.to_party || "") + '" placeholder="Who it is addressed to">', "The person or company it is addressed to.") +
+      '</div><div>' +
+      fld("Letter date", '<input id="lt-date" type="date" value="' + (r.letter_date || today()) + '">', "The date printed on the letter.") +
+      fld("Reply needed", '<select id="lt-rr">' + opt([["1", "Yes"], ["0", "No"]], r.reply_required ? "1" : "0") + '</select>', "Received: we owe an answer. Sent: we are waiting for theirs.") +
+      fld("Reply due", '<input id="lt-rdue" type="date" value="' + (r.reply_due || "") + '">', "When our answer is due. Left blank on a received letter, 7 days after its date.") +
+      fld("Time bar", '<input id="lt-tbar" type="date" value="' + (r.time_bar || "") + '">', "The last day the contract allows to answer, dispute or claim (e.g. 28 days for a notice of claim). A reminder starts 3 days before.") +
+      fld("Replied on", '<input id="lt-rdate" type="date" value="' + (r.replied_date || "") + '">', "Filled in when it is marked replied.") +
+      fld("Contract clause", '<input id="lt-clause" value="' + esc(r.contract_clause || "") + '" placeholder="e.g. 20.1, Art. 14">', "The clause the letter relies on.") +
+      fld("In reply to", '<select id="lt-inrep">' + replyOpts + '</select>', "The letter this one answers. A sent letter marks the one it answers as replied.") +
+      fld("Cost impact", '<input id="lt-cost" type="number" step="0.01" value="' + (r.cost_impact == null ? "" : r.cost_impact) + '">', "Money claimed or at stake, if known. It posts nothing.") +
+      fld("Time impact (days)", '<input id="lt-days" type="number" step="1" value="' + (r.time_impact_days == null ? "" : r.time_impact_days) + '">', "Extension or delay in days, if the letter states one.") +
+      '</div></div>' +
+      fld("What it says", '<textarea id="lt-sum" rows="3" style="width:100%;font:inherit" placeholder="Short summary of the letter">' + esc(r.summary || "") + '</textarea>') +
+      fld("Our position", '<textarea id="lt-pos" rows="3" style="width:100%;font:inherit" placeholder="How we answered, or will answer, and why">' + esc(r.our_position || "") + '</textarea>') +
+      '</div>';
+    document.getElementById("lt-discard").onclick = function () { go("doc.letters"); };
+    document.querySelectorAll(".lt-open").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); renderLetterForm(a.getAttribute("data-id")); }; });
+    async function persist(extra) {
+      var subject = (gv("lt-subject") || "").trim();
+      if (!subject) { toast("Enter the subject of the letter"); return null; }
+      if (!gv("lt-date")) { toast("Enter the date on the letter"); return null; }
+      var num = function (v, int) { return v === "" || v == null ? null : (int ? parseInt(v, 10) : Number(v)); };
+      var row = Object.assign({
+        subject: subject, ref: (gv("lt-ref") || "").trim() || null, direction: gv("lt-dir") || "in", kind: gv("lt-kind") || "letter",
+        project_id: gv("lt-proj") || null, partner_id: gv("lt-partner") || null, from_party: (gv("lt-from") || "").trim() || null, to_party: (gv("lt-to") || "").trim() || null,
+        letter_date: gv("lt-date"), reply_required: gv("lt-rr") === "1", reply_due: gv("lt-rdue") || null, time_bar: gv("lt-tbar") || null,
+        replied_date: gv("lt-rdate") || null, contract_clause: (gv("lt-clause") || "").trim() || null, in_reply_to: gv("lt-inrep") || null,
+        cost_impact: num(gv("lt-cost")), time_impact_days: num(gv("lt-days"), true),
+        summary: (document.getElementById("lt-sum") || {}).value || "", our_position: (document.getElementById("lt-pos") || {}).value || ""
+      }, extra || {});
+      var sid = id;
+      var dupMsg = function (e) { return /letters_company_ref_uq|duplicate/i.test(errMsg(e)) ? "A letter with that reference is already in the register" : errMsg(e); };
+      if (id === "new") {
+        row.company_id = S.company.id; row.status = row.status || "open"; row.number = await nextDocNumber("letters", "LTR");
+        var ins = await sb.from("letters").insert(row).select("id").single();
+        if (ins.error) { toast(dupMsg(ins.error)); return null; }
+        sid = ins.data.id;
+      } else {
+        var up = await sb.from("letters").update(row).eq("id", id);
+        if (up.error) { toast(dupMsg(up.error)); return null; }
+      }
+      return sid;
+    }
+    function act(btnId, extra, msg) {
+      var b = document.getElementById(btnId); if (!b) return;
+      b.onclick = async function () { var sid = await persist(extra); if (sid) { toast(msg); renderLetterForm(sid); } };
+    }
+    document.getElementById("lt-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderLetterForm(sid); } };
+    act("lt-replied", { status: "replied" }, "Marked replied");
+    act("lt-close", { status: "closed" }, "Closed");
+    act("lt-reopen", { status: "open", replied_date: null }, "Reopened");
+    var rb = document.getElementById("lt-reply");
+    if (rb) rb.onclick = async function () {
+      var sid = await persist(); if (!sid) return;
+      renderLetterForm("new", { preset: { direction: "out", kind: r.kind === "claim" || r.kind === "delay" ? r.kind : "letter", in_reply_to: sid, project_id: gv("lt-proj") || r.project_id, partner_id: gv("lt-partner") || r.partner_id, to_party: gv("lt-from") || r.from_party, from_party: gv("lt-to") || r.to_party, subject: "Reply to " + ((gv("lt-ref") || "").trim() || r.number || "") + ": " + (gv("lt-subject") || ""), reply_required: false, status: "no_reply" } });
+    };
+    if (id !== "new") corrMount("letter", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+
+  // ============================ MINUTES OF MEETING (276) ============================
+  var MEETING_KIND = [["progress", "Progress meeting"], ["site", "Site meeting"], ["coordination", "Coordination"], ["design", "Design / technical"], ["client", "Client meeting"], ["supplier", "Supplier meeting"], ["internal", "Internal"], ["other", "Other"]];
+  function meetingStatusBadge(s) {
+    var m = { draft: ["Draft", "var(--warn)"], issued: ["Issued", "var(--good)"], agreed: ["Agreed", "var(--slate)"] }[s] || [s || "", "var(--slate)"];
+    return docBadge(m[0], m[1]);
+  }
+  function cfgMeetings() {
+    return {
+      title: "Minutes of meeting", pageSize: 100, table: "project_meetings",
+      fetch: function () { return sb.from("project_meetings").select("*, projects(name), project_meeting_actions(status,due_date)").eq("company_id", S.company.id).order("held_on", { ascending: false }).then(function (r) { return r.data || []; }); },
+      searchText: function (r) { return [r.number, r.title, r.location, r.attendees, r.minutes, r.projects ? r.projects.name : ""].join(" "); },
+      columns: [
+        { label: "Number", get: function (r) { return '<b>' + esc(r.number || "/") + '</b>'; } },
+        { label: "Meeting", get: function (r) { return esc(r.title || "") + '<div class="muted" style="font-size:11px">' + esc((MEETING_KIND.filter(function (x) { return x[0] === r.kind; })[0] || [0, ""])[1]) + (r.location ? " · " + esc(r.location) : "") + '</div>'; } },
+        { label: "Project", get: function (r) { return esc(r.projects ? r.projects.name : ""); } },
+        { label: "Held on", get: function (r) { return '<span class="muted">' + esc(r.held_on || "") + '</span>'; } },
+        { label: "Open actions", get: function (r) { var a = (r.project_meeting_actions || []).filter(function (x) { return x.status === "open"; }); var late = a.filter(function (x) { return x.due_date && isOverdue(x.due_date); }).length; return a.length ? a.length + (late ? ' <span class="ob-flag">' + late + ' late</span>' : '') : '<span class="muted">-</span>'; } },
+        { label: "Status", get: function (r) { return meetingStatusBadge(r.status); } }
+      ],
+      filters: [
+        { label: "Open actions", test: function (r) { return (r.project_meeting_actions || []).some(function (x) { return x.status === "open"; }); } },
+        { label: "Late actions", test: function (r) { return (r.project_meeting_actions || []).some(function (x) { return x.status === "open" && x.due_date && isOverdue(x.due_date); }); } },
+        { label: "Draft", test: function (r) { return r.status === "draft"; } }
+      ],
+      groupBy: [{ label: "Project", get: function (r) { return r.projects ? r.projects.name : "None"; } }, { label: "Kind", get: function (r) { return (MEETING_KIND.filter(function (x) { return x[0] === r.kind; })[0] || [0, "Other"])[1]; } }],
+      onOpen: function (r) { renderMeetingForm(r.id); }, onNew: function () { renderMeetingForm("new"); }
+    };
+  }
+  async function renderMeetingForm(id) {
+    var parent = { action: "doc.meetings", title: "Minutes of meeting" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var m = id === "new" ? { kind: "progress", held_on: today(), status: "draft" } : (await sb.from("project_meetings").select("*, projects(name)").eq("id", id).maybeSingle()).data;
+    if (!m) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty">This meeting no longer exists.</div></div>'; return; }
+    var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (m.project_id && !projs.some(function (p) { return p.id === m.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", m.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
+    var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var acts = id === "new" ? [] : (await sb.from("project_meeting_actions").select("*").eq("meeting_id", id).order("sequence")).data || [];
+    bcTitle(id === "new" ? "New" : (m.number || "Meeting"));
+    var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
+    var projOpts = '<option value="">(none)</option>' + projs.map(function (p) { return '<option value="' + p.id + '"' + (m.project_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    var partOpts = '<option value="">(none)</option>' + partners.map(function (p) { return '<option value="' + p.id + '"' + (m.partner_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
+    function rowHtml(a) {
+      a = a || { status: "open" };
+      var late = a.status === "open" && a.due_date && isOverdue(a.due_date);
+      return '<tr data-id="' + esc(a.id || "") + '"><td><input class="ma-desc" aria-label="Action" value="' + esc(a.description || "") + '" placeholder="What has to be done"></td><td><input class="ma-own" aria-label="Who" value="' + esc(a.owner || "") + '" placeholder="Who" style="width:140px"></td><td><input class="ma-due" aria-label="By when" type="date" value="' + esc(a.due_date || "") + '"></td><td><select class="ma-st" aria-label="Status">' + opt([["open", "Open"], ["done", "Done"], ["dropped", "Dropped"]], a.status || "open") + '</select>' + (late ? ' <span class="ob-flag">late</span>' : '') + '</td><td><button class="ma-del u-xbtn" aria-label="Remove action">&times;</button></td></tr>';
+    }
+    var st = m.status || "draft";
+    var btns = '<button class="pri" id="mt-save">Save</button><button id="mt-discard">Discard</button>' + (id !== "new" ? '<button id="mt-print">Print</button>' : '') + (id !== "new" && canManageApp(S.app) ? formDelBtn("project_meetings", id, "doc.meetings", "meeting") : "");
+    if (id !== "new" && st === "draft") btns += '<button id="mt-issue">Issue minutes</button>';
+    if (id !== "new" && st === "issued") btns += '<button id="mt-agree">Agreed by all</button>';
+    if (id !== "new" && st !== "draft") btns += '<button id="mt-draft">Back to draft</button>';
+    var at = ["draft", "issued", "agreed"].indexOf(st);
+    var stages = '<div class="o-stages">' + [["draft", "Draft"], ["issued", "Issued"], ["agreed", "Agreed"]].map(function (s, i) { return '<span class="st ' + (i === at ? "on" : (i < at ? "done" : "")) + '">' + s[1] + '</span>'; }).join("") + '</div>';
+    document.querySelector(".o-form").innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="mt-title" value="' + esc(m.title || "") + '" placeholder="e.g. Weekly progress meeting no. 12"></div>' +
+      '<div class="o-groups"><div>' +
+      fld("Number", '<input value="' + esc(m.number || "") + '" disabled placeholder="given on save">', "Orbit's own number for the minutes.") +
+      fld("Kind", '<select id="mt-kind">' + opt(MEETING_KIND, m.kind || "progress") + '</select>') +
+      fld("Project", '<select id="mt-proj">' + projOpts + '</select>', "Which project it concerns.") +
+      fld("Contact", '<select id="mt-partner">' + partOpts + '</select>', "The other company at the meeting, if one.") +
+      fld("Location", '<input id="mt-loc" value="' + esc(m.location || "") + '" placeholder="e.g. Site office, Microsoft Teams">') +
+      '</div><div>' +
+      fld("Held on", '<input id="mt-date" type="date" value="' + (m.held_on || today()) + '">') +
+      fld("Next meeting", '<input id="mt-next" type="date" value="' + (m.next_meeting || "") + '">', "Shown on the calendar.") +
+      (m.issued_on ? fld("Issued on", '<input value="' + esc(m.issued_on) + '" disabled>') : '') +
+      fld("Attendees", '<textarea id="mt-att" rows="3" style="width:100%;font:inherit" placeholder="One per line: name, company, role">' + esc(m.attendees || "") + '</textarea>') +
+      '</div></div>' +
+      fld("Agenda", '<textarea id="mt-agenda" rows="3" style="width:100%;font:inherit" placeholder="Points to discuss">' + esc(m.agenda || "") + '</textarea>') +
+      fld("Minutes", '<textarea id="mt-min" rows="6" style="width:100%;font:inherit" placeholder="What was discussed and agreed, point by point">' + esc(m.minutes || "") + '</textarea>') +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Actions</div></div><div class="o-nb-pg"><table class="o-lines"><thead><tr><th>Action</th><th>Who</th><th>By when</th><th>Status</th><th></th></tr></thead><tbody id="mt-lines">' + (acts.length ? acts.map(rowHtml).join("") : rowHtml()) + '</tbody></table><button id="mt-add" class="o-addln">+ Add action</button></div></div>' +
+      '</div>';
+    document.getElementById("mt-discard").onclick = function () { go("doc.meetings"); };
+    function wireDel() { document.querySelectorAll("#mt-lines .ma-del").forEach(function (b) { b.onclick = function () { b.closest("tr").remove(); }; }); }
+    wireDel();
+    document.getElementById("mt-add").onclick = function () { document.getElementById("mt-lines").insertAdjacentHTML("beforeend", rowHtml()); wireDel(); };
+    function readActs() { return [].map.call(document.querySelectorAll("#mt-lines tr"), function (tr, i) { return { id: tr.getAttribute("data-id") || null, description: ((tr.querySelector(".ma-desc") || {}).value || "").trim(), owner: ((tr.querySelector(".ma-own") || {}).value || "").trim() || null, due_date: (tr.querySelector(".ma-due") || {}).value || null, status: (tr.querySelector(".ma-st") || {}).value || "open", sequence: (i + 1) * 10 }; }).filter(function (a) { return a.description; }); }
+    async function persist(extra) {
+      var title = (gv("mt-title") || "").trim();
+      if (!title) { toast("Give the meeting a title"); return null; }
+      if (!gv("mt-date")) { toast("Enter the date the meeting was held"); return null; }
+      var row = Object.assign({ title: title, kind: gv("mt-kind") || "progress", project_id: gv("mt-proj") || null, partner_id: gv("mt-partner") || null, location: (gv("mt-loc") || "").trim() || null, held_on: gv("mt-date"), next_meeting: gv("mt-next") || null, attendees: (document.getElementById("mt-att") || {}).value || "", agenda: (document.getElementById("mt-agenda") || {}).value || "", minutes: (document.getElementById("mt-min") || {}).value || "" }, extra || {});
+      var sid = id;
+      if (id === "new") { row.company_id = S.company.id; row.number = await nextDocNumber("project_meetings", "MOM"); var ins = await sb.from("project_meetings").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
+      else { var up = await sb.from("project_meetings").update(row).eq("id", id); if (up.error) { toast("Save failed"); return null; } }
+      var list = readActs(), keep = list.filter(function (a) { return a.id; }).map(function (a) { return a.id; });
+      var gone = acts.filter(function (a) { return keep.indexOf(a.id) < 0; }).map(function (a) { return a.id; });
+      if (gone.length) { var dr = await sb.from("project_meeting_actions").delete().in("id", gone); if (dr.error) { toast(errMsg(dr.error)); return null; } }
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i], body = { description: a.description, owner: a.owner, due_date: a.due_date, status: a.status, sequence: a.sequence };
+        var res = a.id ? await sb.from("project_meeting_actions").update(body).eq("id", a.id) : await sb.from("project_meeting_actions").insert(Object.assign(body, { company_id: S.company.id, meeting_id: sid }));
+        if (res.error) { toast(errMsg(res.error)); return null; }
+      }
+      return sid;
+    }
+    function act(btnId, extra, msg) { var b = document.getElementById(btnId); if (!b) return; b.onclick = async function () { var sid = await persist(extra); if (sid) { toast(msg); renderMeetingForm(sid); } }; }
+    document.getElementById("mt-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderMeetingForm(sid); } };
+    act("mt-issue", { status: "issued" }, "Minutes issued");
+    act("mt-agree", { status: "agreed" }, "Marked agreed");
+    act("mt-draft", { status: "draft" }, "Back to draft");
+    var pb = document.getElementById("mt-print"); if (pb) pb.onclick = function () { printMeeting(m, readActs(), m.projects ? m.projects.name : ""); };
+    if (id !== "new") corrMount("meeting", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
+  }
+  function printMeeting(m, acts, projName) {
+    var pre = function (t) { return '<div class="ptermsb" style="white-space:pre-wrap">' + esc(t) + '</div>'; };
+    var body = acts.map(function (a, i) { return '<tr><td class="r">' + (i + 1) + '</td><td>' + esc(a.description) + '</td><td>' + esc(a.owner || "") + '</td><td>' + esc(a.due_date || "") + '</td><td>' + esc(a.status === "done" ? "Done" : a.status === "dropped" ? "Dropped" : "Open") + '</td></tr>'; }).join("");
+    var html = '<div class="pinv">' + pdocHead("Minutes of meeting", m.number || "Draft") +
+      '<div class="pmeta"><div><div class="pl">Meeting</div><div class="pv">' + esc(m.title || "") + '</div>' + (projName ? '<div class="pl u-mt8">Project</div><div class="pv">' + esc(projName) + '</div>' : '') + '</div>' +
+      '<div><div class="pl">Held on</div><div class="pv">' + esc(m.held_on || "") + '</div>' + (m.location ? '<div class="pl">Location</div><div class="pv">' + esc(m.location) + '</div>' : '') + (m.next_meeting ? '<div class="pl">Next meeting</div><div class="pv">' + esc(m.next_meeting) + '</div>' : '') + '</div></div>' +
+      (m.attendees ? '<div class="pterms"><div class="ptermsh">Attendees</div>' + pre(m.attendees) + '</div>' : '') +
+      (m.agenda ? '<div class="pterms"><div class="ptermsh">Agenda</div>' + pre(m.agenda) + '</div>' : '') +
+      (m.minutes ? '<div class="pterms"><div class="ptermsh">Minutes</div>' + pre(m.minutes) + '</div>' : '') +
+      '<table class="' + pdocTableClass() + '"><thead><tr><th class="r">#</th><th>Action</th><th>Who</th><th>By when</th><th>Status</th></tr></thead><tbody>' + (body || '<tr><td colspan="5">No actions recorded</td></tr>') + '</tbody></table>' +
+      pdocSign([["Prepared by", "For " + pfDisplayName(printTplData())], ["Agreed by", "Name, signature and date"]]) +
+      pdocFoot() + '</div>';
+    pdocPrint(html, { party: projName || "", draft: m.status === "draft" });
   }
 
   function cfgTransmittals() {
