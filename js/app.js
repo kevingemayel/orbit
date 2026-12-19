@@ -20270,10 +20270,11 @@
   }
 
   // ============================ DOCUMENT CONTROL (submittals / RFIs / transmittals) ============================
+  var SUBMITTAL_CODES = [["A", "Approved"], ["B", "Approved as noted"], ["C", "Revise and resubmit"], ["D", "Not approved"]];
   var SUBMITTAL_TYPES = [["shop_drawing", "Shop drawing"], ["material_approval", "Material approval"], ["sample", "Sample"], ["method_statement", "Method statement"], ["other", "Other"]];
   function subTypeLabel(t) { var m = SUBMITTAL_TYPES.filter(function (x) { return x[0] === t; })[0]; return m ? m[1] : t; }
   function docBadge(text, color) { return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:var(--r-sm);background:' + color + ';color:#fff;white-space:nowrap">' + esc(text) + '</span>'; }
-  function subStatusBadge(s) { var m = { draft: ["Draft", "var(--slate)"], submitted: ["Submitted", "var(--warn)"], approved: ["Approved", "var(--good)"], approved_comments: ["Approved w/ comments", "var(--good)"], rejected: ["Rejected", "var(--bad)"], superseded: ["Superseded", "var(--slate)"] }[s] || [s, "var(--slate)"]; return docBadge(m[0], m[1]); }
+  function subStatusBadge(s) { var m = { draft: ["Draft", "var(--slate)"], submitted: ["Submitted", "var(--warn)"], approved: ["Approved", "var(--good)"], approved_comments: ["Approved as noted", "var(--good)"], revise_resubmit: ["Revise & resubmit", "var(--warn)"], rejected: ["Rejected", "var(--bad)"], superseded: ["Superseded", "var(--slate)"] }[s] || [s, "var(--slate)"]; return docBadge(m[0], m[1]); }
   function rfiStatusBadge(s) { var m = { open: ["Open", "var(--warn)"], answered: ["Answered", "var(--good)"], closed: ["Closed", "var(--slate)"] }[s] || [s, "var(--slate)"]; return docBadge(m[0], m[1]); }
   function nextRev(r) { r = String(r || "A"); if (/^[A-Za-z]$/.test(r)) return String.fromCharCode(r.toUpperCase().charCodeAt(0) + 1); var n = parseInt(r, 10); return isNaN(n) ? r + "'" : (n + 1) + ""; }
   async function nextDocNumber(table, prefix) {
@@ -23175,11 +23176,17 @@
     if (host) host.appendChild(div); else anchor.parentNode.insertBefore(div, anchor.nextSibling);
     div.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
   }
+  // late: waiting on the consultant past the due date, or a C/D answer not resubmitted by its date
+  function subOverdue(s) {
+    if (s.status === "submitted" || s.status === "draft") return isOverdue(s.due_date);
+    if (s.status === "revise_resubmit" || s.status === "rejected") return isOverdue(s.resubmit_due);
+    return false;
+  }
   function cfgSubmittals() {
     return {
       title: "Submittals", pageSize: 80,
       fetch: function () { return sb.from("submittals").select("*, projects(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
-      searchText: function (s) { return (s.number || "") + " " + (s.title || "") + " " + (s.consultant || "") + " " + (s.projects ? s.projects.name : ""); },
+      searchText: function (s) { return (s.number || "") + " " + (s.title || "") + " " + (s.consultant || "") + " " + (s.ref || "") + " " + (s.client_ref || "") + " " + (s.projects ? s.projects.name : ""); },
       columns: [
         { label: "Number", get: function (s) { return '<b>' + esc(s.number || "/") + '</b>'; } },
         { label: "Title", get: function (s) { return esc(s.title); } },
@@ -23187,13 +23194,16 @@
         { label: "Rev", get: function (s) { return esc(s.revision || ""); } },
         { label: "Project", get: function (s) { return esc(s.projects ? s.projects.name : ""); } },
         { label: "Consultant", get: function (s) { return esc(s.consultant || ""); } },
-        { label: "Status", get: function (s) { return subStatusBadge(s.status) + (isOverdue(s.due_date) && ["approved", "approved_comments", "superseded"].indexOf(s.status) < 0 ? ' <span class="ob-flag">overdue</span>' : ''); } }
+        { label: "Consultant's number", get: function (s) { return esc(s.client_ref || ""); } },
+        { label: "Code", get: function (s) { return s.response_code ? '<b>' + esc(s.response_code) + '</b>' : ""; } },
+        { label: "Status", get: function (s) { return subStatusBadge(s.status) + (subOverdue(s) ? ' <span class="ob-flag">overdue</span>' : ''); } }
       ],
       filters: [
-        { label: "Open", test: function (s) { return ["approved", "superseded", "rejected"].indexOf(s.status) < 0; } },
+        { label: "Open", test: function (s) { return ["approved", "approved_comments", "superseded"].indexOf(s.status) < 0; } },
         { label: "Approved", test: function (s) { return s.status === "approved" || s.status === "approved_comments"; } },
-        { label: "Rejected", test: function (s) { return s.status === "rejected"; } },
-        { label: "Overdue", test: function (s) { return isOverdue(s.due_date) && ["approved", "approved_comments", "superseded"].indexOf(s.status) < 0; } }
+        { label: "Revise & resubmit", test: function (s) { return s.status === "revise_resubmit"; } },
+        { label: "Not approved", test: function (s) { return s.status === "rejected"; } },
+        { label: "Overdue", test: function (s) { return subOverdue(s); } }
       ],
       groupBy: [{ label: "Project", get: function (s) { return s.projects ? s.projects.name : "None"; } }, { label: "Type", get: function (s) { return subTypeLabel(s.doc_type); } }, { label: "Status", get: function (s) { return s.status; } }],
       onOpen: function (s) { renderSubmittalForm(s.id); }, onNew: function () { renderSubmittalForm("new"); }
@@ -23210,10 +23220,10 @@
     var btns = (terminal ? "" : '<button class="pri" id="sm-save">Save</button><button id="sm-discard">Discard</button>') + (id !== "new" && canManageApp(S.app) ? formDelBtn("submittals", id, "doc.subs", "submittal") : "");
     if (id !== "new") {
       if (st === "draft") btns += '<button id="sm-submit">Submit to consultant</button>';
-      if (st === "submitted") btns += '<button id="sm-approve">Approve</button><button id="sm-approvec">Approve w/ comments</button><button id="sm-reject">Reject</button>';
-      if (["approved", "approved_comments", "rejected"].indexOf(st) >= 0) btns += '<button id="sm-rev">New revision</button>';
+      if (st === "submitted") btns += '<button id="sm-approve">Approve (A)</button><button id="sm-approvec">Approved as noted (B)</button><button id="sm-resub">Revise &amp; resubmit (C)</button><button id="sm-reject">Not approved (D)</button>';
+      if (["approved", "approved_comments", "revise_resubmit", "rejected"].indexOf(st) >= 0) btns += '<button id="sm-rev">New revision</button>';
     }
-    var stages = '<div class="o-stages"><span class="st ' + (st === "draft" ? "on" : "done") + '">Draft</span><span class="st ' + (st === "submitted" ? "on" : (["approved", "approved_comments", "rejected", "superseded"].indexOf(st) >= 0 ? "done" : "")) + '">Submitted</span><span class="st ' + (["approved", "approved_comments"].indexOf(st) >= 0 ? "on" : "") + '">' + (st === "rejected" ? "Rejected" : "Approved") + '</span></div>';
+    var stages = '<div class="o-stages"><span class="st ' + (st === "draft" ? "on" : "done") + '">Draft</span><span class="st ' + (st === "submitted" ? "on" : (["approved", "approved_comments", "revise_resubmit", "rejected", "superseded"].indexOf(st) >= 0 ? "done" : "")) + '">Submitted</span><span class="st ' + (["approved", "approved_comments", "revise_resubmit", "rejected"].indexOf(st) >= 0 ? "on" : "") + '">' + (st === "rejected" ? "Not approved" : st === "revise_resubmit" ? "Revise &amp; resubmit" : "Approved") + '</span></div>';
     var typeOpts = SUBMITTAL_TYPES.map(function (x) { return '<option value="' + x[0] + '"' + (s.doc_type === x[0] ? " selected" : "") + '>' + x[1] + '</option>'; }).join("");
     var projOpts = '<option value="">(none)</option>' + projs.map(function (p) { return '<option value="' + p.id + '"' + (s.project_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
     document.querySelector(".o-form").innerHTML =
@@ -23228,14 +23238,24 @@
       fld("Consultant", '<input id="sm-cons" value="' + esc(s.consultant || "") + '"' + dis + ' placeholder="Reviewing consultant">', "Who reviews and approves it.") +
       fld("Due date", '<input id="sm-due" type="date" value="' + (s.due_date || "") + '"' + dis + '>', "When you need the response by.") +
       fld("Submitted", '<span class="v">' + esc(s.submitted_date || "-") + '</span>') +
-      fld("Response", '<span class="v">' + esc(s.response_date || "-") + '</span>') +
+      fld("Response", '<span class="v">' + esc(s.response_date ? pdocDate(s.response_date) : "-") + '</span>', "The date the consultant answered. Set when a code is recorded.") +
       '</div></div>' +
-      fld("Notes", '<textarea id="sm-notes" rows="2"' + dis + '>' + esc(s.notes || "") + '</textarea>') +
+      '<div class="o-cf-head" style="margin-top:14px">Consultant\'s response</div>' +
+      '<div class="o-groups"><div>' +
+      fld("Code", '<select id="sm-code"' + dis + '><option value="">(no answer yet)</option>' + SUBMITTAL_CODES.map(function (c) { return '<option value="' + c[0] + '"' + (s.response_code === c[0] ? " selected" : "") + '>' + c[0] + ' - ' + c[1] + '</option>'; }).join("") + '</select>', "The consultant's answer. A Approved, B Approved as noted, C Revise and resubmit, D Not approved. Choosing a code and saving sets the status and the response date; C and D also set a resubmit date 7 days later.") +
+      fld("Consultant's number", '<input id="sm-cref" value="' + esc(s.client_ref || "") + '"' + dis + ' placeholder="e.g. LAULAB-PMRC-SDS-A-079">', "The number the main contractor or consultant gave this submittal. Emails that quote it are linked here, and a reply that returns the file as ...-A.pdf (or says it is approved) records the code by itself.") +
+      fld("Reviewer", '<input id="sm-revw" value="' + esc(s.reviewer || "") + '"' + dis + '>', "Who signed the answer.") +
+      '</div><div>' +
+      fld("Response ref", '<input id="sm-rref" value="' + esc(s.response_ref || "") + '"' + dis + '>', "The consultant's letter, transmittal or returned file name.") +
+      fld("Resubmit by", '<input id="sm-rdue" type="date" value="' + (s.resubmit_due || "") + '"' + dis + '>', "For C and D: when the revised submittal is due. Filled with 7 days after the response; change it to the date the consultant gave.") +
+      '</div></div>' +
+      fld("Comments", '<textarea id="sm-rcom" rows="2"' + dis + '>' + esc(s.response_comments || "") + '</textarea>', "The consultant's comments to address in the next revision.") +
+      fld("Notes", '<textarea id="sm-notes" rows="2"' + dis + '>' + esc(s.notes || "") + '</textarea>', "Your own notes on this submittal.") +
       '</div>';
     var db = document.getElementById("sm-discard"); if (db) db.onclick = function () { go("doc.subs"); };
     async function persist(extra) {
       var smTitle = gv("sm-title"); if (!smTitle || !smTitle.trim()) { toast("Give the submittal a title"); return null; }
-      var row = Object.assign({ title: smTitle.trim(), project_id: (document.getElementById("sm-proj") || {}).value || null, doc_type: (document.getElementById("sm-type") || {}).value || "shop_drawing", revision: gv("sm-rev-in") || "A", ref: gv("sm-ref"), consultant: gv("sm-cons"), due_date: gv("sm-due") || null, notes: (document.getElementById("sm-notes") || {}).value || "" }, extra || {});
+      var row = Object.assign({ title: smTitle.trim(), project_id: (document.getElementById("sm-proj") || {}).value || null, doc_type: (document.getElementById("sm-type") || {}).value || "shop_drawing", revision: gv("sm-rev-in") || "A", ref: gv("sm-ref"), consultant: gv("sm-cons"), due_date: gv("sm-due") || null, notes: (document.getElementById("sm-notes") || {}).value || "", response_code: gv("sm-code") || null, client_ref: gv("sm-cref") || null, reviewer: gv("sm-revw") || null, response_ref: gv("sm-rref") || null, resubmit_due: gv("sm-rdue") || null, response_comments: (document.getElementById("sm-rcom") || {}).value || null }, extra || {});
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.status = "draft"; row.number = await nextDocNumber("submittals", "SUB"); var ins = await sb.from("submittals").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("submittals").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
@@ -23251,17 +23271,19 @@
       var sid = await persist(); if (!sid) return;
       var _mg = await approvalGate("submittal", sid, gv("sm-title") || "Submittal", 0, "doc.subs");
       if (_mg === "blocked") { renderSubmittalForm(sid); return; }
-      if ((await sb.from("submittals").update({ status: "approved", response_date: today() }).eq("id", sid)).error) { toast("Save failed"); return; }
+      if ((await sb.from("submittals").update({ response_code: "A", status: "approved", response_date: today() }).eq("id", sid)).error) { toast("Save failed"); return; }
       toast("Approved"); renderSubmittalForm(sid);
     };
-    wire("sm-approvec", { status: "approved_comments", response_date: today() }, "Approved with comments");
-    wire("sm-reject", { status: "rejected", response_date: today() }, "Rejected");
+    wire("sm-approvec", { response_code: "B", status: "approved_comments", response_date: today() }, "Approved as noted (B)");
+    wire("sm-resub", { response_code: "C", status: "revise_resubmit", response_date: today() }, "Revise and resubmit (C)");
+    wire("sm-reject", { response_code: "D", status: "rejected", response_date: today() }, "Not approved (D)");
     var rv = document.getElementById("sm-rev"); if (rv) rv.onclick = async function () {
       await persist({ status: "superseded" });
-      var copy = { company_id: S.company.id, project_id: (document.getElementById("sm-proj") || {}).value || null, title: gv("sm-title") || "Submittal", doc_type: (document.getElementById("sm-type") || {}).value, revision: nextRev(gv("sm-rev-in")), ref: gv("sm-ref"), consultant: gv("sm-cons"), status: "draft", number: await nextDocNumber("submittals", "SUB") };
+      var copy = { company_id: S.company.id, project_id: (document.getElementById("sm-proj") || {}).value || null, title: gv("sm-title") || "Submittal", doc_type: (document.getElementById("sm-type") || {}).value, revision: nextRev(gv("sm-rev-in")), ref: gv("sm-ref"), consultant: gv("sm-cons"), client_ref: gv("sm-cref") || null, reviewer: gv("sm-revw") || null, notes: gv("sm-rcom") ? "Comments to address (previous revision): " + gv("sm-rcom") : null, status: "draft", number: await nextDocNumber("submittals", "SUB") };
       var ins = await sb.from("submittals").insert(copy).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return; }
       toast("New revision " + copy.revision + " created"); renderSubmittalForm(ins.data.id);
     };
+    if (id !== "new") corrMount("submittal", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
   function cfgRfis() {
