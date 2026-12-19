@@ -264,7 +264,12 @@
   // the heading shown for a column: a renamed heading (Rename heading in the column menu, or a shared layout) or its own label
   function colLabel(c, i) { var l = L && L.cols && L.cols.labels; return (l && l[colKey(c, i)]) || (c && c.label) || ""; }
   // A column can start hidden (c.hide) until the person shows it; the saved preference wins either way.
-  function colHidden(c, i) { var h = (L && L.cols && L.cols.hidden) || {}, k = colKey(c, i); return h[k] == null ? !!(c && c.hide) : !!h[k]; }
+  // c.hideLike: a column added later shows or hides with the column it belongs beside (an address's District with its State)
+  function colHidden(c, i) {
+    var h = (L && L.cols && L.cols.hidden) || {}, k = colKey(c, i);
+    if (h[k] == null && c && c.hideLike && L && L.cfg) { var j = L.cfg.columns.map(function (x) { return x.label; }).indexOf(c.hideLike); if (j >= 0 && j !== i) return colHidden(L.cfg.columns[j], j); }
+    return h[k] == null ? !!(c && c.hide) : !!h[k];
+  }
   var STMT_PRESET_PARTNER = null; // one-shot: preselect this partner when the statement screen next opens
   var FIXED_APP_THEMES = ["spacework", "corporate", "blue", "pink"];
   // Eight themes became three. Anyone carrying one of the old five is moved to
@@ -6258,7 +6263,9 @@
   // cp.base is the shared layout as it was taken, to tell their own changes apart.
   function layoutAdopt(key, cp, fresh) {
     var sl = sharedLayout(key); if (!sl || cp.sv === sl.v) return;
-    var base = fresh ? null : cp.base;
+    // a browser that took the previous version before it kept its own copy can still tell its own changes
+    // apart: the shared layout carries the version it replaced (prev)
+    var base = fresh ? null : (cp.base || (sl.prev && sl.prev.v === cp.sv ? sl.prev : null));
     ["hidden", "width", "labels", "hc"].forEach(function (f) {
       var mine = cp[f] || {}, was = (base && base[f]) || {}, out = Object.assign({}, sl[f] || {});
       if (base) Object.keys(mine).forEach(function (k) { if (mine[k] !== was[k]) out[k] = mine[k]; });
@@ -6279,7 +6286,9 @@
     if (L.cols.freeze != null) lay.freeze = L.cols.freeze;
     var cur = await sb.from("companies").select("profile").eq("id", S.company.id).maybeSingle();
     if (cur.error) { toast(errMsg(cur.error)); return; }
-    var prof = (cur.data && cur.data.profile) || {}; prof.list_layouts = prof.list_layouts || {}; prof.list_layouts[L.key] = lay;
+    var prof = (cur.data && cur.data.profile) || {}; prof.list_layouts = prof.list_layouts || {};
+    var was = prof.list_layouts[L.key]; if (was && was.v) { lay.prev = Object.assign({}, was); delete lay.prev.prev; }   // lets browsers keep their own changes
+    prof.list_layouts[L.key] = lay;
     var r = await sb.from("companies").update({ profile: prof }).eq("id", S.company.id);
     if (r.error) { toast("Could not share the layout: " + errMsg(r.error)); return; }
     S.company.profile = prof; L.cols.sv = lay.v;
@@ -6293,8 +6302,10 @@
     var ord = (L.cols && L.cols.order) || [];
     var all = cfg.columns.map(function (c, i) { return { c: c, i: i, k: colKey(c, i) }; });
     if (!ord.length) return all;
+    // a column the saved order does not know yet, but that names the column it belongs after (c.after), goes there
+    var pos = function (o) { var p = ord.indexOf(o.k); if (p < 0 && o.c.after) { var q = ord.indexOf("L:" + o.c.after); if (q >= 0) return q + 0.5; } return p; };
     return all.sort(function (a, b) {
-      var ka = ord.indexOf(a.k), kb = ord.indexOf(b.k);
+      var ka = pos(a), kb = pos(b);
       if (ka < 0 && kb < 0) return a.i - b.i;
       if (ka < 0) return 1;
       if (kb < 0) return -1;
@@ -12491,6 +12502,40 @@
 
   // ============================ PHONE (country code / area / number) ===========
   var PHONE_CC = [["+961", "Lebanon"], ["+971", "UAE"], ["+966", "Saudi Arabia"], ["+974", "Qatar"], ["+973", "Bahrain"], ["+965", "Kuwait"], ["+968", "Oman"], ["+962", "Jordan"], ["+963", "Syria"], ["+964", "Iraq"], ["+20", "Egypt"], ["+212", "Morocco"], ["+216", "Tunisia"], ["+218", "Libya"], ["+90", "Turkey"], ["+98", "Iran"], ["+1", "US / Canada"], ["+44", "UK"], ["+33", "France"], ["+49", "Germany"], ["+39", "Italy"], ["+34", "Spain"], ["+31", "Netherlands"], ["+41", "Switzerland"], ["+32", "Belgium"], ["+351", "Portugal"], ["+30", "Greece"], ["+7", "Russia"], ["+380", "Ukraine"], ["+91", "India"], ["+92", "Pakistan"], ["+86", "China"], ["+81", "Japan"], ["+82", "South Korea"], ["+65", "Singapore"], ["+60", "Malaysia"], ["+62", "Indonesia"], ["+63", "Philippines"], ["+61", "Australia"], ["+64", "New Zealand"], ["+27", "South Africa"], ["+234", "Nigeria"], ["+254", "Kenya"], ["+55", "Brazil"], ["+52", "Mexico"], ["+54", "Argentina"]];
+  // One way to write a phone number, by country: +961 3 123 456, +961 70 570 833, +966 54 551 1100.
+  // Reads what people type (70570833, 03/123456, 009613123456, +1 313...); a number it cannot place stays as typed.
+  // A plain 7 or 8 digit number is taken as Lebanese, the default of the forms this is used for.
+  var PHONE_CODES = null;
+  function phoneCodes() {
+    if (PHONE_CODES) return PHONE_CODES;
+    var set = {}; PHONE_CC.forEach(function (c) { set[c[0].replace(/\D/g, "")] = 1; });
+    ["1", "7", "20", "27", "30", "31", "32", "33", "34", "36", "39", "40", "41", "43", "44", "45", "46", "47", "48", "49", "51", "52", "53", "54", "55", "56", "57", "58", "60", "61", "62", "63", "64", "65", "66", "81", "82", "84", "86", "90", "91", "92", "93", "94", "95", "98",
+     "211", "212", "213", "216", "218", "220", "221", "223", "224", "225", "226", "227", "228", "229", "230", "231", "232", "233", "234", "235", "236", "237", "238", "240", "241", "242", "243", "244", "249", "250", "251", "252", "253", "254", "255", "256", "257", "258", "260", "261", "263", "264", "265", "266", "267", "268",
+     "351", "352", "353", "354", "355", "356", "357", "358", "359", "370", "371", "372", "373", "374", "375", "376", "377", "378", "380", "381", "382", "383", "385", "386", "387", "389", "420", "421", "880", "886", "960", "961", "962", "963", "964", "965", "966", "967", "968", "970", "971", "972", "973", "974", "975", "976", "977", "992", "993", "994", "995", "996", "998"].forEach(function (c) { set[c] = 1; });
+    PHONE_CODES = set; return set;
+  }
+  function phoneGroup(n) {
+    if (n.length <= 4) return n;
+    if (n.length === 8) return n.slice(0, 4) + " " + n.slice(4);
+    var out = []; while (n.length > 4) { out.push(n.slice(0, 3)); n = n.slice(3); } out.push(n); return out.join(" ");
+  }
+  function phoneTidy(raw) {
+    var t = String(raw == null ? "" : raw).trim(); if (!t) return "";
+    if (/[a-z]/i.test(t.replace(/ext\.?|x/gi, ""))) return t;   // words in it: leave it as written
+    var intl = /^(\+|00)/.test(t), d = t.replace(/\D/g, "");
+    if (intl && d.indexOf("00") === 0 && t.charAt(0) !== "+") d = d.slice(2);
+    var cc = "", nat = d, codes = phoneCodes();
+    if (!intl && (d.length === 8 || (d.length === 7 && /^[1-9]/.test(d)))) { cc = "961"; nat = d.replace(/^0/, ""); }
+    else if (intl || d.length >= 10) {
+      for (var l = 3; l >= 1; l--) { var c = d.slice(0, l); if (codes[c] && d.length - l >= 6 && d.length - l <= 12) { cc = c; nat = d.slice(l); break; } }
+      if (!cc) return t;
+      nat = nat.replace(/^0/, "");
+    } else return t;
+    var area;
+    if (cc === "961") area = /^(7\d|81)/.test(nat) && nat.length === 8 ? 2 : 1;
+    else area = cc === "1" ? 3 : nat.length >= 9 ? 2 : nat.length >= 8 ? 1 : 0;
+    return "+" + cc + " " + (area ? nat.slice(0, area) + " " : "") + phoneGroup(nat.slice(area));
+  }
   function phoneFieldHTML(pfx, rec, fields) {
     rec = rec || {}; fields = fields || { cc: "phone_cc", area: "phone_area", num: "phone_num", combined: "phone" };
     var cc = rec[fields.cc] || "", area = rec[fields.area] || "", num = rec[fields.num] || "";
@@ -17383,8 +17428,12 @@
     if (v == null) return "";
     if (Array.isArray(v)) return v.join(", ");
     // an address question's answer: street, building, floor, city, state, country
-    if (typeof v === "object") return ["street", "building", "floor", "city", "state", "country"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
+    if (typeof v === "object") return ["street", "building", "floor", "city", "district", "state", "country"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
     return String(v);
+  }
+  function apStreetText(v) {
+    if (!v || typeof v !== "object") return v == null ? "" : String(v);
+    return ["street", "building", "floor"].map(function (k) { return v[k] ? (k === "floor" ? "Floor " + v[k] : v[k]) : ""; }).filter(Boolean).join(", ");
   }
   // every question of the company's forms, in form order, one entry per question id
   function apQuestionList(forms) {
@@ -17434,10 +17483,12 @@
               var lab = q.label || q.id, n = 2, taken = function (l) { return cfg.columns.some(function (c) { return c.label === l; }); };
               while (taken(lab)) lab = (q.label || q.id) + " " + (n++);
               cfg.columns.push({ label: lab, key: "q_" + q.id, hide: !q.col, num: q.type === "number" || q.type === "rating",
-                get: function (a) { var v = (a.answers || {})[q.id]; return esc(apAnswerText(v)); } });
-              // an address also gets one column per list, so applicants can be filtered by country, state or city
-              if (q.type === "address") [["country", "Country"], ["state", "State"], ["city", "City"]].forEach(function (pt) {
+                // an address shows its street, building and floor here; country, state, district and city have their own columns
+                get: function (a) { var v = (a.answers || {})[q.id]; return esc(q.type === "address" ? apStreetText(v) : apAnswerText(v)); } });
+              // an address also gets one column per list, so applicants can be filtered by country, state, district or city
+              if (q.type === "address") [["country", "Country"], ["state", "State"], ["district", "District"], ["city", "City"]].forEach(function (pt) {
                 cfg.columns.push({ label: lab + ": " + pt[1], key: "q_" + q.id + "_" + pt[0], hide: !q.col,
+                  hideLike: pt[0] === "district" ? lab + ": State" : null, after: pt[0] === "district" ? lab + ": State" : null,
                   get: function (a) { var v = (a.answers || {})[q.id]; return esc(v && typeof v === "object" && v[pt[0]] ? v[pt[0]] : ""); } });
               });
             });
@@ -17486,7 +17537,7 @@
         { label: "Score", key: "score", num: true, get: function (a) { return a.score == null ? '<span class="muted">-</span>' : esc(String(Number(a.score))); } },
         { label: "Rating", key: "rating", num: true, edit: { field: "rating", type: "number" }, get: function (a) { var n = Number(a.rating || 0); return n ? "★".repeat(Math.min(5, n)) : '<span class="muted">-</span>'; } },
         { label: "Email", key: "email", edit: { field: "email", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.email || "") + '</span>'; } },
-        { label: "Phone", key: "phone", edit: { field: "phone", type: "text" }, get: function (a) { return '<span class="muted">' + esc(a.phone || "") + '</span>'; } },
+        { label: "Phone", key: "phone", edit: { field: "phone", type: "text" }, get: function (a) { return '<span class="muted">' + esc(phoneTidy(a.phone)) + '</span>'; } },
         { label: "Source", key: "source", hide: true, get: function (a) { return esc(a.source || ""); } },
         { label: "Notes", key: "notes", hide: true, edit: { field: "notes", type: "text" }, get: function (a) { return esc((a.notes || "").slice(0, 120)); } }
       ],
