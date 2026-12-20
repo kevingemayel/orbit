@@ -18,10 +18,11 @@
 // Always returns JSON with status 200 (Cloudflare replaces 5xx with HTML).
 const SUPA = "https://hlkwzbkgkwywomuvilwe.supabase.co";
 const ANON = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
-const VERSION = "mail-sync-v2";
+const VERSION = "mail-sync-v3";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const PAGES_PER_SOURCE = 2;      // 2 x 50 messages per folder per run
 const ATTACH_LOOKUPS = 20;       // attachment lists fetched per run (subrequest budget)
+const FILES_PER_RUN = 6;         // attachment files stored per run (4 subrequests each)
 const SELECT = "internetMessageId,conversationId,subject,from,sender,toRecipients,ccRecipients,sentDateTime,receivedDateTime,bodyPreview,body,hasAttachments,webLink";
 
 export async function onRequestGet(context) {
@@ -93,7 +94,35 @@ export async function onRequestPost(context) {
       if (err) await rpc("email_ingest", { p_secret: secret, p_source: s.id, p_rows: null, p_delta_link: "", p_error: err }).catch(() => null);
       report.push({ mailbox: s.mailbox, folder: s.folder, pages, saved, error: err || undefined });
     }
-    return json({ ok: true, version: VERSION, report });
+    // Files (289): fetch a few attachments per run and keep them in Orbit's storage.
+    // The upload URL comes from the Supabase function email-attachment-url, which
+    // checks the same secret; the bytes go straight from Microsoft to Storage.
+    const files = { stored: 0, failed: 0 };
+    try {
+      const pend = await rpc("email_attachments_pending", { p_secret: secret, p_limit: FILES_PER_RUN });
+      for (const a of (Array.isArray(pend) ? pend : [])) {
+        let err = "", path = "", size = 0;
+        try {
+          const src = sources.find(x => String(x.mailbox).toLowerCase() === a.mailbox);
+          let token = userTokens[a.mailbox];
+          if (!token && src && src.refresh_token) { const t = await refreshToken(env, src.refresh_token); token = userTokens[a.mailbox] = t.access_token; }
+          if (!token) { if (!appToken) appToken = await graphToken(env); token = appToken; }
+          const g = await tfetch(GRAPH + "/users/" + encodeURIComponent(a.mailbox) + "/messages/" + encodeURIComponent(a.message) + "/attachments/" + encodeURIComponent(a.att) + "/$value", { headers: { Authorization: "Bearer " + token } }, 30000);
+          if (!g.ok) throw new Error("Graph " + g.status);
+          const buf = await g.arrayBuffer(); size = buf.byteLength;
+          const u = await tfetch(supaUrl + "/functions/v1/email-attachment-url", { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": secret, apikey: anon }, body: JSON.stringify({ att: a.id }) }, 20000);
+          if (u.status === 404) { files.waiting = "upload function not deployed yet"; break; }
+          const uj = await u.json().catch(() => ({}));
+          if (!uj.ok) throw new Error("upload url: " + (uj.error || u.status));
+          const put = await tfetch(uj.upload_url, { method: "PUT", headers: { "Content-Type": uj.mime || a.mime || "application/octet-stream", "x-upsert": "true" }, body: buf }, 45000);
+          if (!put.ok) throw new Error("upload " + put.status + " " + (await put.text().catch(() => "")).slice(0, 120));
+          path = uj.path;
+        } catch (e) { err = String((e && e.message) || e); }
+        await rpc("email_attachment_stored", { p_secret: secret, p_att: a.id, p_path: path, p_bytes: size || null, p_error: err || null }).catch(() => null);
+        if (err) files.failed++; else files.stored++;
+      }
+    } catch (e) { files.error = String((e && e.message) || e); }
+    return json({ ok: true, version: VERSION, report, files });
   } catch (e) {
     return json({ ok: false, error: String((e && e.message) || e) });
   }
