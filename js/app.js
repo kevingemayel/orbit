@@ -17876,7 +17876,8 @@
             } };
             cfg.columns.push(col);
           });
-          return rows;
+          // the first picture on each applicant (e.g. the LinkedIn photo) shows in the thumbnail, card and phone views
+          return attachThumbs(rows, "applicant").then(function () { return rows; }, function () { return rows; });
         });
       },
       searchText: function (a) { return (a.name || "") + " " + (a.email || "") + " " + (a.phone || "") + " " + (a.position || "") + " " + (a.source || "") + " " + JSON.stringify(a.answers || {}); },
