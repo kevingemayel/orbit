@@ -21703,6 +21703,9 @@
       fld("Forwarder", '<select id="sh-fwd"><option value="">(none)</option>' + vendors.map(function (v) { return '<option value="' + v.id + '"' + (s.forwarder_id === v.id ? " selected" : "") + '>' + esc(v.name) + '</option>'; }).join("") + '</select>', "The freight forwarder handling the shipment. Picking a freight quote below sets it.") +
       fld("Customs status", '<input id="sh-customs" value="' + esc(s.customs_status || "") + '" placeholder="e.g. under clearance, cleared">') +
       fld("Customs declaration no.", '<input id="sh-decl" value="' + esc(s.customs_dec_no || "") + '">', "The number of the import declaration.") +
+      fld("Tracking no.", '<input id="sh-track" value="' + esc(s.tracking_no || "") + '" placeholder="e.g. TN 1078131522, TR 1207430">', "The tracking number the forwarder or supplier writes in their emails. Emails quoting it link to this shipment by themselves.") +
+      fld("Forwarder booking", '<input id="sh-booking" value="' + esc(s.booking_ref || "") + '" placeholder="e.g. S2600426900">', "The forwarder's own booking or job number.") +
+      fld("Supplier documents", '<input id="sh-suprefs" value="' + esc(s.supplier_refs || "") + '" placeholder="e.g. SINV060481, PSL082745">', "The supplier's invoice, packing list or order numbers, separated by commas. Emails quoting any of them link here, and a file named with one counts as that paper.") +
       fld("Released by customs on", '<input id="sh-cleared" type="date" value="' + esc(s.customs_cleared_on || "") + '">', "The day customs released the goods.") +
       '</div></div>' +
       '<div class="o-cf-head u-mt12">Route &amp; dates</div><div class="o-groups"><div>' +
@@ -21724,6 +21727,7 @@
       '<div class="sub" style="margin:2px 0 6px">Keep each forwarder\'s quote here. Picking one copies its amount into Freight above and its forwarder onto the shipment.</div>' +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:42px">Pick</th><th style="min-width:160px">Forwarder</th><th>Quote ref</th><th style="width:130px">Date</th><th style="width:130px">Valid until</th><th class="num" style="width:70px">Days</th><th class="num" style="width:110px">Amount</th><th style="width:70px">Currency</th><th style="width:24px"></th></tr></thead><tbody id="sh-quotes"></tbody></table></div>' +
       '<button class="o-addln" id="sh-addquote">+ Add quote</button>' +
+      (id !== "new" ? '<div class="o-cf-head u-mt14">Shipping documents</div><div id="sh-docs" class="sub">Loading...</div>' : '') +
       (id !== "new" ? '<div class="o-cf-head u-mt14">Bills for this shipment</div><div id="sh-bills"></div>' : '') +
       '<div class="o-cf-head u-mt14">Goods on this shipment</div>' +
       (openPOs.length ? '<div style="margin:2px 0 8px"><select id="sh-importpo" style="max-width:280px"><option value="">+ Import lines from a PO...</option>' + openPOs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.number || p.id) + '</option>'; }).join("") + '</select></div>' : "") +
@@ -21768,6 +21772,26 @@
         return { forwarder_id: fs.value && fs.value !== "__n" ? fs.value : null, forwarder_name: fs.value ? fs.options[fs.selectedIndex].text : null, quote_ref: (tr.querySelector(".sq-ref").value || "").trim() || null, quoted_on: tr.querySelector(".sq-date").value || null, valid_until: tr.querySelector(".sq-valid").value || null, transit_days: days === "" ? null : parseInt(days, 10), amount: amt === "" ? 0 : Number(amt), currency_code: (tr.querySelector(".sq-cur").value || "").trim().toUpperCase() || null, selected: tr.querySelector(".sq-pick").checked, email_id: tr._q.email_id || null, notes: tr._q.notes || null };
       }).filter(function (q) { return q.forwarder_id || q.quote_ref || q.amount; });
     }
+    // Shipping documents (293): each paper found in an attachment of this shipment's emails, or ticked by hand
+    var docsEl = document.getElementById("sh-docs");
+    async function drawDocs() {
+      if (!docsEl) return;
+      var r = await sb.rpc("shipment_documents", { p_shipment: id });
+      if (r.error) { docsEl.textContent = errMsg(r.error); return; }
+      var list = r.data || [], have = list.filter(function (d) { return d.found || d.ticked; }).length;
+      var canEdit = canManageApp("purchase");
+      docsEl.className = "";
+      docsEl.innerHTML = '<table class="o-lines"><tbody>' + list.map(function (d) {
+        var ok = d.found || d.ticked;
+        return '<tr><td style="width:28px">' + (ok ? '<span class="badge paid" aria-label="Received">&#10003;</span>' : '<span class="badge unpaid" aria-label="Missing">!</span>') + '</td><td>' + esc(d.label) + '</td><td class="u-fs11">' +
+          (d.found ? (d.media_id ? '<a href="#" data-dmedia="' + esc(d.media_id) + '">' + esc(d.file) + '</a>' : esc(d.file)) + ' <a href="#" class="muted" data-demail="' + esc(d.email_id) + '">email of ' + esc(String(d.on || "").slice(0, 10)) + '</a>' : '<span class="muted">Not found in the emails</span>') + '</td><td style="width:150px">' +
+          (d.found ? '' : '<label class="u-fs11" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" style="width:auto;margin:0" class="sh-dtick" data-k="' + esc(d.key) + '"' + (d.ticked ? " checked" : "") + (canEdit ? "" : " disabled") + '> Received anyway</label>') + '</td></tr>';
+      }).join("") + '</tbody></table><div class="sub u-mt6">' + have + ' of ' + list.length + ' papers in hand. Orbit looks at the attachments of the emails linked to this shipment (see Correspondence) and recognises each paper by its file name or by the numbers above.</div>';
+      docsEl.querySelectorAll("[data-demail]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); renderEmailForm(a.dataset.demail); }; });
+      docsEl.querySelectorAll("[data-dmedia]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var m = (await sb.from("media").select("id,path,caption,mime,kind,bytes").eq("id", a.dataset.dmedia).maybeSingle()).data; if (m) openAttachmentPreview(m); }; });
+      docsEl.querySelectorAll(".sh-dtick").forEach(function (cb) { cb.onchange = async function () { var d = Object.assign({}, s.docs || {}); d[cb.dataset.k] = cb.checked; var u = await sb.from("shipments").update({ docs: d }).eq("id", id); if (u.error) { toast(errMsg(u.error)); cb.checked = !cb.checked; return; } s.docs = d; drawDocs(); }; });
+    }
+    drawDocs();
     var billsEl = document.getElementById("sh-bills");
     async function drawBills() {
       if (!billsEl) return;
@@ -21833,7 +21857,7 @@
       var num = gv("sh-number") || s.number || ("SHP-" + seqPad({ padding: 4 }, maxSeq(await allRows(function () { return sb.from("shipments").select("number").eq("company_id", S.company.id).like("number", "SHP-%").order("id"); }), "SHP-") + 1));
       var its = collectItems();
       var goods = its.reduce(function (sum, it) { return sum + Number(it.value || 0); }, 0);
-      var row = { number: num, supplier_id: document.getElementById("sh-sup").value || null, project_id: document.getElementById("sh-proj").value || null, mode: document.getElementById("sh-mode").value, incoterm: document.getElementById("sh-inco").value || null, status: document.getElementById("sh-status").value, container_no: gv("sh-container") || null, bl_no: gv("sh-bl") || null, vessel: gv("sh-vessel") || null, carrier: gv("sh-carrier") || null, customs_status: gv("sh-customs") || null, forwarder_id: gv("sh-fwd") || null, customs_dec_no: (gv("sh-decl") || "").trim() || null, customs_cleared_on: gv("sh-cleared") || null, pol: gv("sh-pol") || null, pod: gv("sh-pod") || null, etd: gv("sh-etd") || null, eta: gv("sh-eta") || null, ata: gv("sh-ata") || null, goods_value: goods, freight_cost: parseFloat(gv("sh-freight")) || 0, insurance_cost: parseFloat(gv("sh-insurance")) || 0, customs_duty: parseFloat(gv("sh-duty")) || 0, clearing_cost: parseFloat(gv("sh-clearing")) || 0, currency_code: s.currency_code || S.company.currency_code, notes: gv("sh-notes") || null };
+      var row = { number: num, supplier_id: document.getElementById("sh-sup").value || null, project_id: document.getElementById("sh-proj").value || null, mode: document.getElementById("sh-mode").value, incoterm: document.getElementById("sh-inco").value || null, status: document.getElementById("sh-status").value, container_no: gv("sh-container") || null, bl_no: gv("sh-bl") || null, vessel: gv("sh-vessel") || null, carrier: gv("sh-carrier") || null, customs_status: gv("sh-customs") || null, forwarder_id: gv("sh-fwd") || null, customs_dec_no: (gv("sh-decl") || "").trim() || null, tracking_no: (gv("sh-track") || "").trim() || null, booking_ref: (gv("sh-booking") || "").trim() || null, supplier_refs: (gv("sh-suprefs") || "").trim() || null, customs_cleared_on: gv("sh-cleared") || null, pol: gv("sh-pol") || null, pod: gv("sh-pod") || null, etd: gv("sh-etd") || null, eta: gv("sh-eta") || null, ata: gv("sh-ata") || null, goods_value: goods, freight_cost: parseFloat(gv("sh-freight")) || 0, insurance_cost: parseFloat(gv("sh-insurance")) || 0, customs_duty: parseFloat(gv("sh-duty")) || 0, clearing_cost: parseFloat(gv("sh-clearing")) || 0, currency_code: s.currency_code || S.company.currency_code, notes: gv("sh-notes") || null };
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("shipments").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("shipments").update(row).eq("id", id)).error) { toast("Save failed"); return null; } await sb.from("shipment_items").delete().eq("shipment_id", id); }
