@@ -17908,6 +17908,12 @@
     };
     return cfg;
   }
+  // an answer that is just a web address (e.g. the LinkedIn profile) opens in a new tab
+  function apAnswerCell(v) {
+    var t = apAnswerText(v), u = String(t || "").trim();
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(u)) return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")) + '</a>';
+    return esc(t);
+  }
   async function renderApplicantForm(id) {
     var parent = { action: "rec.applicants", title: "Applicants" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
@@ -17926,9 +17932,9 @@
       qs.forEach(function (q) {
         if (q.type === "section") { rowsH += '<tr><th colspan="2" scope="colgroup" style="text-align:left;padding-top:12px">' + esc(q.label) + '</th></tr>'; return; }
         if (!(q.id in ans)) return; used[q.id] = 1;
-        rowsH += '<tr><td class="muted" style="width:38%;vertical-align:top">' + esc(q.label) + '</td><td style="white-space:pre-wrap">' + esc(apAnswerText(ans[q.id])) + '</td></tr>';
+        rowsH += '<tr><td class="muted" style="width:38%;vertical-align:top">' + esc(q.label) + '</td><td style="white-space:pre-wrap">' + apAnswerCell(ans[q.id]) + '</td></tr>';
       });
-      Object.keys(ans).forEach(function (k) { if (!used[k]) rowsH += '<tr><td class="muted" style="vertical-align:top">' + esc(k) + '</td><td style="white-space:pre-wrap">' + esc(apAnswerText(ans[k])) + '</td></tr>'; });
+      Object.keys(ans).forEach(function (k) { if (!used[k]) rowsH += '<tr><td class="muted" style="vertical-align:top">' + esc(k) + '</td><td style="white-space:pre-wrap">' + apAnswerCell(ans[k]) + '</td></tr>'; });
       answersHtml = '<div class="o-cf-block"><div class="o-cf-head">Application' + (form ? ": " + esc(form.title) : "") + (a.submitted_at ? ' <span class="muted u-fs11">sent ' + esc(String(a.submitted_at).slice(0, 16).replace("T", " ")) + '</span>' : "") + '</div><table class="o-tbl" style="width:100%"><tbody>' + rowsH + '</tbody></table></div>';
     }
     document.querySelector(".o-form").innerHTML =
