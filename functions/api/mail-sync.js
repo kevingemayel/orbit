@@ -15,14 +15,21 @@
 //   2. Otherwise app-only (client credentials), which needs the application
 //      permission Mail.Read with admin consent.
 // The shared x-cron-secret is checked inside the Postgres RPCs.
+// Body {"mode":"files"} runs only the attachment copy (its own cron job), so mail
+// reading and file copying never share the 50-subrequest cap of one run.
+// Once a day per connected mailbox the folder list is read and every folder
+// (except Junk, Deleted, Drafts...) becomes a source (290), so mail filed by
+// Outlook rules is read too. Sources are read least recently read first and a
+// run stops when its subrequest budget is near, so the rest follow next run.
 // Always returns JSON with status 200 (Cloudflare replaces 5xx with HTML).
 const SUPA = "https://hlkwzbkgkwywomuvilwe.supabase.co";
 const ANON = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
-const VERSION = "mail-sync-v3";
+const VERSION = "mail-sync-v4";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const PAGES_PER_SOURCE = 2;      // 2 x 50 messages per folder per run
 const ATTACH_LOOKUPS = 20;       // attachment lists fetched per run (subrequest budget)
-const FILES_PER_RUN = 6;         // attachment files stored per run (4 subrequests each)
+const FILES_PER_RUN = 10;        // files-only run: attachment files stored (3 subrequests each)
+const BUDGET = 44;               // Cloudflare free plan allows 50 subrequests per run; keep a margin
 const SELECT = "internetMessageId,conversationId,subject,from,sender,toRecipients,ccRecipients,sentDateTime,receivedDateTime,bodyPreview,body,hasAttachments,webLink";
 
 export async function onRequestGet(context) {
@@ -33,7 +40,10 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   try {
+    SUBREQ = 0;
     const secret = (request.headers.get("x-cron-secret") || "").trim();
+    const body = await request.json().catch(() => ({}));
+    const mode = (body && body.mode) === "files" ? "files" : "mail";
     if (!secret) return json({ error: "missing secret" });
     if (!configured(env)) return json({ ok: false, error: "Microsoft 365 app not configured (MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET)" });
     const supaUrl = env.SUPABASE_URL || SUPA, anon = env.SUPABASE_ANON_KEY || ANON;
@@ -43,31 +53,67 @@ export async function onRequestPost(context) {
       if (!r.ok) throw new Error(fn + ": " + ((j && (j.message || j.error)) || r.status));
       return j;
     };
-    const sources = await rpc("email_sources_for_sync", { p_secret: secret });
+    let sources = await rpc("email_sources_for_sync", { p_secret: secret });
     if (!Array.isArray(sources) || !sources.length) return json({ ok: true, sources: 0 });
     let appToken = null;
     const userTokens = {};
+    const userToken = async (mailbox, rt) => {
+      const mb = String(mailbox).toLowerCase();
+      if (!userTokens[mb]) {
+        const t = await refreshToken(env, rt);
+        userTokens[mb] = t.access_token;
+        if (t.refresh_token && t.refresh_token !== rt) {
+          await rpc("email_token_rotate", { p_secret: secret, p_mailbox: mb, p_refresh: t.refresh_token });
+          sources.forEach(x => { if (String(x.mailbox).toLowerCase() === mb) x.refresh_token = t.refresh_token; });
+        }
+      }
+      return userTokens[mb];
+    };
+    if (mode === "files") return json({ ok: true, version: VERSION, mode, files: await copyFiles(), subrequests: SUBREQ });
+
+    // Folders (290): once a day per connected mailbox, register every folder.
+    const folders = [];
+    try {
+      const due = await rpc("email_folders_due", { p_secret: secret });
+      for (const mb of (Array.isArray(due) ? due : [])) {
+        const src = sources.find(x => String(x.mailbox).toLowerCase() === String(mb).toLowerCase() && x.refresh_token);
+        if (!src) continue;
+        const token = await userToken(mb, src.refresh_token);
+        const list = [];
+        let ok = true;
+        const top = await graphGet(GRAPH + "/users/" + encodeURIComponent(mb) + "/mailFolders?$top=250&$select=id,displayName,childFolderCount", token);
+        if (!top) ok = false;
+        for (const f of ((top && top.value) || [])) {
+          list.push({ id: f.id, name: f.displayName, path: f.displayName });
+          if (f.childFolderCount > 0 && ok) {
+            const kids = await graphGet(GRAPH + "/users/" + encodeURIComponent(mb) + "/mailFolders/" + f.id + "/childFolders?$top=250&$select=id,displayName", token);
+            if (!kids) { ok = false; break; }
+            for (const k of (kids.value || [])) list.push({ id: k.id, name: k.displayName, path: f.displayName + " / " + k.displayName });
+          }
+        }
+        // only a complete list may switch folders off
+        if (ok) folders.push(Object.assign({ mailbox: mb }, await rpc("email_folders_register", { p_secret: secret, p_mailbox: mb, p_folders: list })));
+        else folders.push({ mailbox: mb, error: "folder list incomplete, retried next run" });
+      }
+      if (folders.some(f => f.folders)) sources = await rpc("email_sources_for_sync", { p_secret: secret });
+    } catch (e) { folders.push({ error: String((e && e.message) || e) }); }
+
     let attachBudget = ATTACH_LOOKUPS;
     const report = [];
     for (const s of sources) {
+      if (SUBREQ > BUDGET - 4) { report.push({ left_for_next_run: sources.length - report.length }); break; }
       let url = s.delta_link || (GRAPH + "/users/" + encodeURIComponent(s.mailbox) + "/mailFolders/" + s.folder +
         "/messages/delta?$select=" + SELECT + "&$filter=" + encodeURIComponent("receivedDateTime ge " + s.since + "T00:00:00Z"));
       let pages = 0, saved = 0, err = "";
       try {
         let token;
         if (s.refresh_token) {
-          const mb = String(s.mailbox).toLowerCase();
-          if (!userTokens[mb]) {
-            const t = await refreshToken(env, s.refresh_token);
-            userTokens[mb] = t.access_token;
-            if (t.refresh_token && t.refresh_token !== s.refresh_token) await rpc("email_token_rotate", { p_secret: secret, p_mailbox: mb, p_refresh: t.refresh_token });
-          }
-          token = userTokens[mb];
+          token = await userToken(s.mailbox, s.refresh_token);
         } else {
           if (!appToken) appToken = await graphToken(env);
           token = appToken;
         }
-        while (url && pages < PAGES_PER_SOURCE) {
+        while (url && pages < PAGES_PER_SOURCE && SUBREQ < BUDGET - 3) {
           const r = await tfetch(url, { headers: { Authorization: "Bearer " + token, Prefer: 'outlook.body-content-type="text", odata.maxpagesize=50' } }, 25000);
           const j = await r.json().catch(() => ({}));
           if (!r.ok) { err = "Graph " + r.status + ": " + ((j.error && j.error.message) || ""); break; }
@@ -76,7 +122,7 @@ export async function onRequestPost(context) {
             if (m["@removed"] || !m.internetMessageId) continue;
             const row = Object.assign({}, m, { body_text: clip((m.body && m.body.content) || "", 60000) });
             delete row.body;
-            if (m.hasAttachments && attachBudget > 0) {
+            if (m.hasAttachments && attachBudget > 0 && SUBREQ < BUDGET - 3) {
               attachBudget--;
               const ar = await tfetch(GRAPH + "/users/" + encodeURIComponent(s.mailbox) + "/messages/" + m.id + "/attachments?$select=id,name,contentType,size,isInline", { headers: { Authorization: "Bearer " + token } }, 15000);
               const aj = await ar.json().catch(() => ({}));
@@ -94,35 +140,41 @@ export async function onRequestPost(context) {
       if (err) await rpc("email_ingest", { p_secret: secret, p_source: s.id, p_rows: null, p_delta_link: "", p_error: err }).catch(() => null);
       report.push({ mailbox: s.mailbox, folder: s.folder, pages, saved, error: err || undefined });
     }
+    return json({ ok: true, version: VERSION, mode, folders, report, subrequests: SUBREQ });
+
     // Files (289): fetch a few attachments per run and keep them in Orbit's storage.
     // The upload URL comes from the Supabase function email-attachment-url, which
     // checks the same secret; the bytes go straight from Microsoft to Storage.
-    const files = { stored: 0, failed: 0 };
-    try {
-      const pend = await rpc("email_attachments_pending", { p_secret: secret, p_limit: FILES_PER_RUN });
-      for (const a of (Array.isArray(pend) ? pend : [])) {
-        let err = "", path = "", size = 0;
-        try {
-          const src = sources.find(x => String(x.mailbox).toLowerCase() === a.mailbox);
-          let token = userTokens[a.mailbox];
-          if (!token && src && src.refresh_token) { const t = await refreshToken(env, src.refresh_token); token = userTokens[a.mailbox] = t.access_token; }
-          if (!token) { if (!appToken) appToken = await graphToken(env); token = appToken; }
-          const g = await tfetch(GRAPH + "/users/" + encodeURIComponent(a.mailbox) + "/messages/" + encodeURIComponent(a.message) + "/attachments/" + encodeURIComponent(a.att) + "/$value", { headers: { Authorization: "Bearer " + token } }, 30000);
-          if (!g.ok) throw new Error("Graph " + g.status);
-          const buf = await g.arrayBuffer(); size = buf.byteLength;
-          const u = await tfetch(supaUrl + "/functions/v1/email-attachment-url", { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": secret, apikey: anon }, body: JSON.stringify({ att: a.id }) }, 20000);
-          if (u.status === 404) { files.waiting = "upload function not deployed yet"; break; }
-          const uj = await u.json().catch(() => ({}));
-          if (!uj.ok) throw new Error("upload url: " + (uj.error || u.status));
-          const put = await tfetch(uj.upload_url, { method: "PUT", headers: { "Content-Type": uj.mime || a.mime || "application/octet-stream", "x-upsert": "true" }, body: buf }, 45000);
-          if (!put.ok) throw new Error("upload " + put.status + " " + (await put.text().catch(() => "")).slice(0, 120));
-          path = uj.path;
-        } catch (e) { err = String((e && e.message) || e); }
-        await rpc("email_attachment_stored", { p_secret: secret, p_att: a.id, p_path: path, p_bytes: size || null, p_error: err || null }).catch(() => null);
-        if (err) files.failed++; else files.stored++;
-      }
-    } catch (e) { files.error = String((e && e.message) || e); }
-    return json({ ok: true, version: VERSION, report, files });
+    async function copyFiles() {
+      const files = { stored: 0, failed: 0 };
+      try {
+        const pend = await rpc("email_attachments_pending", { p_secret: secret, p_limit: FILES_PER_RUN });
+        for (const a of (Array.isArray(pend) ? pend : [])) {
+          if (SUBREQ > BUDGET - 4) break;   // stop before the cap so no file fails half way
+          let err = "", path = "", size = 0;
+          try {
+            const src = sources.find(x => String(x.mailbox).toLowerCase() === a.mailbox);
+            let token = null;
+            if (src && src.refresh_token) token = await userToken(a.mailbox, src.refresh_token);
+            if (!token) { if (!appToken) appToken = await graphToken(env); token = appToken; }
+            const g = await tfetch(GRAPH + "/users/" + encodeURIComponent(a.mailbox) + "/messages/" + encodeURIComponent(a.message) + "/attachments/" + encodeURIComponent(a.att) + "/$value", { headers: { Authorization: "Bearer " + token } }, 30000);
+            if (!g.ok) throw new Error("Graph " + g.status);
+            const buf = await g.arrayBuffer(); size = buf.byteLength;
+            const u = await tfetch(supaUrl + "/functions/v1/email-attachment-url", { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": secret, apikey: anon }, body: JSON.stringify({ att: a.id }) }, 20000);
+            if (u.status === 404) { files.waiting = "upload function not deployed yet"; break; }
+            const uj = await u.json().catch(() => ({}));
+            if (!uj.ok) throw new Error("upload url: " + (uj.error || u.status));
+            const put = await tfetch(uj.upload_url, { method: "PUT", headers: { "Content-Type": uj.mime || a.mime || "application/octet-stream", "x-upsert": "true" }, body: buf }, 45000);
+            if (!put.ok) throw new Error("upload " + put.status + " " + (await put.text().catch(() => "")).slice(0, 120));
+            path = uj.path;
+          } catch (e) { err = String((e && e.message) || e); }
+          await rpc("email_attachment_stored", { p_secret: secret, p_att: a.id, p_path: path, p_bytes: size || null, p_error: err || null }).catch(() => null);
+          if (err) files.failed++; else files.stored++;
+        }
+      } catch (e) { files.error = String((e && e.message) || e); }
+      return files;
+    }
+
   } catch (e) {
     return json({ ok: false, error: String((e && e.message) || e) });
   }
@@ -147,10 +199,17 @@ async function refreshToken(env, rt) {
   return j;
 }
 
+let SUBREQ = 0;
 async function tfetch(url, opts, ms) {
+  SUBREQ++;
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms || 12000);
   try { return await fetch(url, Object.assign({}, opts, { signal: c.signal })); }
   finally { clearTimeout(t); }
+}
+async function graphGet(url, token) {
+  const r = await tfetch(url, { headers: { Authorization: "Bearer " + token } }, 20000);
+  if (!r.ok) return null;
+  return r.json().catch(() => null);
 }
 function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) : s; }
 function json(o) { return new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } }); }

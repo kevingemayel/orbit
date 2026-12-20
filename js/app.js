@@ -23486,6 +23486,8 @@
     var links = (await sb.from("email_links").select("id,entity,entity_id,how,reason").eq("email_id", id).order("created_at")).data || [];
     var thread = e.conversation_id ? ((await sb.from("email_messages").select("id,subject,sent_at,direction,from_name,from_email,to_emails").eq("company_id", e.company_id).eq("conversation_id", e.conversation_id).neq("id", id).order("sent_at")).data || []) : [];
     var names = await emailLinkNames(links);
+    var folderName = e.folder === "sentitems" ? "Sent" : e.folder === "inbox" ? "Inbox" : "";
+    if (e.folder && !folderName) folderName = (((await sb.from("email_sources").select("folder_name").eq("company_id", e.company_id).eq("folder", e.folder).limit(1)).data || [])[0] || {}).folder_name || "Folder";
     var can = canManageApp("mail") || canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm");
     var btns = can ? ((e.status !== "done" ? '<button class="pri" id="em-done">Mark reviewed</button>' : '<button id="em-reopen">Back to review</button>') + (e.status !== "ignored" ? '<button id="em-ignore">Ignore</button>' : "")) : "";
     if (e.web_link) btns += '<a class="btn" href="' + esc(e.web_link) + '" target="_blank" rel="noopener">Open in Outlook</a>';
@@ -23509,7 +23511,7 @@
       ((e.cc_emails || []).length ? fld("Cc", '<span class="v">' + esc(e.cc_emails.join(", ")) + '</span>') : "") +
       '</div><div>' +
       fld("Date", '<span class="v">' + esc(emailWhen(e.sent_at)) + '</span>') +
-      fld("Mailbox", '<span class="v">' + esc(e.mailbox + (e.folder ? " / " + (e.folder === "sentitems" ? "Sent" : "Inbox") : "")) + '</span>') +
+      fld("Mailbox", '<span class="v">' + esc(e.mailbox + (folderName ? " / " + folderName : "")) + '</span>') +
       fld("Type", can ? '<select id="em-kind">' + EMAIL_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === e.kind ? " selected" : "") + '>' + k[1] + '</option>'; }).join("") + '</select>' : emailKindBadge(e.kind), "Orbit's guess from the subject. Change it if wrong.") +
       fld("References found", '<span class="v">' + (emailRefChips(e.refs) || "-") + '</span>') +
       '</div></div>' +
