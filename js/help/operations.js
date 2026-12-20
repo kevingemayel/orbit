@@ -1130,7 +1130,7 @@ orbitScreenHelp({
       ["Mark reviewed", "Takes the email off this list. It stays linked and searchable in Inbox, Sent and All mail."],
       ["Ignore", "For an email that belongs to no record. It stays stored, out of the way."]
     ],
-    after: "An email leaves this list as soon as its status is no longer To review. Nothing is deleted.",
+    after: "An email leaves this list as soon as its status is no longer To review. Nothing is deleted. Orbit also keeps three kinds of mail off this list by itself: when it suggests exactly one contact and is sure (the contact's name is in the sender's domain, or three or more earlier emails from that address went to that contact), it links the email for you; mail sent only between colleagues with nothing to link to is filed as Done; robot senders (no-reply, notifications, bounces) are ignored. Projects, tenders and orders are never linked from a guess: you confirm those here. All three stay in All mail.",
     mistakes: [
       ["The list is empty but I expect mail", "Every email has been reviewed, or the mailbox is not connected yet: an admin sees the mailbox and its last read time above the list."]
     ],
