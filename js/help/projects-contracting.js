@@ -1290,14 +1290,16 @@ orbitScreenHelp({
       "When you send it, click <span class='man-key'>Submit to consultant</span>. You should see <i>Submitted</i> and today's date under <b>Submitted</b>.",
       "The main contractor resubmits it under their number <i>LAULAB-PMRC-MAR-A-086</i>. Type that in <b>Consultant's number</b> and click <span class='man-key'>Save</span>.",
       "The consultant replies with minor comments. Click <span class='man-key'>Approved as noted (B)</span>. You should see <i>Approved as noted (B)</i>, code B, and today's date under <b>Response</b>. Paste the consultant's remarks in <b>Comments</b> and click <span class='man-key'>Save</span>.",
-      "Had it come back C or D, you would click <span class='man-key'>Revise &amp; resubmit (C)</span> or <span class='man-key'>Not approved (D)</span>, then <span class='man-key'>New revision</span>, then <span class='man-key'>New revision</span>: you would see <i>New revision B created</i> and a new Draft with its own number, while the original becomes Superseded.",
+      "Had it come back C or D, you would click <span class='man-key'>Revise &amp; resubmit (C)</span> or <span class='man-key'>Not approved (D)</span>, then <span class='man-key'>New revision</span>: you would see <i>New revision B created</i> and a new Draft with the same number, while the original becomes Superseded. Both now show a <b>Revisions</b> table with the whole history (each revision, its code and when it was answered).",
+      "A revision sent by email is recorded by itself: when an email you send carries this submittal's reference (or its consultant's number) with a higher revision in the subject, for example <i>Calculation Note SW-SAH-STR-CN-01 REV.04</i> after REV.03, Orbit adds R04 as Submitted on the email's date, links the email, and marks R03 Superseded. Replies (RE:) never create a revision.",
       "Each week, use <span class='man-key'>Filters</span> &rsaquo; <b>Overdue</b> to chase submittals past their due date."
     ],
     fields: [
       ["Submittal title", "What is being submitted.", "required"],
       ["Project", "The project it belongs to. Only active projects are listed.", "optional"],
       ["Type", "Shop drawing, Material approval, Sample, Method statement or Other. A new submittal starts as Shop drawing.", "optional"],
-      ["Revision", "The revision letter or number. It starts at A; New revision moves it on.", "optional"],
+      ["Revision", "The revision letter or number. It starts at A; New revision moves it on and keeps the submittal's number, so all revisions of one document stay together.", "optional"],
+      ["Revisions", "The whole chain of this document, oldest first: revision, date submitted, the consultant's code and answer date, status. Click a revision to open it. Shown once there are two or more.", "auto"],
       ["Reference", "Your own drawing or document reference.", "optional"],
       ["Consultant", "Who reviews and approves it.", "optional"],
       ["Due date", "When you need the response by. After it, a submittal not yet approved is flagged overdue.", "optional"],

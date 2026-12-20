@@ -23594,6 +23594,7 @@
       ],
       filters: [
         { label: "Open", test: function (s) { return ["approved", "approved_comments", "superseded"].indexOf(s.status) < 0; } },
+        { label: "Current revisions", test: function (s) { return s.status !== "superseded"; } },
         { label: "Approved", test: function (s) { return s.status === "approved" || s.status === "approved_comments"; } },
         { label: "Revise & resubmit", test: function (s) { return s.status === "revise_resubmit"; } },
         { label: "Not approved", test: function (s) { return s.status === "rejected"; } },
@@ -23673,10 +23674,22 @@
     wire("sm-reject", { response_code: "D", status: "rejected", response_date: today() }, "Not approved (D)");
     var rv = document.getElementById("sm-rev"); if (rv) rv.onclick = async function () {
       await persist({ status: "superseded" });
-      var copy = { company_id: S.company.id, project_id: (document.getElementById("sm-proj") || {}).value || null, title: gv("sm-title") || "Submittal", doc_type: (document.getElementById("sm-type") || {}).value, revision: nextRev(gv("sm-rev-in")), ref: gv("sm-ref"), consultant: gv("sm-cons"), client_ref: gv("sm-cref") || null, reviewer: gv("sm-revw") || null, notes: gv("sm-rcom") ? "Comments to address (previous revision): " + gv("sm-rcom") : null, status: "draft", number: await nextDocNumber("submittals", "SUB") };
+      var copy = { company_id: S.company.id, project_id: (document.getElementById("sm-proj") || {}).value || null, title: gv("sm-title") || "Submittal", doc_type: (document.getElementById("sm-type") || {}).value, revision: nextRev(gv("sm-rev-in")), ref: gv("sm-ref"), consultant: gv("sm-cons"), client_ref: gv("sm-cref") || null, reviewer: gv("sm-revw") || null, notes: gv("sm-rcom") ? "Comments to address (previous revision): " + gv("sm-rcom") : null, status: "draft", number: s.number, supersedes_id: id };
       var ins = await sb.from("submittals").insert(copy).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return; }
       toast("New revision " + copy.revision + " created"); renderSubmittalForm(ins.data.id);
     };
+    // Revisions (294): the chain this submittal belongs to, oldest first
+    if (id !== "new") (async function () {
+      var ch = (await sb.rpc("submittal_revisions", { p_id: id })).data || [];
+      if (ch.length < 2) return;
+      var sheet = document.querySelector(".o-form .o-sheet"); if (!sheet) return;
+      var box = document.createElement("div");
+      box.innerHTML = '<div class="o-cf-head" style="margin-top:14px">Revisions (' + ch.length + ')</div><table class="o-lines"><thead><tr><th>Revision</th><th>Submitted</th><th>Code</th><th>Answered</th><th>Status</th></tr></thead><tbody>' +
+        ch.map(function (r) { return '<tr' + (r.id === id ? ' style="font-weight:700"' : '') + '><td>' + (r.id === id ? esc(r.revision || "") + ' <span class="muted">(this one)</span>' : '<a href="#" data-subrev="' + r.id + '">' + esc(r.revision || "") + '</a>') + '</td><td>' + esc(r.submitted_date || "") + '</td><td>' + esc(r.response_code || "") + '</td><td>' + esc(r.response_date || "") + '</td><td>' + subStatusBadge(r.status) + '</td></tr>'; }).join("") +
+        '</tbody></table><div class="sub u-mt6">Each new revision replaces the one before; a revision sent by email with a higher REV number in the subject is added here by itself.</div>';
+      sheet.insertBefore(box, sheet.children[3] || null);
+      box.querySelectorAll("[data-subrev]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); renderSubmittalForm(a.dataset.subrev); }; });
+    })().catch(function () { });
     if (id !== "new") corrMount("submittal", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
   }
 
