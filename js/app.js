@@ -36975,12 +36975,15 @@
       return '<tr data-id="' + r.id + '"><td><b>R' + (r.revision | 0) + '</b>' + (r.variant ? ' <span class="muted">' + esc(r.variant) + '</span>' : '') + '</td>' +
         '<td>' + esc(r.sent_at ? String(r.sent_at).slice(0, 10) : "") + '</td>' +
         '<td class="u-fs11">' + esc((r.sent_to || []).join(", ")) + '</td>' +
-        '<td><input class="tr-amt" type="number" step="0.01" value="' + (r.amount == null ? "" : r.amount) + '" placeholder="Amount" aria-label="Offered amount R' + (r.revision | 0) + '" style="width:120px"> <input class="tr-ccy" value="' + esc(r.currency || cur) + '" aria-label="Currency" style="width:56px"></td>' +
-        '<td class="u-fs11">' + esc((r.files || []).join(", ")) + '</td>' +
+        '<td><input class="tr-amt" type="number" step="0.01" value="' + (r.amount == null ? "" : r.amount) + '" placeholder="Amount" aria-label="Offered amount R' + (r.revision | 0) + '" style="width:120px"> <input class="tr-ccy" value="' + esc(r.currency || cur) + '" aria-label="Currency" style="width:56px">' +
+        (r.amount_source === "offer pdf" ? '<div class="muted u-fs11">Read from the PDF' + ((r.options || []).length > 1 ? ', lowest option' : '') + '</div>' : '') + '</td>' +
+        '<td class="u-fs11">' + ((r.options || []).length ? (r.options || []).map(function (o) {
+          return esc(o.name) + (o.total != null ? ' <b>' + esc(o.currency || "") + ' ' + money(o.total) + '</b>' : ' <span class="muted">no total found</span>');
+        }).join("<br>") : esc((r.files || []).join(", "))) + '</td>' +
         '<td>' + (r.email_id ? '<button class="btn tr-mail" data-email="' + r.email_id + '">Email</button>' : '<button class="btn tr-del">Remove</button>') + '</td></tr>';
     }).join("");
     return '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Revisions sent (' + revs.length + ')</div></div><div class="o-nb-pg">' +
-      '<div class="sub">Each offer emailed out with this number in the subject is added here by itself. Type the offered amount from the PDF once; the list and the win rate use the latest revision.</div>' +
+      '<div class="sub">Each offer emailed out with this number in the subject is added here by itself. Orbit reads the offered amount from each offer PDF by itself (when an offer has several PDFs, one per option, it keeps the lowest and lists them all); type over it if it is wrong. The list and the win rate use the latest revision.</div>' +
       (revs.length ? '<table class="o-lines u-mt8"><thead><tr><th>Revision</th><th>Sent</th><th>To</th><th>Offered amount</th><th>Files</th><th></th></tr></thead><tbody>' + body + '</tbody></table>' : '<div class="muted u-mt8">No revision sent yet.</div>') +
       '<button class="o-addln" id="tr-add">+ Add a revision sent outside the Inbox</button></div></div>';
   }
@@ -36988,7 +36991,7 @@
     document.querySelectorAll(".tr-amt, .tr-ccy").forEach(function (inp) {
       inp.onchange = async function () {
         var tr = inp.closest("tr"), a = tr.querySelector(".tr-amt").value, c = (tr.querySelector(".tr-ccy").value || "").trim().toUpperCase();
-        var u = await sb.from("tender_revisions").update({ amount: a === "" ? null : (parseFloat(a) || 0), currency: c || null }).eq("id", tr.dataset.id);
+        var u = await sb.from("tender_revisions").update({ amount: a === "" ? null : (parseFloat(a) || 0), currency: c || null, amount_source: "typed" }).eq("id", tr.dataset.id);
         toast(u.error ? "Could not save: " + errMsg(u.error) : "Saved");
       };
     });
