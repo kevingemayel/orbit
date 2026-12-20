@@ -1078,7 +1078,7 @@ orbitScreenHelp({
       ["Type", "Orbit's guess from the subject. Change it if wrong; it only sorts and filters the Inbox.", "optional"],
       ["References found", "Numbers recognised in the subject: AV quotation numbers, PO numbers, NCR and letter references, IPC numbers, container numbers, and long supplier numbers.", "auto"],
       ["Linked records", "The records this email belongs to. One email can belong to several, such as a project and a purchase order.", "optional"],
-      ["Attachments", "The names and sizes of the files on the email. Open the email in Outlook to download them.", "auto"],
+      ["Attachments", "The files on the email. Orbit copies each one into its own storage a few at a time after the email arrives: once copied, the name is a link that opens the file in Orbit (PDF, image, Excel, Word, DXF), with Download. Inline pictures such as signature logos are not kept, nor files over 25 MB or the files of restricted emails; open those in Outlook. A copied file is visible only to people who can see the email.", "auto"],
       ["Same conversation", "The other emails of the same thread already in Orbit.", "auto"]
     ],
     buttons: [
