@@ -419,8 +419,8 @@
     var a = { country: "", state: g("state"), district: ds && !ds.hidden ? ds.value : "", city: g("city"), street: g("street"), building: g("building"), floor: g("floor") };
     var cs = b.querySelector('[name$="__country"]'), co = cs && cs.selectedOptions[0];
     if (co && co.value) { a.country = co.textContent; a.iso = co.value; }
-    var hit = b._cities && b._cities[a.city.toLowerCase()];
-    if (hit) { a.city = hit[0]; if (hit[1] != null) { a.lat = hit[1]; a.lng = hit[2]; } }
+    var hit = b._findCity ? b._findCity(a.city) : null;
+    if (hit) { a.city = hit[0]; if (hit[1] != null) { a.lat = hit[1]; a.lng = hit[2]; } if (!a.district && b._cityDistrict) a.district = b._cityDistrict(hit) || ""; }
     if (!a.state && !a.city && !a.street && !a.building && !a.floor) return null;
     Object.keys(a).forEach(function (k) { if (a[k] === "") delete a[k]; });
     return a;
@@ -431,14 +431,30 @@
       if (again) { if (b._ready) b._ready(); return; }
       var data = null;
       function want(sel) { var w = sel.getAttribute("data-want"); if (w != null) { sel.value = w; sel.removeAttribute("data-want"); } }
-      function fillCities() {
-        var st = data && data.s.filter(function (x) { return x.n === ss.value; })[0], list = st ? st.c : [];
-        b._cities = {}; dl.innerHTML = "";
+      // towns: [name, lat, lng, district index, [other spellings]]; typing any spelling finds the town
+      function cityKey(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
+      function curState() { return data && data.s.filter(function (x) { return x.n === ss.value; })[0]; }
+      b._findCity = function (t) {
+        var k = cityKey(t), hits = (b._cities || {})[k]; if (!hits || !hits.length) return null;
+        var st = curState(), dn = ds && !ds.hidden ? ds.value : "";
+        if (dn && st && st.d) { var di = st.d.indexOf(dn); for (var i = 0; i < hits.length; i++) if (hits[i][3] === di) return hits[i]; }
+        return hits[0];
+      };
+      b._cityDistrict = function (c) { var st = curState(); return st && st.d && c[3] != null ? st.d[c[3]] : ""; };
+      function fillList() {
+        var st = curState(), list = st ? st.c : [], di = st && st.d && ds && !ds.hidden && ds.value ? st.d.indexOf(ds.value) : -1;
+        dl.innerHTML = "";
         var frag = document.createDocumentFragment();
-        list.forEach(function (c) { b._cities[String(c[0]).toLowerCase()] = c; var o = document.createElement("option"); o.value = c[0]; frag.appendChild(o); });
+        list.forEach(function (c) { if (di >= 0 && c[3] != null && c[3] !== di) return; var o = document.createElement("option"); o.value = c[0]; frag.appendChild(o); });
         dl.appendChild(frag);
+      }
+      function fillCities() {
+        var st = curState(), list = st ? st.c : [];
+        b._cities = {};
+        list.forEach(function (c) { [c[0]].concat(c[4] || []).forEach(function (n) { var k = cityKey(n); if (!k) return; (b._cities[k] = b._cities[k] || []).push(c); }); });
         ci.disabled = !ss.value && !!(data && data.s.length);
         fillDistricts(st);
+        fillList();
       }
       function fillDistricts(st) {
         var list = (st && st.d) || [];
@@ -464,6 +480,13 @@
       b._ready = function () { if (b._loaded) { want(cs); fillStates(); } };
       cs.addEventListener("change", function () { ci.value = ""; fillStates(); });
       ss.addEventListener("change", function () { ci.value = ""; fillCities(); });
+      // a district narrows the town list; a known town fills in its district
+      ds.addEventListener("change", function () { var h = ci.value && b._findCity(ci.value); if (h && b._cityDistrict(h) && ds.value && b._cityDistrict(h) !== ds.value) ci.value = ""; fillList(); });
+      ci.addEventListener("change", function () {
+        var h = b._findCity(ci.value); if (!h) return;
+        ci.value = h[0];
+        var dn = b._cityDistrict(h); if (dn && !ds.hidden && ds.value !== dn) { ds.value = dn; fillList(); }
+      });
       geo("countries").then(function (list) {
         var frag = document.createDocumentFragment();
         list.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; frag.appendChild(o); });
