@@ -1685,6 +1685,7 @@ orbitScreenHelp({
       ["Our application No.", "The number of the payment application you sent, for example <i>Application 29</i>. Often not the same as the client's number.", "optional"],
       ["Client's certificate No.", "The number on the certificate the client or engineer signed, for example <i>PC 28</i>. Can be filled in after the certificate is certified.", "optional"],
       ["Amount applied", "What you asked for this period. The summary shows it beside the amount due and the difference as <b>Cut by the client</b>.", "optional"],
+      ["Certified before Orbit", "Shown only on the first certificate of a project in Orbit. Type the net amount the client certified before (their <b>Previous certified payments</b> less their advance payment line), and on this certificate type the advance and other recoveries to date. Example: PC 20 previous 1,822,856,802 less advance line 1,519,405,708 = 303,451,094.", "optional"],
       ["Certified on", "The date on the client's signed certificate. Can be filled in after certifying.", "optional"],
       ["VAT", "The sales tax applied when the certificate is invoiced, or No VAT. It starts on your highest positive tax rate.", "optional"],
       ["Ref, Description, Contract value (claim breakdown)", "One row per item of the contract. A new project's first certificate takes them from the Schedule of Values; you can type, add, nest and delete rows.", "optional"],

@@ -29368,6 +29368,7 @@
       fld("Materials on site", '<input id="pc-mat" type="number" step="0.01" value="' + (cert.materials_on_site || 0) + '"' + (posted ? " disabled" : "") + '>', "Value of materials delivered but not yet built in.") +
       fld("Advance recovery", '<input id="pc-adv" type="number" step="0.01" value="' + (cert.advance_recovery || 0) + '"' + (posted ? " disabled" : "") + '>', "Advance payment recovered on this certificate." + (Number(proj.advance_pct) > 0 ? " The contract recovers " + Number(proj.advance_pct) + "%." : "")) +
       fld("LC recovery", '<input id="pc-lc" type="number" step="0.01" value="' + (cert.lc_recovery || 0) + '"' + (posted ? " disabled" : "") + '>', "Money the client paid suppliers for you (letter of credit, direct payment) taken back on this certificate.") +
+      (prevCert ? "" : fld("Certified before Orbit", '<input id="pc-prevopen" type="number" step="0.01" value="' + (Number(cert.previous_certified) || 0) + '"' + (posted ? " disabled" : "") + '>', "Only for the first certificate kept in Orbit: the net amount certified by earlier certificates (the client's Previous certified payments, without their advance payment line). Recoveries typed on this first certificate are the totals to date.")) +
       fld("Other deductions", '<input id="pc-oth" type="number" step="0.01" value="' + (cert.other_deductions || 0) + '"' + (posted ? " disabled" : "") + '>', "Penalties, back-charges or anything else the client deducted on this certificate.") +
       fld("Reason for deductions", '<input id="pc-othwhy" value="' + esc(cert.deductions_note || "") + '"' + (posted ? " disabled" : "") + ' placeholder="e.g. delay penalty, glass replaced by client">', "Why the other deductions were made, as written on the certificate.") +
       fld("VAT", '<select id="pc-tax"' + (posted ? " disabled" : "") + '><option value="">No VAT</option>' + certTaxes.map(function (t) { return '<option value="' + t.id + '"' + (certDefTax === t.id ? " selected" : "") + '>' + esc(t.name) + ' (' + Number(t.amount) + '%)</option>'; }).join("") + '</select>', "VAT applied to the amount invoiced on this certificate.") +
@@ -29386,7 +29387,8 @@
       var work = Number(tot.todate || 0), mat = parseFloat(gv("pc-mat")) || 0, adv = parseFloat(gv("pc-adv")) || 0, lc = parseFloat(gv("pc-lc")) || 0, oth = parseFloat(gv("pc-oth")) || 0;
       var advCum = priorSum("advance_recovery") + adv, lcCum = priorSum("lc_recovery") + lc, othCum = priorSum("other_deductions") + oth;
       var gross = work + mat, retention = gross * retPct / 100, net = gross - retention - advCum - lcCum - othCum;
-      var prevNet = prevCert ? Number(prevCert.net_to_date) : 0, current = net - prevNet;
+      // With no earlier certificate in Orbit, the net certified before Orbit is typed once (opening balance).
+      var prevNet = prevCert ? Number(prevCert.net_to_date) : (parseFloat(gv("pc-prevopen")) || 0), current = net - prevNet;
       var applied = numOrNull(gv("pc-appamt"));
       return { work: work, mat: mat, gross: gross, retention: retention, adv: adv, lc: lc, oth: oth, advCum: advCum, lcCum: lcCum, othCum: othCum, net: net, prevNet: prevNet, current: current, applied: applied, period: Number(tot.period || 0) };
     }
@@ -29407,7 +29409,7 @@
         (s.applied != null ? '<div class="r"><span class="k">Amount applied</span><span>' + cc + " " + money(s.applied) + '</span></div>' +
           '<div class="r"><span class="k">Cut by the client</span><span' + (s.applied - s.current > 0.005 ? ' style="color:var(--bad)"' : '') + '>' + cc + " " + money(s.applied - s.current) + '</span></div>' : "");
     }
-    ["pc-mat", "pc-adv", "pc-lc", "pc-oth", "pc-appamt", "pc-date"].forEach(function (k) { var el = document.getElementById(k); if (el) el.addEventListener("input", function () { paintSummary(); }); });
+    ["pc-mat", "pc-adv", "pc-lc", "pc-oth", "pc-appamt", "pc-date", "pc-prevopen"].forEach(function (k) { var el = document.getElementById(k); if (el) el.addEventListener("input", function () { paintSummary(); }); });
     paintSummary();
     async function valueFromUnits(silent) {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
