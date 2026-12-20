@@ -175,6 +175,14 @@
     // needs the shape back from here or it is never exercised
     // one mailbox set up for the Inbox, not connected yet, so the Connect Outlook bar draws
     email_connection_status: [{ mailbox: "office@example.com", connected: false, connected_at: null, last_sync_at: null, last_error: null }],
+    // the shipping papers checklist of a shipment (293): one found in its mail, one ticked, the rest missing
+    shipment_documents: [
+      { key: "bl", label: "Bill of lading / air waybill", found: true, file: "MEDUE1731524.pdf", media_id: null, email_id: "00000000-0000-4000-8000-0000000e0001", on: "2026-12-18T10:00:00Z", ticked: false },
+      { key: "invoice", label: "Commercial invoice", found: false, ticked: true },
+      { key: "packing", label: "Packing list", found: false, ticked: false },
+      { key: "origin", label: "Certificate of origin", found: false, ticked: false },
+      { key: "insurance", label: "Insurance certificate", found: false, ticked: false },
+      { key: "customs", label: "Customs declaration", found: false, ticked: false }],
     payment_receipt_issue: "RCT/2026/0001",
     payment_receipt: {
       payment: { id: "00000000-0000-4000-8000-00000000y001", receipt_no: "RCT/2026/0001", date: "2026-10-07",
