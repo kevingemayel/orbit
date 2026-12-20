@@ -56,10 +56,17 @@ end $fn$;
 revoke all on function public.tender_offer_pdfs_pending(text, integer) from public;
 grant execute on function public.tender_offer_pdfs_pending(text, integer) to anon, authenticated, service_role;
 
+-- words that name an aluminium or glazing system in an offer PDF's name
+create or replace function public.tender_system_words() returns text language sql immutable as $fn$
+  select '(gutman|gutmann|technal|schuco|schueco|alumil|raico|hydro|reynaers|aluk|kawneer|wicona|sapa|cortizo|' ||
+         'eurocon|gulf ?ex|tvitec|\m[fgsx][x]\M|\mgx\M|\mfx\M|thermal|non.?thermal|tb\M|ntb\M|option|alt(ernative)?\M|system|series|' ||
+         'casement|sliding|curtain ?wall|structural|semi|unitized|stick)'
+$fn$;
+
 -- recompute a revision's options and amount from its read PDFs
 create or replace function public.tender_revision_from_pdfs(p_revision uuid)
  returns void language plpgsql security definer set search_path = public as $fn$
-declare r public.tender_revisions; opts jsonb; n int; lo numeric; cur text; ccys int;
+declare r public.tender_revisions; opts jsonb; n int; lo numeric; tot numeric; cur text; ccys int; alt boolean; val numeric;
 begin
   select * into r from public.tender_revisions where id = p_revision;
   if not found or r.email_id is null then return; end if;
@@ -68,17 +75,22 @@ begin
                         from (select case when position('-' in x) > 0 then trim(regexp_replace(x, '^.*-', '')) else '' end o
                                 from (select regexp_replace(a.name, '\.pdf$', '', 'i') x) q1) q2),
            'total', a.offer_total, 'currency', a.offer_currency) order by a.offer_total nulls last, a.name),
-         count(a.offer_total), min(a.offer_total), min(a.offer_currency), count(distinct a.offer_currency)
-    into opts, n, lo, cur, ccys
+         count(a.offer_total), min(a.offer_total), sum(a.offer_total), min(a.offer_currency), count(distinct a.offer_currency)
+    into opts, n, lo, tot, cur, ccys
     from public.email_attachments a
    where a.email_id = r.email_id and a.name ~* '\.pdf$' and a.offer_read_at is not null;
   if opts is null then return; end if;
+  -- PDFs named after a system (-Gutman, -Fx, -Schuco) are alternatives: keep the
+  -- lowest. PDFs named after places or parts (-Ehmej, -Burj Hammoud) add up.
+  alt := n > 1 and not exists (select 1 from jsonb_array_elements(opts) o
+           where o->>'total' is not null and coalesce(o->>'option', '') !~* public.tender_system_words());
+  val := case when n > 1 and not alt then tot else lo end;
   update public.tender_revisions set options = opts,
-    amount = case when (amount is null or amount_source = 'offer pdf') and n > 0 and ccys = 1 then lo else amount end,
+    amount = case when (amount is null or amount_source = 'offer pdf') and n > 0 and ccys = 1 then val else amount end,
     currency = case when (amount is null or amount_source = 'offer pdf') and n > 0 and ccys = 1 then cur else currency end,
     amount_source = case when (amount is null or amount_source = 'offer pdf') and n > 0 and ccys = 1 then 'offer pdf' else amount_source end,
-    note = case when n > 1 then trim(both E'\n' from regexp_replace(coalesce(note, ''), E'(^|\n)Options: [^\n]*', '', 'g') || E'\n' ||
-             'Options: ' || (select string_agg(coalesce(o->>'option', o->>'name') || ' ' || coalesce(o->>'currency', '') || ' ' ||
+    note = case when n > 1 then trim(both E'\n' from regexp_replace(coalesce(note, ''), E'(^|\n)(Options|Parts)[ :][^\n]*', '', 'g') || E'\n' ||
+             case when alt then 'Options (lowest kept): ' else 'Parts (added up): ' end || (select string_agg(coalesce(o->>'option', o->>'name') || ' ' || coalesce(o->>'currency', '') || ' ' ||
                       to_char((o->>'total')::numeric, 'FM999,999,999,990.00'), ', ')
                      from jsonb_array_elements(opts) o where o->>'total' is not null))
            else note end
