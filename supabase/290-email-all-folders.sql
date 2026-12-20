@@ -27,7 +27,8 @@ create or replace function public.email_folder_skipped(p_name text) returns bool
   select lower(trim(coalesce(p_name, ''))) = any (array[
     'inbox', 'sent items', 'deleted items', 'junk email', 'junk e-mail', 'drafts', 'outbox',
     'conversation history', 'sync issues', 'conflicts', 'local failures', 'server failures',
-    'rss feeds', 'rss subscriptions', 'clutter', 'scheduled', 'archive_deleted', 'recoverable items'])
+    'rss feeds', 'rss subscriptions', 'clutter', 'scheduled', 'archive_deleted', 'recoverable items',
+    'bulk mail', 'useless'])
 $fn$;
 
 -- the mailboxes whose folder list is due (not checked in the last 24 hours)
@@ -61,7 +62,7 @@ begin
   -- folders gone from Outlook: stop reading them (their mail stays)
   update public.email_sources s set enabled = false
    where s.auto and lower(s.mailbox) = lower(p_mailbox) and s.enabled
-     and not exists (select 1 from jsonb_array_elements(coalesce(p_folders, '[]'::jsonb)) f where f->>'id' = s.folder);
+     and not exists (select 1 from jsonb_array_elements(coalesce(p_folders, '[]'::jsonb)) j(v) where j.v->>'id' = s.folder);
   get diagnostics off = row_count;
   update public.email_mailbox_tokens set folders_checked_at = now() where mailbox = lower(p_mailbox);
   return jsonb_build_object('folders', added, 'switched_off', off);
