@@ -334,23 +334,28 @@
     try {
       var u = JSON.parse(localStorage.getItem("orbit_ui"));
       if (u && u.theme) {
+        // Pop (Dec 2026): the old default purple ("indigo") and the old default
+        // System font move once to Pop light and Outfit. A choice made after
+        // that is kept; u.pop marks that the move has happened.
+        if (!u.pop) { if (u.theme === "indigo") u.theme = "light"; if (!u.font || u.font === "system" || u.font === "inter") u.font = "outfit"; }
         var th = LEGACY_THEME[u.theme] || u.theme;
-        if (["light", "dark", "colorful", "indigo", "cupcake", "neon", "classic"].indexOf(th) < 0) th = "indigo";
+        if (["light", "dark", "colorful", "indigo", "cupcake", "neon", "classic"].indexOf(th) < 0) th = "light";
         return {
           theme: th,
-          font: (u.font === "inter" ? "system" : (u.font || "system")),   // "inter" was the old default, not a choice
+          font: (u.font === "inter" ? "outfit" : (u.font || "outfit")),   // "inter" was an old default, not a choice
           size: u.size || "normal",
-          accent: u.accent || LEGACY_ACCENT[u.theme] || ""
+          accent: u.accent || LEGACY_ACCENT[u.theme] || "",
+          pop: 1
         };
       }
     } catch (e) { }
-    return { theme: "indigo", font: "system", size: "normal", accent: "" };
+    return { theme: "light", font: "outfit", size: "normal", accent: "", pop: 1 };
   }
   function saveUI() { try { localStorage.setItem("orbit_ui", JSON.stringify(S.ui)); } catch (e) { } }
   // "System" is the platform's own interface face: San Francisco on a Mac or an
   // iPad, Segoe UI Variable on Windows, Roboto on Android. It is the default
   // because it is the face every other app on the machine already uses.
-  function fontStack(f) { return ({ system: '-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif', onest: '"Onest",system-ui,sans-serif', inter: '"Onest",system-ui,sans-serif', rounded: '"Nunito","Segoe UI",system-ui,sans-serif', serif: '"Lora",Georgia,"Times New Roman",serif', mono: '"JetBrains Mono","SF Mono","Cascadia Code","Consolas",ui-monospace,monospace' })[f] || "inherit"; }
+  function fontStack(f) { return ({ outfit: '"Outfit",-apple-system,"Segoe UI",system-ui,Roboto,sans-serif', system: '-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif', onest: '"Onest",system-ui,sans-serif', inter: '"Onest",system-ui,sans-serif', rounded: '"Nunito","Segoe UI",system-ui,sans-serif', serif: '"Lora",Georgia,"Times New Roman",serif', mono: '"JetBrains Mono","SF Mono","Cascadia Code","Consolas",ui-monospace,monospace' })[f] || "inherit"; }
   // ---- Appearance -----------------------------------------------------------
   // Three modes, not eight: Light, Dark, Colourful. Only Colourful takes a
   // colour, and it takes any colour - a dozen ready-made ones for someone who
@@ -407,6 +412,7 @@
   function applyTheme() {
     var de = document.documentElement;
     if (S.ui.theme && S.ui.theme !== "system") de.setAttribute("data-theme", S.ui.theme); else de.removeAttribute("data-theme");
+    de.classList.add("pop");   // Pop look (Dec 2026): shapes, type and tiles for every mode
     de.style.setProperty("--ui", fontStack(S.ui.font));
     applyAppColor(); applyAccent(); applyFontScale();
   }
@@ -2715,6 +2721,47 @@
   // Claude (key "ask"): chats with the administrators or their assistant, Claude,
   // open to everyone. Icon is the image Kevin supplied (icons/claude.webp).
   APP_ICONS.ask = '<img class="app-ic" src="/icons/claude.webp" alt="" width="56" height="56">';
+  // Pop icon set (Dec 2026): every app drawn on one 24 by 24 grid with a 2 px
+  // round stroke in currentColor, so a tile takes its colour from CSS. These
+  // replace the older 100-unit drawings above, key for key.
+  var POP_ICONS = {
+    "accounting": '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+    "sales": '<path d="M4 17l5-5 3.5 3L20 7.5"/><path d="M15 7.5h5v5"/>',
+    "purchase": '<path d="M3.5 4.5H6l2.2 10.5h9.3L19.8 8H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
+    "crm": '<circle cx="9" cy="9" r="3"/><path d="M3.5 19c.4-3 2.6-4.8 5.5-4.8s5.1 1.8 5.5 4.8"/><path d="M15.5 6.3a3 3 0 010 5.4M17 14.4c2 .5 3.2 2.1 3.5 4.6"/>',
+    "contacts": '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.6"/><path d="M8 17c.6-2 2.1-3 4-3s3.4 1 4 3"/>',
+    "estimation": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01" stroke-width="2.4"/>',
+    "inventory": '<path d="M12 3.5l8 4v9l-8 4-8-4v-9z"/><path d="M4 7.5l8 4 8-4M12 11.5v9"/>',
+    "counter": '<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01" stroke-width="2.4"/>',
+    "project": '<rect x="4" y="5" width="9" height="3.2" rx="1.2"/><rect x="8" y="10.4" width="12" height="3.2" rx="1.2"/><rect x="6" y="15.8" width="7" height="3.2" rx="1.2"/>',
+    "manufacturing": '<path d="M3.5 20.5V11l5 3v-3l5 3V4.5h4l1 16z"/><path d="M3 20.5h18M8 17.5h2M12.5 17.5h2"/>',
+    "site": '<path d="M4 16.5a8 8 0 0116 0"/><path d="M9.5 8.7V6.2A1.7 1.7 0 0111.2 4.5h1.6a1.7 1.7 0 011.7 1.7v2.5M3 16.5h18v2.5H3z"/>',
+    "hr": '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M10 3.5v2.5h4V3.5"/><circle cx="12" cy="11" r="2.4"/><path d="M8.3 17c.5-1.8 1.9-2.8 3.7-2.8s3.2 1 3.7 2.8"/>',
+    "recruitment": '<circle cx="10" cy="8" r="3.3"/><path d="M3.5 19.5c.5-3.4 3-5.4 6.5-5.4 1.3 0 2.4.3 3.4.8"/><path d="M18 14v6M15 17h6"/>',
+    "mail": '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
+    "documents": '<path d="M3.5 7A1.5 1.5 0 015 5.5h4l2 2.5h8A1.5 1.5 0 0120.5 9.5v8a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/>',
+    "desk": '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 18.5h18l-1.5-3.5h-15z"/>',
+    "calendar": '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01" stroke-width="2.4"/>',
+    "sign": '<path d="M4 19.5h16"/><path d="M5 15.5c2.5 0 3.5-7 6-7 2 0 .8 5 3 5 1.2 0 1.8-1.4 2.5-2.5"/><path d="M15.5 4.5l3 3"/>',
+    "knowledge": '<path d="M12 6.5C10 5 7 4.6 4 5.3v13c3-.7 6-.3 8 1.2 2-1.5 5-1.9 8-1.2v-13c-3-.7-6-.3-8 1.2z"/><path d="M12 6.5v13"/>',
+    "insights": '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="5.5" rx=".8"/><rect x="10.5" y="8" width="3" height="9.5" rx=".8"/><rect x="15.5" y="4.5" width="3" height="13" rx=".8"/>',
+    "activity": '<path d="M3 12.5h4l2.5-6 5 11 2.5-5H21"/>',
+    "events": '<path d="M4 8.5a2 2 0 002-2h12a2 2 0 002 2v7a2 2 0 00-2 2H6a2 2 0 00-2-2z"/><path d="M14 7v1.5M14 11.2v1.6M14 15.5V17"/>',
+    "appoint": '<circle cx="12" cy="12.5" r="8"/><path d="M12 8.5v4l2.8 1.8"/><path d="M5 4.5L3 6.5M19 4.5l2 2"/>',
+    "plot": '<path d="M4 20.5V9.5L12 4l8 5.5v11"/><path d="M9.5 20.5v-6h5v6M3 20.5h18"/>',
+    "pos": '<rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="5.5" width="7" height="4" rx="1"/><path d="M9 13h.01M12 13h.01M15 13h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01" stroke-width="2.4"/>',
+    "kitchen": '<path d="M6 3.5v6a2 2 0 002 2v9M8 3.5v4M10 3.5v6a2 2 0 01-2 2"/><path d="M17 20.5v-17c-2 1-3 3.5-3 6.5 0 1.7.8 2.5 3 2.5"/>',
+    "service": '<path d="M14.7 6.3a4 4 0 00-5.2 5.1L4 16.9 7.1 20l5.5-5.5a4 4 0 005.1-5.2l-2.7 2.7-2.4-.6-.6-2.4z"/>',
+    "website": '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+    "settings": '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+    "appstore": '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13.5v6M13.5 16.5h6"/>',
+    "help": '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 014.8.8c0 1.7-2.4 2.1-2.4 3.6M12 16.8h.01"/>',
+    "installation": '<rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M12 3.5v17M4.5 12h15"/>',
+    "Manufacturing": '<path d="M3.5 20.5V11l5 3v-3l5 3V4.5h4l1 16z"/><path d="M3 20.5h18M8 17.5h2M12.5 17.5h2"/>',
+    "Website": '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>',
+    "Point of Sale": '<rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="5.5" width="7" height="4" rx="1"/><path d="M9 13h.01M12 13h.01M15 13h.01M9 16.5h.01M12 16.5h.01M15 16.5h.01" stroke-width="2.4"/>'
+  };
+  Object.keys(POP_ICONS).forEach(function (k) { APP_ICONS[k] = '<svg class="pi" viewBox="0 0 24 24" aria-hidden="true">' + POP_ICONS[k] + '</svg>'; });
   APPS.ask = { name: "Claude", icon: "?", color: "#d97757", color2: "#b85c3e", home: "ask.inbox", menus: [{ label: "Chats", action: "ask.inbox" }] };
   ACTION_APP["ask.inbox"] = "ask";
 
@@ -3101,7 +3148,7 @@
       var a = isStore ? { name: "App Store", color: "#0f766e" } : APPS[k];
       var col = a.color || "#16171c";   // each app's icon square wears the app's own colour (matches its in-app brand chip)
       var ic = isStore ? APP_ICONS.appstore : (APP_ICONS[k] || a.icon);
-      var body = '<span class="ic" aria-hidden="true" style="background:' + col + '">' + ic + '</span><span class="nm">' + esc(term(a.name)) + '</span>';
+      var body = '<span class="ic" aria-hidden="true" style="--tc:' + col + ';background:' + col + '">' + ic + '</span><span class="nm">' + esc(term(a.name)) + '</span>';
       if (HOME_EDIT) {
         return '<div class="o-tile o-tile-edit' + (hid[k] ? " off" : "") + '" data-key="' + k + '" role="button" tabindex="0" aria-label="' + esc(term(a.name)) + '">' +
           (isStore ? "" : '<button class="o-tile-tog" data-edit="' + k + '" aria-label="' + (hid[k] ? "Put " : "Take ") + esc(term(a.name)) + (hid[k] ? " back on the home" : " off the home") + '">' + (hid[k] ? "+" : "&times;") + '</button>') +
@@ -3461,7 +3508,7 @@
     var hid = (homePref().hidden) || {};
     function card(k) {
       var a = APPS[k], off = !!hid[k];
-      return '<div class="as-card"><span class="ic" aria-hidden="true" style="background:' + (a.color || "#16171c") + '">' + (APP_ICONS[k] || a.icon) + '</span><div class="as-nm">' + esc(term(a.name)) + '</div>' +
+      return '<div class="as-card"><span class="ic" aria-hidden="true" style="--tc:' + (a.color || "#16171c") + ';background:' + (a.color || "#16171c") + '">' + (APP_ICONS[k] || a.icon) + '</span><div class="as-nm">' + esc(term(a.name)) + '</div>' +
         '<button class="btn sm' + (off ? " pri" : "") + '" data-store="' + k + '"' + (off ? ' style="background:var(--app);border-color:var(--app)"' : '') + '>' + (off ? "+ Add" : "✓ On home") + '</button>' +
         '<a class="as-open" data-open="' + k + '">Open &rsaquo;</a></div>';
     }
@@ -25496,7 +25543,7 @@
       ["dark", "Dark", ["#16181f", "#0c0d12", "#6f9bff"]],
       ["colorful", "Colourful", ["#ffffff", "#f6f4ff", "#7c3aed"]]
     ];
-    var FONTS = [["system", "System"], ["onest", "Onest"], ["rounded", "Rounded"], ["serif", "Serif"], ["mono", "Mono"]];
+    var FONTS = [["outfit", "Outfit"], ["system", "System"], ["onest", "Onest"], ["rounded", "Rounded"], ["serif", "Serif"], ["mono", "Mono"]];
     var SIZES = [["small", "Small"], ["normal", "Normal"], ["large", "Large"]];
     function draw() {
       document.getElementById("appr").innerHTML =

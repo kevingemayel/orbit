@@ -3890,3 +3890,166 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .oc-vars{display:flex;flex-wrap:wrap;gap:4px}
 .oc-var{font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);cursor:pointer;font-weight:600}
 .oc-var:hover,.oc-var:focus-visible{border-color:var(--app,var(--accent));color:var(--app,var(--accent))}
+
+/* ==========================================================================
+   POP (Dec 2026). Clean white, bold pastel colour, black pill buttons, one
+   sunny yellow accent, the Outfit font. Applied on top of every mode through
+   the "pop" class on <html> (set in applyTheme). Light and Dark get the Pop
+   palette; Colourful keeps the colour its owner picked and takes Pop's shapes.
+   Appended last so it wins over the glass layer above.
+   ========================================================================== */
+:root.pop{
+  --brand:"Outfit",-apple-system,"Segoe UI",system-ui,sans-serif;
+  --pop-y:#ffd43b;--on-accent:#fff;
+  --r-sm:8px;--r:12px;--r-lg:20px;--r-xl:26px;
+  --glass:var(--panel);--glass-strong:var(--panel);--glass-line:var(--line);--glass-hi:transparent;--glass-blur:none;
+  --field:var(--panel2);
+  --ring:0 0 0 2px var(--ink),0 0 0 5px color-mix(in srgb,var(--pop-y) 75%,transparent);
+  --sh:0 1px 2px rgba(17,17,17,.04),0 12px 32px -22px rgba(17,17,17,.22);
+  --sh-sm:0 1px 2px rgba(17,17,17,.05);
+  --sh-lg:0 4px 10px rgba(17,17,17,.06),0 30px 70px -30px rgba(17,17,17,.32);
+  --nav-h:56px;
+}
+:root.pop:not([data-theme]),:root.pop[data-theme="light"]{
+  --bg:#ffffff;--panel:#ffffff;--panel2:#f5f5f2;--ink:#111111;--ink2:#4b4b55;--ink3:#64646e;
+  --line:#ececea;--accent:#111111;--accent2:#000000;--accent-soft:#f1f1ee;
+  --good:#16a34a;--good-s:#dcfce7;--good-t:#15803d;--warn:#d97706;--warn-s:#fff1c2;--warn-t:#8a5a00;
+  --bad:#e11d48;--bad-s:#ffe4e6;--bad-t:#be123c;--slate:#4a4a52;--slate-s:#efefec;
+  --app:#111111;--app2:#000000;--link:#1d4ed8;
+}
+:root.pop[data-theme="dark"]{
+  --bg:#0e0e10;--panel:#161618;--panel2:#202024;--ink:#f3f3f1;--ink2:#b9b9c2;--ink3:#93939d;
+  --line:#2a2a30;--accent:#f3f3f1;--accent2:#ffffff;--accent-soft:#26262b;--on-accent:#111111;
+  --good:#4ade80;--good-s:#13281c;--good-t:#6ee79a;--warn:#fbbf24;--warn-s:#2c2412;--warn-t:#fcd34d;
+  --bad:#fb7185;--bad-s:#2e1519;--bad-t:#fda4af;--slate:#b9b9c2;--slate-s:#24242a;
+  --app:#f3f3f1;--app2:#ffffff;--link:#93b4ff;
+  --ring:0 0 0 2px var(--ink),0 0 0 5px color-mix(in srgb,var(--pop-y) 55%,transparent);
+}
+/* no wallpaper pools: Pop is clean white (or clean night) */
+:root.pop body::before{background:var(--bg)}
+:root.pop .o-body,:root.pop .o-body-embed{background:var(--panel)}
+:root.pop body{letter-spacing:-.004em}
+:root.pop a{color:var(--link,var(--accent))}
+
+/* ---- type ---- */
+:root.pop .o-appname,:root.pop .o-title,:root.pop .o-title input,:root.pop h1,:root.pop .o-report h1,:root.pop .login h1,:root.pop .bc-title,:root.pop .o-home-top b{font-family:var(--brand);letter-spacing:-.025em}
+:root.pop .o-appname{font-weight:700;font-size:19px}
+:root.pop .o-title,:root.pop .o-title input{font-weight:700}
+:root.pop .bc-title{font-weight:700}
+:root.pop .o-list td,:root.pop .num,:root.pop .o-money,:root.pop .o-tot,:root.pop .stat b{font-variant-numeric:tabular-nums}
+
+/* ---- bars ---- */
+:root.pop .o-navbar{height:var(--nav-h);background:var(--panel);box-shadow:none;border-bottom:1px solid var(--line);padding:0 12px 0 8px}
+:root.pop .o-side{background:var(--panel);border-right:1px solid var(--line)}
+:root.pop .o-cp,:root.pop .o-lbar,:root.pop .o-home-top{background:var(--panel);box-shadow:none}
+:root.pop .o-statusbar{background:var(--panel);box-shadow:none}
+:root.pop .o-navbar .o-brandmark{width:36px;height:36px;border-radius:12px;box-shadow:none;
+  background:color-mix(in srgb,var(--app-accent) 16%,var(--panel));color:color-mix(in srgb,var(--app-accent) 86%,var(--ink))}
+:root.pop[data-theme="dark"] .o-navbar .o-brandmark{background:color-mix(in srgb,var(--app-accent) 28%,var(--panel));color:color-mix(in srgb,var(--app-accent) 45%,#fff)}
+:root.pop .o-navbar .o-brandmark svg{width:21px;height:21px}
+:root.pop .o-navbar .o-brandmark img.app-ic{border-radius:12px}
+
+/* ---- the 24-grid icons ---- */
+svg.pi{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- home ---- */
+:root.pop .o-home-grp{border:0;background:transparent;box-shadow:none;padding:4px 0 8px}
+:root.pop .o-home-grp-t{font-family:var(--brand);font-size:16px;font-weight:600;letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0 0 8px;padding-left:6px}
+:root.pop .o-home-groups{gap:10px 28px}
+:root.pop .o-tile{border-radius:20px;font-weight:600}
+:root.pop .o-tile:hover{background:var(--panel2)}
+:root.pop .o-tile .ic{border-radius:20px;box-shadow:none;
+  background:color-mix(in srgb,var(--tc,#888) 15%,var(--panel)) !important;color:color-mix(in srgb,var(--tc,#888) 88%,#000)}
+:root.pop[data-theme="dark"] .o-tile .ic{background:color-mix(in srgb,var(--tc,#888) 26%,var(--panel)) !important;color:color-mix(in srgb,var(--tc,#888) 42%,#fff)}
+:root.pop .o-tile .ic svg.pi{width:28px;height:28px}
+:root.pop .o-tile .ic img.app-ic{border-radius:20px}
+:root.pop .as-card .ic{background:color-mix(in srgb,var(--tc,#888) 15%,var(--panel)) !important;color:color-mix(in srgb,var(--tc,#888) 88%,#000);border-radius:18px}
+:root.pop .ask-box{border-radius:26px;background:var(--ink);border-color:transparent;color:var(--panel);box-shadow:none}
+:root.pop .ask-box textarea{color:var(--panel)}
+:root.pop .ask-box textarea::placeholder{color:color-mix(in srgb,var(--panel) 62%,transparent)}
+:root.pop .ask-box:focus-within{box-shadow:0 0 0 5px color-mix(in srgb,var(--pop-y) 65%,transparent)}
+:root.pop .ask-box .ask-go{background:var(--pop-y);color:#111;border-color:transparent}
+:root.pop .ask-box .ask-clip{color:color-mix(in srgb,var(--panel) 75%,transparent)}
+
+/* ---- buttons: one height of round pills; the main one is ink, Pop's yellow marks "you are here" ---- */
+:root.pop .btn,:root.pop .o-filtbtn,:root.pop .o-new,:root.pop .o-statusbar button,:root.pop .ev-toolbar button,:root.pop .bd-add-btn,:root.pop .o-psize,:root.pop .o-pager button{
+  border-radius:var(--r-pill);border:0;background:var(--panel2);color:var(--ink);box-shadow:none;font-weight:600}
+:root.pop .btn,:root.pop .o-filtbtn,:root.pop .o-statusbar button{min-height:36px;padding:7px 16px}
+:root.pop .btn.sm{min-height:30px;padding:4px 12px}
+:root.pop .btn:hover,:root.pop .o-filtbtn:hover,:root.pop .o-statusbar button:hover,:root.pop .o-pager button:hover{background:color-mix(in srgb,var(--ink) 9%,var(--panel));border-color:transparent;color:var(--ink);box-shadow:none}
+:root.pop .btn.pri,:root.pop .pri,:root.pop .o-new,:root.pop .o-cp .o-new,:root.pop .o-lbar .o-new,:root.pop .ev-toolbar .pri,:root.pop .o-filtbtn.pri,:root.pop .o-statusbar .pri,:root.pop .u-app.u-app.u-app,:root.pop .u-accent.u-accent.u-accent{
+  background:var(--accent);color:var(--on-accent);border:0;box-shadow:none;font-weight:700}
+:root.pop .btn.pri:hover,:root.pop .pri:hover,:root.pop .o-new:hover{filter:none;background:var(--accent2);color:var(--on-accent);transform:translateY(-1px)}
+:root.pop .o-new{padding:9px 20px;font-size:13.5px}
+:root.pop .o-filtbtn.on,:root.pop .o-vs button.on{background:var(--pop-y);color:#111;border-color:transparent}
+:root.pop .o-vs{background:var(--panel2);border:0;padding:3px}
+:root.pop .o-vs button{border-radius:var(--r-pill)}
+:root.pop .o-help,:root.pop .o-bell,:root.pop .o-theme-tog{border-radius:var(--r-pill)}
+:root.pop .o-ava{background:linear-gradient(135deg,#ffb238,#ff6b4a);color:#fff;font-weight:700}
+
+/* ---- fields: soft grey, no box; black and yellow ring while typing ---- */
+:root.pop .o-fld input,:root.pop .o-fld select,:root.pop .o-fld textarea,:root.pop .form input,:root.pop .form select,:root.pop .form textarea,:root.pop .o-title input,:root.pop #o-gs-in,:root.pop .o-cosel,:root.pop .o-qa-in,:root.pop .o-ein,:root.pop .o-search,:root.pop .login input,:root.pop .login select{
+  background:var(--panel2);border:1px solid transparent;border-radius:12px;box-shadow:none}
+:root.pop .o-search,:root.pop #o-gs-in,:root.pop .o-cosel{border-radius:var(--r-pill)}
+:root.pop .o-fld input:focus,:root.pop .o-fld select:focus,:root.pop .o-fld textarea:focus,:root.pop .form input:focus,:root.pop .form select:focus,:root.pop .form textarea:focus,:root.pop .o-title input:focus,:root.pop #o-gs-in:focus,:root.pop .o-cosel:focus,:root.pop .o-qa-in:focus,:root.pop .o-ein:focus,:root.pop .o-search:focus,:root.pop .login input:focus,:root.pop input:focus,:root.pop select:focus,:root.pop textarea:focus{
+  outline:none;border-color:transparent;background:var(--panel);box-shadow:var(--ring)}
+:root.pop .o-fld input[readonly]{background:transparent;box-shadow:none}
+:root.pop .o-fld{border-bottom:0;padding:7px 0}
+:root.pop a:focus-visible,:root.pop button:focus-visible,:root.pop [tabindex]:focus-visible,:root.pop .o-si:focus-visible,:root.pop .o-tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 5px color-mix(in srgb,var(--pop-y) 70%,transparent)}
+
+/* ---- side menu: the open item lights up in the app's own pastel ---- */
+:root.pop .o-si{border-radius:var(--r-pill);font-weight:500}
+:root.pop .o-si:hover{border-radius:var(--r-pill);background:var(--panel2)}
+:root.pop .o-si.on{border-radius:var(--r-pill);font-weight:700;
+  background:color-mix(in srgb,var(--app-accent,#111) 15%,var(--panel));color:color-mix(in srgb,var(--app-accent,#111) 85%,#000)}
+:root.pop[data-theme="dark"] .o-si.on{background:color-mix(in srgb,var(--app-accent,#fff) 28%,var(--panel));color:color-mix(in srgb,var(--app-accent,#fff) 40%,#fff)}
+
+/* ---- surfaces ---- */
+:root.pop .card,:root.pop .o-form,:root.pop .o-report,:root.pop .kb-doc,:root.pop .o-rcard,:root.pop .stat,:root.pop .cp-card,:root.pop .o-th-tile,:root.pop .bd-card,:root.pop .login .card,:root.pop .o-sheet .card{
+  background:var(--panel);border:1.5px solid var(--line);box-shadow:none;border-radius:var(--r-xl)}
+:root.pop .o-card{background:var(--panel);border:1.5px solid var(--line);border-left-width:1.5px;box-shadow:none;border-radius:var(--r-lg)}
+:root.pop .o-card:hover{border-color:var(--ink3)}
+:root.pop .o-dd,:root.pop .sheet,:root.pop .o-gs-dd,:root.pop .bd-menu,:root.pop .o-notif,:root.pop .o-appear{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-lg)}
+:root.pop .o-dd .it{border-radius:10px}
+:root.pop .o-dd .it:hover{background:var(--panel2)}
+:root.pop .toast{background:var(--ink);color:var(--panel);border-radius:var(--r-pill)}
+
+/* ---- lists ---- */
+:root.pop .o-list th{background:var(--panel);font-size:12px;font-weight:600;color:var(--ink3);box-shadow:0 1px 0 var(--line)}
+:root.pop .o-list td{padding:12px 16px;border-color:var(--line)}
+:root.pop .o-list tbody tr:hover{background:var(--panel2)}
+:root.pop .badge{border-radius:var(--r-pill);padding:3px 10px;font-weight:700;box-shadow:none}
+
+/* ---- phone: a floating black tab bar with a yellow dot for where you are ---- */
+@media(max-width:760px){
+  :root.pop .o-tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding-bottom:0;border-radius:var(--r-pill);background:#111;border:0;box-shadow:0 14px 30px -14px rgba(0,0,0,.6)}
+  :root.pop[data-theme="dark"] .o-tabbar{background:#f3f3f1}
+  :root.pop .o-tabbar button{color:rgba(255,255,255,.62)}
+  :root.pop[data-theme="dark"] .o-tabbar button{color:rgba(17,17,17,.6)}
+  :root.pop .o-tabbar button.on{color:#fff}
+  :root.pop[data-theme="dark"] .o-tabbar button.on{color:#111}
+  :root.pop .o-tabbar button.on svg{background:var(--pop-y);color:#111;border-radius:50%;padding:6px;width:34px;height:34px;margin:-6px 0}
+}
+/* numbers: Outfit's tabular figures instead of a typewriter face, so amounts still line up */
+:root.pop{--mono:var(--ui)}
+:root.pop body{font-variant-numeric:tabular-nums}
+/* setup card on the home: a sunny note, not a box */
+:root.pop .su-home{background:color-mix(in srgb,var(--pop-y) 22%,var(--panel));border:0;padding:16px 18px;border-radius:var(--r-xl)}
+:root.pop[data-theme="dark"] .su-home{background:color-mix(in srgb,var(--pop-y) 14%,var(--panel))}
+:root.pop .su-home .su-chip{background:var(--panel);border-color:transparent}
+/* dashboards: KPI tiles and journal cards become bento blocks in the Pop pastels */
+:root.pop{--pb1:#fff1c2;--pc1:#5c3d00;--pb2:#dbeafe;--pc2:#0f2a6b;--pb3:#ffe1e1;--pc3:#7a1212;--pb4:#dcfce7;--pc4:#0d4a24;--pb5:#ede9fe;--pc5:#3f1d8a;--pb6:#ffe8d6;--pc6:#7a3208}
+:root.pop[data-theme="dark"]{--pb1:#3a3012;--pc1:#ffe58a;--pb2:#16233f;--pc2:#bcd4ff;--pb3:#3a1719;--pc3:#ffc2c7;--pb4:#132d1d;--pc4:#a7f3c0;--pb5:#271d45;--pc5:#d9ccff;--pb6:#3a2312;--pc6:#ffd0a8}
+:root.pop .kpi{border:0;box-shadow:none;border-radius:var(--r-xl);background:var(--pb1);color:var(--pc1)}
+:root.pop .kpi:nth-child(4n+2){background:var(--pb2);color:var(--pc2)}
+:root.pop .kpi:nth-child(4n+3){background:var(--pb3);color:var(--pc3)}
+:root.pop .kpi:nth-child(4n+4){background:var(--pb4);color:var(--pc4)}
+:root.pop .kpi .l{color:inherit;opacity:.8;font-weight:600}
+:root.pop .kpi .n{font-family:var(--brand);font-weight:700;font-size:26px;letter-spacing:-.03em}
+:root.pop .o-jc{border:1.5px solid var(--line);box-shadow:none;border-radius:var(--r-xl)}
+:root.pop .o-jc .hd{background:var(--pb5);color:var(--pc5)}
+:root.pop .o-jc:nth-child(3n+2) .hd{background:var(--pb6);color:var(--pc6)}
+:root.pop .o-jc:nth-child(3n+3) .hd{background:var(--pb4);color:var(--pc4)}
+:root.pop .o-jc .lk{color:var(--ink)}
+:root.pop .o-chart{border-radius:var(--r-xl)}
+:root.pop .o-cosel{color:var(--ink)}
