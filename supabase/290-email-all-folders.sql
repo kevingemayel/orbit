@@ -70,15 +70,16 @@ end $fn$;
 revoke all on function public.email_folders_register(text, text, jsonb) from public;
 grant execute on function public.email_folders_register(text, text, jsonb) to anon, authenticated;
 
--- the sync reads the sources least recently read first, so a run that runs out of
--- budget picks up the rest next time
+-- the sync reads folders still backfilling first, then the least recently read, so
+-- a run that runs out of budget picks up the rest next time
 create or replace function public.email_sources_for_sync(p_secret text)
  returns jsonb language plpgsql security definer set search_path = public as $fn$
 begin
   if not public._email_cron_ok(p_secret) then raise exception 'unauthorized'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'company_id', s.company_id, 'mailbox', s.mailbox,
             'folder', s.folder, 'since', s.since, 'delta_link', s.delta_link, 'refresh_token', t.refresh_token)
-            order by s.last_sync_at nulls first)
+            -- folders still backfilling first; caught-up folders at least every 30 minutes
+            order by (coalesce(s.delta_link, '') ilike '%deltatoken%' and s.last_sync_at > now() - interval '30 minutes'), s.last_sync_at nulls first)
            from public.email_sources s left join public.email_mailbox_tokens t on t.mailbox = lower(s.mailbox)
            where s.enabled), '[]'::jsonb);
 end $fn$;
