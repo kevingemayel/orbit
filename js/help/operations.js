@@ -1113,7 +1113,7 @@ orbitScreenHelp({
 
   "mail.review": {
     title: "To review",
-    what: "<b>To review</b> lists the emails, received or sent, that nobody has looked at yet: Orbit stored them, maybe linked some, and is waiting for a person to check. It is the same list as the Inbox with only the emails whose status is <i>To review</i>. Work it down to empty: link what Orbit missed, mark the rest reviewed or ignored.",
+    what: "<b>To review</b> lists the emails, received or sent, that nobody has looked at yet: Orbit stored them, maybe linked some, and is waiting for a person to check. It is the same list as the Inbox with only the emails whose status is <i>To review</i>. Work it down to empty: link what Orbit missed, mark the rest reviewed or ignored. Where Orbit has a good guess, the <b>Suggested</b> column shows it with a <span class='man-key'>Link</span> button: the record that earlier emails with the same outside person (or the same company domain) are linked to, a project or tender whose name is in the subject, or the contact whose name is in the sender's domain. Nothing is linked until someone presses Link. A project, tender or order is only suggested when it holds at least half of that person's linked emails, so a supplier who writes about every project gets their company suggested, not a project. Emails between colleagues get no suggestion.",
     when: [
       "You start the day and want to deal with new business mail in one pass.",
       "Orbit could not place an email and you want to link it to its project, order or contact."
@@ -1121,9 +1121,12 @@ orbitScreenHelp({
     how: [
       "Open <b>Mail &rsaquo; To review</b>. For this example a client letter arrived overnight and Orbit already linked it to the project from its reference.",
       "Click the email. You should see the project under <b>Linked records</b>.",
-      "Click <span class='man-key'>Mark reviewed</span>. You should see the status change to <i>Done</i>, and the email leave this list."
+      "Click <span class='man-key'>Mark reviewed</span>. You should see the status change to <i>Done</i>, and the email leave this list.",
+      "Now an email from a supplier Orbit did not link. Click <span class='man-key'>Filters</span> and pick <b>With a suggestion</b>. You should see, in the <b>Suggested</b> column, for example <i>Contact Alucoil</i>; point at it to read why (\"Its name is in the sender's domain alucoil.com\").",
+      "Click <span class='man-key'>Link</span> in that row. You should see <i>Linked</i> in the cell, without leaving the list. Linking by hand also refreshes the suggestions of that person's other emails waiting here."
     ],
     buttons: [
+      ["Link (Suggested column)", "Links the email to the suggested record in one press. Open the email to see up to three suggestions, each with the reason."],
       ["Mark reviewed", "Takes the email off this list. It stays linked and searchable in Inbox, Sent and All mail."],
       ["Ignore", "For an email that belongs to no record. It stays stored, out of the way."]
     ],

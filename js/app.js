@@ -6318,6 +6318,7 @@
     body.querySelectorAll(".o-open").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var r = L.all.filter(function (x) { return x.id === b.dataset.open; })[0]; if (r && cfg.onOpen) { recNavStart(cfg, r); cfg.onOpen(r); } }; });
     body.querySelectorAll(".o-nest-caret[data-np]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var pid = c.dataset.np; L.ncoll[pid] = !nestFolded(cfg, pid); paintBody(); var back = document.querySelector('.o-nest-caret[data-np="' + pid + '"]'); if (back && e.detail === 0) back.focus(); }; });
     wireColResize(cfg); wireColDrag(cfg); qaWire(cfg);
+    if (cfg.wireBody) cfg.wireBody(body);
     body.querySelectorAll(".o-th-menu").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openColMenu(+b.dataset.ci, b); }; });
     if (L.selMode) {
       var selbar = document.createElement("div"); selbar.className = "o-selbar";
@@ -23334,7 +23335,7 @@
       title: MAIL_VIEWS[view], pageSize: 100, key: view,
       fetch: function () {
         return allRows(function () {
-          var q = sb.from("email_messages").select("id,direction,from_email,from_name,to_emails,subject,sent_at,snippet,kind,refs,status,has_attachments,restricted,email_links(entity)").eq("company_id", S.company.id);
+          var q = sb.from("email_messages").select("id,company_id,direction,from_email,from_name,to_emails,subject,sent_at,snippet,kind,refs,status,has_attachments,restricted,suggestions,email_links(entity)").eq("company_id", S.company.id);
           if (view === "mail.inbox") q = q.eq("direction", "in");
           else if (view === "mail.sent") q = q.eq("direction", "out");
           else if (view === "mail.review") q = q.eq("status", "new");
@@ -23350,10 +23351,13 @@
         { label: "Type", get: function (e) { return emailKindBadge(e.kind); } },
         { label: "References", get: function (e) { return emailRefChips(e.refs); } },
         { label: "Linked to", get: function (e) { var l = e.email_links || []; if (!l.length) return '<span class="muted">-</span>'; var c = {}; l.forEach(function (x) { c[x.entity] = (c[x.entity] || 0) + 1; }); return Object.keys(c).map(function (k) { return esc((EMAIL_ENT[k] || { label: k }).label) + (c[k] > 1 ? " x" + c[k] : ""); }).join(", "); } },
+        { label: "Suggested", get: function (e) { return emailSuggestCell(e); } },
         { label: "Status", get: function (e) { return emailStatusBadge(e.status); } }
       ],
+      wireBody: function (body) { emailSuggestWire(body); },
       filters: [
         { label: "To review", test: function (e) { return e.status === "new"; } },
+        { label: "With a suggestion", test: function (e) { return e.status === "new" && (e.suggestions || []).length > 0; } },
         { label: "Linked", test: function (e) { return e.status === "linked"; } },
         { label: "Not linked", test: function (e) { return !(e.email_links || []).length && e.status !== "ignored"; } },
         { label: "Money (invoices, payments, certificates, LC)", test: function (e) { return ["invoice", "payment", "certificate", "lc", "soa"].indexOf(e.kind) >= 0; } },
@@ -23363,6 +23367,39 @@
       groupBy: [{ label: "Type", get: function (e) { return EMAIL_KIND_LABEL[e.kind] || e.kind; } }, { label: "Status", get: function (e) { return e.status; } }, { label: "Sender", get: function (e) { return e.direction === "out" ? "Sent by us" : (String(e.from_email || "").split("@")[1] || "unknown"); } }],
       onOpen: function (e) { renderEmailForm(e.id); }
     };
+  }
+  // Suggestions (292): the best guess for an email waiting for review, linked with one press.
+  // The list keeps the rows it loaded, so a press only rewrites its own cell.
+  var EMAIL_SG = {};
+  function emailCanLink() { return canManageApp("mail") || canManageApp("documents") || canManageApp("projects") || canManageApp("purchase") || canManageApp("site") || canManageApp("crm"); }
+  function emailSuggestCell(e) {
+    var sg = (e.status === "new" && e.suggestions) || [];
+    if (!sg.length) return '<span class="muted">-</span>';
+    EMAIL_SG[e.id] = { company_id: e.company_id, list: sg };
+    var s0 = sg[0], d = EMAIL_ENT[s0.entity] || { label: s0.entity };
+    return '<span class="em-sg-cell" title="' + esc(s0.why || "") + '"><span class="muted u-fs11">' + esc(d.label) + '</span> ' + esc(s0.name || "") +
+      (emailCanLink() ? ' <button type="button" class="btn em-sg" data-e="' + e.id + '" data-i="0" style="padding:3px 9px;font-size:12px" aria-label="Link to ' + esc(s0.name || "") + '">Link</button>' : '') +
+      (sg.length > 1 ? ' <span class="muted u-fs11">+' + (sg.length - 1) + '</span>' : '') + '</span>';
+  }
+  async function emailSuggestLink(emailId, companyId, sg) {
+    var r = await sb.from("email_links").insert({ email_id: emailId, company_id: companyId, entity: sg.entity, entity_id: sg.id, how: "manual", reason: "Suggested: " + (sg.why || "") });
+    if (r.error && !/duplicate|unique/i.test(r.error.message || "")) { toast(errMsg(r.error)); return false; }
+    return true;
+  }
+  function emailSuggestWire(root) {
+    root.querySelectorAll(".em-sg").forEach(function (b) {
+      b.onclick = async function (ev) {
+        ev.stopPropagation(); ev.preventDefault();
+        var m = EMAIL_SG[b.dataset.e]; if (!m) return;
+        var sg = m.list[+b.dataset.i || 0]; if (!sg) return;
+        b.disabled = true;
+        var ok = await emailSuggestLink(b.dataset.e, m.company_id, sg);
+        b.disabled = false;
+        if (!ok) return;
+        toast("Linked to " + (sg.name || ""));
+        var cell = b.closest(".em-sg-cell"); if (cell) cell.innerHTML = '<span class="badge paid">Linked</span> ' + esc(sg.name || "");
+      };
+    });
   }
   // "Connect Outlook": the mailbox owner signs in once with Microsoft (delegated Mail.Read on their own mailbox);
   // /api/ms-connect and /api/ms-callback keep the token server-side. Shown to org admins only.
@@ -23515,6 +23552,10 @@
       fld("Type", can ? '<select id="em-kind">' + EMAIL_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === e.kind ? " selected" : "") + '>' + k[1] + '</option>'; }).join("") + '</select>' : emailKindBadge(e.kind), "Orbit's guess from the subject. Change it if wrong.") +
       fld("References found", '<span class="v">' + (emailRefChips(e.refs) || "-") + '</span>') +
       '</div></div>' +
+      (can && e.status === "new" && (e.suggestions || []).length ? '<div class="o-cf-head" style="margin-top:14px">Suggested</div><table class="o-lines"><tbody>' + e.suggestions.map(function (sg, i) {
+        var d = EMAIL_ENT[sg.entity] || { label: sg.entity };
+        return '<tr><td>' + esc(d.label) + '</td><td>' + esc(sg.name || "") + '</td><td class="muted">' + esc(sg.why || "") + '</td><td><button type="button" class="btn em-sgf" data-i="' + i + '" style="padding:4px 10px;font-size:12px">Link</button></td></tr>';
+      }).join("") + '</tbody></table>' : "") +
       '<div class="o-cf-head" style="margin-top:14px">Linked records</div>' +
       '<table class="o-lines"><thead><tr><th>Type</th><th>Record</th><th>How</th><th></th></tr></thead><tbody>' + linkRows + '</tbody></table>' +
       (can ? '<div class="o-groups" style="margin-top:10px"><div>' + fld("Link to", '<select id="em-ent" aria-label="Record type">' + entOpts + '</select>', "The kind of record this email belongs to.") + '</div><div>' + fld("Find", '<input id="em-q" placeholder="Type a name or number..." autocomplete="off" aria-label="Search records">', "At least two letters.") + '</div></div><div id="em-hits" style="margin:4px 0 6px"></div><div class="muted" style="font-size:12px">Linking an email to a contact teaches Orbit that sender\'s domain: their next emails link by themselves.</div>' : "") +
@@ -23526,6 +23567,7 @@
     root.querySelectorAll("[data-open]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var p = a.dataset.open.split("|"); emailOpenLinked(p[0], p[1]); }; });
     root.querySelectorAll("[data-att]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); openAttachmentPreview(attMedia[a.dataset.att]); }; });
     root.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
+    root.querySelectorAll(".em-sgf").forEach(function (b) { b.onclick = async function () { b.disabled = true; var ok = await emailSuggestLink(id, e.company_id, e.suggestions[+b.dataset.i]); b.disabled = false; if (ok) { toast("Linked"); renderEmailForm(id); } }; });
     root.querySelectorAll("[data-unlink]").forEach(function (b) { b.onclick = async function () { var r = await sb.from("email_links").delete().eq("id", b.dataset.unlink); if (r.error) { toast(errMsg(r.error)); return; } renderEmailForm(id); }; });
     async function setStatus(st) { var r = await sb.from("email_messages").update({ status: st, reviewed_at: new Date().toISOString(), reviewed_by: S.user ? S.user.id : null }).eq("id", id); if (r.error) { toast(errMsg(r.error)); return; } toast(st === "ignored" ? "Ignored" : "Saved"); renderEmailForm(id); }
     var b1 = document.getElementById("em-done"); if (b1) b1.onclick = function () { setStatus("done"); };
@@ -23544,7 +23586,7 @@
         qb = d.org ? qb.eq("org_id", S.company.org_id) : qb.eq("company_id", e.company_id);
         var r = await qb;
         hits.innerHTML = (r.data || []).map(function (x) { return '<button type="button" class="btn" data-pick="' + x.id + '" style="margin:2px 6px 2px 0;padding:5px 10px;font-size:12px">' + esc(x[d.name] || "(no name)") + '</button>'; }).join("") || '<span class="muted">No match.</span>';
-        hits.querySelectorAll("[data-pick]").forEach(function (b) { b.onclick = async function () { var ins = await sb.from("email_links").insert({ email_id: id, company_id: e.company_id, entity: entSel.value, entity_id: b.dataset.pick }); if (ins.error) { toast(errMsg(ins.error)); return; } toast("Linked"); renderEmailForm(id); }; });
+        hits.querySelectorAll("[data-pick]").forEach(function (b) { b.onclick = async function () { var ins = await sb.from("email_links").insert({ email_id: id, company_id: e.company_id, entity: entSel.value, entity_id: b.dataset.pick, how: "manual", reason: "Linked by hand" }); if (ins.error) { toast(errMsg(ins.error)); return; } toast("Linked"); renderEmailForm(id); }; });
       };
       q.oninput = function () { clearTimeout(tmr); tmr = setTimeout(search, 250); };
       entSel.onchange = search;
