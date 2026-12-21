@@ -3890,3 +3890,4 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .oc-vars{display:flex;flex-wrap:wrap;gap:4px}
 .oc-var{font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);cursor:pointer;font-weight:600}
 .oc-var:hover,.oc-var:focus-visible{border-color:var(--app,var(--accent));color:var(--app,var(--accent))}
+.drcr{font-size:.85em;font-weight:600;margin-left:3px;color:var(--slate,#555)}

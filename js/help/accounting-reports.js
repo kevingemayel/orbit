@@ -182,8 +182,8 @@ orbitScreenHelp({
     how: [
       "Open <b>Accounting &rsaquo; Reporting &rsaquo; Trial Balance</b>. For this example, an IT services firm prepares the books up to 31 August 2026.",
       "Choose <b>Custom range&hellip;</b> and set To to 31 August 2026. From is not used here. You should see <i>as of 2026-08-31</i> under the heading.",
-      "Read the four columns: <b>Code</b>, <b>Account</b>, <b>Debit</b> (everything ever debited to it up to the date) and <b>Credit</b> (everything ever credited).",
-      "Look at <i>Bank</i>: Debit 96,300.00 and Credit 71,850.00. The difference, 24,450.00, is what is in the bank. An account can show figures in both columns; that is normal.",
+      "Read the five columns: <b>Code</b>, <b>Account</b>, <b>Debit</b> (everything ever debited to it up to the date), <b>Credit</b> (everything ever credited) and <b>Balance</b>, the difference, marked <b>Dr</b> (debit) or <b>Cr</b> (credit).",
+      "Look at <i>Bank</i>: Debit 96,300.00 and Credit 71,850.00. The Balance, 24,450.00 Dr, is what is in the bank. An account can show figures in both columns; that is normal.",
       "Look at <i>Customers (accounts receivable)</i>: Debit 88,000.00 invoiced and Credit 61,500.00 collected, so 26,500.00 is still owed to you.",
       "Go to the <b>Total</b> row. You should see the same figure in both columns, for example 412,650.00 and 412,650.00.",
       "If the totals agree, compare the bank and cash figures with your statements, then open the Balance Sheet for the same date.",
