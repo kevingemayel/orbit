@@ -7625,7 +7625,8 @@
         if (ins.error) { toast("Could not create the contact: " + errMsg(ins.error)); btn.disabled = false; return; }
         p = ins.data; partners.push(p);
       }
-      var r = await sb.from("partner_account_aux").insert({ company_id: S.company.id, account_id: acct.id, partner_id: p.id, aux_no: no });
+      // a contact just created may already carry the next number (299): the typed one wins
+      var r = await sb.from("partner_account_aux").upsert({ company_id: S.company.id, account_id: acct.id, partner_id: p.id, aux_no: no }, { onConflict: "company_id,account_id,partner_id" });
       if (r.error) { toast(/duplicate|unique/i.test(r.error.message || "") ? "This auxiliary number already exists under " + acct.code + "." : "Could not save: " + errMsg(r.error)); btn.disabled = false; return; }
       var it = { pid: p.id, no: no, name: p.name }, at = list.filter(function (a) { return a.pid === p.id; })[0];
       if (at) at.no = no; else list.push(it);
@@ -7882,11 +7883,28 @@
     // a per-contact account (421, 4011, 4619, 4515 ...) lists its auxiliaries in a full
     // drop-down, the same way 6011 lists its sub-accounts; a contact already on the line
     // that is not numbered under the account stays offered, so nothing is lost on reopen
+    // The cell is a search box: typing a number (1944) or part of a name (sky) lists the
+    // matching auxiliaries, and the typed text is resolved back to the contact.
+    function auxDlId(acctId) { return "je-auxdl-" + acctId; }
+    function auxListsHTML() {
+      var seen = {};
+      return lines.map(function (l) { return l.acct; }).concat(Object.keys(auxByAcct)).filter(function (id) {
+        if (!id || seen[id] || !byIdA[id] || byIdA[id].aux_kind !== "contacts") return false; seen[id] = 1; return true;
+      }).map(function (id) { return '<datalist id="' + auxDlId(id) + '">' + auxListOf(id).map(function (r) { return '<option value="' + esc(auxText(r)) + '"></option>'; }).join("") + '</datalist>'; }).join("");
+    }
+    function resolveAux(acctId, v) {
+      v = String(v || "").trim(); if (!v) return null;
+      var list = auxListOf(acctId), lv = v.toLowerCase(), tok = v.split(/\s+/)[0];
+      var hit = list.filter(function (r) { return auxText(r) === v; })[0]
+        || list.filter(function (r) { return r.no && r.no === tok; })[0]
+        || list.filter(function (r) { return r.name.toLowerCase() === lv; })[0];
+      if (hit) return hit;
+      var some = list.filter(function (r) { return auxText(r).toLowerCase().indexOf(lv) >= 0; });
+      return some.length === 1 ? some[0] : null;
+    }
     function auxSelectHTML(l, i) {
-      var list = auxListOf(l.acct), has = !l.partner || list.some(function (r) { return r.pid === l.partner; });
-      return '<select class="je-in" data-i="' + i + '" data-f="partner" aria-label="Auxiliary"' + dis + '><option value="">' + (list.length ? "Choose..." : "None") + '</option>' +
-        (has ? "" : '<option value="' + l.partner + '" selected>' + esc((partById[l.partner] || {}).name || "") + '</option>') +
-        list.map(function (r) { return '<option value="' + r.pid + '"' + (l.partner === r.pid ? " selected" : "") + '>' + esc(auxText(r)) + '</option>'; }).join("") + '</select>';
+      var list = auxListOf(l.acct);
+      return '<input class="je-in" list="' + auxDlId(l.acct) + '" data-i="' + i + '" data-f="partner" aria-label="Auxiliary" autocomplete="off" placeholder="' + (list.length ? "Number or name" : "None") + '" value="' + esc(l.partner ? partLabel(l.acct, l.partner) : "") + '"' + dis + '>';
     }
     // a new voucher opens on the Journal Voucher journal, then Miscellaneous where a company has no JV yet
     var genJ = jrns.filter(function (j) { return j.code === "JV"; })[0] || jrns.filter(function (j) { return j.code === "MISC" || j.code === "GEN"; })[0] || jrns[0];
@@ -8012,11 +8030,18 @@
     function paint(focus) {
       var grid = document.getElementById("je-grid");
       grid.innerHTML = lines.map(rowHTML).join("");
+      var dls = document.getElementById("je-auxdls"); if (dls) dls.innerHTML = auxListsHTML();
       document.getElementById("je-tot").innerHTML = totHTML();
+      // Enter moves to the next cell of the line, in the order they are typed
+      // (Account, Branch, Auxiliary, Description, Currency, Rate, Debit, Credit);
+      // Enter on the last one starts the next line.
       function enterKey(el, i) {
         el.addEventListener("keydown", function (e) {
-          if (e.key !== "Enter" || posted) return;
+          if (e.key !== "Enter" || posted || e.isComposing) return;
           e.preventDefault();
+          var tr = el.closest("tr"), cells = tr ? Array.prototype.filter.call(tr.querySelectorAll(".je-in"), function (c) { return !c.disabled; }) : [];
+          var at = cells.indexOf(el), nx = at >= 0 ? cells[at + 1] : null;
+          if (nx) { nx.focus(); try { if (nx.select) nx.select(); } catch (x) { } return; }
           if (i === lines.length - 1) addLine(); else focusCell(i + 1, "acct");
         });
       }
@@ -8047,7 +8072,23 @@
       });
       grid.querySelectorAll("[data-f]").forEach(function (el) {
         var i = +el.dataset.i, f = el.dataset.f;
-        if (f === "partner") el.onchange = function () { lines[i].partner = el.value || ""; __dirty = true; };
+        if (f === "partner") el.onchange = function () {
+          var l = lines[i], v = el.value.trim();
+          if (!v) { l.partner = ""; __dirty = true; return; }
+          if (l.partner && v === partLabel(l.acct, l.partner)) return;
+          var r = resolveAux(l.acct, v);
+          if (!r) { toast("No auxiliary of " + ((byIdA[l.acct] || {}).code || "this account") + " matches " + v + ". Type its number or pick it from the list."); el.value = l.partner ? partLabel(l.acct, l.partner) : ""; return; }
+          l.partner = r.pid; el.value = auxText(r); __dirty = true;
+        };
+        else if (f === "label") {
+          el.oninput = function () { lines[i].label = el.value; __dirty = true; };
+          // the description carries to the next line while that one has none of its own
+          el.onchange = function () {
+            var nx = lines[i + 1]; if (!nx || (nx.label && nx.label !== nx._carried)) return;
+            nx.label = el.value; nx._carried = el.value;
+            var o = document.querySelector('#je-grid [data-i="' + (i + 1) + '"][data-f="label"]'); if (o) o.value = el.value;
+          };
+        }
         else if (f === "aux") el.onchange = async function () { var l = lines[i], k = byId[el.value]; l.aux = el.value; __dirty = true; if (k && k.currency_code && k.currency_code !== l.ccy) await setCcy(l, k.currency_code); paint({ row: i, f: "label" }); };
         else if (f === "branch") el.onchange = function () { lines[i].branch = el.value; __dirty = true; };
         else if (f === "ccy") el.onchange = async function () { __dirty = true; await setCcy(lines[i], el.value); paint({ row: i, f: lines[i].ccy === base ? "dr" : "rate" }); };
@@ -8084,7 +8125,7 @@
     var jeCols = [
       { key: "acct", label: "Account No.", w: 200 }
     ].concat(branches.length ? [{ key: "branch", label: "Branch", w: 150 }] : []).concat([
-      { key: "aux", label: "Auxiliary", w: 150 },
+      { key: "aux", label: "Auxiliary", w: 220 },
       { key: "label", label: "Line description", w: 0 },
       { key: "ccy", label: "Currency", w: 80 },
       { key: "rate", label: "Rate", w: 130 },
@@ -8124,10 +8165,10 @@
       '<section class="je-box" aria-label="Accounting entries"><div class="je-box-h"><b>Accounting entries</b>' +
       '<button type="button" id="je-wreset" class="je-wreset" hidden title="Put every column back to its default width">Reset widths</button>' +
       '<div id="je-tot" class="je-tot"></div></div>' +
-      '<div class="je-wrap"><table class="o-list je-grid" data-enter="own">' + gridColsHTML(jeCols) + '<tbody id="je-grid"></tbody></table></div>' +
+      '<div class="je-wrap"><table class="o-list je-grid" data-enter="own">' + gridColsHTML(jeCols) + '<tbody id="je-grid"></tbody></table><div id="je-auxdls"></div></div>' +
       '<datalist id="je-accts">' + mains.map(function (a) { return '<option value="' + esc(acctLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
       (parts.length ? '<datalist id="je-parts">' + parts.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>' : '') +
-      (posted ? '' : '<div class="je-box-f"><button type="button" id="je-add" class="je-addline">+ Add line</button><span class="muted je-hint">Enter moves to the next line. A new line copies the line description above it and offers the amount that balances.</span></div>') +
+      (posted ? '' : '<div class="je-box-f"><button type="button" id="je-add" class="je-addline">+ Add line</button><span class="muted je-hint">Enter moves to the next cell; Enter on Credit starts a new line. Type an auxiliary number or part of its name to find it. A new line copies the line description above it and offers the amount that balances.</span></div>') +
       '</section>' +
       attachBlockHTML("journal_entry", id === "new" ? "" : id, { label: "Related documents: the scanned invoice, receipt or contract behind this voucher", accept: "image/*,application/pdf" }) +
       '</div>';
