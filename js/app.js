@@ -15027,10 +15027,10 @@
     var cc = S.company.currency_code, rep = document.getElementById("rep");
     if (kind === "tb") {
       var td = 0, tc = 0;
-      var body = rows.map(function (r) { td += Number(r.debit); tc += Number(r.credit); return '<tr><td class="cd">' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td class="num">' + (Number(r.debit) ? money(r.debit) : "") + '</td><td class="num">' + (Number(r.credit) ? money(r.credit) : "") + '</td></tr>'; }).join("");
+      var body = rows.map(function (r) { td += Number(r.debit); tc += Number(r.credit); return '<tr><td class="cd">' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td class="num">' + (Number(r.debit) ? money(r.debit) : "") + '</td><td class="num">' + (Number(r.credit) ? money(r.credit) : "") + '</td><td class="num">' + moneyDrCr(Number(r.debit) - Number(r.credit)) + '</td></tr>'; }).join("");
       rep.innerHTML = '<h1>Trial Balance</h1><div class="sub">' + esc(S.company.name) + ' &middot; ' + cc + ' &middot; as of ' + asOf + '</div>' +
-        '<table class="o-rt"><thead><tr><td class="cd">Code</td><td>Account</td><td class="num">Debit</td><td class="num">Credit</td></tr></thead><tbody>' + body +
-        '<tr class="tot"><td></td><td>Total</td><td class="num">' + money(td) + '</td><td class="num">' + money(tc) + '</td></tr></tbody></table>';
+        '<table class="o-rt"><thead><tr><td class="cd">Code</td><td>Account</td><td class="num">Debit</td><td class="num">Credit</td><td class="num">Balance</td></tr></thead><tbody>' + body +
+        '<tr class="tot"><td></td><td>Total</td><td class="num">' + money(td) + '</td><td class="num">' + money(tc) + '</td><td class="num">' + moneyDrCr(td - tc) + '</td></tr></tbody></table>';
     } else if (kind === "pl") {
       var inc = rows.filter(function (r) { return (r.type_code || "").indexOf("income") === 0; });
       var exp = rows.filter(function (r) { return (r.type_code || "").indexOf("expense") === 0; });
@@ -15050,6 +15050,13 @@
         '<tr class="sec"><td colspan="3">Liabilities</td></tr>' + (l.h || repEmpty()) + '<tr class="tot"><td></td><td>Total Liabilities</td><td class="num">' + money(l.t) + '</td></tr>' +
         '<tr class="sec"><td colspan="3">Equity</td></tr>' + (e.h || repEmpty()) + repLine("", "Current Year Earnings", result) + '<tr class="tot"><td></td><td>Total Equity</td><td class="num">' + money(e.t + result) + '</td></tr></tbody></table>';
     }
+  }
+  // a balance always says which side it is on, the way an accountant reads it:
+  // 8,154.00 Dr or 8,154.00 Cr, never a bare or signed number
+  function moneyDrCr(n) {
+    var v = Math.round((Number(n) || 0) * 100) / 100;
+    if (Math.abs(v) < 0.005 || (S.role && S.role.can_see_money === false)) return money(v);
+    return money(Math.abs(v)) + ' <span class="drcr ' + (v > 0 ? "dr" : "cr") + '">' + (v > 0 ? "Dr" : "Cr") + '</span>';
   }
   function repLine(code, name, v) { return '<tr><td class="cd">' + esc(code) + '</td><td>' + esc(name) + '</td><td class="num">' + money(v) + '</td></tr>'; }
   function repEmpty() { return '<tr><td></td><td class="muted">No entries.</td><td></td></tr>'; }
@@ -15503,7 +15510,7 @@
       : '<colgroup><col style="width:14%"><col style="width:19%"><col style="width:30%"><col style="width:12.3%"><col style="width:12.3%"><col style="width:12.4%"></colgroup>';
     var head = '<tr><th>Date</th><th>' + (isContact ? "Reference" : "Document") + '</th>' + (showAcc ? '<th>Account</th>' : '') + '<th>' + (isContact ? "Transaction" : "Description") + '</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr>';
     var openBal = bal;
-    body += '<tr class="bf"><td>' + esc(pdocDate(fromD)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Opening balance" : "Balance brought forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
+    body += '<tr class="bf"><td>' + esc(pdocDate(fromD)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Opening balance" : "Balance brought forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + moneyDrCr(bal) + '</td></tr>';
     inP.forEach(function (l, _i) {
       var e = l.journal_entries || {}, d = Number(l.debit) || 0, c = Number(l.credit) || 0, ac = l.accounts || {};
       bal = r2(bal + d - c); td += d; tc += c;
@@ -15517,11 +15524,11 @@
         (isContact
           ? '<td>' + esc(stTxn(l, e, d, c)) + (e.ref && e.ref !== dno ? stSub(esc(e.ref)) : "") + stSub(fx) + '</td>'
           : '<td>' + esc(l.label || e.narration || (l.partners && l.partners.name) || "") + stSub(fx) + '</td>') +
-        '<td class="num">' + (d ? money(d) : "") + '</td><td class="num">' + (c ? money(c) : "") + '</td><td class="num">' + money(bal) + '</td></tr>';
+        '<td class="num">' + (d ? money(d) : "") + '</td><td class="num">' + (c ? money(c) : "") + '</td><td class="num">' + moneyDrCr(bal) + '</td></tr>';
     });
     if (!inP.length) body += '<tr class="none"><td colspan="' + n + '">No posted movements in this period.</td></tr>';
-    body += '<tr class="tot"><td></td><td colspan="' + (n - 4) + '">' + (isContact ? "Total for the period" : "Movements in the period") + '</td><td class="num">' + money(r2(td)) + '</td><td class="num">' + money(r2(tc)) + '</td><td class="num">' + money(r2(td - tc)) + '</td></tr>';
-    body += '<tr class="cf"><td>' + esc(pdocDate(asAt)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Closing balance" : "Balance carried forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + money(bal) + '</td></tr>';
+    body += '<tr class="tot"><td></td><td colspan="' + (n - 4) + '">' + (isContact ? "Total for the period" : "Movements in the period") + '</td><td class="num">' + money(r2(td)) + '</td><td class="num">' + money(r2(tc)) + '</td><td class="num">' + moneyDrCr(r2(td - tc)) + '</td></tr>';
+    body += '<tr class="cf"><td>' + esc(pdocDate(asAt)) + '</td><td colspan="' + (n - 4) + '">' + (isContact ? "Closing balance" : "Balance carried forward") + '</td><td class="num"></td><td class="num"></td><td class="num">' + moneyDrCr(bal) + '</td></tr>';
     var verdict = isContact
       ? (bal > 0.005 ? esc(subject) + " owes you " + moneyC(bal, cc) : bal < -0.005 ? "You owe " + esc(subject) + " " + moneyC(-bal, cc) : "Nothing is owed either way")
       : (bal > 0.005 ? "Debit balance of " + moneyC(bal, cc) : bal < -0.005 ? "Credit balance of " + moneyC(-bal, cc) : "The balance is zero");
@@ -15532,8 +15539,8 @@
       if (rowsTb.length) {
         var so = 0, sd = 0, sc = 0, scl = 0;
         tb = '<h2 class="pstmt-h2">Trial balance by auxiliary</h2><div class="pstmt-tw"><table class="o-rt st-tb"><thead><tr><th>Account</th><th class="num">Brought forward</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Carried forward</th></tr></thead><tbody>' +
-          rowsTb.map(function (x) { so += x.open; sd += x.dr; sc += x.cr; scl += x.close; return '<tr><td>' + esc(accLabel(x.a)) + '</td><td class="num">' + money(x.open) + '</td><td class="num">' + (x.dr ? money(x.dr) : "") + '</td><td class="num">' + (x.cr ? money(x.cr) : "") + '</td><td class="num">' + money(x.close) + '</td></tr>'; }).join("") +
-          '<tr class="tot"><td>Total</td><td class="num">' + money(r2(so)) + '</td><td class="num">' + money(r2(sd)) + '</td><td class="num">' + money(r2(sc)) + '</td><td class="num">' + money(r2(scl)) + '</td></tr></tbody></table></div>';
+          rowsTb.map(function (x) { so += x.open; sd += x.dr; sc += x.cr; scl += x.close; return '<tr><td>' + esc(accLabel(x.a)) + '</td><td class="num">' + moneyDrCr(x.open) + '</td><td class="num">' + (x.dr ? money(x.dr) : "") + '</td><td class="num">' + (x.cr ? money(x.cr) : "") + '</td><td class="num">' + moneyDrCr(x.close) + '</td></tr>'; }).join("") +
+          '<tr class="tot"><td>Total</td><td class="num">' + moneyDrCr(r2(so)) + '</td><td class="num">' + money(r2(sd)) + '</td><td class="num">' + money(r2(sc)) + '</td><td class="num">' + moneyDrCr(r2(scl)) + '</td></tr></tbody></table></div>';
       }
     }
     // A customer statement is normally read together with how late the open items are, so the
