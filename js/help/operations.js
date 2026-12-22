@@ -1381,7 +1381,7 @@ orbitScreenHelp({
     how: [
       "Open <b>Manufacturing &rsaquo; Openings Register</b> and choose the <b>Project</b> at the top. For this example a residential building has 3 floors with 2 apartments each.",
       "To fill the list first, click <span class='man-key'>Excel template</span>. Orbit downloads a blank sheet with the columns Floor, Apartment, Mark, Width (mm), Height (mm), Fabrication list and Glass cutting list. Fill one row per opening, for example <i>1 | 1A | W01 | 1200 | 1500 | Pending | Pending</i>, and save it.",
-      "Click <span class='man-key'>Add openings</span>, then <span class='man-key'>Load filled file</span> and pick the saved sheet (or copy the rows in Excel and paste them into the box). Check the count under it, for example <i>36 openings ready</i>. Optionally pick a <b>Product / type</b> for all of them, then click <span class='man-key'>Add</span>. You should see <i>36 openings added</i>.",
+      "Click <span class='man-key'>Add openings</span>, then <span class='man-key'>Load filled file</span> and pick the saved sheet (or copy the rows in Excel and paste them into the box). Check the count under it, for example <i>36 openings ready to add</i>. Optionally pick a <b>Product / type</b> for all of them, then click <span class='man-key'>Add</span>. You should see <i>36 openings added</i>.",
       "The table now shows Floor 1, Floor 2 and Floor 3, each with its openings sorted by apartment and mark.",
       "When the fabrication list of opening W01 is being drawn, set its <b>Fabrication list</b> to <i>In progress</i>; when it goes to the workshop, set it to <i>Issued</i>. It saves at once and the date shows under it.",
       "When every glass cutting list of Floor 2 goes to the glass supplier, use <b>Whole floor...</b> in the Glass cutting list column of the Floor 2 row and choose <i>Issued</i>. You should see <i>12 openings updated</i>.",
@@ -1391,7 +1391,7 @@ orbitScreenHelp({
       ["Project", "The job whose openings are shown. Only active projects are listed. Orbit remembers your choice.", "required"],
       ["Search", "Keeps only the openings whose floor, apartment, mark, zone or type contains the text.", "optional"],
       ["Floor / Apartment", "Where the opening sits. Set them when you add openings, or on the opening itself in Panel Tracking.", "optional"],
-      ["Mark", "The opening's mark on the drawings, such as W01. It is also its QR code. A mark already in the project is not added twice.", "required"],
+      ["Mark", "The opening's mark on the drawings, such as W01. The same mark can be used on several floors or apartments. The first one uses the mark as its QR code; the next ones get their apartment or floor added, for example W01-2A, so every label stays unique.", "required"],
       ["W x H (mm)", "The opening's size, shown in mm.", "optional"],
       ["Fabrication list", "Pending, In progress, Issued or Not needed. Issued stamps today's date.", "optional"],
       ["Glass cutting list", "Pending, In progress, Issued or Not needed. Issued stamps today's date.", "optional"],
@@ -1413,14 +1413,16 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["Paste at least one opening with a mark", "Every line needs a mark in the third column. Check the column order: Floor, Apartment, Mark, Width, Height."],
-      ["line 5 skipped (no mark or unknown list status)", "That row has no mark, or its Fabrication list or Glass cutting list is not one of Pending, In progress, Issued or Not needed. Fix the cell and load the file again."],
+      ["line 5 skipped (no mark)", "That row has no mark in the third column. Fill it in and load the file again: only the missing opening is added."],
+      ["line 5: list status not recognised, set to Pending", "The Fabrication list or Glass cutting list of that row is not one of Pending, In progress, Issued or Not needed. The opening is still added; set the status in the register."],
+      ["2 rows repeat the floor, apartment and mark of another row", "Orbit counts each row as one opening, so identical rows are added as separate openings. If a row was typed twice by mistake, remove it from the box before clicking Add."],
       ["Could not read that file", "Save the sheet as .xlsx or .csv and try again, or copy the rows and paste them into the box."],
-      ["All these marks are already listed", "Every pasted mark is already in this project, so nothing was added."],
-      ["Add failed: ...", "Nothing was added. A mark may already be used by another project's opening in this company; give it a project prefix and paste again."],
+      ["All these openings are already listed", "Every row is already in this project with the same floor, apartment and mark, so nothing was added."],
+      ["Add failed: ...", "The list was not fully added. Click Add again: openings already saved are left out and only the rest is added."],
       ["The selects are greyed out", "Your role can view Manufacturing but not change it. Ask an administrator."]
     ],
     tips: [
-      "Paste the same sheet again after adding a few rows: only the new marks are added."
+      "Load the same sheet again after adding a few rows: only the new openings are added."
     ]
   },
 
