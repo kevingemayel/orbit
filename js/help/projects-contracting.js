@@ -219,7 +219,7 @@ orbitScreenHelp({
       ["Labels", "Tags from Task Labels. Click a label to switch it on or off, or <i>+ Add</i> to create a new one.", "optional"],
       ["Checklist and Subtasks", "Shown once the task is saved. Type an item or a subtask name and press Enter; tick checklist items as they are done.", "optional"],
       ["Watchers", "People who follow the task. Pick them from <i>+ Add watcher</i>; the cross removes one.", "optional"],
-      ["Comments", "Write a comment, click an @name chip to mention someone (they are notified), add files with Attach, then click Comment.", "optional"],
+      ["Comments", "Write a comment, click an @name chip to mention someone (they are notified), add files with Attach, then click Comment. Anyone who can view Projects can comment, even if their role cannot change tasks.", "optional"],
       ["Sprint Name, Goal, Start, End, Status (sprint dialog)", "Name the timebox (left blank it saves as Sprint), say what it should deliver, give its dates, and set Planned, Active or Done.", "optional"],
       ["Name (Add sub-activity dialog)", "The name of a subtask added under a row with the + button. Left empty, the dialog closes without adding anything.", "required"]
     ],
