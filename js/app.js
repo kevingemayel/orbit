@@ -12642,7 +12642,7 @@
   function uuid4() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8); return v.toString(16); }); }
   function tcap(s) { s = s || ""; return s.charAt(0).toUpperCase() + s.slice(1); }
   function mediaExt(file) { var n = (file.name || "").toLowerCase(), m = n.match(/\.([a-z0-9]+)$/); if (m) return m[1]; if (/pdf/.test(file.type || "")) return "pdf"; return "bin"; }
-  function isImageFile(f) { return /^image\//.test(f.type || "") && !/gif|svg/.test(f.type || ""); }
+  function isImageFile(f) { return /^image\//.test(f.type || "") && !/gif|svg|tiff|vnd|dwg|dxf/.test(f.type || ""); }
   function compressImage(file, maxEdge, quality) {
     return new Promise(function (resolve) {
       if (!isImageFile(file)) return resolve({ blob: file, w: null, h: null });
@@ -12723,7 +12723,7 @@
       (slot ? "" : '<div class="o-cf-head">' + esc(opts.label || "Photos & documents") + '</div>') +
       '<div class="o-att-row"><div class="o-att-grid" id="att-grid-' + entity + '"></div>' +
       '<label class="o-att-add" title="' + (slot ? "Add a photo" : "Add photo or file") + '"><input type="file" accept="' + (opts.accept || "image/*,application/pdf") + '" multiple id="att-input-' + entity + '">' + UPLOAD_SVG + '<span>' + (slot ? "Add photo" : "Add") + '</span></label></div>' +
-      (slot ? "" : '<div class="muted o-att-note">Images are compressed automatically. PDFs are kept as-is. Files are private to your company.</div>') +
+      (slot ? "" : '<div class="muted o-att-note">' + (opts.note || "Images are compressed automatically. PDFs are kept as-is. Files are private to your company.") + '</div>') +
       '</div>';
   }
   // put the name input on the left and a dotted photo-upload slot on the right of a form's title row
@@ -19927,15 +19927,16 @@
     var checklist = pre[3].data || [], subtasks = pre[4].data || [], comments = pre[5].data || [], watchers = pre[6].data || [], activity = pre[7].data || [];
     var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
     // attachments on individual comments (entity "taskcmt")
-    var cmtMedia = {}, cmtStage = [], actFilter = "all", actAll = false;
+    var CMT_FILES_ONLY = "(attachment)", cmtMedia = {}, cmtUrl = {}, cmtStage = [], actFilter = "all", actAll = false;
     if (comments.length) { var _cm = (await sb.from("media").select("*").eq("entity", "taskcmt").in("entity_id", comments.map(function (c) { return c.id; }))).data || []; _cm.forEach(function (m) { (cmtMedia[m.entity_id] = cmtMedia[m.entity_id] || []).push(m); }); }
     var taskLabels = await loadTaskLabels(projectId);
     var selLabels = (t.labels || []).slice();
 
     var bg = document.createElement("div"); bg.className = "ag-panel-bg";
-    function close() { bg.remove(); document.removeEventListener("keydown", onKey); if (onClose) onClose(); else renderBoard(); }
-    function onKey(e) { if (e.key === "Escape") close(); }
-    document.addEventListener("keydown", onKey);
+    function close() { bg.remove(); document.removeEventListener("keydown", onKey, true); if (onClose) onClose(); else renderBoard(); }
+    // capture phase, so an open dialog is still there to be seen: Escape closes that first
+    function onKey(e) { if (e.key === "Escape" && !document.querySelector(".modal.on")) close(); }
+    document.addEventListener("keydown", onKey, true);
     bg.addEventListener("mousedown", function (e) { if (e.target === bg) close(); });
 
     var empOpts = function (sel) { return '<option value="">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === sel ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("") + '<option value="__addp">+ Add a person...</option>'; };
@@ -19958,7 +19959,7 @@
       '<div class="ag-panel-title">' + (isNew ? "" : '<button class="tp-circle" id="tp-circle" title="Mark complete" aria-label="Mark this task complete"></button>') + '<input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
       '<div class="ag-panel-body"><div class="ag-panel-main">' +
       '<div class="ag-fieldlabel">Description</div><textarea id="tp-desc" class="ag-desc" placeholder="What needs to be done, acceptance criteria, links...">' + esc(t.description || "") + '</textarea>' +
-      '<div class="ag-att-wrap">' + attachBlockHTML("task", isNew ? "" : taskId, { label: "Attachments" }) + '</div>' +
+      '<div class="ag-att-wrap">' + attachBlockHTML("task", isNew ? "" : taskId, { label: "Attachments", accept: "*/*", note: isNew ? "" : "Files added now are posted in the comments below, under your name." }) + '</div>' +
       '<div id="tp-collab"></div></div>' +
       '<div class="ag-panel-side">' +
       '<div class="ag-sf"><label>Status</label><select id="tp-stage">' + stageOpts + '</select></div>' +
@@ -19973,6 +19974,19 @@
       '</div></div></div>';
     document.body.appendChild(bg);
     wireAttach("task");
+    // The block at the top holds what the task was created with. A file added later is part
+    // of the conversation, so it is posted as a comment by whoever adds it.
+    if (!isNew) (function () {
+      var inp = document.getElementById("att-input-task"); if (!inp) return;
+      inp.onchange = async function () {
+        var files = Array.prototype.slice.call(inp.files || []); inp.value = "";
+        if (!files.length) return;
+        inp.disabled = true; var ok = await postComment("", files); inp.disabled = false;
+        if (!ok) return;
+        var all = document.querySelectorAll("#tp-collab .ag-comment"), last = all[all.length - 1];
+        if (last) last.scrollIntoView({ block: "center" });
+      };
+    })();
     function paintLabels() {
       var host = document.getElementById("tp-labels"); if (!host) return;
       var byName = {}; taskLabels.forEach(function (l) { byName[l.name] = l; });
@@ -20005,8 +20019,53 @@
       });
     })();
 
+    // Post a comment with its files. The files go up first, under the comment's id, so a failed
+    // upload leaves no half comment behind and the draft stays in the box for another try.
+    async function postComment(text, files) {
+      var cid = uuid4(), up = [], ins = null;
+      async function undo() { for (var u = 0; u < up.length; u++) await mediaDelete(up[u]); }
+      for (var i = 0; i < files.length; i++) {
+        try { up.push(await mediaUpload("taskcmt", cid, files[i])); }
+        catch (e) { await undo(); toast("Could not upload " + (files[i].name || "the file") + ": " + errMsg(e)); return false; }
+      }
+      var mids = agResolveMentions(text, emps), who = await agActor();
+      ins = await sb.from("task_comments").insert({ id: cid, company_id: S.company.id, task_id: taskId, project_id: projectId, body: text || CMT_FILES_ONLY, author_name: who, mentions: mids }).select("*").single();
+      if (ins.error) { await undo(); toast(errMsg(ins.error)); return false; }
+      if (up.length) cmtMedia[cid] = up;
+      comments.push(ins.data);
+      if (actFilter === "history") actFilter = "all";
+      var meE = await myEmployee(), meId = meE ? meE.id : "";
+      var said = (text || ("Sent " + up.map(function (m) { return m.caption || "a file"; }).join(", "))).slice(0, 120);
+      mids.forEach(function (mid) { if (mid !== meId) notify({ kind: "mention", employee_id: mid, title: who + " mentioned you", body: said, link_action: "task", link_id: taskId }); });
+      var fol = [t.assignee_id].concat(watchers.map(function (w) { return w.employee_id; })).filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== meId && mids.indexOf(x) < 0; });
+      fol.forEach(function (eid) { notify({ kind: "comment", employee_id: eid, title: who + " commented on " + (t.name || "a task"), body: said, link_action: "task", link_id: taskId }); });
+      paintCollab();
+      return true;
+    }
+    // pictures sent in comments show as pictures; their links are signed once per open panel
+    async function paintCmtThumbs() {
+      var want = [];
+      Object.keys(cmtMedia).forEach(function (k) { cmtMedia[k].forEach(function (m) { if (m.kind === "image" && cmtUrl[m.id] === undefined) { cmtUrl[m.id] = ""; want.push(m); } }); });
+      for (var i = 0; i < want.length; i += 500) {
+        var sl = want.slice(i, i + 500), sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(sl.map(function (m) { return m.path; }), 3600), by = {};
+        (sg.data || []).forEach(function (x) { if (x.signedUrl) by[x.path] = x.signedUrl; });
+        sl.forEach(function (m) { cmtUrl[m.id] = by[m.path] || ""; });
+      }
+      bg.querySelectorAll(".ag-cmt-att[data-mopen]").forEach(function (b) {
+        var u = cmtUrl[b.dataset.mopen]; if (!u || b.querySelector("img")) return;
+        var im = document.createElement("img"); im.alt = ""; im.src = u; b.classList.add("pic"); b.insertBefore(im, b.firstChild);
+      });
+    }
+    function paintStaged() {
+      var s = document.getElementById("tp-cmt-staged"); if (!s) return;
+      s.innerHTML = cmtStage.map(function (f, i) { return '<span class="ag-cmt-stg">' + esc(f.name || "file") + '<button type="button" class="ag-x" data-i="' + i + '" aria-label="Remove ' + esc(f.name || "file") + '">&times;</button></span>'; }).join("");
+      s.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { cmtStage.splice(+b.dataset.i, 1); paintStaged(); }; });
+    }
+    function stageFiles(list) { Array.prototype.forEach.call(list || [], function (f) { cmtStage.push(f); }); paintStaged(); }
+
     function paintCollab() {
-      var host = document.getElementById("tp-collab");
+      var host = document.getElementById("tp-collab"); if (!host) return;
+      var draft = (document.getElementById("tp-comment") || {}).value || "";
       if (isNew) { host.innerHTML = '<div class="ag-sec ag-hint">Save this task first to add a checklist, subtasks, comments and watchers.</div>'; return; }
       var doneN = checklist.filter(function (c) { return c.is_done; }).length;
       var clHtml = '<div class="ag-sec"><div class="ag-sec-h">Checklist' + (checklist.length ? ' <span class="muted">' + doneN + '/' + checklist.length + '</span>' : '') + '</div>' +
@@ -20020,7 +20079,7 @@
       var wAdd = '<select id="tp-w-add" class="ag-add-in"><option value="">+ Add watcher</option>' + emps.filter(function (e) { return !watchers.some(function (w) { return w.employee_id === e.id; }); }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join("") + '<option value="__addp">+ Add a person...</option></select>';
       var wHtml = '<div class="ag-sec"><div class="ag-sec-h">Watchers</div><div class="ag-wtags">' + (wTags || '<span class="muted u-fs125">No one is following this task yet.</span>') + '</div>' + wAdd + '</div>';
       var mchips = emps.slice(0, 10).map(function (e) { return '<button class="ag-mchip" data-name="' + esc(e.name) + '">@' + esc(e.name.split(/\s+/)[0]) + '</button>'; }).join("");
-      function cmtAttHtml(cid) { var arr = cmtMedia[cid] || []; if (!arr.length) return ""; return '<div class="ag-cmt-atts">' + arr.map(function (m) { return '<button class="ag-cmt-att" type="button" data-mopen="' + m.id + '">' + (m.kind === "image" ? "&#128247; " : "&#128206; ") + esc((m.caption || (m.path || "").split("/").pop() || "file").slice(0, 26)) + '</button>'; }).join("") + '</div>'; }
+      function cmtAttHtml(cid) { var arr = cmtMedia[cid] || []; if (!arr.length) return ""; return '<div class="ag-cmt-atts">' + arr.map(function (m) { return '<button class="ag-cmt-att" type="button" data-mopen="' + m.id + '">' + '<span class="ag-cmt-fn">' + (m.kind === "image" ? "" : "&#128206; ") + esc(m.caption || (m.path || "").split("/").pop() || "file") + '</span></button>'; }).join("") + '</div>'; }
       // ActiveCollab-style activity: comments and history in one stream, oldest first,
       // with All / Comments / History filters. History lines are compact, comments are full.
       var stream = comments.map(function (c) { return { k: "c", at: c.created_at, r: c }; }).concat(activity.map(function (a) { return { k: "h", at: a.created_at, r: a }; }));
@@ -20030,17 +20089,18 @@
       if (!actAll && shown.length > 30) { hidden = shown.length - 30; shown = shown.slice(hidden); }
       function segB(key, label, n) { return '<button type="button" class="mw-sg tp-actf' + (actFilter === key ? " on" : "") + '" data-f="' + key + '" aria-pressed="' + (actFilter === key) + '">' + label + (n ? ' <span class="tp-act-n">' + n + '</span>' : '') + '</button>'; }
       var rows = shown.map(function (x) {
-        if (x.k === "c") { var c = x.r; return '<div class="ag-comment"><div class="ag-comment-h"><b>' + esc(c.author_name || "Team") + '</b> <span class="muted">' + agWhen(c.created_at) + '</span></div><div class="ag-comment-b">' + agBody(c.body) + '</div>' + cmtAttHtml(c.id) + '</div>'; }
+        if (x.k === "c") { var c = x.r; return '<div class="ag-comment"><div class="ag-comment-h"><b>' + esc(c.author_name || "Team") + '</b> <span class="muted">' + agWhen(c.created_at) + '</span></div>' + (c.body === CMT_FILES_ONLY && cmtMedia[c.id] ? "" : '<div class="ag-comment-b">' + agBody(c.body) + '</div>') + cmtAttHtml(c.id) + '</div>'; }
         var a = x.r; return '<div class="ag-act tp-hist"><span class="ag-act-dot"></span><span class="tp-hist-t"><b>' + esc(a.actor_name || "Team") + '</b> ' + agHistText(a) + ' <span class="muted">&middot; ' + agWhen(a.created_at) + '</span></span></div>';
       }).join("");
       var empty = actFilter === "comments" ? "No comments yet." : actFilter === "history" ? "No changes recorded yet." : "Nothing here yet.";
       var cHtml = '<div class="ag-sec tp-act"><div class="tp-act-h"><div class="ag-sec-h">Activity</div><div class="mw-seg" role="group" aria-label="Show">' + segB("all", "All", 0) + segB("comments", "Comments", comments.length) + segB("history", "History", activity.length) + '</div></div>' +
         (hidden ? '<button type="button" class="o-filtbtn tp-act-more">Show ' + hidden + ' earlier</button>' : '') +
         (rows || '<div class="muted" style="font-size:12.5px;margin-bottom:8px">' + empty + '</div>') +
-        '<div class="ag-comment-new"><textarea id="tp-comment" aria-label="Write a comment" placeholder="Write a comment. Use @ to mention a teammate."></textarea>' + (mchips ? '<div class="ag-mchips">' + mchips + '</div>' : '') + '<div class="ag-cmt-tools"><input type="file" id="tp-cmt-file" accept="image/*,application/pdf" multiple style="display:none"><button class="o-filtbtn" type="button" id="tp-cmt-attach">&#128206; Attach</button><span id="tp-cmt-staged" class="muted u-fs12"></span><button class="o-filtbtn pri" id="tp-comment-post" style="margin-left:auto">Comment</button></div></div></div>';
+        '<div class="ag-comment-new"><textarea id="tp-comment" aria-label="Write a comment" placeholder="Write a comment. Use @ to mention a teammate."></textarea>' + (mchips ? '<div class="ag-mchips">' + mchips + '</div>' : '') + '<div class="ag-cmt-tools"><input type="file" id="tp-cmt-file" multiple style="display:none"><button class="o-filtbtn" type="button" id="tp-cmt-attach">&#128206; Attach</button><span id="tp-cmt-staged" class="ag-cmt-stgs"></span><button class="o-filtbtn pri" id="tp-comment-post" style="margin-left:auto">Comment</button></div></div></div>';
       var aHtml = "";
       host.innerHTML = clHtml + subHtml + wHtml + cHtml + aHtml;
-      wireCollab();
+      if (draft) document.getElementById("tp-comment").value = draft;
+      wireCollab(); paintStaged(); paintCmtThumbs();
     }
     // re-read the history after a change made from this page (the database writes it)
     async function reloadActivity() { var r = await sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500); if (r.error || !document.getElementById("tp-collab")) return; activity = r.data || []; var draft = (document.getElementById("tp-comment") || {}).value || ""; paintCollab(); var ta = document.getElementById("tp-comment"); if (ta) ta.value = draft; }
@@ -20056,9 +20116,20 @@
       document.querySelectorAll(".tp-w-del").forEach(function (x) { x.onclick = async function () { if (!confirm("Stop this person watching the task? They will no longer be told about changes to it.")) return; await sb.from("task_watchers").delete().eq("task_id", taskId).eq("employee_id", x.dataset.id); watchers = watchers.filter(function (w) { return w.employee_id !== x.dataset.id; }); paintCollab(); }; });
       var wadd = document.getElementById("tp-w-add"); if (wadd) wadd.onchange = async function () { if (!wadd.value) return; var eid = wadd.value; if (eid === "__addp") { var np = await addPersonInline(); if (!np) { wadd.value = ""; return; } eid = np.id; } var ins = await sb.from("task_watchers").insert({ company_id: S.company.id, task_id: taskId, employee_id: eid }); if (ins.error) { toast(errMsg(ins.error)); return; } watchers.push({ employee_id: eid }); paintCollab(); };
       document.querySelectorAll(".ag-mchip").forEach(function (b) { b.onclick = function () { var ta = document.getElementById("tp-comment"); ta.value = (ta.value + (ta.value && !/\s$/.test(ta.value) ? " " : "") + "@" + b.dataset.name.split(/\s+/)[0] + " ").replace(/^\s+/, ""); ta.focus(); }; });
-      var cp = document.getElementById("tp-comment-post"); if (cp) cp.onclick = async function () { var ta = document.getElementById("tp-comment"); var v = ta.value.trim(); if (!v && !cmtStage.length) return; cp.disabled = true; var mids = agResolveMentions(v, emps); var who = await agActor(); var ins = await sb.from("task_comments").insert({ company_id: S.company.id, task_id: taskId, project_id: projectId, body: v || "(attachment)", author_name: who, mentions: mids }).select("*").single(); if (ins.error) { cp.disabled = false; toast(errMsg(ins.error)); return; } for (var i = 0; i < cmtStage.length; i++) { try { var mu = await mediaUpload("taskcmt", ins.data.id, cmtStage[i]); if (mu) (cmtMedia[ins.data.id] = cmtMedia[ins.data.id] || []).push(mu); } catch (e) { } } cmtStage = []; cp.disabled = false; comments.push(ins.data); var meE = await myEmployee(), meId = meE ? meE.id : ""; mids.forEach(function (mid) { if (mid !== meId) notify({ kind: "mention", employee_id: mid, title: who + " mentioned you", body: (v || "").slice(0, 120), link_action: "task", link_id: taskId }); }); var fol = [t.assignee_id].concat(watchers.map(function (w) { return w.employee_id; })).filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== meId && mids.indexOf(x) < 0; }); fol.forEach(function (eid) { notify({ kind: "comment", employee_id: eid, title: who + " commented on " + (t.name || "a task"), body: (v || "").slice(0, 120), link_action: "task", link_id: taskId }); }); paintCollab(); };
+      var cp = document.getElementById("tp-comment-post"); if (cp) cp.onclick = async function () {
+        var ta = document.getElementById("tp-comment"), v = ta.value.trim(), sent = cmtStage.slice(); if (!v && !sent.length) return;
+        cp.disabled = true; ta.value = ""; cmtStage = [];
+        if (await postComment(v, sent)) return;
+        cmtStage = sent.concat(cmtStage); cp.disabled = false; paintStaged();
+        var tb = document.getElementById("tp-comment"); if (tb) tb.value = v + (tb.value ? "\n" + tb.value : "");
+      };
+      var box = document.querySelector("#tp-collab .ag-comment-new"); if (box) {
+        box.addEventListener("paste", function (e) { var fs = (e.clipboardData && e.clipboardData.files) || []; if (fs.length) { e.preventDefault(); stageFiles(fs); } });
+        box.addEventListener("dragover", function (e) { e.preventDefault(); });
+        box.addEventListener("drop", function (e) { var fs = (e.dataTransfer && e.dataTransfer.files) || []; if (fs.length) { e.preventDefault(); stageFiles(fs); } });
+      }
       var catt = document.getElementById("tp-cmt-attach"); if (catt) catt.onclick = function () { var f = document.getElementById("tp-cmt-file"); if (f) f.click(); };
-      var cfile = document.getElementById("tp-cmt-file"); if (cfile) cfile.onchange = function () { Array.prototype.slice.call(cfile.files || []).forEach(function (f) { cmtStage.push(f); }); cfile.value = ""; var s = document.getElementById("tp-cmt-staged"); if (s) s.textContent = cmtStage.length ? (cmtStage.length + " file" + (cmtStage.length === 1 ? "" : "s") + " ready") : ""; };
+      var cfile = document.getElementById("tp-cmt-file"); if (cfile) cfile.onchange = function () { stageFiles(cfile.files); cfile.value = ""; };
       document.querySelectorAll(".ag-cmt-att[data-mopen]").forEach(function (b) { b.onclick = async function () { var all = []; Object.keys(cmtMedia).forEach(function (k) { all = all.concat(cmtMedia[k]); }); var m = all.filter(function (x) { return x && x.id === b.dataset.mopen; })[0]; if (!m) return; openAttachmentPreview(m); }; });
     }
     paintCollab();
@@ -20115,7 +20186,7 @@
         if (ins.error) { toast(errMsg(ins.error)); return; }
         await mediaFlush("task", ins.data.id);
         if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: ins.data.id });
-        toast("Task created"); bg.remove(); document.removeEventListener("keydown", onKey); openTaskPanel(ins.data.id, projectId, onClose); return;
+        toast("Task created"); bg.remove(); document.removeEventListener("keydown", onKey, true); openTaskPanel(ins.data.id, projectId, onClose); return;
       }
       var r = await sb.from("project_tasks").update(row).eq("id", taskId);
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
