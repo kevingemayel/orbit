@@ -922,6 +922,23 @@
         return ok(need.length + " documents carry their source, each wired, and a first save keeps the file");
       } },
 
+    { name: "an openings list keeps a mark used on several floors",
+      why: "Marks repeat from floor to floor. The register matched on the mark alone, so an uploaded sheet lost every opening whose mark had already been seen, with only a passing message.",
+      run: function (src) {
+        var m = src.match(/function openingsToAdd\([\s\S]*?\n  \}/);
+        if (!m) return bad("openingsToAdd not found");
+        var add = Function(m[0] + "; return openingsToAdd;")();
+        var rows = [["1", "1A"], ["2", "2A"], ["2", "2A"], ["3", "3A"]].map(function (x) { return { floor: x[0], apartment: x[1], label: "W01", code: "W01" }; });
+        var have = [{ code: "W01", label: "W01", floor: "1", apartment: "1A", project_id: "p" }];
+        var first = add(rows, have, "p");
+        if (first.ins.length !== 3 || first.already !== 1) return bad("4 rows with 1 already listed should add 3, got " + first.ins.length);
+        var all = have.concat(first.ins.map(function (r) { return Object.assign({ project_id: "p" }, r); })), codes = {};
+        all.forEach(function (r) { codes[r.code] = 1; });
+        if (Object.keys(codes).length !== 4) return bad("two openings share one QR code");
+        if (add(rows, all, "p").ins.length) return bad("loading the same list twice adds openings twice");
+        return ok("each row is one opening, with its own QR code, and a second load adds nothing");
+      } },
+
     { name: "no em dash",
       why: "A standing house rule for all Orbit copy.",
       run: function (src, css, help) {

@@ -37695,7 +37695,7 @@
     var body = document.getElementById("o-body");
     if (!OPR.project) { body.innerHTML = '<div class="o-empty">Create a project first, then list its openings here.</div>'; return; }
     var rows = await allRows(function () { return sb.from("panels").select("id,code,label,floor,apartment,width,height,state,fab_list_status,glass_list_status,fab_list_at,glass_list_at,zone, products(name)").eq("company_id", S.company.id).eq("project_id", OPR.project).order("id"); });
-    rows.sort(function (a, b) { return oprCmp(a.floor, b.floor) || oprCmp(a.apartment, b.apartment) || oprCmp(a.code || a.label, b.code || b.label); });
+    rows.sort(function (a, b) { return oprCmp(a.floor, b.floor) || oprCmp(a.apartment, b.apartment) || oprCmp(a.label || a.code, b.label || b.code); });
     function paint() {
       var q = (OPR.q || "").trim().toLowerCase();
       var vis = q ? rows.filter(function (p) { return [p.floor, p.apartment, p.code, p.label, p.zone, p.products ? p.products.name : ""].join(" ").toLowerCase().indexOf(q) >= 0; }) : rows;
@@ -37717,7 +37717,7 @@
         return fh + list.map(function (p) {
           var wh = (oprMM(p.width) || oprMM(p.height)) ? oprMM(p.width) + ' x ' + oprMM(p.height) : '<span class="muted">-</span>';
           var issued = function (k) { return p[k] ? '<div class="muted opr-dt">' + esc(String(p[k]).slice(0, 10)) + '</div>' : ''; };
-          return '<tr data-id="' + p.id + '"><td>' + esc(p.apartment || "") + '</td><td><a href="#" class="opr-open" data-id="' + p.id + '"><b>' + esc(p.code || p.label || "-") + '</b></a>' + (p.products ? '<div class="muted opr-dt">' + esc(p.products.name) + '</div>' : '') + '</td><td class="num">' + wh + '</td>' +
+          return '<tr data-id="' + p.id + '"><td>' + esc(p.apartment || "") + '</td><td><a href="#" class="opr-open" data-id="' + p.id + '"><b>' + esc(p.label || p.code || "-") + '</b></a>' + (p.products ? '<div class="muted opr-dt">' + esc(p.products.name) + '</div>' : '') + '</td><td class="num">' + wh + '</td>' +
             '<td>' + openListSel("opr-fab", p.id, p.fab_list_status, !canW) + issued("fab_list_at") + '</td>' +
             '<td>' + openListSel("opr-glass", p.id, p.glass_list_status, !canW) + issued("glass_list_at") + '</td>' +
             '<td>' + panelStateBadge(p.state) + '</td></tr>';
@@ -37787,23 +37787,45 @@
   }
   // Paste openings from Excel (Floor, Apartment, Mark, Width, Height[, Fabrication list, Glass cutting list]) into a project
   function parseOpeningRows(txt) {
-    var out = [], bad = [];
+    var out = [], bad = [], unsure = [], first = true;
     String(txt || "").split(/\r?\n/).forEach(function (line, i) {
       if (!line.trim()) return;
+      var top = first; first = false;
       var c = line.indexOf("\t") >= 0 ? line.split("\t") : line.split(/[;,]/);
       c = c.map(function (x) { return x.trim(); });
-      if (i === 0 && /floor|etage|level/i.test(c[0] || "")) return; // header row
+      if (top && /floor|etage|level/i.test(c[0] || "")) return; // header row
       var mark = c[2] || "";
       if (!mark) { if (c.some(function (x) { return x; })) bad.push(i + 1); return; }
       function dim(v) { var n = parseFloat(String(v || "").replace(",", ".")); if (!(n > 0)) return null; return n > 20 ? n / 1000 : n; } // mm or m, stored in m
       var row = { floor: c[0] || null, apartment: c[1] || null, code: mark, label: mark, width: dim(c[3]), height: dim(c[4]) };
       var fs = oprListStatus(c[5]), gs = oprListStatus(c[6]);
-      if (fs === undefined || gs === undefined) { bad.push(i + 1); return; }
+      if (fs === undefined || gs === undefined) unsure.push(i + 1); // a status we cannot read must not cost the opening: it goes in as Pending
       row.fab_list_status = fs || "pending"; // every row carries both keys: a bulk insert sends NULL for a key only some rows have
       row.glass_list_status = gs || "pending";
       out.push(row);
     });
-    return { rows: out, bad: bad };
+    return { rows: out, bad: bad, unsure: unsure };
+  }
+  // What a list adds to a project. The same mark is often used on several floors, so an opening is its floor + apartment + mark,
+  // and a row repeated inside the list is one more opening. Only what the project already holds is left out, so loading a list
+  // again completes it. The mark goes in label; code is the QR code and must be unique in the company, so a repeated mark gets its place added.
+  function openingsToAdd(rows, have, projectId) {
+    function low(v) { return String(v == null ? "" : v).trim().toLowerCase(); }
+    function key(r) { return [r.floor, r.apartment, r.label || r.code].map(low).join("\t"); }
+    var listed = {}, codes = {}, inList = {}, ins = [], already = 0, repeated = 0;
+    have.forEach(function (x) { if (x.code) codes[low(x.code)] = 1; if (x.project_id === projectId) { var k = key(x); listed[k] = (listed[k] || 0) + 1; } });
+    rows.forEach(function (r) {
+      var k = key(r);
+      if (inList[k]) repeated++;
+      inList[k] = 1;
+      if (listed[k] > 0) { listed[k]--; already++; return; }
+      var full = [r.label, r.floor, r.apartment].filter(Boolean).join("-");
+      var code = [r.label, [r.label, r.apartment].filter(Boolean).join("-"), full].filter(function (c) { return !codes[low(c)]; })[0];
+      for (var n = 2; !code; n++) { if (!codes[low(full + "-" + n)]) code = full + "-" + n; }
+      codes[low(code)] = 1;
+      ins.push(Object.assign({}, r, { code: code }));
+    });
+    return { ins: ins, already: already, repeated: repeated };
   }
   async function openOpeningsAdd(projectId) {
     var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
@@ -37811,14 +37833,27 @@
     m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="opr-h"><h3 id="opr-h">Add openings</h3><div class="form u-formpad">' +
       '<label for="opr-rows">Paste from Excel or type, one opening per line: Floor, Apartment, Mark, Width, Height</label>' +
       '<textarea id="opr-rows" rows="10" placeholder="1&#9;1A&#9;W01&#9;1200&#9;1500&#10;1&#9;1A&#9;W02&#9;900&#9;1500&#10;2&#9;2B&#9;W03&#9;1200&#9;1500"></textarea>' +
-      '<div class="sub">Copy the columns in Excel and paste, or load the filled template. Sizes in mm (or m). Two more columns are optional: Fabrication list and Glass cutting list (Pending, In progress, Issued, Not needed). A header row is skipped. Marks already in this project are left out.</div>' +
+      '<div class="sub">Copy the columns in Excel and paste, or load the filled template. Sizes in mm (or m). Two more columns are optional: Fabrication list and Glass cutting list (Pending, In progress, Issued, Not needed). A header row is skipped. The same mark can be used on several floors or apartments. Openings already in this project are left out.</div>' +
       '<div class="opr-file u-mt8"><label class="btn" for="opr-file">Load filled file</label><input type="file" id="opr-file" class="sr-only" accept=".xlsx,.xls,.csv"> <button type="button" class="btn" id="opr-tpl2">Excel template</button></div>' +
       '<label for="opr-prod" class="u-mt8">Product / type (optional, for all)</label><select id="opr-prod"><option value="">(none)</option>' + products.map(function (x) { return '<option value="' + x.id + '">' + esc((x.default_code ? "[" + x.default_code + "] " : "") + x.name) + '</option>'; }).join("") + '</select>' +
-      '<div class="sub" id="opr-prev"></div>' +
+      '<div class="sub" id="opr-prev" role="status"></div>' +
       '</div><div class="foot"><button class="btn" id="opr-cancel">Cancel</button><button class="btn pri u-app" id="opr-go">Add</button></div></div>';
     document.body.appendChild(m);
     var ta = document.getElementById("opr-rows"); ta.focus();
-    function prev() { var p = parseOpeningRows(ta.value); document.getElementById("opr-prev").textContent = p.rows.length || p.bad.length ? p.rows.length + " opening" + (p.rows.length === 1 ? "" : "s") + " ready" + (p.bad.length ? ", line " + p.bad.join(", ") + " skipped (no mark or unknown list status)" : "") : ""; }
+    async function loadHave() {
+      return (await allRows(function () { return sb.from("panels").select("id,code,label,floor,apartment,project_id").eq("company_id", S.company.id).order("id"); })) || [];
+    }
+    var have = [];
+    function prev() {
+      var p = parseOpeningRows(ta.value), plan = openingsToAdd(p.rows, have, projectId), say = [];
+      if (p.rows.length) say.push(plan.ins.length + " opening" + (plan.ins.length === 1 ? "" : "s") + " ready to add");
+      if (plan.already) say.push(plan.already + " already in this project");
+      if (plan.repeated) say.push(plan.repeated + " row" + (plan.repeated === 1 ? " repeats" : "s repeat") + " the floor, apartment and mark of another row (each row counts as one opening)");
+      if (p.bad.length) say.push("line " + p.bad.join(", ") + " skipped (no mark)");
+      if (p.unsure.length) say.push("line " + p.unsure.join(", ") + ": list status not recognised, set to Pending");
+      var el = document.getElementById("opr-prev"); if (el) el.textContent = say.join(". ");
+    }
+    loadHave().then(function (x) { have = x; prev(); }, function () { });
     ta.addEventListener("input", prev);
     document.getElementById("opr-tpl2").onclick = function () { downloadOpeningsTemplate(""); };
     document.getElementById("opr-file").onchange = async function (ev) {
@@ -37828,7 +37863,7 @@
         var wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
         var ws = wb.Sheets[wb.SheetNames.indexOf("Openings") >= 0 ? "Openings" : wb.SheetNames[0]];
         var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
-        ta.value = aoa.map(function (r) { return r.slice(0, 7).map(function (x) { return String(x == null ? "" : x).replace(/[\t\r\n]+/g, " ").trim(); }).join("\t"); }).filter(function (l) { return l.replace(/\t/g, "").trim(); }).join("\n");
+        ta.value = aoa.map(function (r) { return r.slice(0, 7).map(function (x) { return String(x == null ? "" : x).replace(/[\t\r\n]+/g, " ").trim(); }).join("\t"); }).map(function (l) { return l.replace(/\t/g, "").trim() ? l : ""; }).join("\n").replace(/\n+$/, ""); // empty rows stay, so line numbers match Excel
         prev(); toast("File loaded: check the count, then Add");
       } catch (e) { toast("Could not read that file: " + (e && e.message || e)); }
       ev.target.value = "";
@@ -37838,12 +37873,11 @@
       var p = parseOpeningRows(ta.value);
       if (!p.rows.length) { toast("Paste at least one opening with a mark"); return; }
       if (p.rows.length > 2000) { toast("Max 2000 at a time"); return; }
-      var have = (await allRows(function () { return sb.from("panels").select("code").eq("company_id", S.company.id).eq("project_id", projectId).order("id"); })) || [];
-      var seen = {}; have.forEach(function (x) { if (x.code) seen[String(x.code).toLowerCase()] = 1; });
-      var prod = document.getElementById("opr-prod").value || null, now = new Date().toISOString(), skipped = 0;
-      var ins = p.rows.filter(function (r) { var k = String(r.code).toLowerCase(); if (seen[k]) { skipped++; return false; } seen[k] = 1; return true; })
-        .map(function (r) { return Object.assign(r, { company_id: S.company.id, project_id: projectId, product_id: prod, pricing_basis: "unit", qty: 1, state: "fabrication", fabricated_at: now }); });
-      if (!ins.length) { toast("All these marks are already listed"); return; }
+      have = await loadHave();
+      var plan = openingsToAdd(p.rows, have, projectId), skipped = plan.already;
+      var prod = document.getElementById("opr-prod").value || null, now = new Date().toISOString();
+      var ins = plan.ins.map(function (r) { return Object.assign(r, { company_id: S.company.id, project_id: projectId, product_id: prod, pricing_basis: "unit", qty: 1, state: "fabrication", fabricated_at: now }); });
+      if (!ins.length) { toast("All these openings are already listed"); return; }
       var btn = document.getElementById("opr-go"); btn.disabled = true;
       var made = [];
       for (var i = 0; i < ins.length; i += 500) {
@@ -38340,7 +38374,7 @@
     { id: "doc-drawings", cat: "Documents", apps: ["documents"], title: "Drawing register & revisions", teaser: "Keep every drawing at its latest revision.", html: "<p><b>Documents &rsaquo; Drawing Register</b> lists every drawing with its full revision history. Open a drawing, click <b>+ New revision</b> to add Rev A/B/C, attach the file, and link the submittal or transmittal it went out under. A new revision supersedes the old one, and the register always shows the current rev.</p>" },
     { id: "cutlist", cat: "Money going out", apps: ["purchase"], title: "Cut list: reserve stock & buy the rest", teaser: "Paste a material list; reserve what you have, RFQ the shortfall.", html: "<p><b>Purchase &rsaquo; Procurement &rsaquo; Cut List</b>: pick a project, paste your material list (code, quantity, unit), and <b>Match &amp; preview</b>. Orbit reserves the stock you already have for the job and puts only the <b>shortfall</b> on a draft RFQ. The optimization stays in your cutting/nesting software.</p>" },
     { id: "panels", cat: "Fabrication & site", apps: ["manufacturing"], title: "Track panels with QR", teaser: "Fabrication to installed, per panel.", html: "<p><b>Manufacturing &rsaquo; Panel Tracking</b>: create or <b>Generate</b> a numbered batch of panels for a project, print each one's <b>QR label</b>, and advance its state (In fabrication &rarr; Ready &rarr; Delivered &rarr; Installed). Scanning the QR opens the panel to check or update it on the spot.</p>" },
-    { id: "openings", cat: "Fabrication & site", apps: ["manufacturing"], title: "Follow openings by floor and apartment", teaser: "Fabrication and glass cutting list status per opening.", html: "<p><b>Manufacturing &rsaquo; Openings Register</b> lists one project's openings, floor by floor, with their apartment, mark and size.</p><p><b>Add openings</b>: in Excel select the five columns Floor, Apartment, Mark, Width, Height (sizes in mm), copy, paste into the box and click <b>Add</b>. Marks already in the project are left out, so pasting the same sheet twice adds nothing twice.</p><p>For each opening pick the status of its <b>Fabrication list</b> and <b>Glass cutting list</b>: Pending, In progress, Issued or Not needed. It saves at once, and the date it became Issued shows under it. Use <b>Whole floor...</b> on a floor row to set every opening of that floor in one go. The line at the top counts how many lists are issued. Click a mark to open the opening itself (QR label, milestones).</p>" },
+    { id: "openings", cat: "Fabrication & site", apps: ["manufacturing"], title: "Follow openings by floor and apartment", teaser: "Fabrication and glass cutting list status per opening.", html: "<p><b>Manufacturing &rsaquo; Openings Register</b> lists one project's openings, floor by floor, with their apartment, mark and size.</p><p><b>Add openings</b>: in Excel select the five columns Floor, Apartment, Mark, Width, Height (sizes in mm), copy, paste into the box and click <b>Add</b>. The same mark can be used on several floors or apartments: each row is one opening. Openings already in the project are left out, so loading the same sheet again only adds what is missing.</p><p>For each opening pick the status of its <b>Fabrication list</b> and <b>Glass cutting list</b>: Pending, In progress, Issued or Not needed. It saves at once, and the date it became Issued shows under it. Use <b>Whole floor...</b> on a floor row to set every opening of that floor in one go. The line at the top counts how many lists are issued. Click a mark to open the opening itself (QR label, milestones).</p>" },
     { id: "wo-routing", cat: "Fabrication & site", apps: ["manufacturing"], title: "Work orders & routing", teaser: "Multi-step fabrication that consumes stock.", html: "<p><b>Manufacturing &rsaquo; Work Orders</b>: pick the product, BOM, quantity and project. Add the <b>Routing / operations</b> steps (Cut, Weld, Glaze, QC) and set each to Done as the shop works through it - the order will not complete while any is still open. <b>Complete &amp; consume</b> then takes the components out of stock at cost and books the finished item back in carrying that cost. The job is charged when the item is issued or installed, not when it is made.</p>" },
     { id: "bom", cat: "Fabrication & site", apps: ["manufacturing"], title: "Bills of materials", teaser: "The recipe a work order consumes.", html: "<p><b>Manufacturing &rsaquo; Bills of Materials &rsaquo; New</b>: name it, set the <b>finished product</b>, set <b>output qty</b> (how many units one run of the recipe makes, usually 1), and add a component line per item with its quantity. A work order then multiplies it by quantity &divide; output qty. Saving rewrites all the lines, and a BOM that loops back on itself is refused.</p>" },
     { id: "prodrun", cat: "Fabrication & site", apps: ["manufacturing"], title: "Work order or production run?", teaser: "Which one to use, and why.", html: "<p>A <b>work order</b> is driven by a bill of materials and has routing, so use it for anything you make more than once. A <b>production run</b> has no recipe and no routing: you type what was consumed and what came out, and setting its status to <b>Done</b> moves the stock. Use it for one-offs, or for recording what already happened. It cannot post its stock twice.</p>" },
@@ -43902,7 +43936,7 @@
   function plotLive(q) { return q.is("deleted_at", null); }
 
   // tests/smoke.html only: inert unless that page set window.__ORBIT_SMOKE__ before this file loaded
-  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS, openTask: openTaskPanel };
+  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS, openTask: openTaskPanel, openingsToAdd: openingsToAdd, parseOpeningRows: parseOpeningRows };
   // ---- start ----
   applyTheme();
   sb.auth.onAuthStateChange(function (_e, session) { if (_e === "PASSWORD_RECOVERY") { renderSetNewPassword(); return; } if (!session) renderLogin("in"); });

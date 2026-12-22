@@ -121,6 +121,8 @@ const MUTATIONS = {
     s => s.replace('sb.rpc("cheque_clear"', 'sb.from("cheques").update({ status: "cleared" })'),
   "a document can carry the paper it came from":
     s => s.replace("wireAttach(attEnt);", ""),
+  "an openings list keeps a mark used on several floors":
+    s => s.replace("return [r.floor, r.apartment, r.label || r.code]", "return [r.label || r.code]").replace("listed[k]--; already++;", "already++;"),
   "no em dash": s => s.replace("Fabrication", "Fabri—cation"),
 };
 
