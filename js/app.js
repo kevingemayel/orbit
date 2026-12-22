@@ -7889,8 +7889,11 @@
     function auxListsHTML() {
       var seen = {};
       return lines.map(function (l) { return l.acct; }).concat(Object.keys(auxByAcct)).filter(function (id) {
-        if (!id || seen[id] || !byIdA[id] || byIdA[id].aux_kind !== "contacts") return false; seen[id] = 1; return true;
-      }).map(function (id) { return '<datalist id="' + auxDlId(id) + '">' + auxListOf(id).map(function (r) { return '<option value="' + esc(auxText(r)) + '"></option>'; }).join("") + '</datalist>'; }).join("");
+        if (!id || seen[id] || !byIdA[id] || (byIdA[id].aux_kind !== "contacts" && !(kids[id] || []).length)) return false; seen[id] = 1; return true;
+      }).map(function (id) {
+        var opts = byIdA[id].aux_kind === "contacts" ? auxListOf(id).map(auxText) : kids[id].map(subText);
+        return '<datalist id="' + auxDlId(id) + '">' + opts.map(function (t) { return '<option value="' + esc(t) + '"></option>'; }).join("") + '</datalist>';
+      }).join("");
     }
     function resolveAux(acctId, v) {
       v = String(v || "").trim(); if (!v) return null;
@@ -7901,6 +7904,23 @@
       if (hit) return hit;
       var some = list.filter(function (r) { return auxText(r).toLowerCase().indexOf(lv) >= 0; });
       return some.length === 1 ? some[0] : null;
+    }
+    // a sub-account auxiliary (6011.02, 5122.21) reads "02 Accessory" and is searched the same
+    // way: by its number, its full code or part of its name
+    function subText(k) { return k.code.split(".").pop() + " " + k.name; }
+    function resolveSub(acctId, v) {
+      v = String(v || "").trim(); if (!v) return null;
+      var list = kids[acctId] || [], lv = v.toLowerCase(), tok = v.split(/\s+/)[0];
+      var hit = list.filter(function (k) { return subText(k) === v; })[0]
+        || list.filter(function (k) { return k.code === tok || k.code.split(".").pop() === tok; })[0]
+        || list.filter(function (k) { return k.name.toLowerCase() === lv; })[0];
+      if (hit) return hit;
+      var some = list.filter(function (k) { return subText(k).toLowerCase().indexOf(lv) >= 0; });
+      return some.length === 1 ? some[0] : null;
+    }
+    function subInputHTML(l, i) {
+      var has = l.acct && (kids[l.acct] || []).length;
+      return '<input class="je-in"' + (has ? ' list="' + auxDlId(l.acct) + '"' : '') + ' data-i="' + i + '" data-f="aux" aria-label="Auxiliary" autocomplete="off" placeholder="' + (has ? "Number or name" : (l.acct ? "None" : "Account first")) + '" value="' + esc(l.aux && byId[l.aux] ? subText(byId[l.aux]) : "") + '"' + (has && !posted ? "" : " disabled") + '>';
     }
     function auxSelectHTML(l, i) {
       var list = auxListOf(l.acct);
@@ -7982,7 +8002,7 @@
     // an account flagged requires_branch (ALGECO: purchases 601) needs a branch on its line
     function needsBranch(l) { return !!(branches.length && ((byId[l.aux] && byId[l.aux].requires_branch) || (byId[l.acct] && byId[l.acct].requires_branch))); }
     function rowHTML(l, i) {
-      var ks = l.acct ? (kids[l.acct] || []) : [], foreign = l.ccy !== base, b = baseOf(l);
+      var foreign = l.ccy !== base, b = baseOf(l);
       // colour the whole line by its side (debit = orange, credit = yellow), like Dolphin,
       // so a long voucher can be scanned and checked quickly
       var side = Number(l.dr) > 0 ? "je-dr" : (Number(l.cr) > 0 ? "je-cr" : "");
@@ -7992,9 +8012,7 @@
         (byId[l.acct] && byId[l.acct].aux_kind === "contacts"
           ? '<td><div class="je-auxcell">' + auxSelectHTML(l, i) +
             (!posted && canManageApp("accounting") ? '<button type="button" class="je-newaux" data-i="' + i + '" title="New auxiliary" aria-label="New auxiliary">+</button>' : '') + '</div></td>'
-          : '<td><select class="je-in" data-i="' + i + '" data-f="aux"' + (ks.length && !posted ? "" : " disabled") + '>' +
-            (ks.length ? '<option value="">None</option>' + ks.map(function (k) { return '<option value="' + k.id + '"' + (l.aux === k.id ? " selected" : "") + '>' + esc(k.code.split(".").pop() + " " + k.name) + '</option>'; }).join("") : '<option value="">' + (l.acct ? "None" : "") + '</option>') +
-            '</select></td>') +
+          : '<td>' + subInputHTML(l, i) + '</td>') +
         '<td><input class="je-in" data-i="' + i + '" data-f="label" value="' + esc(l.label || "") + '" placeholder="Line description"' + dis + '></td>' +
         '<td><select class="je-in" data-i="' + i + '" data-f="ccy"' + dis + '>' + ccys.map(function (c) { return '<option' + (l.ccy === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></td>' +
         '<td>' + (foreign
@@ -8089,7 +8107,13 @@
             var o = document.querySelector('#je-grid [data-i="' + (i + 1) + '"][data-f="label"]'); if (o) o.value = el.value;
           };
         }
-        else if (f === "aux") el.onchange = async function () { var l = lines[i], k = byId[el.value]; l.aux = el.value; __dirty = true; if (k && k.currency_code && k.currency_code !== l.ccy) await setCcy(l, k.currency_code); paint({ row: i, f: "label" }); };
+        else if (f === "aux") el.onchange = async function () {
+          var l = lines[i], v = el.value.trim(), k = v ? resolveSub(l.acct, v) : null;
+          if (v && !k) { toast("No single auxiliary of " + ((byId[l.acct] || {}).code || "this account") + " matches " + v + ". Type its number or pick it from the list."); el.value = l.aux && byId[l.aux] ? subText(byId[l.aux]) : ""; return; }
+          l.aux = k ? k.id : ""; __dirty = true;
+          if (k && k.currency_code && k.currency_code !== l.ccy) await setCcy(l, k.currency_code);
+          paint({ row: i, f: "label" });
+        };
         else if (f === "branch") el.onchange = function () { lines[i].branch = el.value; __dirty = true; };
         else if (f === "ccy") el.onchange = async function () { __dirty = true; await setCcy(lines[i], el.value); paint({ row: i, f: lines[i].ccy === base ? "dr" : "rate" }); };
         else if (f === "rate") el.oninput = function () { var v = Number(el.value) || 0, l = lines[i]; l.rate = l.inv ? (v ? 1 / v : 0) : v; __dirty = true; refreshRow(i); };
