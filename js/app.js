@@ -7967,13 +7967,17 @@
       var rate = foreign ? (Number(l.fx_rate) || (fc ? Math.abs(bs / fc) : 0)) : 1;
       return {
         acct: main ? main.id : "", aux: isAux(a) ? a.id : "", partner: l.partner_id || "", branch: l.branch_id || "", label: l.label || "", ccy: ccy, rate: rate, inv: foreign && rate > 0 && rate < 1,
-        dr: foreign ? (fc > 0 ? fc : "") : (Number(l.debit) || ""), cr: foreign ? (fc < 0 ? -fc : "") : (Number(l.credit) || "")
+        side: (foreign ? fc < 0 : Number(l.credit) > 0) ? "cr" : "dr",
+        amt: foreign ? (Math.abs(fc) || "") : (Number(l.debit) || Number(l.credit) || "")
       };
     });
-    while (lines.length < 2) lines.push({ acct: "", aux: "", label: "", ccy: base, rate: 1, inv: false, dr: "", cr: "" });
+    // a line is its side (Debit or Credit) and one amount, so switching the side never
+    // means typing the amount again; the ledger still stores a debit and a credit
+    function blankLine(side) { return { acct: "", aux: "", label: "", ccy: base, rate: 1, inv: false, side: side || "dr", amt: "" }; }
+    while (lines.length < 2) lines.push(blankLine(lines.length ? "cr" : "dr"));
     lines.forEach(function (l) { if (l.ccy && ccys.indexOf(l.ccy) < 0) ccys.push(l.ccy); });   // a line already in another currency keeps it
 
-    function baseOf(l) { var f = l.ccy === base ? 1 : (Number(l.rate) || 0); return { d: r2((Number(l.dr) || 0) * f), c: r2((Number(l.cr) || 0) * f) }; }
+    function baseOf(l) { var f = l.ccy === base ? 1 : (Number(l.rate) || 0); var v = r2((Number(l.amt) || 0) * f); return l.side === "cr" ? { d: 0, c: v } : { d: v, c: 0 }; }
     function totals() { var d = 0, c = 0; lines.forEach(function (l) { var b = baseOf(l); d += b.d; c += b.c; }); d = r2(d); c = r2(c); return { d: d, c: c, bal: Math.abs(d - c) < 0.005 && d > 0 }; }
     function totHTML() { var t = totals(); return 'Debit <b>' + money(t.d) + '</b> &nbsp; Credit <b>' + money(t.c) + '</b> ' + esc(base) + ' &nbsp; ' + (t.bal ? '<span class="u-good u-b">Balanced</span>' : '<span class="u-bad u-b">Off by ' + money(Math.abs(t.d - t.c)) + '</span>'); }
     function acctLabel(a) { return a ? a.code + " " + a.name : ""; }
@@ -7986,26 +7990,58 @@
       return mains.filter(function (a) { return a.name.toLowerCase() === lv; })[0] || null;
     }
     var rateCache = {};
-    async function rateOf(ccy) {
+    async function rateOf(ccy, quiet) {
       var date = gv("je-date") || today(), k = ccy + "|" + date;
       if (rateCache[k] != null) return rateCache[k];
       var r = await sb.rpc("fx_convert", { p_org: S.company.org_id, p_amount: 1, p_from: ccy, p_to: base, p_date: date, p_type: "spot" });
+      if ((r.error || !(Number(r.data) > 0)) && quiet) return 0;
       if (r.error || !(Number(r.data) > 0)) { toast("There is no " + ccy + " rate for " + date + " in Accounting, Exchange Rates. Type the rate on the line."); rateCache[k] = 0; return 0; }
       rateCache[k] = Number(r.data); return rateCache[k];
     }
     async function setCcy(l, ccy) {
       l.ccy = ccy;
       if (ccy === base) { l.rate = 1; l.inv = false; return; }
-      var r = await rateOf(ccy); if (r && r < 1 && 1 / r >= 1000) r = 1 / Math.round(1 / r); l.rate = r; l.inv = r ? r < 1 : true;
+      var r = tidyRate(await rateOf(ccy)); l.rate = r; l.inv = r ? r < 1 : true;
+    }
+    // 0.0000111732 is 89,500 to the dollar: read a very small rate as its round inverse
+    function tidyRate(r) { return r && r < 1 && 1 / r >= 1000 ? 1 / Math.round(1 / r) : r; }
+    // Every line shows its equivalent in the company currency and in a second one: the
+    // second currency of the company profile, else the group's reference currency, else
+    // the first other currency the company uses (LBP for a USD company in Lebanon).
+    var ref = (S.org && S.org.ref_currency) || "", eq2 = String((S.company.profile && S.company.profile.second_currency) || "").toUpperCase();
+    if (!eq2 || eq2 === base) eq2 = ref && ref !== base ? ref : ((jeLim || []).filter(function (c) { return c !== base; })[0] || "");
+    var eqRate = 0;
+    async function loadEqRate() {
+      var grid = document.getElementById("je-grid"), date = gv("je-date"); if (!eq2 || !grid) return;
+      var r = tidyRate(await rateOf(eq2, true)) || 0;
+      // the voucher may have been left, or its date changed again, while the rate was fetched
+      if (document.getElementById("je-grid") !== grid || gv("je-date") !== date) return;
+      eqRate = r; lines.forEach(function (l, i) { refreshRow(i); });
+    }
+    function eqBase(l) { var b = baseOf(l), v = b.d || b.c; return v ? money(v) : ""; }
+    // a line typed in the second currency shows its own amount, not one converted there and back
+    function eqSecond(l) {
+      if (!Number(l.amt)) return "";
+      if (l.ccy === eq2) return money(l.amt);
+      var b = baseOf(l); return eqRate && (b.d || b.c) ? money((b.d || b.c) / eqRate) : "";
+    }
+    // the amount that balances the voucher, offered on an empty line in the line's own
+    // currency; it stays an offer (and follows a change of currency) until somebody types over it
+    function offerBalance(l) {
+      if (Number(l.amt) && !l.offered) return;
+      var t = 0; lines.forEach(function (o) { if (o !== l) { var b = baseOf(o); t += b.d - b.c; } }); t = r2(t);
+      var f = l.ccy === base ? 1 : Number(l.rate) || 0;
+      if (!t || !f) { if (l.offered) { l.amt = ""; l.offered = false; } return; }
+      l.side = t > 0 ? "cr" : "dr"; l.amt = r2(Math.abs(t) / f); l.offered = true;
     }
     function rateShown(l) { var r = Number(l.rate) || 0; if (!r) return ""; var v = l.inv ? 1 / r : r; return v >= 1000 ? +v.toFixed(2) : +v.toFixed(v >= 1 ? 4 : 6); }
     // an account flagged requires_branch (ALGECO: purchases 601) needs a branch on its line
     function needsBranch(l) { return !!(branches.length && ((byId[l.aux] && byId[l.aux].requires_branch) || (byId[l.acct] && byId[l.acct].requires_branch))); }
     function rowHTML(l, i) {
-      var foreign = l.ccy !== base, b = baseOf(l);
+      var foreign = l.ccy !== base;
       // colour the whole line by its side (debit = orange, credit = yellow), like Dolphin,
       // so a long voucher can be scanned and checked quickly
-      var side = Number(l.dr) > 0 ? "je-dr" : (Number(l.cr) > 0 ? "je-cr" : "");
+      var side = Number(l.amt) > 0 ? "je-" + l.side : "";
       return '<tr data-row="' + i + '"' + (side ? ' class="' + side + '"' : '') + '>' +
         '<td><input class="je-in je-acct" list="je-accts" data-i="' + i + '" value="' + esc(acctLabel(byId[l.acct])) + '" placeholder="Code or name" autocomplete="off"' + dis + '></td>' +
         (branches.length ? '<td><select class="je-in" data-i="' + i + '" data-f="branch" aria-label="Branch"' + dis + '><option value="">' + (needsBranch(l) ? "Choose..." : "None") + '</option>' + branches.map(function (b) { return '<option value="' + b.id + '"' + (l.branch === b.id ? " selected" : "") + '>' + esc(b.name) + '</option>'; }).join("") + '</select></td>' : '') +
@@ -8013,17 +8049,18 @@
           ? '<td><div class="je-auxcell">' + auxSelectHTML(l, i) +
             (!posted && canManageApp("accounting") ? '<button type="button" class="je-newaux" data-i="' + i + '" title="New auxiliary" aria-label="New auxiliary">+</button>' : '') + '</div></td>'
           : '<td>' + subInputHTML(l, i) + '</td>') +
-        '<td><input class="je-in" data-i="' + i + '" data-f="label" value="' + esc(l.label || "") + '" placeholder="Line description"' + dis + '></td>' +
-        '<td><select class="je-in" data-i="' + i + '" data-f="ccy"' + dis + '>' + ccys.map(function (c) { return '<option' + (l.ccy === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></td>' +
+        '<td><select class="je-in" data-i="' + i + '" data-f="ccy" aria-label="Currency"' + dis + '>' + ccys.map(function (c) { return '<option' + (l.ccy === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></td>' +
+        '<td><input class="je-in" data-i="' + i + '" data-f="label" aria-label="Description" value="' + esc(l.label || "") + '" placeholder="Description"' + dis + '></td>' +
+        '<td><select class="je-in je-side" data-i="' + i + '" data-f="side" aria-label="Debit or Credit"' + dis + '><option value="dr"' + (l.side !== "cr" ? " selected" : "") + '>Debit</option><option value="cr"' + (l.side === "cr" ? " selected" : "") + '>Credit</option></select></td>' +
+        // num on the cell, not only on the input: the header and the figure then
+        // share one right-aligned column of tabular digits
+        '<td class="num"><input class="je-in u-r" type="number" step="0.01" min="0" data-i="' + i + '" data-f="amt" aria-label="Amount" value="' + (l.amt === "" || l.amt == null ? "" : l.amt) + '"' + dis + '></td>' +
+        '<td class="num muted je-base" id="je-base-' + i + '">' + eqBase(l) + '</td>' +
+        (eq2 ? '<td class="num muted je-base" id="je-eq2-' + i + '">' + eqSecond(l) + '</td>' : '') +
         '<td>' + (foreign
-          ? '<div class="je-rate"><span>1 ' + esc(l.inv ? base : l.ccy) + ' =</span><input class="je-in" type="number" step="any" min="0" data-i="' + i + '" data-f="rate" value="' + rateShown(l) + '"' + dis + '><span>' + esc(l.inv ? l.ccy : base) + '</span>' +
+          ? '<div class="je-rate"><span>1 ' + esc(l.inv ? base : l.ccy) + ' =</span><input class="je-in" type="number" step="any" min="0" data-i="' + i + '" data-f="rate" aria-label="Rate" value="' + rateShown(l) + '"' + dis + '><span>' + esc(l.inv ? l.ccy : base) + '</span>' +
             (posted ? '' : '<button type="button" class="je-flip" data-flip="' + i + '" title="Type the rate the other way round" aria-label="Type the rate the other way round">&#8646;</button>') + '</div>'
           : '<span class="muted">1</span>') + '</td>' +
-        // num on the cell, not only on the input: the header, the figure and the
-        // total below it then share one right-aligned column of tabular digits
-        '<td class="num"><input class="je-in u-r" type="number" step="0.01" min="0" data-i="' + i + '" data-f="dr" value="' + (l.dr === "" || l.dr == null ? "" : l.dr) + '"' + dis + '></td>' +
-        '<td class="num"><input class="je-in u-r" type="number" step="0.01" min="0" data-i="' + i + '" data-f="cr" value="' + (l.cr === "" || l.cr == null ? "" : l.cr) + '"' + dis + '></td>' +
-        '<td class="num muted je-base" id="je-base-' + i + '">' + (foreign && (b.d || b.c) ? money(b.d || b.c) : "") + '</td>' +
         '<td class="u-c">' + (posted ? "" : '<button type="button" data-del="' + i + '" class="u-xbtn" aria-label="Remove line">&times;</button>') + '</td></tr>';
     }
     function focusCell(row, f) {
@@ -8031,19 +8068,18 @@
       if (el && !el.disabled) { el.focus(); try { if (el.select) el.select(); } catch (x) { } }
     }
     function refreshRow(i) {
-      var l = lines[i], b = baseOf(l), cell = document.getElementById("je-base-" + i);
-      if (cell) cell.textContent = l.ccy !== base && (b.d || b.c) ? money(b.d || b.c) : "";
+      var l = lines[i], cell = document.getElementById("je-base-" + i), cell2 = document.getElementById("je-eq2-" + i);
+      if (cell) cell.innerHTML = eqBase(l);
+      if (cell2) cell2.innerHTML = eqSecond(l);
       // keep the debit/credit colour in step as the figure is typed
       var tr = document.querySelector('#je-grid tr[data-row="' + i + '"]');
-      if (tr) { tr.classList.remove("je-dr", "je-cr"); if (Number(l.dr) > 0) tr.classList.add("je-dr"); else if (Number(l.cr) > 0) tr.classList.add("je-cr"); }
+      if (tr) { tr.classList.remove("je-dr", "je-cr"); if (Number(l.amt) > 0) tr.classList.add("je-" + l.side); }
       document.getElementById("je-tot").innerHTML = totHTML();
     }
     function addLine() {
-      var prev = lines[lines.length - 1] || {}, t = totals(), diff = r2(t.d - t.c);
-      var nl = { acct: "", aux: "", branch: prev.branch || "", label: prev.label || gv("je-narr") || "", ccy: base, rate: 1, inv: false, dr: "", cr: "" };
-      // the new line offers what balances the voucher, in the company currency
-      if (diff > 0) nl.cr = diff; else if (diff < 0) nl.dr = -diff;
-      lines.push(nl); paint({ row: lines.length - 1, f: "acct" });
+      var prev = lines[lines.length - 1] || {}, nl = blankLine(prev.side);
+      nl.branch = prev.branch || ""; nl.label = prev.label || gv("je-narr") || "";
+      lines.push(nl); offerBalance(nl); paint({ row: lines.length - 1, f: "acct" });
     }
     function paint(focus) {
       var grid = document.getElementById("je-grid");
@@ -8051,14 +8087,17 @@
       var dls = document.getElementById("je-auxdls"); if (dls) dls.innerHTML = auxListsHTML();
       document.getElementById("je-tot").innerHTML = totHTML();
       // Enter moves to the next cell of the line, in the order they are typed
-      // (Account, Branch, Auxiliary, Description, Currency, Rate, Debit, Credit);
-      // Enter on the last one starts the next line.
+      // (Account, Branch, Auxiliary, Currency, Description, Debit/Credit, Amount);
+      // only Enter on a filled Amount starts the next line. The rate fills itself, so
+      // Enter visits it only when there is none.
       function enterKey(el, i) {
         el.addEventListener("keydown", function (e) {
           if (e.key !== "Enter" || posted || e.isComposing) return;
           e.preventDefault();
-          var tr = el.closest("tr"), cells = tr ? Array.prototype.filter.call(tr.querySelectorAll(".je-in"), function (c) { return !c.disabled; }) : [];
+          var tr = el.closest("tr"), f = el.dataset.f, noRate = lines[i].ccy !== base && !(Number(lines[i].rate) > 0);
+          var cells = tr ? Array.prototype.filter.call(tr.querySelectorAll(".je-in"), function (c) { return !c.disabled && (c.dataset.f !== "rate" || c === el || noRate); }) : [];
           var at = cells.indexOf(el), nx = at >= 0 ? cells[at + 1] : null;
+          if (f === "amt" && !(Number(el.value) > 0)) { toast("Line " + (i + 1) + ": enter the amount first."); return; }
           if (nx) { nx.focus(); try { if (nx.select) nx.select(); } catch (x) { } return; }
           if (i === lines.length - 1) addLine(); else focusCell(i + 1, "acct");
         });
@@ -8074,8 +8113,8 @@
           var ccyHint = (isAux(a) && a.currency_code) || a.currency_code || (byId[l.acct] && byId[l.acct].currency_code) || base;
           await setCcy(l, ccyHint);
           // an empty line offers what balances the voucher, as a new one does
-          if (!Number(l.dr) && !Number(l.cr) && l.ccy === base) { var bt = 0; lines.forEach(function (o, oi) { if (oi !== i) { var ob = baseOf(o); bt += ob.d - ob.c; } }); bt = r2(bt); if (bt > 0) l.cr = bt; else if (bt < 0) l.dr = -bt; }
-          paint({ row: i, f: (byId[l.acct] && byId[l.acct].aux_kind === "contacts") ? "partner" : ((!l.aux && (kids[l.acct] || []).length) ? "aux" : "label") });
+          offerBalance(l);
+          paint({ row: i, f: branches.length ? "branch" : (byId[l.acct] && byId[l.acct].aux_kind === "contacts") ? "partner" : ((!l.aux && (kids[l.acct] || []).length) ? "aux" : "ccy") });
         };
         enterKey(inp, i);
       });
@@ -8084,7 +8123,7 @@
           var i = +bt.dataset.i, acct = byId[lines[i].acct]; if (!acct) return;
           openNewAuxModal(acct, parts, auxListOf(acct.id), function (it) {
             if (!partById[it.pid]) { var np = parts.filter(function (x) { return x.id === it.pid; })[0]; if (np) partById[np.id] = np; }
-            lines[i].partner = it.pid; __dirty = true; paint({ row: i, f: "label" });
+            lines[i].partner = it.pid; __dirty = true; paint({ row: i, f: "ccy" });
           });
         };
       });
@@ -8111,25 +8150,19 @@
           var l = lines[i], v = el.value.trim(), k = v ? resolveSub(l.acct, v) : null;
           if (v && !k) { toast("No single auxiliary of " + ((byId[l.acct] || {}).code || "this account") + " matches " + v + ". Type its number or pick it from the list."); el.value = l.aux && byId[l.aux] ? subText(byId[l.aux]) : ""; return; }
           l.aux = k ? k.id : ""; __dirty = true;
-          if (k && k.currency_code && k.currency_code !== l.ccy) await setCcy(l, k.currency_code);
-          paint({ row: i, f: "label" });
+          if (k && k.currency_code && k.currency_code !== l.ccy) { await setCcy(l, k.currency_code); if (l.offered) offerBalance(l); }
+          paint({ row: i, f: "ccy" });
         };
         else if (f === "branch") el.onchange = function () { lines[i].branch = el.value; __dirty = true; };
-        else if (f === "ccy") el.onchange = async function () { __dirty = true; await setCcy(lines[i], el.value); paint({ row: i, f: lines[i].ccy === base ? "dr" : "rate" }); };
+        // the cursor stays on the currency, so the arrow keys can step through the list
+        else if (f === "ccy") el.onchange = async function () { var l = lines[i]; __dirty = true; await setCcy(l, el.value); if (l.offered) offerBalance(l); paint({ row: i, f: "ccy" }); };
+        else if (f === "side") el.onchange = function () { lines[i].side = el.value; lines[i].offered = false; __dirty = true; refreshRow(i); };
         else if (f === "rate") el.oninput = function () { var v = Number(el.value) || 0, l = lines[i]; l.rate = l.inv ? (v ? 1 / v : 0) : v; __dirty = true; refreshRow(i); };
-        else el.oninput = function () {
-          var l = lines[i]; l[f] = el.value; __dirty = true;
-          // a line is a debit or a credit, not both
-          if ((f === "dr" || f === "cr") && Number(el.value)) {
-            var other = f === "dr" ? "cr" : "dr"; l[other] = "";
-            var o = document.querySelector('#je-grid [data-i="' + i + '"][data-f="' + other + '"]'); if (o) o.value = "";
-          }
-          refreshRow(i);
-        };
+        else el.oninput = function () { var l = lines[i]; l.amt = el.value; l.offered = false; __dirty = true; refreshRow(i); };
         enterKey(el, i);
       });
       grid.querySelectorAll("[data-flip]").forEach(function (b) { b.onclick = function () { var l = lines[+b.dataset.flip]; l.inv = !l.inv; paint({ row: +b.dataset.flip, f: "rate" }); }; });
-      grid.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { lines.splice(+b.dataset.del, 1); if (!lines.length) lines.push({ acct: "", aux: "", label: "", ccy: base, rate: 1, inv: false, dr: "", cr: "" }); __dirty = true; paint(); }; });
+      grid.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { lines.splice(+b.dataset.del, 1); if (!lines.length) lines.push(blankLine()); __dirty = true; paint(); }; });
       if (focus) focusCell(focus.row, focus.f);
     }
 
@@ -8144,18 +8177,19 @@
         (full ? ' title="' + esc(full) + '"' : "") + '>' + esc(label) + '</label>' + helpQ(full, label) + '</span>' + valueHtml + '</div>';
     }
     // one list drives the colgroup, the header row and the resize handles, so a
-    // header and the cells under it cannot drift apart. Line description is the
+    // header and the cells under it cannot drift apart. Description is the
     // elastic one (w 0): it takes whatever a wide screen leaves over.
     var jeCols = [
-      { key: "acct", label: "Account No.", w: 200 }
+      { key: "acct", label: "Account No.", w: 160 }
     ].concat(branches.length ? [{ key: "branch", label: "Branch", w: 150 }] : []).concat([
-      { key: "aux", label: "Auxiliary", w: 220 },
-      { key: "label", label: "Line description", w: 0 },
-      { key: "ccy", label: "Currency", w: 80 },
-      { key: "rate", label: "Rate", w: 130 },
-      { key: "dr", label: "Debit", w: 110, num: true },
-      { key: "cr", label: "Credit", w: 110, num: true },
-      { key: "base", label: "In " + base, w: 100, num: true },
+      { key: "aux", label: "Auxiliary", w: 165 },
+      { key: "ccy", label: "Currency", w: 82 },
+      { key: "label", label: "Description", w: 0 },
+      { key: "side", label: "Debit/Credit", w: 90 },
+      { key: "amt", label: "Amount", w: 110, num: true },
+      { key: "base", label: "In " + base, w: 90, num: true }
+    ]).concat(eq2 ? [{ key: "eq2", label: "In " + eq2, w: 116, num: true }] : []).concat([
+      { key: "rate", label: "Rate", w: 145 },
       { key: "del", label: "", w: 34 }
     ]);
     var number = ent.entry_number || "";
@@ -8192,7 +8226,7 @@
       '<div class="je-wrap"><table class="o-list je-grid" data-enter="own">' + gridColsHTML(jeCols) + '<tbody id="je-grid"></tbody></table><div id="je-auxdls"></div></div>' +
       '<datalist id="je-accts">' + mains.map(function (a) { return '<option value="' + esc(acctLabel(a)) + '"></option>'; }).join("") + '</datalist>' +
       (parts.length ? '<datalist id="je-parts">' + parts.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join("") + '</datalist>' : '') +
-      (posted ? '' : '<div class="je-box-f"><button type="button" id="je-add" class="je-addline">+ Add line</button><span class="muted je-hint">Enter moves to the next cell; Enter on Credit starts a new line. Type an auxiliary number or part of its name to find it. A new line copies the line description above it and offers the amount that balances.</span></div>') +
+      (posted ? '' : '<div class="je-box-f"><button type="button" id="je-add" class="je-addline">+ Add line</button><span class="muted je-hint">Enter moves to the next cell; Enter on Amount starts a new line. Type an auxiliary number or part of its name to find it. A new line copies the description above it and offers the amount that balances.</span></div>') +
       '</section>' +
       attachBlockHTML("journal_entry", id === "new" ? "" : id, { label: "Related documents: the scanned invoice, receipt or contract behind this voucher", accept: "image/*,application/pdf" }) +
       '</div>';
@@ -8200,7 +8234,8 @@
     // drag a header edge to set a column's width; this browser remembers it
     wireGridCols(document.querySelector(".je-box table.je-grid"), "moves.lines", jeCols, document.getElementById("je-wreset"));
     wireAttach("journal_entry");
-    document.getElementById("je-date").addEventListener("change", function () { rateCache = {}; });
+    document.getElementById("je-date").addEventListener("change", function () { rateCache = {}; loadEqRate(); });
+    loadEqRate();
     wireRevisions(revs, "journal_entry");
     document.getElementById("je-discard").onclick = function () { __dirty = false; go("moves"); };
     var addB = document.getElementById("je-add"); if (addB) addB.onclick = addLine;
@@ -8210,16 +8245,15 @@
     async function persist() {
       var narr = gv("je-narr"), rows = [];
       for (var i = 0; i < lines.length; i++) {
-        var l = lines[i], dr = Number(l.dr) || 0, cr = Number(l.cr) || 0, foreign = l.ccy !== base;
-        if (!l.acct && !dr && !cr) continue;
+        var l = lines[i], amt = Number(l.amt) || 0, foreign = l.ccy !== base;
+        if (!l.acct && !amt) continue;
         if (!l.acct) { toast("Line " + (i + 1) + ": choose an account."); focusCell(i, "acct"); return null; }
-        if (!dr && !cr) { toast("Line " + (i + 1) + ": enter a debit or a credit."); focusCell(i, "dr"); return null; }
-        if (dr && cr) { toast("Line " + (i + 1) + ": a line is a debit or a credit, not both."); focusCell(i, "dr"); return null; }
+        if (!(amt > 0)) { toast("Line " + (i + 1) + ": enter an amount above zero."); focusCell(i, "amt"); return null; }
         if (foreign && !(Number(l.rate) > 0)) { toast("Line " + (i + 1) + ": enter the " + l.ccy + " rate."); focusCell(i, "rate"); return null; }
         if (needsBranch(l) && !l.branch) { toast("Line " + (i + 1) + ": choose the branch. " + acctLabel(byId[l.acct]) + " needs one, to know which site or workshop it belongs to."); focusCell(i, "branch"); return null; }
         var b = baseOf(l);
         rows.push({ account_id: l.aux || l.acct, partner_id: l.partner || null, branch_id: l.branch || null, label: (l.label || narr || "").slice(0, 160), debit: b.d, credit: b.c,
-          amount_currency: foreign ? (dr ? dr : -cr) : r2(b.d - b.c), currency_code: l.ccy, fx_rate: foreign ? Number(l.rate) : 1 });
+          amount_currency: foreign ? (l.side === "cr" ? -amt : amt) : r2(b.d - b.c), currency_code: l.ccy, fx_rate: foreign ? Number(l.rate) : 1 });
       }
       if (rows.length < 2) { toast("A voucher needs at least two lines."); return null; }
       var t = totals(); if (!t.bal) { toast("Debits and credits must balance in " + base + ". They are off by " + money(Math.abs(t.d - t.c)) + "."); return null; }
@@ -38455,7 +38489,7 @@
         { sel: "#je-journal", label: "Journal", t: "The Journal Voucher journal", b: "A new voucher opens on the <b>Journal Voucher</b> journal. Leave it there for an everyday adjustment, and check the <b>Date</b> beside it." },
         { sel: "#je-ref", label: "Reference", t: "The paper behind it", b: "Type the number of the receipt, contract or letter this voucher records, if there is one." },
         { sel: "#je-narr", label: "Description", t: "Say what it is for", b: "For example <i>Office rent, September</i>. The description is copied onto every line whose own description you leave blank.", need: function () { return wkVal("je-narr") !== ""; }, wait: "Type a description to carry on." },
-        { sel: ".je-box", label: "Accounting entries", t: "The accounting entries", b: "One line per account: type the code or name in <b>Account No.</b>, then the amount in <b>Debit</b> or <b>Credit</b>. Press Enter for the next line; it offers the amount that balances. Example: rent expense Debit 1,500.00, bank Credit 1,500.00.", need: function () { return wkHas("#je-tot .u-good"); }, wait: "The header says Balanced when the debits equal the credits." },
+        { sel: ".je-box", label: "Accounting entries", t: "The accounting entries", b: "One line per account: type the code or name in <b>Account No.</b>, choose <b>Debit</b> or <b>Credit</b>, then type the <b>Amount</b>. Enter goes from cell to cell, and on the Amount it starts the next line, which offers the amount that balances. Example: rent expense Debit 1,500.00, bank Credit 1,500.00.", need: function () { return wkHas("#je-tot .u-good"); }, wait: "The header says Balanced when the debits equal the credits." },
         { sel: "#je-post", label: "Post", t: "Post the voucher", b: "Click <b>Post</b>. It is numbered and goes into the ledger. <b>Save draft</b> keeps it to finish later.", until: function () { return !wkHas("#je-post") && wkHas("#je-discard"); }, wait: "Waiting for you to post it." },
         { end: true, t: "The voucher is posted", b: "It is in <b>Journal Entries</b> and in every report. To change it later, open it and use <b>Edit</b>: it keeps its number and the posted version is kept in its history." }
       ]
