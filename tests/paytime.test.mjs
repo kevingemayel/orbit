@@ -67,6 +67,7 @@ test("one punch is a day worked and is flagged", () => {
 test("no times at all pays the full wage, flagged; days still to come are not absences", () => {
   const r = pay(monthly, {});
   assert.equal(r.net, 2300); assert.equal(r.measures.untimed, true);
+  assert.equal(pay(monthly, { "2027-03-09": { kind: "holiday" } }).net, 2300, "a holiday marked before the clock file is in");
   const half = {}; Object.entries(month()).forEach(([k, v]) => { if (k <= "2027-03-15") half[k] = v; });
   assert.equal(pay(monthly, half, {}, shift, "2027-03-15").net, 2300);
   assert.equal(pay(monthly, half, {}, shift, "2027-03-31").measures.absent, 12);
@@ -98,9 +99,10 @@ test("a clock report is read with or without headings, in any usual date and tim
   assert.deepEqual([d.rows[0].in, d.rows[0].out], ["08:00", null], "a single punch repeated is one punch");
 });
 test("a clock name finds its employee, and a guess says it is one", () => {
-  const e = [{ id: 1, name: "Ann Lee" }, { id: 2, name: "Bo Ray Chen", clock_name: "204-bo" }, { id: 3, name: "Cy Ray" }];
+  const e = [{ id: 1, name: "Ann Lee" }, { id: 2, name: "Bo Ray Chen", clock_name: "204-bo; B. Chen" }, { id: 3, name: "Cy Ray" }];
   assert.deepEqual(P.ptMatch("ann  LEE", e), { id: 1, sure: true });
   assert.deepEqual(P.ptMatch("204-Bo", e), { id: 2, sure: true });
+  assert.deepEqual(P.ptMatch("b chen", e), { id: 2, sure: true });
   assert.deepEqual(P.ptMatch("12 Ann", e), { id: 1, sure: false });
   assert.deepEqual(P.ptMatch("Ray", e), { id: null, sure: false });
 });
