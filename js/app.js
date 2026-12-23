@@ -201,6 +201,7 @@
   renderTransmittalForm = navScreen("renderTransmittalForm", renderTransmittalForm);
   renderBankStatementForm = navScreen("renderBankStatementForm", renderBankStatementForm);
   renderProjectForm = navScreen("renderProjectForm", renderProjectForm);
+  renderProjectStatement = navScreen("renderProjectStatement", renderProjectStatement);
   renderTaskForm = navScreen("renderTaskForm", renderTaskForm);
   renderLeadForm = navScreen("renderLeadForm", renderLeadForm);
   renderEmployeeForm = navScreen("renderEmployeeForm", renderEmployeeForm);
@@ -1833,6 +1834,7 @@
       { i: "hand", n: "Collections", l: "Reporting", d: "A chase list of overdue customers to follow up." },
       { i: "percent", n: "VAT / Tax Report", l: "Reporting", d: "Tax collected minus tax paid: what you owe the tax office." },
       { i: "doc", n: "Statement of Account", l: "Reporting", d: "For a contact or any account over any period: balance brought forward, every movement, balance carried forward." },
+      { i: "docMoney", n: "Client statements", l: "Reporting", d: "What a client agreed, changed and paid on each contract of a project, and what is left to pay." },
       { i: "layers", n: "Consolidation", l: "Reporting", d: "Add several companies into one set of group reports." },
       { i: "heart", n: "Data Health Check", l: "Reporting", d: "Spot-checks that flag entries which look wrong." },
       { i: "fingerprint", n: "Traceability", l: "Reporting", d: "Follow any job from take-off to the GL entry, and seal it so tampering is caught." },
@@ -1891,6 +1893,7 @@
       { i: "doc", n: "Transmittals", l: "Documentation", d: "A record of which documents you issued to whom, and when." },
       { i: "docMoney", n: "Progress Certificates", l: "Commercial", d: "Claim the work done to date so you can invoice it." },
       { i: "edit", n: "Variations", l: "Commercial", d: "Changes to the agreed scope, priced and approved." },
+      { i: "docMoney", n: "Client statements", l: "Commercial", d: "Each contract, its changes, its payments and what is left to pay, ready to send." },
       { i: "chartBar", n: "WIP Schedule", l: "Commercial", d: "Work done but not yet billed, across every job." },
       { i: "lock", n: "Retention", l: "Commercial", d: "Money held back until the job is signed off, both ways." },
       { i: "people", n: "Subcontracts", l: "Commercial", d: "What you have committed to subcontractors, and their claims." },
@@ -2122,7 +2125,7 @@
         { label: "Customers", items: [["Invoices", "inv.out"], ["Recurring Invoices", "inv.recurring"], ["Credit Notes", "inv.outr"], ["Payments", "pay.in"], ["Customers", "cust"]] },
         { label: "Vendors", items: [["Bills", "inv.in"], ["Refunds", "inv.inr"], ["Payments", "pay.out"], ["Bank transfers", "pay.trf"], ["Statements received", "pay.soa"], ["Vendors", "vend"]] },
         { label: "Accounting", items: [["Journal Entries", "moves"], ["Bank Statements", "bank"], ["Cheque Register", "acc.cheques"], ["Assets", "assets.list"], ["Asset dashboard", "assets.dash"], ["Chart of Accounts", "accounts"], ["FX Revaluation", "acc.revalue"]] },
-        { label: "Reporting", items: [["Profit and Loss", "rep.pl"], ["Balance Sheet", "rep.bs"], ["General Ledger", "rep.gl"], ["Trial Balance", "rep.tb"], ["Partner Ledger", "rep.partner"], ["Aged Receivable", "rep.aged.recv"], ["Aged Payable", "rep.aged.pay"], ["Budgets", "budget.list"], ["Cash Flow Forecast", "rep.cashfwd"], ["Cheque Position", "acc.chqpos"], ["Collections", "rep.collections"], ["VAT / Tax Report", "rep.tax"], ["Statement of Account", "rep.stmt"], ["Consolidation", "rep.cons"], ["Data Health Check", "rep.health"], ["Traceability", "rep.trace"]] },
+        { label: "Reporting", items: [["Profit and Loss", "rep.pl"], ["Balance Sheet", "rep.bs"], ["General Ledger", "rep.gl"], ["Trial Balance", "rep.tb"], ["Partner Ledger", "rep.partner"], ["Aged Receivable", "rep.aged.recv"], ["Aged Payable", "rep.aged.pay"], ["Budgets", "budget.list"], ["Cash Flow Forecast", "rep.cashfwd"], ["Cheque Position", "acc.chqpos"], ["Collections", "rep.collections"], ["VAT / Tax Report", "rep.tax"], ["Statement of Account", "rep.stmt"], ["Client statements", "proj.stmt"], ["Consolidation", "rep.cons"], ["Data Health Check", "rep.health"], ["Traceability", "rep.trace"]] },
         { label: "Configuration", items: [["Taxes", "taxes"], ["E-invoicing", "acc.einvoice"], ["Payment Terms", "acc.payterms"], ["Branches", "acc.branches"], ["Exchange Rates", "rates"], ["Period Lock", "settings.lock"], ["Follow-up Levels", "fu.levels"], ["Products", "products"], ["Companies", "companies"]] }
       ]
     },
@@ -2231,7 +2234,7 @@
         { label: "Site", items: [["Install Jobs", "inst.jobs"], ["Snags", "site.snags"], ["Inspections", "site.insp"], ["Inspection Checklists", "site.inspt"], ["Site Diary", "site.diary"], ["Incidents", "site.incidents"]] },
         { label: "Plant & Tools", items: [["Plant & Equipment", "site.plant"], ["Equipment utilization", "site.plantutil"], ["Tools & Equipment", "tools.list"]] },
         { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Letters and notices", "doc.letters"], ["Minutes of meeting", "doc.meetings"], ["Transmittals", "doc.trans"]] },
-        { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Guarantees and LCs", "proj.guarantees"], ["Subcontracts", "sc.list"]] },
+        { label: "Commercial", items: [["Progress Certificates", "pc.list"], ["Variations", "var.list"], ["Client statements", "proj.stmt"], ["WIP Schedule", "proj.wip"], ["Retention", "proj.retention"], ["Guarantees and LCs", "proj.guarantees"], ["Subcontracts", "sc.list"]] },
         { label: "Costs", items: [["Job Cost", "proj.jobcost"], ["Project P&L", "proj.pnl"], ["Cost Codes", "cost.codes"], ["Materials & Remnants", "proj.materials"]] },
         { label: "Projects", action: "proj.list" }
       ]
@@ -2428,7 +2431,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2517,7 +2520,7 @@
   var FEATURE_ACTIONS = {};
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
-    ["proj.list", "pc.list", "var.list", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
+    ["proj.list", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
@@ -2611,6 +2614,8 @@
     // (rg_* policies on products), so a buyer or a technical lead with no Sales app still
     // opens Purchase > Products, Inventory > Products or Manufacturing > Products.
     if (action === "products") return PRODUCT_MODS.some(function (m) { return canView(m); }) && featureAllowed(action);
+    // a client statement is read by whoever runs the job and by whoever chases the money
+    if (action === "proj.stmt") return canSeeMoney() && PS_MODS.some(function (m) { return canView(m); }) && featureAllowed(action);
     var mod = moduleForAction(action);
     if (mod && !canView(mod)) return false;
     if (!featureAllowed(action)) return false;
@@ -5641,6 +5646,7 @@
       case "proj.pnl": return renderProjectPnL();
       case "proj.jobcost": return renderJobCost();
       case "cost.codes": return renderList(cfgCostCodes());
+      case "proj.stmt": return renderList(cfgProjectStatements());
       case "proj.retention": return renderRetention();
       case "proj.guarantees": return renderList(cfgGuarantees());
       case "proj.wip": return renderWIP();
@@ -26888,6 +26894,7 @@
     var smart = id !== "new" ? '<div class="o-smart">' +
       '<button class="sb" id="pf-sm-boq"><span class="v">' + cc + " " + money(boqTot > 0 ? boqTot : (p.contract_value || 0)) + '</span><span class="k">Contract' + (boqTot > 0 ? ' (BOQ)' : '') + '</span></button>' +
       '<button class="sb" id="pf-sm-cert"><span class="v">' + cc + " " + money(certTot) + '</span><span class="k">Certified</span></button>' +
+      (canGo("proj.stmt") ? '<button class="sb" id="pf-sm-stmt"><span class="v">&#9776;</span><span class="k">Client statement</span></button>' : '') +
       '<button class="sb" id="pf-sm-budget"><span class="v">&#9776;</span><span class="k">Cost budget</span></button>' +
       '<button class="sb" id="pf-sm-hours"><span class="v">' + totalHours.toFixed(1) + '</span><span class="k">Hours' + (unapprovedHours > 0.001 ? ", " + unapprovedHours.toFixed(1) + " unapproved" : "") + '</span></button></div>' : "";
     var custOpts = '<option value="">(none)</option>' + customers.map(function (c) { return '<option value="' + c.id + '"' + (p.partner_id === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("");
@@ -26951,6 +26958,7 @@
     if (id !== "new") {
       var _sb1 = document.getElementById("pf-sm-boq"); if (_sb1) _sb1.onclick = function () { renderBOQ(p.id); };
       var _sb2 = document.getElementById("pf-sm-cert"); if (_sb2) _sb2.onclick = function () { go("pc.list"); };
+      var _sbS = document.getElementById("pf-sm-stmt"); if (_sbS) _sbS.onclick = function () { renderProjectStatement(p.id); };
       var _sb3 = document.getElementById("pf-sm-budget"); if (_sb3) _sb3.onclick = function () { renderBudget(p.id); };
     }
     if (id !== "new") document.getElementById("pf-exec").onclick = function () { AGS.proj = p.id; AGS.view = "board"; go("proj.board"); };
@@ -30134,6 +30142,314 @@
       await sb.from("projects").update({ contract_value: (Number(pr.contract_value) || 0) + row.amount }).eq("id", row.project_id);
       m.remove(); toast("Approved - contract value updated"); renderView();
     };
+  }
+
+  // ============================ CLIENT STATEMENT BY CONTRACT ============================
+  // What was agreed on each contract of a project, what changed, what was paid and what is
+  // left, VAT included. The ledger statement (renderStatement) cannot say this: it knows
+  // entries, not contracts. Everything comes from one read (project_statement_data, 303)
+  // and one calculation (psBuild), so the list, the screen and the paper cannot disagree.
+  var PS_ASAT = "";
+  var PS_MODS = ["projects", "site", "accounting", "sales"];
+  function psCanEdit() { return PS_MODS.some(function (m) { return canManage(m); }); }
+  function psR2(n) { return Math.round((Number(n) || 0) * 100 + (Number(n) < 0 ? -1e-7 : 1e-7)) / 100; }
+  function psGross(net, vat) { return psR2(Number(net || 0) * (1 + Number(vat || 0) / 100)); }
+  // The tables of one project's statement up to a date. An approved variation is a line of
+  // the contract it belongs to (the first one unless told otherwise), or has a table of its own.
+  function psBuild(data, projectId, asAt) {
+    function mine(r) { return r.project_id === projectId; }
+    var contracts = (data.contracts || []).filter(mine), lines = (data.lines || []).filter(mine), vars = (data.variations || []).filter(mine);
+    var varById = {}, own = {}, skipped = [];
+    vars.forEach(function (v) { varById[v.id] = v; });
+    contracts.forEach(function (c) { if (c.variation_id && varById[c.variation_id]) own[c.variation_id] = 1; });
+    var hosts = contracts.filter(function (c) { return !c.variation_id; });
+    var secs = contracts.map(function (c) {
+      var v = c.variation_id ? varById[c.variation_id] : null;
+      var rows = [{ type: "contract", id: c.id, date: c.contract_date || "", text: c.note || "Contract signed", charge: v ? psGross(v.amount, c.vat_pct) : psR2(c.amount), paid: 0 }];
+      return { c: c, rows: rows };
+    });
+    function secOf(id) { return secs.filter(function (s) { return s.c.id === id; })[0]; }
+    vars.forEach(function (v) {
+      if (own[v.id]) return;
+      var host = hosts.filter(function (c) { return c.id === v.contract_id; })[0] || hosts[0];
+      if (!host || !Number(v.amount)) return;
+      // variations are priced in the company's currency: never added into another one
+      if (host.currency_code !== S.company.currency_code) { skipped.push(v); return; }
+      secOf(host.id).rows.push({ type: "variation", id: v.id, date: v.vdate || "", text: [v.number, v.description].filter(Boolean).join(": "), charge: psGross(v.amount, host.vat_pct), paid: 0, v: v });
+    });
+    lines.forEach(function (l) {
+      var s = secOf(l.contract_id); if (!s) return;
+      s.rows.push({ type: l.kind, id: l.id, date: l.line_date || "", text: l.description, charge: l.kind === "change" ? psR2(l.amount) : 0, paid: l.kind === "payment" ? psR2(l.amount) : 0, l: l });
+    });
+    var totals = {}, later = 0;
+    secs = secs.filter(function (s) {
+      var all = s.rows.length;
+      s.rows = s.rows.filter(function (r) { return !asAt || !r.date || r.date <= asAt; });
+      later += all - s.rows.length;
+      if (!s.rows.length) return false;
+      var head = s.rows.filter(function (r) { return r.type === "contract"; });
+      var rest = s.rows.filter(function (r) { return r.type !== "contract"; });
+      rest.sort(function (a, b) {
+        if (a.date !== b.date) return !a.date ? 1 : !b.date ? -1 : a.date < b.date ? -1 : 1;
+        return (a.type === "payment" ? 1 : 0) - (b.type === "payment" ? 1 : 0);
+      });
+      s.rows = head.concat(rest);
+      s.charge = 0; s.paid = 0; s.bal = 0;
+      s.rows.forEach(function (r) { s.charge = psR2(s.charge + r.charge); s.paid = psR2(s.paid + r.paid); s.bal = psR2(s.charge - s.paid); r.bal = s.bal; });
+      var t = totals[s.c.currency_code] || (totals[s.c.currency_code] = { charge: 0, paid: 0, bal: 0 });
+      t.charge = psR2(t.charge + s.charge); t.paid = psR2(t.paid + s.paid); t.bal = psR2(t.charge - t.paid);
+      return true;
+    });
+    return { secs: secs, totals: totals, ccys: Object.keys(totals), skipped: skipped, later: later, lines: lines };
+  }
+  async function psLoad(projectId) {
+    var r = await sb.rpc("project_statement_data", { p_company: S.company.id, p_project: projectId || null });
+    if (r.error) { toast(errMsg(r.error)); return null; }
+    return (r.data && !Array.isArray(r.data)) ? r.data : { projects: [], contracts: [], lines: [], variations: [], setups: [], payments: null };
+  }
+  function cfgProjectStatements() {
+    function amounts(r, k) { return r._b.ccys.length ? r._b.ccys.map(function (c) { return moneyC(r._b.totals[c][k], c); }).join("<br>") : '<span class="muted">-</span>'; }
+    return {
+      title: "Client statements", pageSize: 100,
+      fetch: async function () {
+        var d = await psLoad(null); if (!d) return [];
+        return (d.projects || []).map(function (p) { p._b = psBuild(d, p.id, ""); return p; })
+          .filter(function (p) { return p.is_active || p._b.secs.length; })
+          .sort(function (a, b) { return (b._b.secs.length ? 1 : 0) - (a._b.secs.length ? 1 : 0) || String(a.name || "").localeCompare(String(b.name || "")); });
+      },
+      searchText: function (r) { return [r.name, r.code, r.client, r.client_contract_ref].join(" "); },
+      columns: [
+        { label: "Project", get: function (r) { return '<b>' + esc(r.name || "") + '</b>' + (r.code ? ' <span class="muted">' + esc(r.code) + '</span>' : ''); } },
+        { label: "Client", get: function (r) { return esc(r.client || ""); } },
+        { label: "Contracts", num: true, get: function (r) { return r._b.secs.length || '<span class="muted">not set up</span>'; } },
+        { label: "Contract amount", num: true, get: function (r) { return amounts(r, "charge"); } },
+        { label: "Received", num: true, get: function (r) { return amounts(r, "paid"); } },
+        { label: "Left to pay", num: true, get: function (r) { return amounts(r, "bal"); } }
+      ],
+      filters: [
+        { label: "Money left to pay", test: function (r) { return r._b.ccys.some(function (c) { return r._b.totals[c].bal > 0.005; }); } },
+        { label: "Not set up", test: function (r) { return !r._b.secs.length; } }
+      ],
+      groupBy: [{ label: "Client", get: function (r) { return r.client || "None"; } }],
+      onOpen: function (r) { renderProjectStatement(r.id); }
+    };
+  }
+  // The document. The same markup is printed and shown; on the screen, for someone who may
+  // edit, the lines open and each table carries its add buttons.
+  function psDocHTML(b, su, p, asAt, edit) {
+    var t = printTplData(), multi = b.ccys.length > 1;
+    var vat = b.secs.some(function (s) { return Number(s.c.vat_pct) > 0; });
+    var ref = su.reference || p.client_contract_ref || p.code || "";
+    var acc = /^#[0-9a-f]{6}$/i.test(String(t.accent || "")) ? t.accent : "#2f6bff";
+    var lum = (parseInt(acc.slice(1, 3), 16) * 0.299 + parseInt(acc.slice(3, 5), 16) * 0.587 + parseInt(acc.slice(5, 7), 16) * 0.114) / 255;
+    // pdocPrint names the file and the running head from these
+    __pdocLast = { title: "Statement of Account", num: ref };
+    function fact(k, v) { return v ? '<tr><td class="k">' + esc(k) + ':</td><td>' + esc(v) + '</td></tr>' : ""; }
+    var cols = '<colgroup><col style="width:13%"><col style="width:39%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>';
+    var heads = '<th>Date</th><th>Description</th><th class="r">Contract amount</th><th class="r">Payment received</th><th class="r">Balance</th>';
+    function label(s) { return [s.c.name, s.c.title].filter(Boolean).join(" - "); }
+    function bar(txt, btn) { return '<tr class="pcs-bar"><th colspan="5">' + (btn || "") + esc(txt) + '</th></tr>'; }
+    function tot(txt, x, cls) { return '<tr class="tot' + (cls || "") + '"><td></td><td>' + esc(txt) + '</td><td class="r">' + money(x.charge) + '</td><td class="r">' + money(x.paid) + '</td><td class="r">' + money(x.bal) + '</td></tr>'; }
+    var body = b.secs.map(function (s) {
+      var rows = s.rows.map(function (r) {
+        return '<tr' + (edit ? ' class="pcs-row" data-t="' + r.type + '" data-id="' + r.id + '" title="Open this line"' : '') + '><td>' + esc(r.date ? pdocDate(r.date) : "") + '</td><td>' + esc(r.text) + '</td>' +
+          '<td class="r">' + (r.type === "payment" ? "" : money(r.charge)) + '</td><td class="r">' + (r.type === "payment" ? money(r.paid) : "") + '</td><td class="r">' + money(r.bal) + '</td></tr>';
+      }).join("");
+      return '<div class="pcs-tw"><table class="pcs o-rt">' + cols + '<thead>' + bar(label(s) + (multi ? " (" + s.c.currency_code + ")" : "")) + '<tr>' + heads + '</tr></thead><tbody>' + rows + tot("Total", s) + '</tbody></table></div>' +
+        (edit ? '<div class="pcs-acts"><button class="btn sm" data-add="payment" data-c="' + s.c.id + '">+ Payment</button><button class="btn sm" data-add="change" data-c="' + s.c.id + '">+ Change</button></div>' : '');
+    }).join("");
+    var sum = b.secs.length > 1 ? b.ccys.map(function (cc) {
+      return '<div class="pcs-tw"><table class="pcs o-rt">' + cols + '<thead>' + bar("Summary" + (multi ? " (" + cc + ")" : "")) + '<tr>' + heads.replace("<th>Date</th>", "<th></th>") + '</tr></thead><tbody>' +
+        b.secs.filter(function (s) { return s.c.currency_code === cc; }).map(function (s) { return '<tr><td></td><td>' + esc(s.c.name) + '</td><td class="r">' + money(s.charge) + '</td><td class="r">' + money(s.paid) + '</td><td class="r">' + money(s.bal) + '</td></tr>'; }).join("") +
+        tot("Total", b.totals[cc], " grand") + '</tbody></table></div>';
+    }).join("") : "";
+    return '<div class="pinv pcsdoc" style="--pcs-accent:' + acc + ';--pcs-on:' + (lum > 0.68 ? "#111" : "#fff") + '">' +
+      '<div class="ph pcs-head"><div><div class="pcs-title">Statement of Account</div><table class="pcs-facts">' +
+        fact("Client", su.client_name || p.client) + fact("Project", su.project_title || p.name) + fact("Reference", ref) + fact("Date", pdocDate(asAt)) +
+        fact("Currency", b.ccys.join(", ") + (vat ? ", amounts including VAT" : "")) + '</table></div>' +
+        (t.show_logo && t.logo ? '<img class="pcs-logo" alt="' + esc(pfDisplayName(t)) + '" src="' + esc(t.logo) + '">' : '<div class="ph-name">' + esc(pfDisplayName(t)) + '</div>') + '</div>' +
+      body + sum +
+      '<div class="pcs-sign"><div>For ' + esc(su.signed_for || pfDisplayName(t)) + '</div>' +
+        (su.signer_name ? '<div class="n">' + esc(su.signer_name) + '</div>' : '<div class="n"></div>') + (su.signer_title ? '<div class="j">' + esc(su.signer_title) + '</div>' : '') + '</div></div>';
+  }
+  async function renderProjectStatement(id) {
+    var parent = { action: "proj.stmt", title: "Client statements" };
+    var asAt = PS_ASAT || today();
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '<div class="gap"></div>' +
+      '<label class="muted u-fs125" for="ps-date">As at</label><input type="date" id="ps-date" class="o-filtbtn" value="' + esc(asAt) + '">' +
+      (psCanEdit() ? '<button class="o-filtbtn" id="ps-addc">+ Contract</button><button class="o-filtbtn" id="ps-setup">Heading and signature</button>' : '') +
+      '<button class="o-filtbtn pri" id="ps-print">Print / PDF</button></div>' +
+      '<div class="o-form-bg"><div id="ps-notes" class="pcs-notes"></div><div class="o-report wide" id="rep"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
+    wireBc();
+    var data = await psLoad(id);
+    var rep = document.getElementById("rep"); if (!rep) return;
+    var p = data && (data.projects || []).filter(function (x) { return x.id === id; })[0];
+    if (!p) { bcTitle("Client statement"); rep.innerHTML = '<div class="o-empty">This statement cannot be opened.</div>'; return; }
+    bcTitle(p.name || "Client statement");
+    var su = (data.setups || []).filter(function (x) { return x.project_id === id; })[0] || {};
+    var b = psBuild(data, id, asAt), edit = psCanEdit();
+    var contracts = (data.contracts || []).filter(function (c) { return c.project_id === id; });
+    function again() { renderProjectStatement(id); }
+    function contractOpts(sel) { return contracts.map(function (c) { return '<option value="' + c.id + '"' + (c.id === sel ? " selected" : "") + '>' + esc([c.name, c.title].filter(Boolean).join(" - ")) + '</option>'; }).join(""); }
+    function saved(m, r) {
+      if (r.error) { toast(errMsg(r.error)); m.querySelector("[data-s]").disabled = false; return false; }
+      m.remove(); toast("Saved"); again(); return true;
+    }
+    function addDelete(m, table, rowId, what, extra) {
+      var d = document.createElement("button"); d.className = "btn"; d.style.marginRight = "auto"; d.style.color = "var(--bad-t)"; d.textContent = "Delete";
+      var foot = m.querySelector(".foot"); foot.insertBefore(d, foot.firstChild);
+      d.onclick = function () {
+        confirmModal("Delete this " + what + "?", esc(extra || "It comes off the statement. Nothing in the accounts changes."), "Delete", async function () {
+          var r = await sb.from(table).delete().eq("id", rowId).select("id");
+          if (r.error) { toast(errMsg(r.error)); return; }
+          if (!(r.data || []).length) { toast("Your role cannot delete this " + what + "."); return; }
+          m.remove(); toast("Deleted"); again();
+        });
+      };
+    }
+    function openContract(c, fromVar) {
+      var isNew = !c, first = isNew && !contracts.length && !fromVar, v = null;
+      if (c && c.variation_id) v = (data.variations || []).filter(function (x) { return x.id === c.variation_id; })[0];
+      if (fromVar) v = fromVar;
+      var base = contracts[0] || {}, pack = (countryPack(S.company.country) || {}).taxes || [];
+      var vat = c ? Number(c.vat_pct) : base.id ? Number(base.vat_pct) : pack.length ? Number(pack[0].rate) : 0;
+      // the project's own value is without VAT and already counts approved variations unless the original sum was kept
+      var approved = (data.variations || []).reduce(function (s, x) { return s + Number(x.amount || 0); }, 0);
+      var net = p.original_value != null ? Number(p.original_value) : Number(p.contract_value || 0) - approved;
+      var d = c || (fromVar ? { name: v.number || "Variation", title: v.description, contract_date: v.vdate, note: "Variation approved", currency_code: base.currency_code, amount: psGross(v.amount, vat) }
+        : { name: "Contract " + (contracts.filter(function (x) { return !x.variation_id; }).length + 1), contract_date: first ? p.date_start : today(), note: "Contract signed", currency_code: base.currency_code || S.company.currency_code, amount: first && net > 0 ? psGross(net, vat) : "" });
+      var m = plotModal(isNew ? (fromVar ? "Give this variation its own table" : "New contract") : "Contract",
+        '<div class="row2"><div><label for="pc-name">Name</label>' + fhint("__pcn", "How the table and the summary call it, for example Contract 1 or Variation order 2.") + '<input id="pc-name" value="' + esc(d.name || "") + '"></div>' +
+        '<div><label for="pc-title">What it covers</label>' + fhint("__pct", "Printed beside the name, for example Curtain wall and doors.") + '<input id="pc-title" value="' + esc(d.title || "") + '"></div></div>' +
+        '<div class="row2"><div><label for="pc-date">Date</label>' + fhint("__pcd", "When it was signed or offered.") + '<input id="pc-date" type="date" value="' + esc(d.contract_date || "") + '"></div>' +
+        '<div><label for="pc-note">First line</label>' + fhint("__pcf", "The words beside the contract amount, for example Contract signed (offer R2).") + '<input id="pc-note" value="' + esc(d.note || "") + '"></div></div>' +
+        '<div class="row2"><div><label for="pc-amt">Amount including VAT</label>' + fhint("__pca", v ? "Follows the approved variation, with VAT added. Change it on the variation." : first && net > 0 ? "Filled from the project's contract value with VAT added. Check it against the signed contract." : "The total the client signed, VAT included.") + '<input id="pc-amt" type="number" step="0.01" value="' + (v ? psGross(v.amount, vat) : d.amount === "" ? "" : Number(d.amount)) + '"' + (v ? " readonly" : "") + '></div>' +
+        '<div><label for="pc-vat">VAT %</label>' + fhint("__pcv", "0 when no VAT applies. Also added to this contract's variations, which are priced without VAT.") + '<input id="pc-vat" type="number" step="0.01" min="0" max="100" value="' + vat + '"></div></div>' +
+        '<div><label for="pc-ccy">Currency</label>' + fhint("__pcc", "The currency of the contract. Contracts in different currencies get separate totals.") + currencySelectHTML("pc-ccy", d.currency_code || S.company.currency_code, "", false) + '</div>',
+        async function (m) {
+          var amt = numOrNull(gv("pc-amt")), vp = numOrNull(gv("pc-vat")) || 0;
+          if (!gv("pc-name")) { toast("Give the contract a name"); return; }
+          if (amt == null) { toast("Enter the amount, VAT included"); return; }
+          if (vp < 0 || vp > 100) { toast("VAT must be between 0 and 100"); return; }
+          var row = { name: gv("pc-name"), title: gv("pc-title") || null, contract_date: gv("pc-date") || null, note: gv("pc-note") || null, amount: amt, vat_pct: vp, currency_code: gv("pc-ccy") };
+          m.querySelector("[data-s]").disabled = true;
+          if (!isNew) { saved(m, await sb.from("project_contracts").update(row).eq("id", c.id).select("id").single()); return; }
+          row.company_id = S.company.id; row.project_id = id;
+          row.sequence = contracts.reduce(function (s, x) { return Math.max(s, Number(x.sequence) || 0); }, 0) + 10;
+          if (fromVar) row.variation_id = v.id;
+          saved(m, await sb.from("project_contracts").insert(row).select("id").single());
+        }, true);
+      if (v) document.getElementById("pc-vat").addEventListener("input", function () { document.getElementById("pc-amt").value = psGross(v.amount, numOrNull(this.value) || 0); });
+      if (!isNew) {
+        var n = (data.lines || []).filter(function (l) { return l.contract_id === c.id; }).length;
+        addDelete(m, "project_contracts", c.id, "contract", (n ? "Its " + n + " line" + (n > 1 ? "s" : "") + " (payments and changes) come off the statement with it. " : "") + "Nothing in the accounts changes.");
+      }
+    }
+    // kind: payment or change; l: an existing line; pay: a payment recorded in Orbit to place
+    function openLine(kind, contractId, l, pay) {
+      l = l || null;
+      var isPay = kind === "payment", hand = [];
+      if (pay) {
+        // the same money may have been typed here before the books had it: offer to link, not to count it twice
+        hand = b.lines.concat().filter(function (x) { return x.kind === "payment" && !x.payment_id && Math.abs(Number(x.amount) - Number(pay.remaining)) < 0.005 &&
+          (contracts.filter(function (c) { return c.id === x.contract_id; })[0] || {}).currency_code === pay.currency_code; });
+        hand.sort(function (x, y) { return Math.abs(Date.parse(x.line_date) - Date.parse(pay.date)) - Math.abs(Date.parse(y.line_date) - Date.parse(pay.date)); });
+      }
+      var meth = pay ? String(pay.method || "").replace(/_/g, " ") : "";
+      var d = l || { line_date: pay ? pay.date : today(), description: pay ? "Payment" + (meth && meth !== "bank" ? ", " + meth.charAt(0).toUpperCase() + meth.slice(1) : "") : isPay ? "Payment" : "", amount: pay ? Number(pay.remaining) : "", contract_id: contractId };
+      var m = plotModal(pay ? "Place this payment" : l ? (isPay ? "Payment" : "Change") : (isPay ? "Add a payment" : "Add a change"),
+        (pay ? '<div class="sub">' + esc(pdocDate(pay.date) + ", " + moneyC(pay.amount, pay.currency_code) + (pay.reference || pay.memo ? ", " + (pay.reference || pay.memo) : "")) + '</div>' : '') +
+        (hand.length ? '<div><label for="pl-same">Already typed on the statement?</label>' + fhint("__pls", "Pick the line if it is the same money, so it is not counted twice.") + '<select id="pl-same">' +
+          hand.map(function (x) { return '<option value="' + x.id + '">Yes: ' + esc(pdocDate(x.line_date) + ", " + x.description + ", " + money(x.amount)) + '</option>'; }).join("") + '<option value="">No, it is another payment: add it</option></select></div>' : '') +
+        '<div id="pl-rest"><div><label for="pl-con">Contract</label>' + fhint("__plc", "The table this line belongs to.") + '<select id="pl-con">' + contractOpts(d.contract_id) + '</select></div>' +
+        '<div class="row2"><div><label for="pl-date">Date</label>' + fhint("__pld", isPay ? "When the money was received." : "When the change was agreed.") + '<input id="pl-date" type="date" value="' + esc(d.line_date || "") + '"></div>' +
+        '<div><label for="pl-amt">Amount' + (isPay ? "" : " including VAT") + '</label>' + fhint("__pla", isPay ? "What was received, in the contract's currency. Negative for money given back." : "Positive for added work, negative for something removed.") + '<input id="pl-amt" type="number" step="0.01" value="' + (d.amount === "" ? "" : Number(d.amount)) + '"></div></div>' +
+        '<div><label for="pl-desc">Description</label>' + fhint("__plx", isPay ? "For example Payment, bank transfer or Payment, cheque." : "For example Side door removed (offer R2).") + '<input id="pl-desc" value="' + esc(d.description || "") + '"></div></div>',
+        async function (m) {
+          var same = gv("pl-same"), sv = m.querySelector("[data-s]");
+          if (same) { sv.disabled = true; saved(m, await sb.from("project_contract_lines").update({ payment_id: pay.id }).eq("id", same).select("id").single()); return; }
+          var amt = numOrNull(gv("pl-amt"));
+          if (!gv("pl-date")) { toast("Enter the date"); return; }
+          if (!amt) { toast("Enter the amount"); return; }
+          if (!gv("pl-desc")) { toast("Enter a description"); return; }
+          var row = { contract_id: gv("pl-con"), kind: kind, line_date: gv("pl-date"), description: gv("pl-desc"), amount: amt };
+          sv.disabled = true;
+          if (l) { saved(m, await sb.from("project_contract_lines").update(row).eq("id", l.id).select("id").single()); return; }
+          row.company_id = S.company.id; row.project_id = id; if (pay) row.payment_id = pay.id;
+          saved(m, await sb.from("project_contract_lines").insert(row).select("id").single());
+        }, true);
+      var ss = document.getElementById("pl-same");
+      if (ss) { var tog = function () { document.getElementById("pl-rest").hidden = !!ss.value; }; ss.onchange = tog; tog(); }
+      if (l) addDelete(m, "project_contract_lines", l.id, isPay ? "payment line" : "change");
+    }
+    function openVariationPlace(v) {
+      var hosts = contracts.filter(function (c) { return !c.variation_id; });
+      var cur = v.contract_id && hosts.some(function (c) { return c.id === v.contract_id; }) ? v.contract_id : (hosts[0] || {}).id;
+      plotModal("Variation on the statement", '<div class="sub">' + esc([v.number, v.description].filter(Boolean).join(": ")) + '. Its amount and date are changed in Contracting, Commercial, Variations.</div>' +
+        '<div><label for="pv-where">Show it</label>' + fhint("__pvw", "Under a contract its amount joins that contract. With its own table it gets its own payments and balance.") + '<select id="pv-where">' +
+        hosts.map(function (c) { return '<option value="' + c.id + '"' + (c.id === cur ? " selected" : "") + '>Under ' + esc(c.name) + '</option>'; }).join("") + '<option value="own">In a table of its own</option></select></div>',
+        async function (m) {
+          var w = gv("pv-where");
+          if (w === "own") { m.remove(); openContract(null, v); return; }
+          m.querySelector("[data-s]").disabled = true;
+          saved(m, await sb.from("project_variations").update({ contract_id: w }).eq("id", v.id).select("id").single());
+        });
+    }
+    function openSetup() {
+      plotModal("Heading and signature",
+        '<div class="sub">What the client reads at the top and bottom of the statement. Leave a box empty to use what Orbit already holds.</div>' +
+        '<div class="row2"><div><label for="ps-client">Client</label>' + fhint("__psc", "Empty: the project's customer.") + '<input id="ps-client" value="' + esc(su.client_name || "") + '" placeholder="' + esc(p.client || "") + '"></div>' +
+        '<div><label for="ps-title">Project</label>' + fhint("__psp", "Empty: the project's name.") + '<input id="ps-title" value="' + esc(su.project_title || "") + '" placeholder="' + esc(p.name || "") + '"></div></div>' +
+        '<div class="row2"><div><label for="ps-ref">Reference</label>' + fhint("__psr", "Your offer or contract number. Empty: the project's client contract reference, or its code.") + '<input id="ps-ref" value="' + esc(su.reference || "") + '" placeholder="' + esc(p.client_contract_ref || p.code || "") + '"></div>' +
+        '<div><label for="ps-for">Signed for</label>' + fhint("__psf", "Empty: the company's name.") + '<input id="ps-for" value="' + esc(su.signed_for || "") + '" placeholder="' + esc(pfDisplayName(printTplData())) + '"></div></div>' +
+        '<div class="row2"><div><label for="ps-who">Signed by</label>' + fhint("__psw", "The person's name.") + '<input id="ps-who" value="' + esc(su.signer_name || "") + '"></div>' +
+        '<div><label for="ps-job">Position</label>' + fhint("__psj", "For example Project Director.") + '<input id="ps-job" value="' + esc(su.signer_title || "") + '"></div></div>',
+        async function (m) {
+          m.querySelector("[data-s]").disabled = true;
+          saved(m, await sb.from("project_statements").upsert({ company_id: S.company.id, project_id: id, client_name: gv("ps-client") || null, project_title: gv("ps-title") || null, reference: gv("ps-ref") || null,
+            signed_for: gv("ps-for") || null, signer_name: gv("ps-who") || null, signer_title: gv("ps-job") || null }, { onConflict: "project_id" }).select("id").single());
+        }, true);
+    }
+    document.getElementById("ps-date").onchange = function () { PS_ASAT = this.value === today() ? "" : this.value; again(); };
+    if (edit) {
+      document.getElementById("ps-addc").onclick = function () { openContract(null); };
+      document.getElementById("ps-setup").onclick = openSetup;
+    }
+    document.getElementById("ps-print").onclick = function () {
+      if (!b.secs.length) { toast("Add a contract first"); return; }
+      var doc = psDocHTML(b, su, p, asAt, false);
+      pdocPrint(doc, { party: su.client_name || p.client || "", draft: false });
+    };
+    // what the person sending it should know, never printed
+    var notes = [], toPlace = contracts.length ? (data.payments || []) : [];
+    if (toPlace.length) notes.push('<div class="o-note"><b>' + (toPlace.length === 1 ? "A payment" : toPlace.length + " payments") + ' from this client in Orbit ' + (toPlace.length === 1 ? "is" : "are") + ' not on a statement yet</b>' +
+      toPlace.map(function (y) { return '<div class="pcs-pay"><span>' + esc([pdocDate(y.date), moneyC(y.remaining, y.currency_code), y.reference || y.memo || ""].filter(Boolean).join(", ")) + '</span>' + (edit ? '<button class="btn sm" data-pay="' + y.id + '">Place</button>' : '') + '</div>'; }).join("") + '</div>');
+    var lost = b.lines.filter(function (l) { return l.kind === "payment" && !l.payment_id && l.from_books; });
+    if (lost.length) notes.push('<div class="o-note warn"><b>Check before sending:</b> ' + lost.map(function (l) { return esc("the payment of " + money(l.amount) + " on " + pdocDate(l.line_date)); }).join(", ") + (lost.length === 1 ? " was" : " were") + ' cancelled or removed in Accounting but still counted here. Delete the line, or place the corrected payment.</div>');
+    var typed = b.lines.filter(function (l) { return l.kind === "payment" && !l.payment_id && !l.from_books; });
+    if (typed.length) notes.push('<div class="o-note">' + (typed.length === 1 ? "1 payment here was" : typed.length + " payments here were") + ' typed in and not linked to a payment recorded in Accounting. When the books have it, it shows here with a Place button, so it is never counted twice.</div>');
+    if (b.skipped.length) notes.push('<div class="o-note warn"><b>Not included:</b> ' + b.skipped.map(function (v) { return esc((v.number || "a variation") + " (" + moneyC(v.amount, S.company.currency_code) + ")"); }).join(", ") + '. Variations are priced in ' + esc(S.company.currency_code) + ' and the contract is in another currency. Add it with + Change.</div>');
+    if (b.later) notes.push('<div class="o-note">' + b.later + ' later line' + (b.later > 1 ? "s are" : " is") + ' left out, because the statement is as at ' + esc(pdocDate(asAt)) + '.</div>');
+    document.getElementById("ps-notes").innerHTML = notes.join("");
+    if (!b.secs.length) {
+      rep.innerHTML = '<div class="o-empty"><b>' + (contracts.length ? "Nothing was signed by this date." : "No contract on this statement yet.") + '</b><div class="sub u-mt8">' + (contracts.length ? "Choose a later date above." : "Add the first contract, then its payments and changes. Approved variations join by themselves.") + '</div>' +
+        (edit && !contracts.length ? '<div class="u-mt12"><button class="btn pri u-app" id="ps-first">Add the first contract</button></div>' : '') + '</div>';
+      var fb = document.getElementById("ps-first"); if (fb) fb.onclick = function () { openContract(null); };
+    } else {
+      rep.className = "o-report wide o-stmt-sheet";
+      rep.innerHTML = psDocHTML(b, su, p, asAt, edit);
+      __pdocLast = null;
+    }
+    rep.querySelectorAll(".pcs-row").forEach(function (tr) {
+      tr.onclick = function () {
+        var ty = tr.dataset.t, rid = tr.dataset.id;
+        if (ty === "contract") openContract(contracts.filter(function (c) { return c.id === rid; })[0]);
+        else if (ty === "variation") openVariationPlace((data.variations || []).filter(function (v) { return v.id === rid; })[0]);
+        else openLine(ty, null, b.lines.filter(function (l) { return l.id === rid; })[0]);
+      };
+    });
+    rep.querySelectorAll("[data-add]").forEach(function (bt) { bt.onclick = function () { openLine(bt.dataset.add, bt.dataset.c); }; });
+    document.querySelectorAll("#ps-notes [data-pay]").forEach(function (bt) { bt.onclick = function () { openLine("payment", contracts[0].id, null, toPlace.filter(function (y) { return y.id === bt.dataset.pay; })[0]); }; });
   }
 
   // ---- Subcontracts ----

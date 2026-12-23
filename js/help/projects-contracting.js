@@ -10,7 +10,7 @@
  * Contracting app: site.field, inst.jobs, site.snags, site.insp, site.inspt,
  * site.diary, site.incidents, site.plant, site.plantutil, tools.list,
  * doc.drawings, doc.subs, doc.rfis, doc.ncrs, doc.letters, doc.meetings, doc.trans, pc.list, var.list, proj.wip,
- * proj.retention, proj.guarantees, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
+ * proj.stmt, proj.retention, proj.guarantees, sc.list, proj.jobcost, proj.pnl, cost.codes, proj.materials.
  *
  * The shape of a page (every part except title and what is optional):
  *   title     the screen name as the menu shows it
@@ -1775,6 +1775,7 @@ orbitScreenHelp({
     links: [
       { name: "Projects", how: "Approving changes the project's Contract Value.", to: "proj.list" },
       { name: "Progress Certificates", how: "Add the variation as a row in the claim breakdown to claim it.", to: "pc.list" },
+      { name: "Client statements", how: "An approved variation joins the client's statement, with VAT added.", to: "proj.stmt" },
       { name: "Approval Rules", how: "A rule for variations above an amount makes Approve wait for the named approver.", to: "approvals.rules" }
     ],
     mistakes: [
@@ -1787,6 +1788,62 @@ orbitScreenHelp({
     tips: [
       "Save a variation as soon as it is raised, even before it is priced, so every change has a number and a date.",
       "This screen has no way to reject or delete a variation, so keep unagreed ones as Draft with a clear description."
+    ]
+  },
+
+  "proj.stmt": {
+    title: "Client statements",
+    what: "A <b>client statement</b> shows, for one project, what was agreed on each contract, what changed, every payment received with its date, and what is left to pay, VAT included. It can carry several contracts, each with its own table and a summary at the end, or one contract with its approved variations. The <b>Statement of Account</b> in Accounting is different: it lists the invoices and payments posted in the ledger.",
+    when: [
+      "A client asks what they still owe on a job.",
+      "You want to send a balance with a payment request, or before starting the next stage.",
+      "A client has more than one contract on the same project and payments must be shown against the right one."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Commercial &rsaquo; Client statements</b> and click the project. The <b>Client statement</b> button on the project form opens the same page.",
+      "The first time, click <span class='man-key'>Add the first contract</span>. The amount is filled from the project's contract value with VAT added, for example 16,650.00 for a contract of 15,000.00 at 11%. Check it against what the client signed, type what it covers, and click <span class='man-key'>Save</span>.",
+      "Under the contract's table click <span class='man-key'>+ Payment</span>. Type the date, 5,000.00 and <i>Payment, bank transfer</i>, and save. The balance becomes 11,650.00.",
+      "If the client removes something worth 650.00, click <span class='man-key'>+ Change</span> and type -650.00 with a description. Extra work is a positive amount. The balance becomes 11,000.00.",
+      "For a second contract click <span class='man-key'>+ Contract</span>. It gets its own table, and a Summary adds the contracts up.",
+      "Click <span class='man-key'>Heading and signature</span> to set how the client and the project are named, your reference, and who signs.",
+      "Click <span class='man-key'>Print / PDF</span> and choose Save as PDF to send it."
+    ],
+    fields: [
+      ["As at", "The date of the statement. Lines dated later are left out, and a note says how many.", "optional"],
+      ["Name / What it covers", "The title of the contract's table, for example Contract 1 and Curtain wall and doors.", "required"],
+      ["Date / First line", "The date and the words beside the contract amount, for example Contract signed.", "optional"],
+      ["Amount including VAT", "The total the client signed. For a variation with its own table it follows the variation.", "required"],
+      ["VAT %", "Added to this contract's variations, which are priced without VAT. 0 when no VAT applies.", "optional"],
+      ["Currency", "The contract's currency. Contracts in different currencies get separate summaries.", "required"],
+      ["Payment: contract, date, amount, description", "Money received and the contract it pays. A negative amount is money given back.", "required"],
+      ["Change: contract, date, amount, description", "A change to the contract sum, VAT included. Negative for work removed.", "required"],
+      ["Client, Project, Reference, Signed for, Signed by, Position", "The heading and signature. Empty boxes use the customer, the project's name, its contract reference and the company's name.", "optional"]
+    ],
+    buttons: [
+      ["+ Contract", "Adds a contract with its own table."],
+      ["+ Payment and + Change", "Under each table. Add a line to that contract."],
+      ["A line of the table", "Click it to change or delete it. Clicking an approved variation lets you move it to another contract or give it a table of its own."],
+      ["Place", "Shown beside a payment recorded in Accounting that is not on a statement yet. Links it to a line already typed, or adds it."],
+      ["Heading and signature", "Sets the names, the reference and the signatory."],
+      ["Print / PDF", "Prints the statement, or saves it as a PDF."]
+    ],
+    after: "Nothing here posts to the accounts. An approved variation joins the project's first contract by itself, with that contract's VAT added. When Accounting records a payment from the client, it is listed above the statement until you place it. If you had already typed that payment, Place offers to link the two, so it is counted once. If a placed payment is later cancelled in Accounting, a warning asks you to check it.",
+    links: [
+      { name: "Variations", how: "Approved variations appear on the statement by themselves.", to: "var.list" },
+      { name: "Projects", how: "The customer, contract value and contract reference come from the project.", to: "proj.list" },
+      { name: "Statement of Account", how: "The ledger's view: posted invoices and payments for a contact.", to: "rep.stmt" },
+      { name: "Customer Payments", how: "Payments recorded there are offered here to be placed.", to: "pay.in" }
+    ],
+    mistakes: [
+      ["Only 1,000.00 of this payment is left to place", "The rest of that payment is already on a statement. Lower the amount."],
+      ["Add a contract first", "There is nothing to print yet. Add the first contract."],
+      ["A variation is listed as Not included", "The contract is in another currency than the company's, in which variations are priced. Add it with + Change in the contract's currency."],
+      ["An approved variation is counted twice", "It was also typed as a change, or already included in the contract amount. Delete the change, or correct the amount."],
+      ["Your role cannot open client statements", "Your role hides amounts, or has none of Projects, Contracting, Accounting and Sales. Ask whoever manages roles."]
+    ],
+    tips: [
+      "Type a payment here the day the client pays, even before it is in the books. The statement stays right, and the two are linked later.",
+      "A payment that covers two contracts can be split: place part of it on each."
     ]
   },
 
