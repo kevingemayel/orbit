@@ -220,6 +220,7 @@
   renderSubcontractCertForm = navScreen("renderSubcontractCertForm", renderSubcontractCertForm);
   renderTenderForm = navScreen("renderTenderForm", renderTenderForm);
   renderPricedItemForm = navScreen("renderPricedItemForm", renderPricedItemForm);
+  renderCostCompare = navScreen("renderCostCompare", renderCostCompare);
   renderPanelForm = navScreen("renderPanelForm", renderPanelForm);
   renderPanelGroupForm = navScreen("renderPanelGroupForm", renderPanelGroupForm);
   renderBomForm = navScreen("renderBomForm", renderBomForm);
@@ -2165,6 +2166,7 @@
         { label: "Pipeline", action: "est.pipe" },
         { label: "Tenders", action: "est.list" },
         { label: "Priced items", action: "est.items" },
+        { label: "Estimate vs real cost", action: "est.compare" },
         { label: "Customers", action: "cust" },
         { label: "Configuration", items: [["Stages", "est.stages"], ["Who sees costs", "est.costs"]] }
       ]
@@ -2432,7 +2434,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "est.items": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "est.items": "estimation", "est.compare": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2635,7 +2637,7 @@
   // A company can keep estimate costs, margins and project budgets to named people, whatever
   // the role (Estimation > Who sees costs, migration 308). The database holds the figures
   // back; this only keeps empty cost columns and reports off the screen.
-  var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1 };
+  var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1, "est.compare": 1 };
   function costsClosed(cid) { return S.costClosed === "all" || (S.costClosed || []).indexOf(cid || (S.company && S.company.id)) >= 0; }
   function canSeeSalaries() { return roleSees("see_salaries"); }
   function canSeeBank() { return roleSees("see_bank"); }
@@ -5414,6 +5416,7 @@
       case "est.stages": return renderList(cfgTenderStages());
       case "est.costs": return renderCostViewers();
       case "est.items": return renderList(cfgPricedItems());
+      case "est.compare": return renderList(cfgCostCompare());
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
       case "mfg.panelgroups": return renderList(cfgPanelGroups());
@@ -8783,7 +8786,7 @@
     wireAttach("invoice");
 
     // ---- notebook rendering ----
-    var linesState = lines.map(function (l) { return { line_type: l.line_type || "item", name: l.name, discount: Number(l.discount) || 0, account_id: l.account_id, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, product_id: l.product_id }; });
+    var linesState = lines.map(function (l) { return { line_type: l.line_type || "item", name: l.name, discount: Number(l.discount) || 0, account_id: l.account_id, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, product_id: l.product_id, cost_code_id: l.cost_code_id || null }; });
     function renderTab(t) {
       var pg = document.getElementById("nbpg");
       document.querySelectorAll(".o-nb-tabs .tb").forEach(function (x) { x.classList.toggle("on", x.dataset.t === t); });
@@ -8859,12 +8862,13 @@
           '<td><select class="l-tax">' + taxOpts + '</select></td>' +
           '<td class="num l-sub">0.00</td><td><button class="del">&times;</button></td>';
         lb.appendChild(tr);
+        if (l && l.cost_code_id) tr.dataset.part = l.cost_code_id;
         if (l && l.account_id) tr.querySelector(".l-acct").value = l.account_id;
         if (l && l.tax_id) tr.querySelector(".l-tax").value = l.tax_id;
         if (l && l.product_id && tr.querySelector(".l-prod")) tr.querySelector(".l-prod").value = l.product_id;
         var psel = tr.querySelector(".l-prod");
         if (psel) psel.addEventListener("change", function () {
-          var pr = products.filter(function (x) { return x.id === psel.value; })[0]; if (!pr) return;
+          var pr = products.filter(function (x) { return x.id === psel.value; })[0]; tr.dataset.part = ""; if (!pr) return;
           tr.querySelector(".l-name").value = pr.name;
           tr.querySelector(".l-price").value = isSale ? pr.list_price : pr.cost_price;
           var acc = isSale ? pr.income_account_id : pr.expense_account_id; if (acc) tr.querySelector(".l-acct").value = acc;
@@ -8891,7 +8895,7 @@
         }
         var q = parseFloat(tr.querySelector(".l-qty").value) || 0, p = parseFloat(tr.querySelector(".l-price").value) || 0;
         var ps = tr.querySelector(".l-prod");
-        return { line_type: "item", name: tr.querySelector(".l-name").value.trim() || (isSale ? "Service" : "Cost"), account_id: tr.querySelector(".l-acct").value || null, tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: p, discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, product_id: ps ? (ps.value || null) : null };
+        return { line_type: "item", cost_code_id: tr.dataset.part || null, name: tr.querySelector(".l-name").value.trim() || (isSale ? "Service" : "Cost"), account_id: tr.querySelector(".l-acct").value || null, tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: p, discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, product_id: ps ? (ps.value || null) : null };
       });
     }
     function recalc() {
@@ -8976,7 +8980,7 @@
         if (up.error) { toast("Could not save: " + errMsg(up.error)); return null; }
         await sb.from("invoice_lines").delete().eq("invoice_id", id);
       }
-      var rows = lns.map(function (l, i) { return { company_id: S.company.id, invoice_id: invId, sequence: (i + 1) * 10, line_type: l.line_type || "item", product_id: l.product_id, name: l.name, account_id: l.account_id, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, discount: Number(l.discount) || 0, price_subtotal: lineNet(l) }; });
+      var rows = lns.map(function (l, i) { return { company_id: S.company.id, invoice_id: invId, sequence: (i + 1) * 10, line_type: l.line_type || "item", product_id: l.product_id, name: l.name, account_id: l.account_id, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, discount: Number(l.discount) || 0, price_subtotal: lineNet(l), cost_code_id: l.cost_code_id || null }; });
       var lr = await sb.from("invoice_lines").insert(rows);
       if (lr.error) { toast("Lines failed: " + errMsg(lr.error)); return null; }
       if (alsoPost) {
@@ -10619,6 +10623,7 @@
       if (!isSale && !fullyReceived) btns += '<button id="o-receive">Receive goods</button>';
       if (!fullyBilled) btns += '<button class="pri" id="o-toinv">' + (isSale ? "Create Invoice" : "Create Bill") + '</button>';
       if (canManageApp(isSale ? "sales" : "purchase")) btns += '<button id="o-amend" title="Change the lines, prices or details of this confirmed order. What was already ' + (isSale ? "invoiced" : "received or billed") + ' stays, and the version before is kept in its history.">Edit</button>';
+      if (!isSale && orderCosts.length && canManageApp("purchase")) btns += '<button id="o-parts" title="The cost part each line is counted under when the project is compared with its estimate. No amount changes.">Cost parts</button>';
       if ((isSale || fullyReceived) && fullyBilled) btns += '<span class="badge paid" style="align-self:center;padding:6px 12px">' + (isSale ? "Fully invoiced" : "Received &amp; billed &middot; closed") + '</span>';
     }
     if (order) btns += '<button id="o-print">Print</button>';
@@ -10709,7 +10714,7 @@
       rm.querySelectorAll("[data-rc]").forEach(function (b) { b.onclick = function () { rm.remove(); renderReceiptView(rcpts[+b.dataset.rc].id); }; });
     };
 
-    var linesState = lines.map(function (l) { return { id: l.id, line_type: l.line_type || "item", discount: Number(l.discount) || 0, name: l.name, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, product_id: l.product_id, uom: l.uom, size: l.size, width: l.width, height: l.height, thk: sizeThk(l.size), price_basis: l.price_basis, destination: l.destination, qty_received: l.qty_received, qty_billed: l.qty_billed, qty_invoiced: l.qty_invoiced }; });
+    var linesState = lines.map(function (l) { return { id: l.id, line_type: l.line_type || "item", discount: Number(l.discount) || 0, name: l.name, tax_id: l.tax_id, quantity: l.quantity, unit_price: l.unit_price, product_id: l.product_id, uom: l.uom, size: l.size, width: l.width, height: l.height, thk: sizeThk(l.size), price_basis: l.price_basis, destination: l.destination, qty_received: l.qty_received, qty_billed: l.qty_billed, qty_invoiced: l.qty_invoiced, cost_code_id: l.cost_code_id || null }; });
     function totHTML() { return '<div class="o-tot" id="o-tot"></div>'; }
     function setTot(sub, tax) { var el = document.getElementById("o-tot"); if (!el) return; el.innerHTML = '<div class="r"><span class="k">Untaxed Amount</span><span>' + ordCcy + " " + money(sub) + '</span></div><div class="r"><span class="k">Taxes</span><span>' + ordCcy + " " + money(tax) + '</span></div><div class="r tt"><span class="k">Total</span><span>' + ordCcy + " " + money(sub + tax) + '</span></div>'; }
     function pById(idv) { return products.filter(function (x) { return x.id === idv; })[0]; }
@@ -10763,7 +10768,7 @@
         }
         var q = parseFloat((tr.querySelector(".l-qty") || {}).value) || 0;
         var ru = rowUnit(tr); var ps = tr.querySelector(".l-prod"); var de = tr.querySelector(".l-dest");
-        return { id: tr.dataset.lid || null, line_type: "item", discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, name: tr.querySelector(".l-name").value.trim() || "Item", tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: ru.unit, product_id: ps ? (ps.value || null) : null, uom: (tr.querySelector(".l-uom") ? (tr.querySelector(".l-uom").value || null) : null), width: (!isSale && ru.d1) ? ru.d1 : null, height: (!isSale && ru.d2) ? ru.d2 : null, price_basis: ru.basis, size: lineSizeStr(ru.form, ru.d1, ru.d2, ru.d3) || (ru.form === "generic" ? (tr.dataset.size || null) : null), destination: (!isSale && de) ? (de.value || null) : null, sw: (ru.form === "sheet" ? (ru.d1 || null) : null), sh: (ru.form === "sheet" ? (ru.d2 || null) : null), sl: (ru.form === "bar" ? (ru.d1 || null) : null), thk: (ru.form === "sheet" ? (ru.d3 || null) : null), area: (ru.form === "sheet" && ru.d1 && ru.d2 ? ru.d1 * ru.d2 / 1e6 : null) };
+        return { id: tr.dataset.lid || null, line_type: "item", cost_code_id: tr.dataset.part || null, discount: parseFloat((tr.querySelector(".l-disc") || {}).value) || 0, name: tr.querySelector(".l-name").value.trim() || "Item", tax_id: tr.querySelector(".l-tax").value || null, quantity: q, unit_price: ru.unit, product_id: ps ? (ps.value || null) : null, uom: (tr.querySelector(".l-uom") ? (tr.querySelector(".l-uom").value || null) : null), width: (!isSale && ru.d1) ? ru.d1 : null, height: (!isSale && ru.d2) ? ru.d2 : null, price_basis: ru.basis, size: lineSizeStr(ru.form, ru.d1, ru.d2, ru.d3) || (ru.form === "generic" ? (tr.dataset.size || null) : null), destination: (!isSale && de) ? (de.value || null) : null, sw: (ru.form === "sheet" ? (ru.d1 || null) : null), sh: (ru.form === "sheet" ? (ru.d2 || null) : null), sl: (ru.form === "bar" ? (ru.d1 || null) : null), thk: (ru.form === "sheet" ? (ru.d3 || null) : null), area: (ru.form === "sheet" && ru.d1 && ru.d2 ? ru.d1 * ru.d2 / 1e6 : null) };
       });
     }
     function renderLines() {
@@ -10841,6 +10846,7 @@
         if (l.line_type === "section" || l.line_type === "note") return addTextRow(l, afterTr);
         var tr = document.createElement("tr"); tr.className = "l-row";
         tr.dataset.ltype = "item";
+        if (l.cost_code_id) tr.dataset.part = l.cost_code_id;
         if (l.size) tr.dataset.size = l.size;   // a line with no product keeps the size it was written with
         var sel = l.product_id ? pById(l.product_id) : null;
         var info = prodMat(sel);
@@ -10874,6 +10880,7 @@
         wireUnitAdd(tr.querySelector(".l-uom"), ordUoms);
         if (l.product_id) { var _ue0 = tr.querySelector(".l-uom"); if (_ue0 && !l.uom && sel && sel.uom) setUnitSelect(_ue0, sel.uom); }
         wireProdCombo(tr, products, function (pr) {
+          tr.dataset.part = "";   // another product, another cost part
           tr.querySelector(".l-name").value = pr.name;
           var _ue = tr.querySelector(".l-uom"); if (_ue && pr.uom && !_ue.value) setUnitSelect(_ue, pr.uom);
           var pinfo = prodMat(pr);
@@ -10978,7 +10985,7 @@
         if (order && up.ver) order.updated_at = up.ver;   // refresh version so a second save in the same flow (Confirm) doesn't false-conflict
         if (!amend) await sb.from(ltbl).delete().eq("order_id", id);
       }
-      var rows = lns.map(function (l, i) { var row = { company_id: S.company.id, order_id: oid, sequence: (i + 1) * 10, product_id: l.product_id, name: l.name, uom: l.uom || null, size: l.size || null, width: l.width || null, height: l.height || null, price_basis: l.price_basis || null, quantity: l.quantity, unit_price: l.unit_price, discount: Number(l.discount) || 0, tax_id: l.tax_id, price_subtotal: l.quantity * l.unit_price * (1 - (Number(l.discount) || 0) / 100), line_type: l.line_type || "item" }; if (!isSale) row.destination = l.destination || null; return row; }); // sale_order_lines has no `destination` column (only purchase side does); omit the key for sales
+      var rows = lns.map(function (l, i) { var row = { company_id: S.company.id, order_id: oid, sequence: (i + 1) * 10, product_id: l.product_id, name: l.name, uom: l.uom || null, size: l.size || null, width: l.width || null, height: l.height || null, price_basis: l.price_basis || null, quantity: l.quantity, unit_price: l.unit_price, discount: Number(l.discount) || 0, tax_id: l.tax_id, price_subtotal: l.quantity * l.unit_price * (1 - (Number(l.discount) || 0) / 100), line_type: l.line_type || "item" }; if (!isSale) { row.destination = l.destination || null; row.cost_code_id = l.cost_code_id || null; } return row; }); // sale_order_lines has no `destination` column (only purchase side does); omit the key for sales
       if (amend) {
         // a confirmed order keeps its lines, and with them what was received and billed:
         // changed lines are updated in place, new ones added, removed ones deleted
@@ -11042,6 +11049,7 @@
     } else if (confirmed) {
       var toinvBtn = document.getElementById("o-toinv"); if (toinvBtn) toinvBtn.onclick = function () { createInvoiceFromOrder(order, linesState, kind); };
       var recBtn = document.getElementById("o-receive"); if (recBtn) recBtn.onclick = function () { renderReceiptForm({ order: order }); };
+      var cpB = document.getElementById("o-parts"); if (cpB) cpB.onclick = function () { openOrderParts(order, linesState, orderCosts); };
       var amB = document.getElementById("o-amend"); if (amB) amB.onclick = function () { renderOrderForm(id, kind, { amend: true }); };
     }
     function printOrder() {
@@ -11649,7 +11657,7 @@
     var _onet = function (l) { return (l.line_type && l.line_type !== "item") ? 0 : l._billQty * l.unit_price * (1 - (Number(l.discount) || 0) / 100); };
     var untax = lines.reduce(function (s, l) { return s + _onet(l); }, 0);
     var tax = lines.reduce(function (s, l) { var a = l.tax_id ? (taxAmt[l.tax_id] || 0) : 0; return s + _onet(l) * a / 100; }, 0);
-    var hdr = { company_id: S.company.id, move_type: moveType, partner_id: order.partner_id, number: await nextNumber(moveType), invoice_date: today(), due_date: isoShift(30), currency_code: S.company.currency_code, state: "draft", project_id: order.project_id || null, amount_untaxed: untax, amount_tax: tax, amount_total: untax + tax, amount_residual: untax + tax };
+    var hdr = { company_id: S.company.id, move_type: moveType, partner_id: order.partner_id, number: await nextNumber(moveType), invoice_date: today(), due_date: isoShift(30), currency_code: order.currency_code || S.company.currency_code, state: "draft", project_id: order.project_id || null, amount_untaxed: untax, amount_tax: tax, amount_total: untax + tax, amount_residual: untax + tax };
     // the terms travel with the money: the invoice is the document the customer
     // keeps, and it has to say the same thing the accepted quotation said
     if (order.narration) hdr.narration = order.narration;
@@ -11658,7 +11666,7 @@
     var ins = await sb.from("invoices").insert(hdr).select("id").single();
     if (ins.error) { toast("Could not create: " + errMsg(ins.error)); return; }
     var invId = ins.data.id;
-    var rows = lines.map(function (l, i) { var p = l.product_id ? prodBy[l.product_id] : null; var isStock = p && (p.type === "storable" || p.type === "consumable"); var acc = isSale ? (p ? p.income_account_id : null) : ((isStock && _interimAcc) ? _interimAcc : (p ? p.expense_account_id : null)); return { company_id: S.company.id, invoice_id: invId, sequence: (i + 1) * 10, line_type: l.line_type || "item", product_id: l.product_id, name: l.name, account_id: acc || null, tax_id: l.tax_id, quantity: l._billQty, unit_price: l.unit_price, discount: Number(l.discount) || 0, price_subtotal: _onet(l) }; });
+    var rows = lines.map(function (l, i) { var p = l.product_id ? prodBy[l.product_id] : null; var isStock = p && (p.type === "storable" || p.type === "consumable"); var acc = isSale ? (p ? p.income_account_id : null) : ((isStock && _interimAcc) ? _interimAcc : (p ? p.expense_account_id : null)); return { company_id: S.company.id, invoice_id: invId, sequence: (i + 1) * 10, line_type: l.line_type || "item", product_id: l.product_id, name: l.name, account_id: acc || null, tax_id: l.tax_id, quantity: l._billQty, unit_price: l.unit_price, discount: Number(l.discount) || 0, price_subtotal: _onet(l), cost_code_id: isSale ? null : (l.cost_code_id || null) }; });
     var lr = await sb.from("invoice_lines").insert(rows);
     if (lr.error) { toast("Invoice lines failed: " + errMsg(lr.error)); return; }
     // add what this document took to each line's invoiced or billed quantity
@@ -12430,6 +12438,8 @@
     if (p.item_type === "priced") return renderPricedItemForm(id);   // its prices are kept elsewhere
     await sugSeedFromProducts();
     var clsNodes = (await sb.from("classification_nodes").select("*").eq("company_id", S.company.id).order("sort")).data || [];
+    var prCodes = await costCodesOf(S.company.id).catch(function () { return []; }), prPart = "";
+    if (prCodes.length) { for (var tn = nodePath(clsNodes, p.type_node_id), ti = tn.length - 1; ti >= 0 && !prPart; ti--) prPart = costCodeName(prCodes.filter(function (c) { return c.id === tn[ti].cost_code_id; })[0]); }
     _prCodeAuto = (id === "new" && !p.default_code);   // auto-build the item code from the tree until the user edits it
     var accs = (await allRows(function () { return sb.from("accounts").select("id,code,name,type_code").eq("company_id", S.company.id).eq("is_active", true).order("code"); }));
     var inc = accs.filter(function (a) { return (a.type_code || "").indexOf("income") === 0; });
@@ -12483,6 +12493,7 @@
       '</div><div>' +
       fld("Income Account", sel("pr-inc", inc, p.income_account_id, "Default")) +
       fld("Expense Account", sel("pr-exp", exp, p.expense_account_id, "Default")) +
+      (prCodes.length ? fld("Cost part", '<select id="pr-part">' + costCodeOpts(prCodes, p.cost_code_id, prPart ? prPart + " (from its type)" : "From its type") + '</select>', "What it is counted under when a project's real cost is compared with its estimate. Usually set once on the product type, in Cost Codes.") : "") +
       fld("Sales Tax", sel("pr-stax", saleTax, p.sale_tax_id, "None")) +
       fld("Purchase Tax", sel("pr-ptax", purTax, p.purchase_tax_id, "None")) +
       fld("Shelf / bin location", '<input id="pr-shelf" value="' + esc(p.shelf_location || "") + '" placeholder="e.g. Rack A-2">', "Where this item sits in the warehouse, so anyone can find it or put it away.") +
@@ -12561,6 +12572,7 @@
       row.cost_price = parseFloat(gv("pr-cost")) || 0;   // the calculator may have updated it live
       row.supplier_code = gv("pr-suppcode") || null;
       row.shelf_location = gv("pr-shelf") || null;
+      if (document.getElementById("pr-part")) row.cost_code_id = gv("pr-part") || null;
       row.origin_country = gv("pr-origin") || null;
       // storefront / publishing fields
       row.short_desc = gv("pr-shortdesc") || null;
@@ -26061,15 +26073,17 @@
     var uoms = (await sb.from("uoms").select("name,base_uom,factor").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var inv = await ensureInventory(); if (!inv) return;
     if (kind === "transfer" && inv.internal.length < 2) { toast("Add a second location first (Configuration > Locations)"); return; }
-    var issueProjs = [];
+    var issueProjs = [], issueCodes = [];
     if (kind === "issue") {
+      issueCodes = await costCodesOf(S.company.id).catch(function () { return []; });
       issueProjs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
       if (!issueProjs.length) { toast("Create a project first (Projects app)"); return; }
     }
     var m = document.createElement("div"); m.className = "modal on"; m.id = "stockmodal";
     var opts = storable.map(function (p) { return '<option value="' + p.id + '">' + esc((p.default_code ? "[" + p.default_code + "] " : "") + p.name) + '</option>'; }).join("");
     var locOpts = inv.internal.map(function (l) { return '<option value="' + l.id + '">' + esc(l.name) + '</option>'; }).join("");
-    var projField = kind === "issue" ? '<div><label>Project / site</label>' + fhint("__kproj", "The project the material is consumed on. The cost is booked against it.") + '<select id="k-proj">' + issueProjs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("") + '</select></div>' : "";
+    var projField = kind === "issue" ? '<div><label>Project / site</label>' + fhint("__kproj", "The project the material is consumed on. The cost is booked against it.") + '<select id="k-proj">' + issueProjs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("") + '</select></div>' +
+      (issueCodes.length ? '<div><label for="k-part">Cost part</label>' + fhint("__kpart", "What the material is counted under on the project. It follows the product unless you choose.") + '<select id="k-part">' + costCodeOpts(issueCodes, null, "From the product") + '</select></div>' : "") : "";
     var locField = "";
     if (kind === "transfer") locField = '<div class="row2"><div><label>From location</label>' + fhint("__from", "The stock location the goods leave.") + '<select id="k-from">' + locOpts + '</select></div><div><label>To location</label>' + fhint("__to", "The stock location the goods arrive at.") + '<select id="k-to">' + locOpts + '</select></div></div>';
     else if (inv.internal.length > 1) locField = '<div><label>' + (kind === "issue" ? "From location" : "Location") + '</label>' + fhint("__loc", kind === "issue" ? "The stock location the material leaves." : "Which warehouse / stock location this affects.") + '<select id="k-loc">' + locOpts + '</select></div>';
@@ -26123,6 +26137,14 @@
       if (!parts.length) { note.innerHTML = '<span class="u-bad">This kit has no components yet, so the kit itself will move. Add its parts on the product form.</span>'; return; }
       note.innerHTML = 'Kit: <b>' + parts.length + '</b> component' + (parts.length === 1 ? "" : "s") + ' will leave stock instead of the kit itself (' + esc(parts.map(function (c) { return (Math.round(c.qty * 1000) / 1000) + " x " + c.product.name; }).join(", ")) + ').';
     }
+    // say which part the product falls under, so nobody has to choose when it is right
+    async function showPart() {
+      var ps = document.getElementById("k-part"); if (!ps) return; var pid = kProdSel.value, by = {};
+      try { by = await productParts([pid]); } catch (e) { }
+      if (kProdSel.value !== pid) return;
+      var c = issueCodes.filter(function (x) { return x.id === by[pid]; })[0]; ps.options[0].textContent = c ? costCodeName(c) + " (from the product)" : "None yet";
+    }
+    if (kind === "issue") { showPart(); kProdSel.addEventListener("change", showPart); }
     if (kind === "receive") { applyPutaway(); kProdSel.addEventListener("change", applyPutaway); }
     if (kind === "deliver" || kind === "issue") { showKitNote(); kProdSel.addEventListener("change", showKitNote); }
     document.getElementById("k-save").onclick = async function () {
@@ -26133,6 +26155,7 @@
       if (enteredUnit && enteredUnit !== "__addu") qty = uomConvert(qty, enteredUnit, stockUnit, uoms); // store in the product's stock unit
       var loc = document.getElementById("k-loc") ? document.getElementById("k-loc").value : inv.stock;
       var projId = (kind === "issue" && document.getElementById("k-proj")) ? document.getElementById("k-proj").value : null;
+      var partId = document.getElementById("k-part") ? (document.getElementById("k-part").value || null) : null;
       var src, dest, q = qty, vkind = null;
       if (kind === "receive") { src = inv.supplier; dest = loc; vkind = "receive"; if (!(q > 0)) { toast("Quantity must be positive"); return; } }
       else if (kind === "deliver") { src = loc; dest = inv.customer; vkind = "deliver"; if (!(q > 0)) { toast("Quantity must be positive"); return; } }
@@ -26179,6 +26202,7 @@
         for (var _k2 = 0; _k2 < _kitOut.length; _k2++) {
           var _c2 = _kitOut[_k2], _cb = baseFor(_c2.product, _c2.qty);
           var _crow = { company_id: S.company.id, product_id: _c2.product.id, quantity: _c2.qty, uom: _c2.product.uom || "Unit", location_id: src, location_dest_id: dest, project_id: projId, state: "done", date: new Date().toISOString() };
+          if (partId) _crow.cost_code_id = partId;
           if (await baseColsReady()) { _crow.base_qty = _cb.baseQty; _crow.base_uom = _cb.baseUom; _crow.pack_factor = _cb.factor; }
           var _cr = await sb.from("stock_moves").insert(_crow).select("id").single();
           if (_cr.error) { toast("Could not save " + _c2.product.name + ": " + errMsg(_cr.error)); return; }
@@ -26193,6 +26217,7 @@
       if (_kitOut && !_kitOut.length) toast("This kit has no components, so the kit itself moved. Add its parts on the product form.");
       var _b = baseFor(product0, q);
       var _row = { company_id: S.company.id, product_id: pid, quantity: q, uom: stockUnit, location_id: src, location_dest_id: dest, project_id: projId, state: "done", date: new Date().toISOString() };
+      if (partId) _row.cost_code_id = partId;
       if (await baseColsReady()) { _row.base_qty = _b.baseQty; _row.base_uom = _b.baseUom; _row.pack_factor = _b.factor; }
       var r = await sb.from("stock_moves").insert(_row).select("id").single();
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
@@ -26344,14 +26369,19 @@
   function cfgMaterialIssues() {
     return {
       title: "Material Issues", pageSize: 80, newLabel: "Issue to Project",
-      fetch: function () {
-        return sb.from("stock_moves").select("*, products(name,cost_price), projects(name)").eq("company_id", S.company.id).not("project_id", "is", null).order("date", { ascending: false }).then(function (r) { return r.data || []; });
+      fetch: async function () {
+        var rows = (await sb.from("stock_moves").select("*, products(name,cost_price), projects(name)").eq("company_id", S.company.id).not("project_id", "is", null).order("date", { ascending: false })).data || [];
+        var codes = await costCodesOf(S.company.id).catch(function () { return []; }), cby = {}, by = {}; codes.forEach(function (c) { cby[c.id] = c; });
+        if (codes.length && rows.length) by = await productParts(rows.filter(function (m) { return !m.cost_code_id; }).map(function (m) { return m.product_id; })).catch(function () { return {}; });
+        rows.forEach(function (m) { m._part = costCodeName(cby[m.cost_code_id || by[m.product_id]]); });
+        return rows;
       },
       searchText: function (m) { return (m.products ? m.products.name : "") + " " + (m.projects ? m.projects.name : ""); },
       columns: [
         { label: "Date", get: function (m) { return '<span class="muted">' + esc((m.date || "").slice(0, 10)) + '</span>'; } },
         { label: "Material", get: function (m) { return '<b>' + esc(m.products ? m.products.name : "") + '</b>'; } },
         { label: "Project / site", get: function (m) { return esc(m.projects ? m.projects.name : ""); } },
+        { label: "Cost part", get: function (m) { return esc(m._part || ""); } },
         { label: "Quantity", num: true, get: function (m) { return Number(m.quantity); } },
         { label: "Cost value", num: true, get: function (m) { return money(Number(m.quantity || 0) * Number(m.products ? m.products.cost_price : 0)); } }
       ],
@@ -30254,8 +30284,11 @@
       onOpen: function (c) { openCostCodeModal(c); }, onNew: function () { openCostCodeModal(null); }
     };
   }
-  function openCostCodeModal(c) {
+  async function openCostCodeModal(c) {
     c = c || {};
+    var nodes = (await allRows(function () { return sb.from("classification_nodes").select("id,name,parent_id,cost_code_id").eq("company_id", S.company.id).eq("tree", "type").order("sort").order("id"); })) || [];
+    var mine = nodes.filter(function (n) { return c.id && n.cost_code_id === c.id; }).map(function (n) { return n.id; }), was = mine.slice();
+    function nname(id) { return nodePath(nodes, id).map(function (n) { return n.name; }).join(" / "); }
     var cats = ["Labour", "Materials", "Subcontract", "Plant & Equipment", "Preliminaries", "Overheads", "Other"];
     var catOpts = cats.map(function (x) { return '<option' + (c.category === x ? " selected" : "") + '>' + x + '</option>'; }).join("");
     var m = document.createElement("div"); m.className = "modal on";
@@ -30263,17 +30296,29 @@
       '<div class="row2"><div><label for="cc-code">Code</label><input id="cc-code" value="' + esc(c.code || "") + '" placeholder="e.g. 100"></div><div><label for="cc-cat">Category</label><select id="cc-cat">' + catOpts + '</select></div></div>' +
       '<div><label for="cc-name">Name</label><input id="cc-name" value="' + esc(c.name || "") + '" placeholder="e.g. Site labour"></div>' +
       '<div class="row2"><div><label for="cc-sort">Sort</label><input id="cc-sort" type="number" value="' + (c.sort != null ? c.sort : 10) + '"></div><div><label for="cc-active">Active</label><select id="cc-active"><option value="1">Active</option><option value="0">Inactive</option></select></div></div>' +
+      (nodes.length ? '<div><label for="cc-type">Product types counted here</label><div class="muted cc-hint">Everything bought or issued under these types is counted under this code. A type inside another follows it unless it has its own.</div><div id="cc-types" class="cc-types"></div><select id="cc-type"><option value="">Add a product type...</option>' + nodes.map(function (n) { return { id: n.id, t: nname(n.id) }; }).sort(function (a, b) { return a.t.localeCompare(b.t); }).map(function (n) { return '<option value="' + n.id + '">' + esc(n.t) + '</option>'; }).join("") + '</select></div>' : "") +
       '</div><div class="foot"><button class="btn" id="cc-cancel">Cancel</button>' + (c.id ? '<button class="btn u-bad" id="cc-del">Delete</button>' : '') + '<button class="btn pri u-accent" id="cc-save">Save</button></div></div>';
     document.body.appendChild(m);
     document.getElementById("cc-active").value = c.is_active === false ? "0" : "1";
+    function paintTypes() {
+      var el = document.getElementById("cc-types"); if (!el) return;
+      el.innerHTML = mine.length ? mine.map(function (id) { return '<span class="badge">' + esc(nname(id)) + ' <button type="button" data-t="' + id + '" aria-label="Remove ' + esc(nname(id)) + '">&times;</button></span>'; }).join("") : '<span class="muted">None yet</span>';
+      el.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { mine = mine.filter(function (x) { return x !== b.dataset.t; }); paintTypes(); }; });
+    }
+    paintTypes();
+    var tadd = document.getElementById("cc-type"); if (tadd) tadd.onchange = function () { if (this.value && mine.indexOf(this.value) < 0) mine.push(this.value); this.value = ""; paintTypes(); };
     document.getElementById("cc-cancel").onclick = function () { m.remove(); };
     var del = document.getElementById("cc-del"); if (del) del.onclick = async function () { if (!confirm('Delete the cost code "' + (c.code || c.name || "") + '"? This cannot be undone.')) return; await sb.from("cost_codes").delete().eq("id", c.id); m.remove(); toast("Deleted"); renderView(); };
     document.getElementById("cc-save").onclick = async function () {
       var code = document.getElementById("cc-code").value.trim();
       if (!code) { toast("Enter a code"); return; }
       var row = { code: code, name: document.getElementById("cc-name").value.trim(), category: document.getElementById("cc-cat").value, sort: parseInt(document.getElementById("cc-sort").value, 10) || 10, is_active: document.getElementById("cc-active").value === "1" };
-      var r; if (c.id) r = await sb.from("cost_codes").update(row).eq("id", c.id); else { row.company_id = S.company.id; r = await sb.from("cost_codes").insert(row); }
+      var r; if (c.id) r = await sb.from("cost_codes").update(row).eq("id", c.id); else { row.company_id = S.company.id; r = await sb.from("cost_codes").insert(row).select("id").single(); }
       if (r.error) { toast(errMsg(r.error)); return; }
+      var ccid = c.id || (r.data && r.data.id), add = mine.filter(function (x) { return was.indexOf(x) < 0; }), rem = was.filter(function (x) { return mine.indexOf(x) < 0; });
+      if (!c.id) c = { id: ccid };   // a second try after a failed step updates, it does not add the code twice
+      var t1 = add.length ? await sb.from("classification_nodes").update({ cost_code_id: ccid }).in("id", add).select("id") : { data: [] }, t2 = rem.length ? await sb.from("classification_nodes").update({ cost_code_id: null }).in("id", rem).select("id") : { data: [] };
+      if (t1.error || t2.error || (t1.data || []).length < add.length || (t2.data || []).length < rem.length) { toast("The code is saved, but its product types were not: " + ((t1.error || t2.error) ? errMsg(t1.error || t2.error) : "your role cannot change product types")); return; }
       m.remove(); toast("Saved"); renderView();
     };
   }
@@ -30286,70 +30331,117 @@
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     if (!projs.length) { document.getElementById("o-body").innerHTML = '<div style="padding:18px"><div class="o-empty">No projects yet. Create a project first.</div></div>'; return; }
     var sel = (S.jobCostProj && projs.some(function (p) { return p.id === S.jobCostProj; })) ? S.jobCostProj : projs[0].id;
-    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="u-m0">Job Cost</h3><select id="jc-proj" aria-label="Project" style="margin-left:auto;max-width:100%">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div><div class="sub u-m6012">Budget vs committed (open + billed purchase orders) vs actual (posted supplier bills + materials issued from stock + site labour), grouped by cost code. Stock/labour show under Uncoded. The Actual total matches Project P&amp;L.</div><div id="jc-table"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
+    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card jc-card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="u-m0">Job Cost</h3><select id="jc-proj" aria-label="Project" style="margin-left:auto;max-width:100%">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div><div class="sub u-m6012">The budget against what was ordered (purchase orders) and spent (posted bills for services, material issued from the store, labour recorded on site), by cost code. A project with no budget is compared with its estimate.</div><div id="jc-table"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
     document.getElementById("jc-proj").onchange = function () { jobCostTable(this.value); };
     jobCostTable(sel);
   }
-  // Sum of a bill's lines that represent real project expense (service / non-stock) - i.e.
-  // EXCLUDING storable/consumable lines, whose cost is recognized via inventory issue, not the
-  // bill (warehouse-style). Returns { invoiceId: expenseSubtotal } ONLY for bills that have
-  // lines, so callers can fall back to the header total for a line-less bill.
-  async function projectBillExpense(billIds) {
-    var out = {};
-    if (!billIds || !billIds.length) return out;
-    var lines = [];
-    for (var i = 0; i < billIds.length; i += 200) { lines = lines.concat((await sb.from("invoice_lines").select("invoice_id,product_id,price_subtotal").in("invoice_id", billIds.slice(i, i + 200))).data || []); }
-    if (!lines.length) return out;
-    var pids = []; lines.forEach(function (l) { if (l.product_id && pids.indexOf(l.product_id) < 0) pids.push(l.product_id); });
-    var ptype = {}; if (pids.length) { ((await sb.from("products").select("id,type").in("id", pids)).data || []).forEach(function (p) { ptype[p.id] = p.type; }); }
-    lines.forEach(function (l) { if (!(l.invoice_id in out)) out[l.invoice_id] = 0; var stock = l.product_id && (ptype[l.product_id] === "storable" || ptype[l.product_id] === "consumable"); if (!stock) out[l.invoice_id] += Number(l.price_subtotal || 0); });
-    return out;
+  // Estimate, budget, ordered and spent per project and cost part, in the company currency.
+  // The database gives it per currency and gives nothing where costs are closed (migration 310).
+  async function projectCosts(projectId) {
+    var rows = [], from = 0, noRate = {}, home = S.company.currency_code;
+    await loadFxRates();
+    for (;;) {
+      var r = await sb.rpc("project_cost_parts", { p_company: S.company.id, p_project: projectId || null }).order("project_id").order("kind").order("cost_code_id").order("currency_code").range(from, from + 999);
+      if (r.error) throw r.error;
+      rows = rows.concat(r.data || []); if ((r.data || []).length < 1000) break; from += 1000;
+    }
+    var by = {};
+    rows.forEach(function (x) {
+      var cur = x.currency_code || home;
+      if (cur !== home && ((cur !== S._fxRef && !(S._fxRates || {})[cur]) || (home !== S._fxRef && !(S._fxRates || {})[home]))) { noRate[cur] = 1; return; }
+      var p = by[x.project_id] = by[x.project_id] || {}, k = x.cost_code_id || "_none", c = p[k] = p[k] || { estimate: 0, budget: 0, ordered: 0, spent: 0 };
+      c[x.kind === "estimate" || x.kind === "budget" || x.kind === "ordered" ? x.kind : "spent"] += fxHomeConvert(x.amount, cur);
+    });
+    return { by: by, noRate: Object.keys(noRate) };
+  }
+  // The plan is the budget or the estimate, whichever the screen is about, and the other when
+  // that one is missing. The forecast is the larger of the plan and what is spent plus still
+  // on order: less than planned is only sure once the part is finished.
+  function costSummary(parts, first) {
+    var ids = Object.keys(parts || {}), has = { estimate: 0, budget: 0 };
+    ids.forEach(function (k) { has.estimate += Math.abs(parts[k].estimate); has.budget += Math.abs(parts[k].budget); });
+    var other = first === "budget" ? "estimate" : "budget", plan = has[first] > 0.005 ? first : has[other] > 0.005 ? other : "", t = { plan: 0, ordered: 0, spent: 0, forecast: 0, over: 0 }, rows = {};
+    ids.forEach(function (k) {
+      var c = parts[k], x = { plan: plan ? c[plan] : 0, ordered: c.ordered, spent: c.spent };
+      x.forecast = Math.max(x.plan, x.spent + Math.max(0, x.ordered - x.spent)); x.over = plan ? x.forecast - x.plan : 0; rows[k] = x;
+      ["plan", "ordered", "spent", "forecast", "over"].forEach(function (f) { t[f] += x[f]; });
+    });
+    return { plan: plan, rows: rows, total: t };
+  }
+  function rateNote(ccys) { return ccys.length ? '<div class="o-note u-mt12" role="alert">Amounts in ' + esc(ccys.join(", ")) + ' are left out: there is no exchange rate for ' + (ccys.length > 1 ? "them" : "it") + ' yet. Add one in Accounting, Exchange Rates.</div>' : ""; }
+  // One project, part by part: what was planned, ordered and spent, and where it is heading.
+  async function costPartsHTML(projectId, first) {
+    var res = await Promise.all([projectCosts(projectId), costCodesOf(S.company.id), sb.from("projects").select("contract_value").eq("id", projectId).maybeSingle()]);
+    if (res[2].error) throw res[2].error;
+    var parts = res[0].by[projectId] || {}, codes = res[1], codeBy = {}, sum = costSummary(parts, first), t = sum.total, cc = S.company.currency_code, contract = Number((res[2].data || {}).contract_value || 0);
+    codes.forEach(function (c) { codeBy[c.id] = c; });
+    var order = codes.map(function (c) { return c.id; }).filter(function (k) { return sum.rows[k]; });
+    Object.keys(sum.rows).forEach(function (k) { if (k !== "_none" && order.indexOf(k) < 0) order.push(k); }); if (sum.rows._none) order.push("_none");
+    var planName = sum.plan === "estimate" ? "Estimate" : "Budget", noLab = false;
+    function over(v) { return '<td class="num' + (v > 0.005 ? " u-bad" : "") + '">' + (sum.plan ? money(v) : "") + '</td>'; }
+    function pct(a, b) { return b > 0 ? Math.round(a / b * 100) + "%" : ""; }
+    var rows = order.map(function (k) {
+      var x = sum.rows[k], c = codeBy[k], lab = c && costPartKind(c) === "labour_cost" && x.plan > 0 && !(x.spent > 0); if (lab) noLab = true;
+      return '<tr><td>' + esc(k === "_none" ? "Uncoded" : c ? c.code + (c.name ? " - " + c.name : "") : "Cost code") + '</td><td class="num">' + money(x.plan) + '</td><td class="num">' + money(x.ordered) + '</td><td class="num">' + (lab ? '<span class="muted">Not recorded</span>' : money(x.spent)) + '</td><td class="num">' + money(x.forecast) + '</td>' + over(x.over) + '<td class="num">' + (lab ? "" : pct(x.spent, x.plan)) + '</td></tr>';
+    }).join("");
+    var fm = contract - t.forecast;
+    function tile(v, l, bad) { return '<div class="o-hd-k" style="cursor:default"><div class="o-hd-v' + (bad ? " bad" : "") + '">' + v + '</div><div class="o-hd-l">' + l + '</div></div>'; }
+    var notes = [];
+    if (sum.plan && sum.plan !== first) notes.push(first === "budget" ? "This project has no cost budget, so its estimate is used." : "This project has no estimate in Orbit, so its cost budget is used.");
+    if (noLab) notes.push("No labour cost is recorded on this project yet, so the forecast keeps the labour planned.");
+    if (sum.rows._none && (sum.rows._none.ordered || sum.rows._none.spent)) notes.push("Uncoded: products or services with no cost part. Set it on the product type in Cost Codes, or on the order with Cost parts.");
+    return '<div class="o-hd jc-top">' + tile(contract ? esc(cc) + " " + money(contract) : "Not set", "Contract value") + tile(esc(cc) + " " + money(t.forecast), "Forecast cost") + (contract ? tile(esc(cc) + " " + money(fm), "Forecast margin (" + Math.round(fm / contract * 100) + "%)", fm < 0) : "") + '</div>' +
+      '<div class="o-rt-wrap"><table class="o-list jc-t"><thead><tr><th>Cost part</th><th class="num">' + planName + '</th><th class="num">Ordered</th><th class="num">Spent</th><th class="num">Forecast</th><th class="num">Over ' + planName.toLowerCase() + '</th><th class="num">% spent</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="7" class="muted jc-none">No estimate, budget or cost on this project yet.</td></tr>') + '</tbody>' +
+      (rows ? '<tfoot><tr class="jc-tot"><td>Total (' + esc(cc) + ')</td><td class="num">' + money(t.plan) + '</td><td class="num">' + money(t.ordered) + '</td><td class="num">' + money(t.spent) + '</td><td class="num">' + money(t.forecast) + '</td>' + over(t.over) + '<td class="num">' + pct(t.spent, t.plan) + '</td></tr></tfoot>' : "") + '</table></div>' +
+      rateNote(res[0].noRate) + (notes.length ? '<div class="sub u-mt12">' + notes.map(esc).join("<br>") + '</div>' : "");
   }
   async function jobCostTable(projectId) {
     S.jobCostProj = projectId;
-    var el = document.getElementById("jc-table"); if (!el) return;
-    var codes = (await sb.from("cost_codes").select("id,code,name,sort").eq("company_id", S.company.id).order("sort")).data || [];
-    var buds = (await sb.from("project_budgets").select("cost_code_id,amount").eq("project_id", projectId)).data || [];
-    var pos = (await sb.from("purchase_orders").select("cost_code_id,state,amount_untaxed,amount_total").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
-    var bills = (await sb.from("invoices").select("id,cost_code_id,state,amount_untaxed,amount_total").eq("company_id", S.company.id).eq("project_id", projectId).eq("move_type", "in_invoice").eq("state", "posted")).data || [];
-    var map = {};
-    function bucket(id) { id = id || "_none"; if (!map[id]) map[id] = { budget: 0, committed: 0, actual: 0 }; return map[id]; }
-    buds.forEach(function (b) { bucket(b.cost_code_id).budget += Number(b.amount) || 0; });
-    pos.forEach(function (p) { if (["sent", "purchase", "done"].indexOf(p.state) >= 0) bucket(p.cost_code_id).committed += Number(p.amount_untaxed) || Number(p.amount_total) || 0; });
-    // Actual bill cost EXCLUDES storable/consumable lines: those were Dr Inventory at receipt
-    // and their cost is recognized when issued to the project (counted below via stock moves).
-    // A storable bill only clears the Interim (GRNI) account - counting it here would double it.
-    var billExpense = await projectBillExpense(bills.map(function (b) { return b.id; }));
-    bills.forEach(function (b) { bucket(b.cost_code_id).actual += (b.id in billExpense) ? billExpense[b.id] : (Number(b.amount_untaxed) || Number(b.amount_total) || 0); });
-    // Materials issued from stock + site labour are real actual cost too (Project P&L counts them),
-    // so include them here (as Uncoded) - otherwise Job Cost and Project P&L contradict each other.
-    var jcIssues = (await sb.from("stock_moves").select("quantity,products(cost_price)").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
-    jcIssues.forEach(function (m) { bucket("_none").actual += Number(m.quantity || 0) * Number(m.products ? m.products.cost_price : 0); });
-    var jcLabour = (await sb.from("install_jobs").select("labour_cost").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
-    jcLabour.forEach(function (l) { bucket("_none").actual += Number(l.labour_cost || 0); });
-    var codeById = {}; codes.forEach(function (c) { codeById[c.id] = c; });
-    var order = codes.map(function (c) { return c.id; }).filter(function (id) { return map[id]; });
-    Object.keys(map).forEach(function (id) { if (id !== "_none" && order.indexOf(id) < 0) order.push(id); });
-    if (map["_none"]) order.push("_none");
-    var proj = (await sb.from("projects").select("contract_value").eq("id", projectId).maybeSingle()).data || {};
-    var contract = Number(proj.contract_value || 0);
-    // EAC (estimate at completion) = the larger of the budget or (actual spent + open commitment).
-    // If you've committed more than the budget leaves, the forecast rises above budget - an overrun.
-    function eacOf(m) { var open = Math.max(0, m.committed - m.actual); return Math.max(m.budget, m.actual + open); }
-    var cc = S.company.currency_code, tot = { budget: 0, committed: 0, actual: 0, eac: 0 };
-    var rows = order.map(function (id) {
-      var m = map[id]; tot.budget += m.budget; tot.committed += m.committed; tot.actual += m.actual;
-      var eac = eacOf(m); tot.eac += eac;
-      var name = id === "_none" ? "Uncoded" : (codeById[id] ? (codeById[id].code + (codeById[id].name ? " - " + codeById[id].name : "")) : "Cost code");
-      var vac = m.budget - eac, pct = m.budget ? Math.round(m.actual / m.budget * 100) : 0;
-      return '<tr><td>' + esc(name) + '</td><td class="num">' + money(m.budget) + '</td><td class="num">' + money(m.committed) + '</td><td class="num">' + money(m.actual) + '</td><td class="num">' + money(eac) + '</td><td class="num" style="color:' + (vac < -0.005 ? "var(--bad)" : "var(--good)") + '">' + money(vac) + '</td><td class="num">' + pct + '%</td></tr>';
-    }).join("");
-    var totVac = tot.budget - tot.eac, totPct = tot.budget ? Math.round(tot.actual / tot.budget * 100) : 0;
-    var fMargin = contract - tot.eac, fMarginPct = contract ? Math.round(fMargin / contract * 100) : 0;
-    var summary = '<div class="o-hd" style="margin-bottom:12px"><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + cc + ' ' + money(contract) + '</div><div class="o-hd-l">Contract value</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + cc + ' ' + money(tot.eac) + '</div><div class="o-hd-l">Forecast cost (EAC)</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v' + (fMargin < 0 ? " bad" : "") + '">' + cc + ' ' + money(fMargin) + '</div><div class="o-hd-l">Forecast margin (' + fMarginPct + '%)</div></button></div>';
-    el.innerHTML = summary + '<div class="o-rt-wrap"><table class="o-list"><thead><tr><th>Cost code</th><th class="num">Budget</th><th class="num">Committed</th><th class="num">Actual</th><th class="num">Forecast (EAC)</th><th class="num">Fcast var</th><th class="num">% used</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="7" class="muted" style="text-align:center;padding:16px">No budget or costs yet. Add a cost budget, then raise POs / bills against this project.</td></tr>') +
-      '</tbody><tfoot><tr style="font-weight:700;border-top:2px solid var(--line)"><td>Total (' + esc(cc) + ')</td><td class="num">' + money(tot.budget) + '</td><td class="num">' + money(tot.committed) + '</td><td class="num">' + money(tot.actual) + '</td><td class="num">' + money(tot.eac) + '</td><td class="num" style="color:' + (totVac < -0.005 ? "var(--bad)" : "var(--good)") + '">' + money(totVac) + '</td><td class="num">' + totPct + '%</td></tr></tfoot></table></div>';
+    var el = document.getElementById("jc-table"), html; if (!el) return;
+    try { html = await costPartsHTML(projectId, "budget"); } catch (e) { html = '<div class="o-empty">The costs did not load: ' + esc(errMsg(e)) + '</div>'; }
+    if (S.jobCostProj === projectId && document.body.contains(el)) el.innerHTML = html;
+  }
+
+  // ---- Estimate vs real cost: every project, then one project part by part ----
+  function cfgCostCompare() {
+    var noRate = [];
+    return {
+      title: "Estimate vs real cost", pageSize: 100,
+      emptyHint: "Each project with an estimate shows here with what was ordered and spent on it. Win a tender, then put the project on its purchase orders, bills and stock issues.",
+      fetch: async function () {
+        var res = await Promise.all([projectCosts(null), allRows(function () { return sb.from("projects").select("id,name,code,contract_value,is_active").eq("company_id", S.company.id).order("name").order("id"); })]);
+        noRate = res[0].noRate; if (noRate.length) toast("Amounts in " + noRate.join(", ") + " are left out: no exchange rate yet");
+        return (res[1] || []).filter(function (p) { return res[0].by[p.id]; }).map(function (p) { var s = costSummary(res[0].by[p.id], "estimate"); p._s = s; p._t = s.total; return p; });
+      },
+      searchText: function (p) { return (p.code || "") + " " + p.name; },
+      columns: [
+        { label: "Code", get: function (p) { return '<span class="muted">' + esc(p.code || "") + '</span>'; } },
+        { label: "Project", get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
+        { label: "Estimate", num: true, get: function (p) { return p._s.plan ? money(p._t.plan) + (p._s.plan === "budget" ? ' <span class="muted">budget</span>' : "") : '<span class="muted">None</span>'; } },
+        { label: "Ordered", num: true, get: function (p) { return money(p._t.ordered); } },
+        { label: "Spent", num: true, get: function (p) { return money(p._t.spent); } },
+        { label: "% spent", num: true, get: function (p) { return p._t.plan > 0 ? Math.round(p._t.spent / p._t.plan * 100) + "%" : ""; } },
+        { label: "Forecast", num: true, get: function (p) { return money(p._t.forecast); } },
+        { label: "Over estimate", num: true, get: function (p) { return p._s.plan ? '<span class="' + (p._t.over > 0.005 ? "u-bad" : "") + '">' + money(p._t.over) + '</span>' : ""; } }
+      ],
+      filters: [{ label: "With orders or costs", test: function (p) { return p._t.ordered > 0 || p._t.spent > 0; } }, { label: "Over estimate", test: function (p) { return !!p._s.plan && p._t.over > 0.005; } }, { label: "No estimate", test: function (p) { return p._s.plan !== "estimate"; } }],
+      onOpen: function (p) { renderCostCompare(p.id); }
+    };
+  }
+  async function renderCostCompare(id) {
+    var parent = { action: "est.compare", title: "Estimate vs real cost" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '</div><div class="o-body"><div class="u-p16"><div class="card jc-card" id="cp-card"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var card = document.getElementById("cp-card"); if (costsClosed()) { card.innerHTML = '<div class="o-empty">The costs of this company are kept to the people chosen for it.</div>'; return; }
+    try {
+      var res = await Promise.all([sb.from("projects").select("name,code").eq("id", id).maybeSingle(), sb.from("tenders").select("id,number,name").eq("project_id", id).order("number"), costPartsHTML(id, "estimate")]);
+      if (res[0].error || res[1].error) throw (res[0].error || res[1].error);
+      if (!document.body.contains(card)) return;
+      var p = res[0].data || { name: "Project" }; bcTitle(p.name);
+      card.innerHTML = '<h3 class="u-m0">' + esc([p.code, p.name].filter(Boolean).join(" - ")) + '</h3><div class="sub u-m6012">' + ((res[1].data || []).length ? 'From ' + res[1].data.map(function (t) { return '<button class="lnk" data-bid="' + t.id + '">' + esc([t.number, t.name].filter(Boolean).join(" ")) + '</button>'; }).join(", ") + '. ' : "") + 'Ordered is purchase orders. Spent is posted bills for services, material issued from the store and labour recorded on site.</div>' + res[2];
+      card.querySelectorAll("[data-bid]").forEach(function (b) { b.onclick = function () { renderTenderForm(b.dataset.bid); }; });
+    } catch (e) { card.innerHTML = '<div class="o-empty">The costs did not load: ' + esc(errMsg(e)) + '</div>'; }
   }
 
   // ---- Variations ----
@@ -38200,6 +38292,44 @@
     if (priced.length) { var by = await pricedRates(); priced.forEach(function (p) { var r = by[p.id]; if (r) { p._rate = r; p.list_price = Number(r.sale_rate); } }); }
     return products;
   }
+  // The cost part a product falls under by itself: its own, or its type's (migration 310).
+  async function productParts(ids) {
+    var by = {}; ids = ids.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    for (var i = 0; i < ids.length; i += 100) {
+      var r = await sb.rpc("product_cost_codes", { p_company: S.company.id }).in("product_id", ids.slice(i, i + 100)); if (r.error) throw r.error;
+      (r.data || []).forEach(function (x) { by[x.product_id] = x.cost_code_id; });
+    }
+    return by;
+  }
+  function costCodeOpts(codes, cur, blank) { return '<option value="">' + esc(blank) + '</option>' + codes.filter(function (c) { return c.is_active !== false || c.id === cur; }).map(function (c) { return '<option value="' + c.id + '"' + (c.id === cur ? " selected" : "") + '>' + esc(costCodeName(c)) + '</option>'; }).join(""); }
+  // What each line of a purchase order is counted under. Saves the part alone, never an amount.
+  async function openOrderParts(order, lines, codes) {
+    var its = lines.filter(function (l) { return l.id && (l.line_type || "item") === "item"; }), by;
+    if (!its.length) { toast("This order has no lines yet"); return; }
+    try { by = await productParts(its.map(function (l) { return l.product_id; })); } catch (e) { toast("The cost parts did not load: " + errMsg(e)); return; }
+    var codeBy = {}; codes.forEach(function (c) { codeBy[c.id] = c; });
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="op-h"><h3 id="op-h">Cost parts of ' + esc(order.number || "this order") + '</h3><div class="form"><div class="muted">Each line follows its product unless you choose here. The project is compared with its estimate part by part. No amount changes.</div>' +
+      '<div><label for="op-all">Set every line to</label><select id="op-all">' + costCodeOpts(codes, null, "Choose...") + '</select></div>' +
+      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Line</th><th class="num">Quantity</th><th>Cost part</th></tr></thead><tbody>' + its.map(function (l, i) {
+        var d = codeBy[order.cost_code_id] || codeBy[by[l.product_id]];
+        return '<tr><td>' + esc(l.name || "Item") + '</td><td class="num">' + Number(l.quantity || 0) + '</td><td><select data-l="' + i + '" aria-label="Cost part of ' + esc(l.name || "line " + (i + 1)) + '">' + costCodeOpts(codes, l.cost_code_id, d ? costCodeName(d) + (order.cost_code_id ? " (from the order)" : " (from the product)") : "None yet") + '</select></td></tr>';
+      }).join("") + '</tbody></table></div></div><div class="foot"><button class="btn" id="op-cancel">Cancel</button><button class="btn pri u-accent" id="op-save">Save</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector("#op-cancel").onclick = function () { m.remove(); };
+    m.querySelector("#op-all").onchange = function () { var v = this.value; if (v) m.querySelectorAll("[data-l]").forEach(function (x) { x.value = v; }); };
+    m.querySelector("#op-save").onclick = async function () {
+      var btn = this, groups = {}; btn.disabled = true;
+      m.querySelectorAll("[data-l]").forEach(function (x) { var l = its[+x.dataset.l], v = x.value || ""; if (v !== (l.cost_code_id || "")) (groups[v] = groups[v] || []).push(l); });
+      for (var v in groups) {
+        var u = await sb.from("purchase_order_lines").update({ cost_code_id: v || null }).in("id", groups[v].map(function (l) { return l.id; })).select("id");
+        if (u.error || (u.data || []).length < groups[v].length) { toast("Not all cost parts were saved" + (u.error ? ": " + errMsg(u.error) : "")); btn.disabled = false; return; }
+        groups[v].forEach(function (l) { l.cost_code_id = v || null; });
+      }
+      m.remove(); toast("Saved");
+    };
+    m.querySelector("#op-all").focus();
+  }
   function pricedMarkup(cost, sale) { cost = Number(cost) || 0; sale = Number(sale) || 0; return cost > 0 && sale > 0 ? Math.round((sale / cost - 1) * 1000) / 10 : null; }
   function pricedCheckBadge(r) { return r && r.to_check ? '<span class="badge partial" title="Confirm this price before you rely on it">To check</span>' : ""; }
   function cfgPricedItems() {
@@ -38210,17 +38340,18 @@
       emptyHint: "Keep what you price in every bid here, with its unit, cost and sale price: a window system per m2, a day of labour, a service. Bought and stocked goods stay in Products.",
       fetch: async function () {
         var res = await Promise.all([
-          allRows(function () { return sb.from("products").select("id,name,default_code,uom,custom,is_active,product_categories(name)").eq("company_id", S.company.id).eq("item_type", "priced").order("default_code").order("id"); }),
-          pricedRates()]);
-        (res[0] || []).forEach(function (p) { p._rate = res[1][p.id]; p._cat = p.product_categories ? p.product_categories.name : ""; });
+          allRows(function () { return sb.from("products").select("id,name,default_code,uom,custom,cost_code_id,is_active,product_categories(name)").eq("company_id", S.company.id).eq("item_type", "priced").order("default_code").order("id"); }),
+          pricedRates(), costCodesOf(S.company.id)]), cby = {};
+        res[2].forEach(function (c) { cby[c.id] = c; });
+        (res[0] || []).forEach(function (p) { p._rate = res[1][p.id]; p._part = costCodeName(cby[p.cost_code_id]) || (p.custom || {}).cost_part || ""; p._cat = p.product_categories ? p.product_categories.name : ""; });
         return res[0] || [];
       },
-      searchText: function (p) { return (p.default_code || "") + " " + p.name + " " + p._cat + " " + ((p.custom || {}).cost_part || ""); },
+      searchText: function (p) { return (p.default_code || "") + " " + p.name + " " + p._cat + " " + p._part; },
       columns: [
         { label: "Code", get: function (p) { return '<span class="muted">' + esc(p.default_code || "") + '</span>'; } },
         { label: "Item", get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
         { label: "Category", get: function (p) { return esc(p._cat); } },
-        { label: "Cost part", get: function (p) { return esc((p.custom || {}).cost_part || ""); } },
+        { label: "Cost part", get: function (p) { return esc(p._part); } },
         { label: "Unit", get: function (p) { return esc(p.uom || ""); } },
         { label: "Measured by", get: function (p) { return esc((p.custom || {}).measured_by || ""); } }
       ].concat(closed ? [] : [
@@ -38235,7 +38366,7 @@
       ]),
       filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Archived", test: function (p) { return !p.is_active; } }]
         .concat(closed ? [] : [{ label: "To check", test: function (p) { return !!(p._rate && p._rate.to_check); } }]),
-      groupBy: [{ label: "Category", get: function (p) { return p._cat || "None"; } }, { label: "Cost part", get: function (p) { return (p.custom || {}).cost_part || "None"; } }, { label: "Unit", get: function (p) { return p.uom || "None"; } }],
+      groupBy: [{ label: "Category", get: function (p) { return p._cat || "None"; } }, { label: "Cost part", get: function (p) { return p._part || "None"; } }, { label: "Unit", get: function (p) { return p.uom || "None"; } }],
       onOpen: function (p) { renderPricedItemForm(p.id); },
       onNew: closed || !canManage("estimation") ? null : function () { renderPricedItemForm("new"); }
     };
@@ -38261,11 +38392,15 @@
       isNew ? { data: { uom: "", custom: {}, is_active: true } } : sb.from("products").select("*, product_categories(name)").eq("id", id).maybeSingle(),
       isNew || closed ? { data: [] } : sb.from("priced_item_rates").select("*").eq("product_id", id).order("valid_from", { ascending: false }),
       sb.from("products").select("id,name,default_code,uom,custom,product_categories(name)").eq("company_id", co).eq("item_type", "priced"),
-      sb.from("uoms").select("name").eq("company_id", co).eq("is_active", true).order("name")]);
+      sb.from("uoms").select("name").eq("company_id", co).eq("is_active", true).order("name"),
+      sb.from("cost_codes").select("id,code,name,category,is_active").eq("company_id", co).order("sort"),
+      isNew || closed ? { data: [] } : sb.from("tender_line_parts").select("quantity,cost_rate,sale_rate,tender_id,tenders(number,name,tender_date)").eq("product_id", id).limit(1000)]);
     var form = document.querySelector(".o-form"); if (!form || !S.company || S.company.id !== co) return;
-    var p = res[0].data, err = res[0].error || res[1].error;
+    var p = res[0].data, err = res[0].error || res[1].error || res[4].error || res[5].error;
     if (err || !p) { form.innerHTML = '<div class="o-sheet"><div class="o-empty">' + esc(err ? errMsg(err) : "This item is not there any more.") + '</div></div>'; return; }
-    var rates = res[1].data || [], cur = rates[0] || {}, others = res[2].data || [], cx = p.custom || {}, cc = S.company.currency_code;
+    var rates = res[1].data || [], cur = rates[0] || {}, others = res[2].data || [], cx = p.custom || {}, cc = S.company.currency_code, ccs = res[4].data || [], used = {};
+    (res[5].data || []).forEach(function (u) { var k = u.tender_id + "|" + u.cost_rate + "|" + u.sale_rate; (used[k] = used[k] || { t: u.tenders || {}, id: u.tender_id, cost: u.cost_rate, sale: u.sale_rate, n: 0 }).n++; });
+    used = Object.keys(used).map(function (k) { return used[k]; }).sort(function (a, b) { return String(b.t.tender_date || "").localeCompare(String(a.t.tender_date || "")); });
     bcTitle(isNew ? "New" : p.name);
     function uniq(get) { var o = {}; others.forEach(function (x) { var v = get(x); if (v) o[v] = 1; }); return Object.keys(o).sort(); }
     function pick(fid, val, opts, ph) { return '<input id="' + fid + '" list="' + fid + '-dl" autocomplete="off" value="' + esc(val || "") + '" placeholder="' + esc(ph) + '"' + dis + '><datalist id="' + fid + '-dl">' + opts.map(function (o) { return '<option value="' + esc(o) + '"></option>'; }).join("") + '</datalist>'; }
@@ -38276,7 +38411,7 @@
       '<div class="o-sheet"><div class="o-title"><input id="pi-name" aria-label="Item name" value="' + esc(p.name || "") + '" placeholder="Item name"' + dis + '></div><div class="o-groups"><div>' +
       fld("Code", '<input id="pi-code" value="' + esc(p.default_code || "") + '" placeholder="PRI-001"' + dis + '>', "A short code of your own.") +
       fld("Category", pick("pi-cat", p.product_categories && p.product_categories.name !== "Priced items" ? p.product_categories.name : "", uniq(function (x) { return x.product_categories && x.product_categories.name !== "Priced items" ? x.product_categories.name : ""; }), "Pick or type"), "Kept under Priced items, apart from the goods you buy.") +
-      fld("Cost part", pick("pi-part", cx.cost_part, uniq(function (x) { return (x.custom || {}).cost_part; }), "Material, labour, other"), "The part of the cost budget it belongs to.") +
+      fld("Cost part", ccs.length ? '<select id="pi-part"' + dis + '>' + costCodeOpts(ccs, p.cost_code_id, "None") + '</select>' : pick("pi-part", cx.cost_part, uniq(function (x) { return (x.custom || {}).cost_part; }), "Material, labour, other"), ccs.length ? "The part of the cost it is counted under, in the bid and on the project. The list is Cost Codes, in Contracting." : "The part of the cost budget it belongs to.") +
       '</div><div>' +
       fld("Unit", pick("pi-uom", p.uom, units, "m2, m, pcs"), "What one price covers.") +
       fld("Measured by", pick("pi-meas", cx.measured_by, uniq(function (x) { return (x.custom || {}).measured_by; }), "area, perimeter, piece"), "How the quantity is taken off.") +
@@ -38297,8 +38432,13 @@
         (rates.length ? '<table class="o-lines"><thead><tr><th>From</th><th class="num">Cost</th><th class="num">Sale price</th><th class="num">Markup</th><th>Note</th></tr></thead><tbody>' + rates.map(function (r) {
           var m = pricedMarkup(r.cost_rate, r.sale_rate);
           return '<tr><td>' + esc(r.valid_from) + '</td><td class="num">' + money(r.cost_rate) + '</td><td class="num">' + money(r.sale_rate) + '</td><td class="num">' + (m == null ? "" : m + "%") + '</td><td>' + esc(r.note || "") + '</td></tr>';
-        }).join("") + '</tbody></table>' : '<div class="muted">No price yet.</div>') + '</div></div>') +
+        }).join("") + '</tbody></table>' : '<div class="muted">No price yet.</div>') + '</div></div>' +
+        (isNew ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Used in bids</div></div><div class="o-nb-pg">' +
+        (used.length ? '<table class="o-lines"><thead><tr><th>Date</th><th>Bid</th><th class="num">Lines</th><th class="num">Cost used</th><th class="num">Sale price used</th></tr></thead><tbody>' + used.map(function (u) {
+          return '<tr><td>' + esc(u.t.tender_date || "") + '</td><td><button class="lnk" data-bid="' + u.id + '">' + esc([u.t.number, u.t.name].filter(Boolean).join(" - ") || "Bid") + '</button></td><td class="num">' + u.n + '</td><td class="num">' + money(u.cost) + '</td><td class="num">' + money(u.sale) + '</td></tr>';
+        }).join("") + '</tbody></table>' : '<div class="muted">Not picked in a bid yet. On a bid, use From priced items to build a line with it.</div>') + '</div></div>')) +
       '</div>';
+    form.querySelectorAll("[data-bid]").forEach(function (b) { b.onclick = function () { renderTenderForm(b.dataset.bid); }; });
     document.getElementById("pi-discard").onclick = function () { go(parent.action); };
     if (ro) return;
     function el(x) { return document.getElementById(x); }
@@ -38315,8 +38455,9 @@
       if (code && others.some(function (x) { return x.id !== id && (x.default_code || "").toLowerCase() === code.toLowerCase(); })) { toast("Another priced item already has this code"); return; }
       var btn = this, pid = isNew ? null : id; btn.disabled = true;
       try {
-        var row = { name: name, default_code: code, uom: gv("pi-uom"), is_active: el("pi-act").checked, category_id: await pricedCategoryId(gv("pi-cat")),
-          custom: Object.assign({}, cx, { kind: "priced_item", cost_part: gv("pi-part") || null, measured_by: gv("pi-meas") || null }) };
+        var part = ccs.length ? costCodeName(ccs.filter(function (c) { return c.id === gv("pi-part"); })[0]) : gv("pi-part");
+        var row = { name: name, default_code: code, uom: gv("pi-uom"), cost_code_id: ccs.length ? (gv("pi-part") || null) : (p.cost_code_id || null), is_active: el("pi-act").checked, category_id: await pricedCategoryId(gv("pi-cat")),
+          custom: Object.assign({}, cx, { kind: "priced_item", cost_part: part || null, measured_by: gv("pi-meas") || null }) };
         var pr = isNew ? await sb.from("products").insert(Object.assign({ company_id: co, type: "service", item_type: "priced", is_sellable: true }, row)).select("id").single()
           : await sb.from("products").update(row).eq("id", id).select("id").single();
         if (pr.error) throw pr.error;
@@ -38434,6 +38575,15 @@
       { label: "Sell", kind: "money", key: "sell", w: 108 }
     ], rows: [{ lvl: 0, cells: ["", "", "", "1", "0", "=@D*@E", String(m), "=@F*(1+@G/100)"] }] };
   }
+  // The same sheet with one unit cost column per cost part, for a company with a short set of
+  // cost codes: what is typed there is what the project is compared with later.
+  function sgPartSheet(codes, defMargin) {
+    var sh = sgDefaultSheet("tender", defMargin); if (!codes.length || codes.length > 6) return sh;
+    var n = codes.length, L = function (i) { return "@" + sgColLetter(i); }, sum = codes.map(function (c, i) { return L(4 + i); }).join("+");
+    sh.cols.splice.apply(sh.cols, [4, 0].concat(codes.map(function (c) { return { label: (c.name || c.code) + " / unit", kind: "num", key: null, part: c.id, w: 136 }; })));
+    sh.rows = [{ lvl: 0, cells: ["", "", "", "1"].concat(codes.map(function () { return "0"; }), ["=" + sum, "=@D*" + L(4 + n), String(defMargin != null ? defMargin : 15), "=" + L(5 + n) + "*(1+" + L(6 + n) + "/100)"]) }];
+    return sh;
+  }
   function sgFromTenderLines(lines, defMargin) {
     var sh = sgDefaultSheet("tender", defMargin);
     if (!lines || !lines.length) return sh;
@@ -38523,9 +38673,42 @@
       function nv(ci) { return ci < 0 ? 0 : (typeof comp.vals[r][ci] === "number" ? comp.vals[r][ci] : 0); }
       var desc = txt(cDesc);
       if (!desc && !nv(cCost) && !nv(cSell) && !txt(cCode)) continue; // skip empty rows
-      out.push({ code: txt(cCode), description: desc || "Item", unit: txt(cUnit), quantity: nv(cQty) || 0, cost: nv(cCost), sell: nv(cSell) });
+      out.push({ code: txt(cCode), description: desc || "Item", unit: txt(cUnit), quantity: nv(cQty) || 0, cost: nv(cCost), sell: nv(cSell), r: r });
     }
     return out;
+  }
+  // What one unit of a row is made of, by cost part: the priced items picked for it, or the
+  // sheet's own part columns (a column can carry a cost code in col.part). The parts always
+  // add up to the row's unit cost: a cost typed over by hand is shared out in proportion.
+  function sgRowParts(sheet, comp, r, unitCost) {
+    function sum(a) { return a.reduce(function (t, x) { return t + x.amount; }, 0); }
+    var items = (sheet.rows[r].items || []).map(function (it) { return { cost_code_id: it.c || null, product_id: it.p || null, name: it.n || null, quantity: Number(it.q) || 0, cost_rate: Number(it.cost) || 0, sale_rate: Number(it.sale) || 0, amount: (Number(it.q) || 0) * (Number(it.cost) || 0) }; });
+    var cols = [];
+    sheet.cols.forEach(function (col, c) { var v = comp.vals[r][c]; if (col.part && typeof v === "number" && v) cols.push({ cost_code_id: col.part, product_id: null, name: col.label || null, quantity: 1, cost_rate: null, sale_rate: null, amount: v }); });
+    var fits = function (a) { return a.length && Math.abs(sum(a) - unitCost) < 0.01; };
+    var use = fits(items) ? items : fits(cols) ? cols : (items.length ? items : cols), t = sum(use);
+    if (!use.length || !(t > 0) || !(unitCost > 0)) return [];
+    if (!fits(use)) use.forEach(function (x) { x.amount = x.amount * unitCost / t; });
+    return use;
+  }
+  // A column holding the width or the height of a window or door, found by its heading.
+  function sgSizeCol(sheet, letter) { for (var c = 0; c < sheet.cols.length; c++) if (!sheet.cols[c].key && new RegExp("^" + (letter === "w" ? "w(idth)?" : "h(eight)?") + "\\b", "i").test(String(sheet.cols[c].label || "").trim())) return c; return -1; }
+  // Put the picked items on a row: its parts, its unit cost and, unless the sheet works the
+  // margin out by formula, the margin that gives the items' sale prices.
+  function sgApplyItems(sheet, r, d) {
+    var row = sheet.rows[r], cells = row.cells;
+    function put(ci, v) { if (ci >= 0) cells[ci] = v == null ? "" : String(v); }
+    row.items = d.items; row.size = d.w || d.h ? { w: d.w || 0, h: d.h || 0 } : undefined;
+    if (d.code != null) { put(sgColByKey(sheet, "code"), d.code); put(sgColByKey(sheet, "desc"), d.desc); put(sgColByKey(sheet, "unit"), d.unit); put(sgColByKey(sheet, "qty"), sgNum(d.qty)); }
+    if (d.w) put(sgSizeCol(sheet, "w"), sgNum(d.w)); if (d.h) put(sgSizeCol(sheet, "h"), sgNum(d.h));
+    if (d.w && d.h) sheet.cols.forEach(function (col, c) { if (/^m2\b/i.test(col.label || "") && String(cells[c]).charAt(0) !== "=") put(c, sgNum(d.w * d.h)); });
+    var by = {}, cost = 0, sale = 0, mapped = true, pcols = {};
+    sheet.cols.forEach(function (col, c) { if (col.part) pcols[col.part] = c; });
+    d.items.forEach(function (it) { var a = it.q * it.cost; by[it.c || ""] = (by[it.c || ""] || 0) + a; cost += a; sale += it.q * it.sale; if (pcols[it.c] === undefined) mapped = false; });
+    Object.keys(pcols).forEach(function (k) { put(pcols[k], sgNum(mapped ? Math.round((by[k] || 0) * 1e4) / 1e4 : 0)); });
+    var cu = sgColByKey(sheet, "ucost"), cm = sgColByKey(sheet, "margin");
+    if (cu >= 0 && !(mapped && Object.keys(pcols).length && String(cells[cu]).charAt(0) === "=")) put(cu, sgNum(Math.round(cost * 1e4) / 1e4));
+    if (cm >= 0 && String(cells[cm]).charAt(0) !== "=" && cost > 0) put(cm, sgNum(Math.round((sale / cost - 1) * 1e6) / 1e4));
   }
   // ---- interactive grid renderer ----
   function renderSheetGrid(mount, sheet, opts) {
@@ -38542,7 +38725,7 @@
     function build() {
       comp = sgCompute(sheet); // always render from a compute that matches the current rows/cols
       var C = sheet.cols.length;
-      var colg = '<colgroup><col style="width:34px">' + sheet.cols.map(function (col) { return '<col style="width:' + (col.w || 90) + 'px">'; }).join("") + (ro ? "" : '<col style="width:26px">') + '</colgroup>';
+      var colg = '<colgroup><col style="width:' + (opts.onItems ? 58 : 34) + 'px">' + sheet.cols.map(function (col) { return '<col style="width:' + (col.w || 90) + 'px">'; }).join("") + (ro ? "" : '<col style="width:26px">') + '</colgroup>';
       var head = '<tr><th class="sg-cnr"></th>' + sheet.cols.map(function (col, c) {
         return '<th class="sg-h ' + (col.kind === "text" ? "" : "sg-hn") + '" data-c="' + c + '"><span class="sg-hl">' + sgColLetter(c) + '</span>' + (ro ? '<span class="sg-hlbl">' + esc(col.label) + '</span>' : '<input class="sg-hin" data-c="' + c + '" value="' + esc(col.label) + '"><button class="sg-kind" data-c="' + c + '" title="Column type">' + (col.kind === "money" ? "$" : col.kind === "num" ? "#" : "T") + '</button><button class="sg-cdel" data-c="' + c + '" title="Delete column">&times;</button>') + '</th>';
       }).join("") + (ro ? "" : '<th class="sg-addc"><button id="sg-addcol" title="Add column">+</button></th>') + '</tr>';
@@ -38555,12 +38738,12 @@
           if (ro || auto) return '<td class="' + cls + '" ' + pad + '>' + esc(disp(r, c)) + '</td>';
           return '<td class="' + cls + '" ' + pad + '><input class="sg-in" data-r="' + r + '" data-c="' + c + '" value="' + esc(disp(r, c)) + '"></td>';
         }).join("");
-        var gut = ro ? ('<td class="sg-gut">' + (r + 1) + '</td>') : ('<td class="sg-gut"><span class="sg-rn">' + (r + 1) + '</span><span class="sg-rt"><button data-act="out" data-r="' + r + '" title="Outdent">&#9666;</button><button data-act="in" data-r="' + r + '" title="Indent (nest)">&#9656;</button><button data-act="del" data-r="' + r + '" title="Delete row">&times;</button></span></td>');
+        var gut = ro ? ('<td class="sg-gut">' + (r + 1) + '</td>') : ('<td class="sg-gut"><span class="sg-rn"' + (row.items && row.items.length ? ' title="Built from priced items"><b>' + (r + 1) + '</b>*' : '>' + (r + 1)) + '</span><span class="sg-rt">' + (opts.onItems && !isG ? '<button data-act="items" data-r="' + r + '" title="Build this line from priced items">&#9776;</button>' : '') + '<button data-act="out" data-r="' + r + '" title="Outdent">&#9666;</button><button data-act="in" data-r="' + r + '" title="Indent (nest)">&#9656;</button><button data-act="del" data-r="' + r + '" title="Delete row">&times;</button></span></td>');
         return '<tr class="' + (isG ? "sg-grow" : "") + '">' + gut + tds + (ro ? "" : '<td class="sg-pad"></td>') + '</tr>';
       }).join("");
       var totRow = '<tr class="sg-foot"><td class="sg-gut"></td>' + sheet.cols.map(function (col, c) { if (c === 0) return '<td class="sg-tl">Total</td>'; if (col.kind !== "money") return '<td></td>'; var s = 0; for (var r = 0; r < sheet.rows.length; r++) if ((sheet.rows[r].lvl | 0) === 0) { var v = comp.vals[r][c]; if (typeof v === "number") s += v; } return '<td class="sg-tv">' + money(s) + '</td>'; }).join("") + (ro ? "" : '<td></td>') + '</tr>';
       var tbl = '<div class="sg-scroll"><table class="sg">' + colg + '<thead>' + head + '</thead><tbody>' + body + totRow + '</tbody></table></div>';
-      var tools = ro ? "" : '<div class="sg-tools"><button id="sg-addrow">+ Row</button><button id="sg-addsub">+ Sub-item</button><span class="sg-hint">Type <b>=</b> for a formula. Use <b>@D</b> for this row (e.g. <b>=@D*@E</b>) or <b>A1</b> style for any cell. Functions: SUM, AVG, MIN, MAX. Indent (&#9656;) to nest under the row above; parents total their children.</span></div>';
+      var tools = ro ? "" : '<div class="sg-tools"><button id="sg-addrow">+ Row</button><button id="sg-addsub">+ Sub-item</button>' + (opts.onItems ? '<button id="sg-additems">+ From priced items</button>' : '') + '<span class="sg-hint">Type <b>=</b> for a formula. Use <b>@D</b> for this row (e.g. <b>=@D*@E</b>) or <b>A1</b> style for any cell. Functions: SUM, AVG, MIN, MAX. Indent (&#9656;) to nest under the row above; parents total their children.</span></div>';
       mount.innerHTML = tbl + tools;
       wire();
     }
@@ -38594,11 +38777,13 @@
       var ac = mount.querySelector("#sg-addcol"); if (ac) ac.onclick = function () { sheet.cols.push({ label: "New", kind: "num", w: 90 }); sheet.rows.forEach(function (r) { r.cells.push(""); }); build(); recompute(); };
       var ar = mount.querySelector("#sg-addrow"); if (ar) ar.onclick = function () { var last = sheet.rows[sheet.rows.length - 1]; sheet.rows.push(blankRow(last ? (last.lvl | 0) : 0)); build(); recompute(); };
       var asb = mount.querySelector("#sg-addsub"); if (asb) asb.onclick = function () { var last = sheet.rows[sheet.rows.length - 1]; sheet.rows.push(blankRow(last ? (last.lvl | 0) + 1 : 0)); build(); recompute(); };
+      var ai = mount.querySelector("#sg-additems"); if (ai) ai.onclick = function () { opts.onItems(null); };
       refreshStatics();
     }
     function blankRow(lvl) {
       var cells = sheet.cols.map(function (col) {
-        if (col.key === "qty") return "1"; if (col.key === "ucost") return "0"; if (col.key === "cost") return "=@" + sgColLetter(sgColByKey(sheet, "qty")) + "*@" + sgColLetter(sgColByKey(sheet, "ucost"));
+        if (col.key === "qty") return "1"; if (col.part) return "0";
+        if (col.key === "ucost") { var ps = []; sheet.cols.forEach(function (x, i) { if (x.part) ps.push("@" + sgColLetter(i)); }); return ps.length ? "=" + ps.join("+") : "0"; } if (col.key === "cost") return "=@" + sgColLetter(sgColByKey(sheet, "qty")) + "*@" + sgColLetter(sgColByKey(sheet, "ucost"));
         if (col.key === "margin") return String(opts.defMargin != null ? opts.defMargin : 15);
         if (col.key === "sell") return "=@" + sgColLetter(sgColByKey(sheet, "cost")) + "*(1+@" + sgColLetter(sgColByKey(sheet, "margin")) + "/100)";
         if (col.key === "donepct") return "=@" + sgColLetter(sgColByKey(sheet, "prevpct")) + "+@" + sgColLetter(sgColByKey(sheet, "thispct"));
@@ -38610,6 +38795,7 @@
       return { lvl: lvl, cells: cells };
     }
     function rowAct(act, r) {
+      if (act === "items") { opts.onItems(r); return; }
       if (act === "del") { sheet.rows.splice(r, 1); if (!sheet.rows.length) sheet.rows.push(blankRow(0)); }
       else if (act === "in") { var prev = sheet.rows[r - 1]; var max = prev ? (prev.lvl | 0) + 1 : 0; sheet.rows[r].lvl = Math.min(max, (sheet.rows[r].lvl | 0) + 1); }
       else if (act === "out") { sheet.rows[r].lvl = Math.max(0, (sheet.rows[r].lvl | 0) - 1); }
@@ -38620,7 +38806,104 @@
     function onKey(e) { var inp = e.target; if (!inp.classList || !inp.classList.contains("sg-in")) return; if (e.key === "Enter") { e.preventDefault(); var r = +inp.dataset.r, c = +inp.dataset.c; var next = mount.querySelector('.sg-in[data-r="' + (r + 1) + '"][data-c="' + c + '"]'); inp.blur(); if (next) next.focus(); } }
     build();
     if (opts.onChange) opts.onChange(sheet, sgTotals(sheet, comp), comp);
-    return { getSheet: function () { return sheet; }, totals: function () { return sgTotals(sheet, sgCompute(sheet)); }, leafRows: function () { var cc = sgCompute(sheet); return sgLeafRows(sheet, cc); }, compute: function () { return sgCompute(sheet); } };
+    return { blankRow: blankRow, refresh: function () { build(); recompute(); }, getSheet: function () { return sheet; }, totals: function () { return sgTotals(sheet, sgCompute(sheet)); }, leafRows: function () { var cc = sgCompute(sheet); return sgLeafRows(sheet, cc); }, compute: function () { return sgCompute(sheet); } };
+  }
+
+  // ---- an estimate line from priced items ----
+  function costCodeName(c) { return c ? (c.name || c.code || "") : ""; }
+  // the column of the estimate a cost part is counted in
+  function costPartKind(code) { var k = String((code && code.category) || "").toLowerCase(); return !code || k.indexOf("material") >= 0 ? "material_cost" : k.indexOf("labour") >= 0 || k.indexOf("labor") >= 0 ? "labour_cost" : k.indexOf("subcontract") >= 0 ? "subcontract_cost" : "other_cost"; }
+  function costCodesOf(co) { return sb.from("cost_codes").select("id,code,name,category,sort,is_active").eq("company_id", co).order("sort").order("code").then(function (r) { if (r.error) throw r.error; return r.data || []; }); }
+  // How much of an item goes in one unit of the line. A line sold by area takes the item per m2.
+  function pricedQty(measured, uom, unit, w, h) {
+    var m = String(measured || "").toLowerCase(), u = function (x) { x = String(x || "").toLowerCase().trim(); return x === "sqm" || x === "m\u00b2" ? "m2" : x; };
+    var area = w * h, per = u(unit) === "m2" && area > 0 ? area : 1;
+    if (m === "area" && area > 0) return area / per;
+    if (m === "perimeter" && area > 0) return 2 * (w + h) / per;
+    if (m === "width" && w > 0) return w / per;
+    if (m === "piece" && u(unit) !== "m2") return 1;
+    return u(uom) && u(uom) === u(unit) ? 1 : 0;
+  }
+  async function openBidItems(grid, r, codes) {
+    var sheet = grid.getSheet(), isNew = r == null, row = isNew ? null : sheet.rows[r], co = S.company.id, res;
+    try {
+      res = await Promise.all([allRows(function () { return sb.from("products").select("id,name,default_code,uom,custom,cost_code_id,is_active,product_categories(name)").eq("company_id", co).eq("item_type", "priced").order("default_code").order("id"); }), pricedRates()]);
+    } catch (e) { toast("The priced items did not load: " + errMsg(e)); return; }
+    var all = res[0] || [], rates = res[1], byId = {}, cc = S.company.currency_code, codeBy = {};
+    codes.forEach(function (c) { codeBy[c.id] = c; }); all.forEach(function (p) { byId[p.id] = p; });
+    if (!all.length) { toast("No priced items yet. Add them under Estimation, Priced items."); return; }
+    var comp = grid.compute();
+    function at(key) { var c = sgColByKey(sheet, key); if (isNew || c < 0) return ""; var v = comp.vals[r][c]; return v == null ? "" : typeof v === "number" ? sgNum(v) : String(v); }
+    function size(l) { if (row && row.size && row.size[l]) return row.size[l]; var c = isNew ? -1 : sgSizeCol(sheet, l); return c >= 0 && typeof comp.vals[r][c] === "number" ? comp.vals[r][c] : ""; }
+    var items = row && row.items ? JSON.parse(JSON.stringify(row.items)) : [];
+    items.forEach(function (it) { it.typed = true; });
+    var had = !isNew && !items.length && Number(at("ucost")) > 0;
+    function n4(v) { return Math.round((Number(v) || 0) * 1e4) / 1e4; }
+    var groups = {}; all.forEach(function (p) { if (p.is_active) { var g = (p.product_categories && p.product_categories.name) || "Priced items"; (groups[g] = groups[g] || []).push(p); } });
+    var opts = '<option value="">Add a priced item...</option>' + Object.keys(groups).sort().map(function (g) { return '<optgroup label="' + esc(g) + '">' + groups[g].map(function (p) { var rt = rates[p.id]; return '<option value="' + p.id + '">' + esc(p.name + (p.uom ? " (" + (rt ? money(rt.cost_rate) + " / " : "") + p.uom + ")" : "")) + (rt && rt.to_check ? " - to check" : "") + '</option>'; }).join("") + '</optgroup>'; }).join("");
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="bi-h"><h3 id="bi-h">' + (isNew ? "New line from priced items" : "Line " + (r + 1) + " from priced items") + '</h3><div class="form">' +
+      '<div class="bi-top"><div><label for="bi-code">Code</label><input id="bi-code" value="' + esc(at("code")) + '" placeholder="W01"></div><div class="bi-w"><label for="bi-desc">Description</label><input id="bi-desc" value="' + esc(at("desc")) + '" placeholder="Fixed window"></div>' +
+      '<div><label for="bi-unit">Unit</label><input id="bi-unit" value="' + esc(at("unit") || "pcs") + '"></div><div><label for="bi-qty">Quantity</label><input id="bi-qty" type="number" min="0" step="any" value="' + esc(isNew ? "1" : at("qty")) + '"></div>' +
+      '<div><label for="bi-wd">Width (m)</label><input id="bi-wd" type="number" min="0" step="any" value="' + size("w") + '"></div><div><label for="bi-ht">Height (m)</label><input id="bi-ht" type="number" min="0" step="any" value="' + size("h") + '"></div></div>' +
+      '<div id="bi-list"></div>' +
+      '<div><label for="bi-add">Item</label><select id="bi-add">' + opts + '</select></div>' +
+      '<div id="bi-tot" class="o-tot"></div>' +
+      '</div><div class="foot"><button class="btn" id="bi-cancel">Cancel</button><button class="btn pri u-accent" id="bi-save">' + (isNew ? "Add line" : "Update line") + '</button></div></div>';
+    document.body.appendChild(m);
+    function q(x) { return m.querySelector(x); }
+    function v(x) { return parseFloat(q(x).value) || 0; }
+    function autoQty() { items.forEach(function (it) { if (!it.typed) { var p = byId[it.p] || {}; it.q = n4(pricedQty((p.custom || {}).measured_by, p.uom, q("#bi-unit").value, v("#bi-wd"), v("#bi-ht"))); } }); }
+    function stale(it) { var rt = rates[it.p]; return rt && (Math.abs(Number(rt.cost_rate) - it.cost) > 0.00005 || Math.abs(Number(rt.sale_rate) - it.sale) > 0.00005); }
+    function totals() {
+      var c = 0, sl = 0, by = {}, n = v("#bi-qty");
+      items.forEach(function (it) { c += it.q * it.cost; sl += it.q * it.sale; var k = costCodeName(codeBy[it.c]) || "No cost part"; by[k] = (by[k] || 0) + it.q * it.cost; });
+      items.forEach(function (it, i) { var td = q('[data-amt="' + i + '"]'); if (td) td.textContent = money(it.q * it.cost); var st = q('[data-st="' + i + '"]'); if (st) st.hidden = !stale(it); });
+      var tb = q("#bi-today"); if (tb) tb.hidden = !items.some(stale);
+      var cm = sgColByKey(sheet, "margin"), fx = !isNew && cm >= 0 && String(row.cells[cm]).charAt(0) === "=";
+      q("#bi-tot").innerHTML = '<div class="r"><span class="k">Cost of one unit</span><span>' + esc(cc) + " " + money(c) + '</span></div>' + Object.keys(by).map(function (k) { return '<div class="r"><span class="k">' + esc(k) + '</span><span>' + money(by[k]) + '</span></div>'; }).join("") +
+        (fx ? '<div class="r"><span class="k">Sale price</span><span>from the margin columns of this sheet</span></div>' : '<div class="r"><span class="k">Sale price of one unit</span><span>' + esc(cc) + " " + money(sl) + '</span></div><div class="r tt"><span class="k">Line total (sell)</span><span>' + esc(cc) + " " + money(sl * n) + '</span></div>');
+    }
+    function paint() {
+      q("#bi-list").innerHTML = items.length ? '<div class="o-rt-wrap"><table class="o-lines bi-t"><thead><tr><th>Item</th><th>Cost part</th><th class="num">Quantity per unit</th><th class="num">Cost</th><th class="num">Sale price</th><th class="num">Cost per unit</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>' + items.map(function (it, i) {
+        var p = byId[it.p] || {}, nm = p.name || it.n || "Item", rt = rates[it.p];
+        function inp(f, lbl) { return '<input data-f="' + f + '" data-i="' + i + '" type="number" min="0" step="any" value="' + it[f] + '" aria-label="' + esc(lbl + " of " + nm) + '">'; }
+        return '<tr><td>' + esc(nm) + (p.uom ? ' <span class="muted">per ' + esc(p.uom) + '</span>' : "") + (rt && rt.to_check ? " " + pricedCheckBadge(rt) : "") + (rt ? '<div class="muted" data-st="' + i + '" hidden>Today: ' + money(rt.cost_rate) + ' cost, ' + money(rt.sale_rate) + ' sale</div>' : "") + '</td><td>' + (esc(costCodeName(codeBy[it.c])) || '<span class="muted">None</span>') + '</td><td class="num">' + inp("q", "Quantity") + '</td><td class="num">' + inp("cost", "Cost") + '</td><td class="num">' + inp("sale", "Sale price") + '</td><td class="num" data-amt="' + i + '"></td><td><button class="bi-x" data-x="' + i + '" aria-label="Remove ' + esc(nm) + '">&times;</button></td></tr>';
+      }).join("") + '</tbody></table></div>' + '<button class="btn u-mt8" id="bi-today" hidden>Use today\'s prices</button>'
+        : '<div class="muted">' + (had ? "This line has a cost typed in the sheet. Items you add here replace it." : "Pick the items that make up one unit of this line. Their prices are copied into this bid and stay as they are when the price list changes.") + '</div>';
+      totals();
+    }
+    m.addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.dataset.f) { var it = items[+t.dataset.i]; it[t.dataset.f] = Math.max(0, parseFloat(t.value) || 0); if (t.dataset.f === "q") it.typed = true; totals(); return; }
+      if (t.id === "bi-wd" || t.id === "bi-ht" || t.id === "bi-unit") { autoQty(); paint(); } else if (t.id === "bi-qty") totals();
+    });
+    m.addEventListener("click", function (e) {
+      var x = e.target.closest("[data-x]"); if (x) { items.splice(+x.dataset.x, 1); paint(); q("#bi-add").focus(); return; }
+      if (e.target.id === "bi-today") { items.forEach(function (it) { if (stale(it)) { it.cost = Number(rates[it.p].cost_rate); it.sale = Number(rates[it.p].sale_rate); } }); paint(); }
+    });
+    q("#bi-add").onchange = function () {
+      var p = byId[this.value]; this.value = ""; if (!p) return; var rt = rates[p.id] || {};
+      items.push({ p: p.id, n: p.name, c: p.cost_code_id || null, q: 0, cost: Number(rt.cost_rate) || 0, sale: Number(rt.sale_rate) || 0 }); autoQty(); paint();
+      var f = q('[data-f="q"][data-i="' + (items.length - 1) + '"]'); if (f) { f.focus(); f.select(); }
+    };
+    q("#bi-cancel").onclick = function () { m.remove(); };
+    q("#bi-save").onclick = function () {
+      if (!q("#bi-desc").value.trim()) { toast("Describe the line"); q("#bi-desc").focus(); return; }
+      if (!items.length) { toast("Add at least one priced item"); q("#bi-add").focus(); return; }
+      var zero = items.filter(function (it) { return !(it.q > 0); })[0]; if (zero) { toast("Enter how much " + ((byId[zero.p] || {}).name || "of the item") + " goes in one unit"); return; }
+      var at2 = r;
+      if (isNew) {
+        // the untouched first row of a new sheet is used before a row is added
+        var last = sheet.rows[sheet.rows.length - 1], cd = sgColByKey(sheet, "desc"), cu = sgColByKey(sheet, "code"), cp = grid.compute();
+        var blank = last && !String(last.cells[cd] || "").trim() && !(cu >= 0 && String(last.cells[cu] || "").trim()) && !(last.items || []).length && !cp.grp[sheet.rows.length - 1] && !Number(cp.vals[sheet.rows.length - 1][sgColByKey(sheet, "ucost")]);
+        if (!blank) sheet.rows.push(grid.blankRow(last ? (last.lvl | 0) : 0));
+        at2 = sheet.rows.length - 1;
+      }
+      sgApplyItems(sheet, at2, { code: q("#bi-code").value.trim(), desc: q("#bi-desc").value.trim(), unit: q("#bi-unit").value.trim(), qty: v("#bi-qty"), w: v("#bi-wd"), h: v("#bi-ht"), items: items.map(function (it) { return { p: it.p, n: it.n, c: it.c, q: it.q, cost: it.cost, sale: it.sale }; }) });
+      m.remove(); grid.refresh();
+    };
+    paint(); q(isNew ? "#bi-code" : "#bi-add").focus();
   }
 
   async function renderTenderForm(id, stageId) {
@@ -38630,10 +38913,12 @@
     var t = id === "new" ? { status: "draft", tender_date: today(), margin_pct: 15 } : (await sb.from("tenders").select("*").eq("id", id).maybeSingle()).data || {};
     var lines = id === "new" ? [] : (await sb.from("tender_lines").select("*").eq("tender_id", id).order("sequence")).data || [];
     // costs live apart from the bid, for the people who may see them
-    var noCost = costsClosed(), costNotes = "";
+    var noCost = costsClosed(), costNotes = "", ccodes = [];
+    if (!noCost) { try { ccodes = await costCodesOf(S.company.id); } catch (e) { ccodes = null; } }
+    var codeBy = {}; (ccodes || []).forEach(function (c) { codeBy[c.id] = c; });
     if (!noCost && id !== "new") {
       var tcr = await Promise.all([sb.from("tender_costs").select("*").eq("tender_id", id).maybeSingle(), sb.from("tender_line_costs").select("*").eq("tender_id", id)]);
-      if (tcr[0].error || tcr[1].error) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty2"><div class="o-empty2-t">The costs of this tender did not load</div><div class="o-empty2-h">Nothing was changed. Check the connection and open it again.</div></div></div>'; return; }
+      if (tcr[0].error || tcr[1].error || !ccodes) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty2"><div class="o-empty2-t">The costs of this tender did not load</div><div class="o-empty2-h">Nothing was changed. Check the connection and open it again.</div></div></div>'; return; }
       var tcRow = tcr[0].data || {}, lcBy = {};
       t.cost_sheet = tcRow.cost_sheet; t.total_cost = tcRow.total_cost; t.margin_pct = tcRow.margin_pct; costNotes = tcRow.notes || "";
       (tcr[1].data || []).forEach(function (k) { lcBy[k.line_id] = k; });
@@ -38698,14 +38983,14 @@
     }
     document.getElementById("tn-discard").onclick = function () { go(parent.action); };
     var tfl = document.getElementById("tn-fromlead"); if (tfl) tfl.onclick = function () { renderLeadForm(srcLead.id); };
-    var sheet = noCost ? sgSellSheet(lines) : (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) ? t.cost_sheet : (lines.length ? sgFromTenderLines(lines, defMargin) : sgDefaultSheet("tender", defMargin));
+    var sheet = noCost ? sgSellSheet(lines) : (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) ? t.cost_sheet : (lines.length ? sgFromTenderLines(lines, defMargin) : sgPartSheet((ccodes || []).filter(function (c) { return c.is_active !== false; }), defMargin));
     function paintTot(tot) {
       var el = document.getElementById("tn-tot"); if (!el) return;
       var tc = Number(tot.cost || 0), ts = Number(tot.sell || 0);
       if (noCost) { el.innerHTML = '<div class="r tt"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(t.total_sell) + '</span></div>'; return; }
       el.innerHTML = '<div class="r"><span class="k">Total cost</span><span>' + S.company.currency_code + " " + money(tc) + '</span></div><div class="r"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(ts) + '</span></div><div class="r tt"><span class="k">Margin</span><span>' + S.company.currency_code + " " + money(ts - tc) + " (" + (ts ? ((ts - tc) / ts * 100).toFixed(1) : "0") + '%)</span></div>';
     }
-    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: locked || noCost, defMargin: defMargin, onChange: function (sh, tot) { paintTot(tot); } });
+    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: locked || noCost, defMargin: defMargin, onItems: locked || noCost ? null : function (r) { openBidItems(grid, r, ccodes || []); }, onChange: function (sh, tot) { paintTot(tot); } });
     async function persist() {
       var tot = grid.totals();
       var n = gv("tn-num") || (t.number || (await nextTenderNumber()));
@@ -38719,10 +39004,16 @@
       var cu = await sb.from("tender_costs").upsert({ tender_id: sid, company_id: S.company.id, cost_sheet: grid.getSheet(), total_cost: Number(tot.cost || 0), margin_pct: num(gv("tn-margin")), notes: gv("tn-cnotes") || null, updated_at: new Date().toISOString() }, { onConflict: "tender_id" });
       if (cu.error) { toast("Costs not saved: " + errMsg(cu.error)); return null; }
       if (id !== "new") await sb.from("tender_lines").delete().eq("tender_id", id);
-      var leaves = grid.leafRows();
+      var leaves = grid.leafRows(), shp = grid.getSheet(), cmp = grid.compute(), parts = [];
       if (leaves.length) {
-        var lns = leaves.map(function (l, i) { var q = Number(l.quantity || 0); return { company_id: S.company.id, tender_id: sid, sequence: (i + 1) * 10, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: q, material_cost: (q ? l.cost / q : l.cost), labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: (l.cost ? (l.sell - l.cost) / l.cost * 100 : 0), sell_rate: (q ? l.sell / q : l.sell), line_total: l.sell }; });
+        var lns = leaves.map(function (l, i) {
+          var q = Number(l.quantity || 0), uc = q ? l.cost / q : l.cost, lid = uuid4(), split = { material_cost: 0, labour_cost: 0, subcontract_cost: 0, other_cost: 0 }, ps = sgRowParts(shp, cmp, l.r, uc);
+          ps.forEach(function (x, j) { var k = codeBy[x.cost_code_id] || null; if (!k) x.cost_code_id = null; split[costPartKind(k)] += x.amount; parts.push(Object.assign({ company_id: S.company.id, tender_id: sid, line_id: lid, sequence: (j + 1) * 10 }, x)); });
+          if (!ps.length) split.material_cost = uc;
+          return Object.assign({ id: lid, company_id: S.company.id, tender_id: sid, sequence: (i + 1) * 10, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: q, margin_pct: (l.cost ? (l.sell - l.cost) / l.cost * 100 : 0), sell_rate: (q ? l.sell / q : l.sell), line_total: l.sell }, split);
+        });
         var lr = await sb.from("tender_lines").insert(lns); if (lr.error) { toast("Lines failed: " + errMsg(lr.error)); return null; }
+        for (var pi = 0; pi < parts.length; pi += 500) { var pr = await sb.from("tender_line_parts").insert(parts.slice(pi, pi + 500)); if (pr.error) { toast("The cost parts of the lines were not saved: " + errMsg(pr.error)); return null; } }
       }
       return sid;
     }

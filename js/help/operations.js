@@ -226,6 +226,7 @@ orbitScreenHelp({
     fields: [
       ["Product", "The stocked item issued. Only Storable and Consumable products are offered when you have any.", "required"],
       ["Project / site", "The project the material is consumed on. Its cost is charged there.", "required"],
+      ["Cost part", "What the material is counted under on the project. It follows the product unless you choose another. Shown when the company has cost codes.", "optional"],
       ["From location", "The stock location the material leaves. Shown when you have more than one internal location.", "optional"],
       ["Quantity", "How many units are issued. It must be above zero.", "required"],
       ["Unit", "The unit you typed the quantity in; converted to the stock unit when a conversion exists.", "optional"]

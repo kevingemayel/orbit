@@ -741,7 +741,7 @@ orbitScreenHelp({
     ],
     after: "Each log adds its installed quantity, hours and cost (hours times rate) to the job. When the job has a project and the cost is above zero, Orbit also posts a journal entry in the Miscellaneous (MISC) journal, debiting account 6400 and crediting account 4200, provided those accounts exist in your chart. The job's labour cost counts as actual cost in <b>Job Cost</b> (under Uncoded) and as Labour in <b>Project P&amp;L</b>, where the cost detail lists each job.",
     links: [
-      { name: "Job Cost", how: "Install labour on the project's jobs is part of actual cost, under Uncoded.", to: "proj.jobcost" },
+      { name: "Job Cost", how: "Install labour on the project's jobs is in Spent, on the first Labour cost code.", to: "proj.jobcost" },
       { name: "Project P&amp;L", how: "Install labour is counted as Labour, and the project's cost detail lists each job with its hours and cost.", to: "proj.pnl" },
       { name: "Snags", how: "Defects found while installing are tracked as snags.", to: "site.snags" },
       { name: "Site Diary", how: "The day's overall record of the site, alongside each job's logs.", to: "site.diary" },
@@ -2071,7 +2071,7 @@ orbitScreenHelp({
 
   "proj.jobcost": {
     title: "Job Cost",
-    what: "Job Cost answers whether a job is spending more than planned. For one project it sets, cost code by cost code, the <b>budget</b> against what is <b>committed</b> on purchase orders and what has <b>actually</b> been spent, and forecasts the final cost (EAC, estimate at completion). Across the top it shows the contract value, the forecast cost and the forecast margin, so an overrun shows while you can still act on it.",
+    what: "Job Cost answers whether a job is spending more than planned. For one project it sets, cost code by cost code, the <b>budget</b> against what is <b>ordered</b> and what is <b>spent</b>, and forecasts the final cost. Across the top it shows the contract value, the forecast cost and the forecast margin. A project with no budget is compared with its estimate instead, and the screen says so.",
     when: [
       "Weekly or monthly on every running job, to catch overspend early.",
       "Before placing a large order, to see how much of the budget is left.",
@@ -2079,48 +2079,52 @@ orbitScreenHelp({
       "From the Projects app, the Commercial &amp; cost menu item opens this screen."
     ],
     how: [
-      "Set up cost codes, give the project a cost budget with a code on each line, and put the project and the cost code on its purchase orders and bills. In this example the project has budget lines 100 Site labour 60,000.00 and 200 Materials 90,000.00, and a contract of 250,000.00.",
+      "Set up cost codes, tick the product types counted under each one, and give the project a cost budget. In this example the budget has 100 Site labour 60,000.00 and 200 Materials 90,000.00, and the contract is 250,000.00.",
       "Open <b>Contracting &rsaquo; Costs &rsaquo; Job Cost</b> and pick the project in the box at the top right.",
-      "A purchase order for 70,000.00 before tax, tagged to code 200, has been sent. On row <i>200 - Materials</i> you should see Committed 70,000.00.",
-      "A posted bill of 20,000.00 for a service, tagged to code 200, shows as Actual 20,000.00 on the same row, with % used 22%.",
-      "Read Forecast (EAC) on that row: 90,000.00, the larger of the budget or actual plus the part of the order not yet billed. Fcast var is 0.00.",
-      "Install labour of 5,000.00 logged on the project's install jobs shows on the <b>Uncoded</b> row as Actual 5,000.00 and Fcast var -5,000.00, in red.",
-      "Read the top: Contract value 250,000.00, Forecast cost (EAC) 155,000.00, Forecast margin 95,000.00 (38%).",
-      "If a new order would take a code's forecast above its budget, the Fcast var on that row turns red and the forecast margin falls."
+      "A purchase order for 70,000.00 of materials before tax is confirmed on the project. On row <i>200 - Materials</i> you should see Ordered 70,000.00.",
+      "A posted bill of 20,000.00 for a service counted under 200 shows as Spent 20,000.00 on the same row, with % spent 22%.",
+      "Read Forecast on that row: 90,000.00, the larger of the budget and what is spent plus still on order. Over budget is 0.00.",
+      "Install labour of 5,000.00 logged on the project's install jobs shows as Spent on the first cost code in the Labour category, here <i>100 - Site labour</i>.",
+      "Read the top: Contract value 250,000.00, Forecast cost 150,000.00, Forecast margin 100,000.00 (40%).",
+      "If a new order takes a row's forecast above its budget, Over budget on that row turns red and the forecast margin falls."
     ],
     fields: [
       ["Project", "The project to report on. Orbit remembers your last choice while you are signed in.", "required"],
-      ["Contract value", "The project's Contract Value.", "auto"],
-      ["Budget", "The project's cost budget lines, by their cost code.", "auto"],
-      ["Committed", "Purchase orders tagged to the project that are sent, confirmed or done, before tax, by the Cost Code on the order.", "auto"],
-      ["Actual", "Posted supplier bills tagged to the project, before tax, by the Cost Code on the bill, leaving out lines for stocked or consumable products; plus, on the Uncoded row, stock issued to the project at cost price and install labour.", "auto"],
-      ["Forecast (EAC)", "The larger of the budget, or actual plus whatever is committed beyond actual.", "auto"],
-      ["Fcast var", "Budget minus forecast. Red when negative, meaning a forecast overrun.", "auto"],
-      ["% used", "Actual as a percentage of budget.", "auto"],
+      ["Contract value", "The project's Contract Value, or Not set.", "auto"],
+      ["Budget, or Estimate", "The project's cost budget lines by their cost code. With no budget, the estimate of the tender it came from.", "auto"],
+      ["Ordered", "Purchase orders on the project that are sent, confirmed or done, before tax.", "auto"],
+      ["Spent", "Posted supplier bills on the project before tax, leaving out stocked and consumable products; stock issued to the project at cost price; and install labour.", "auto"],
+      ["Which row a cost lands on", "The first that is set: the cost part of the line itself, the Cost Code of its order or bill, the cost part of its product, the cost code of its product type. With none of them it is on Uncoded.", "auto"],
+      ["Forecast", "The larger of the budget, and what is spent plus whatever is ordered beyond it.", "auto"],
+      ["Over budget", "Forecast minus budget. Red when above zero.", "auto"],
+      ["% spent", "Spent as a percentage of the budget.", "auto"],
       ["Forecast margin", "Contract value minus the total forecast cost, with its percentage of the contract.", "auto"]
     ],
     buttons: [
       ["Project box", "Switches the report to another project."]
     ],
-    after: "Job Cost only reads. It changes nothing and posts nothing. Its Actual total is built the same way as the Actual cost in Project P&amp;L.",
+    after: "Job Cost only reads. It changes nothing and posts nothing. Amounts in another currency are converted with your latest exchange rate.",
     links: [
-      { name: "Cost Codes", how: "The buckets the report is grouped by.", to: "cost.codes" },
+      { name: "Estimate vs real cost", how: "The same comparison with the estimate, for every project at once.", to: "est.compare" },
+      { name: "Cost Codes", how: "The rows of the report, and the product types counted under each.", to: "cost.codes" },
       { name: "Projects", how: "The project's cost budget (Cost budget button) is the Budget column.", to: "proj.list" },
-      { name: "Purchase Orders", how: "Orders tagged to the project and a cost code are the Committed column.", to: "po.list" },
-      { name: "Bills", how: "Posted bills tagged to the project and a cost code are the Actual column.", to: "inv.in" },
-      { name: "Material Issues", how: "Stock issued to the project is actual cost on the Uncoded row.", to: "inv.issues" },
-      { name: "Install Jobs", how: "Install labour on the project is actual cost on the Uncoded row.", to: "inst.jobs" },
-      { name: "Project P&amp;L", how: "The same actual cost, with certified revenue and category warnings, for every project.", to: "proj.pnl" }
+      { name: "Purchase Orders", how: "Orders on the project are the Ordered column. Cost parts on an order moves a line to another row.", to: "po.list" },
+      { name: "Bills", how: "Posted bills on the project are in Spent.", to: "inv.in" },
+      { name: "Material Issues", how: "Stock issued to the project is in Spent.", to: "inv.issues" },
+      { name: "Install Jobs", how: "Install labour on the project is in Spent, on the labour row.", to: "inst.jobs" },
+      { name: "Project P&amp;L", how: "Actual cost with certified revenue and category warnings, for every project.", to: "proj.pnl" }
     ],
     mistakes: [
-      ["No budget or costs yet. Add a cost budget, then raise POs / bills against this project.", "The project has no budget lines, orders or posted bills yet."],
-      ["Everything sits on the Uncoded row", "The budget lines, orders or bills have no cost code. Choose the cost code on the order or bill itself, not only on its lines."],
-      ["A bill does not show in Actual", "It is not posted, is not tagged to the project, or every line is for a stocked product (that cost counts when the stock is issued to the project)."],
+      ["No estimate, budget or cost on this project yet.", "The project has no estimate, budget lines, orders or posted bills yet."],
+      ["Costs sit on the Uncoded row", "Their products have no cost part. Open Cost Codes and add the product type to a code, or use Cost parts on the order."],
+      ["A bill does not show in Spent", "It is not posted, is not on the project, or every line is for a stocked product (that cost counts when the stock is issued to the project)."],
+      ["Amounts in EUR are left out", "There is no exchange rate for that currency. Add one in Accounting, Exchange Rates."],
+      ["Labour shows Not recorded", "No labour was logged on the project's install jobs, so the forecast keeps the labour that was planned."],
       ["The screen says there are no projects yet", "Create a project first."]
     ],
     tips: [
-      "Committed includes orders already billed; the forecast only adds the part of an order that has not yet reached Actual, so nothing is counted twice.",
-      "Give every budget line a cost code. A budget with no codes can only be compared on the Uncoded row."
+      "Give every budget line a cost code. A budget with no codes can only be compared on the Uncoded row.",
+      "A forecast never goes below the plan: a saving is only certain once that part of the job is finished."
     ]
   },
 
@@ -2189,8 +2193,9 @@ orbitScreenHelp({
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the code in the list.",
       "Add <i>200</i> Materials <i>Aluminium and glass</i> (Sort 20), <i>300</i> Subcontract <i>Installation subcontract</i> (Sort 30) and <i>400</i> Plant &amp; Equipment <i>Crane and access</i> (Sort 40).",
       "Use <span class='man-key'>Group By</span> &rsaquo; <b>Category</b> to check the set.",
+      "Open <i>200</i> again and, under <b>Product types counted here</b>, choose <i>Glass</i> and <i>Aluminium</i>, then save. Everything bought or issued of those types now falls under 200.",
       "On a project, open <b>Cost budget</b> and choose <i>200 - Aluminium and glass</i> on the materials line.",
-      "Choose the same code on the project's purchase orders and bills. In Job Cost you should see a row <i>200 - Aluminium and glass</i> with its budget, committed and actual."
+      "Choose the same code on the project's purchase orders and bills. In Job Cost you should see a row <i>200 - Aluminium and glass</i> with its budget, what was ordered and what was spent."
     ],
     fields: [
       ["Code", "The short code, for example 100. No two codes in the company can be the same, whatever the capitals.", "required"],
@@ -2198,6 +2203,7 @@ orbitScreenHelp({
       ["Name", "What the code covers, for example Site labour. Job Cost shows it after the code.", "optional"],
       ["Sort", "The order of the codes in the list, in pickers and in Job Cost. It starts at 10.", "optional"],
       ["Active", "Active or Inactive. Only active codes are offered on cost budget lines.", "optional"],
+      ["Product types counted here", "The product types whose purchases and stock issues fall under this code, such as Glass or Sealants. A type inside another follows it unless it is added to a code of its own. This is what lets Job Cost sort a project's costs with nothing to fill in on each order.", "optional"],
       ["Status (list column)", "Active or Inactive.", "auto"]
     ],
     buttons: [
@@ -2214,12 +2220,14 @@ orbitScreenHelp({
     links: [
       { name: "Job Cost", how: "Budget, committed and actual cost for a project, row by cost code.", to: "proj.jobcost" },
       { name: "Projects", how: "Choose a cost code on each line of a project's cost budget.", to: "proj.list" },
+      { name: "Priced items", how: "Each priced item carries a cost code, so a bid is split the same way as the project.", to: "est.items" },
       { name: "Purchase Orders", how: "A cost code on an order puts its value in Committed on that row.", to: "po.list" },
       { name: "Bills", how: "A cost code on a posted bill puts its cost in Actual on that row.", to: "inv.in" },
       { name: "Data import", how: "Cost codes can be loaded from a CSV file with Code, Name and Category.", to: "settings.import" }
     ],
     mistakes: [
       ["Enter a code", "Code is empty."],
+      ["The code is saved, but its product types were not: your role cannot change product types", "Changing product types needs Inventory, Purchase or Sales on your role. Ask somebody who manages products to add them."],
       ["That already exists - a record with the same code or number is already saved.", "Another cost code already uses this code, perhaps in different capitals. Use a different code."],
       ["Costs moved to Uncoded after a clean-up", "A code in use was deleted, which removed it from the lines that carried it. Make codes Inactive instead of deleting them."]
     ],

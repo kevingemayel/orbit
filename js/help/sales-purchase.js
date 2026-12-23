@@ -231,7 +231,7 @@ orbitScreenHelp({
     fields: [
       ["Vendor", "The supplier you are ordering from. Only contacts marked as a vendor appear. The list has no empty choice, so an order started from a take-off or a blanket shows the first supplier until you change it.", "required"],
       ["Project", "The job the purchase is for, so the order counts as committed cost for that project. It is listed as its code and name, for example <i>BTW · Beirut Tower</i>, but the printed order shows only the code, so the supplier can follow up by code without seeing the project's real name. <span class='man-key'>+ New</span> opens a <b>New project</b> box for its name and code, suggested from the name. The project is copied onto the bill.", "optional"],
-      ["Cost Code", "The budget bucket for job costing, such as materials or subcontract. It is set once for the whole order, not per line.", "optional"],
+      ["Cost Code", "The budget bucket for job costing, such as materials or subcontract. It is set for the whole order. Leave it empty to let each line follow its product, or use <b>Cost parts</b> on the confirmed order to choose line by line.", "optional"],
       ["Currency", "Always the company currency on this screen.", "auto"],
       ["Order Date", "The date the order is placed. It starts as today.", "auto"],
       ["Expected delivery", "The date the supplier promised the goods. Vendor Scorecards count an order as on time when it is fully received by this date, and as late while it is still open after it. On a blanket agreement (a BPO number) the same field is called <b>Valid until</b>.", "optional"],
@@ -262,6 +262,7 @@ orbitScreenHelp({
       ["+size", "Adds another line for the same item right below, so you can order a second size of it."],
       ["Receive goods", "On a confirmed order not yet fully received. Opens the Goods Receipt page with every line that still has something to receive."],
       ["Create Bill", "On a confirmed order not yet fully billed. Creates a draft vendor bill dated today, due in 30 days, and opens it. A stocked product line is billed for what was received and not billed yet; a service or description line for what was ordered and not billed yet. Each line's Billed quantity goes up by what the bill took. When goods are still to arrive you see <i>Bill created (draft) for what was received and not billed yet</i>, and Create Bill stays on the order for the rest."],
+      ["Cost parts", "On a confirmed order, when the company has cost codes. Shows what each line is counted under when the project is compared with its budget or estimate, and lets you change it. No amount changes, and bills made later from the order keep the choice."],
       ["Edit", "Shown on a confirmed order to people who can manage Purchase. Opens its lines and details for changes. A line already received or billed cannot go below that quantity, change product or be removed, and receipts and bills already made are not changed. A higher total goes through the approval rules first. <b>Save changes</b> keeps the order confirmed with its received and billed quantities, and the version before is kept under <i>Edited after confirming</i>; <b>Cancel</b> leaves it as it was."],
       ["Receipts", "The counter at the top of an order that has been received. Opens its receipt, or lets you pick one when there are several. A receipt with the wrong quantity is corrected there, with Edit."],
       ["&#171; &#8249; &#8250; &#187;", "Four buttons beside the title when you opened the order from the list. Step to the first, previous, next or last order in the list's order without going back to it. Alt with the left or right arrow key steps one at a time, Alt+Home and Alt+End jump to the two ends, and <i>3 of 40</i> shows where you are."],
@@ -1236,7 +1237,7 @@ orbitScreenHelp({
       ["Item name", "What you sell, as you would write it in an offer.", "required"],
       ["Code", "A short code of your own. Two priced items cannot share one.", "optional"],
       ["Category", "A group such as Systems or Labour. It is kept under <b>Priced items</b>, apart from product categories.", "optional"],
-      ["Cost part", "Which part of the cost it belongs to: material, labour, other.", "optional"],
+      ["Cost part", "Which part of the cost it is counted under, in the bid and on the project. A list of your cost codes, or free text while you have none.", "optional"],
       ["Unit", "What one price covers: m2, m, pcs, day.", "required"],
       ["Measured by", "How the quantity is taken off: area, perimeter, piece.", "optional"],
       ["Active", "Untick it to stop using the item. Its history stays.", "optional"],
@@ -1246,6 +1247,7 @@ orbitScreenHelp({
       ["Lowest cost and Highest cost", "The range seen in your bids, to judge a new price against.", "optional"],
       ["To check", "Ticked when the price needs confirming before anyone relies on it. The list has a filter for these.", "optional"],
       ["Note", "Where the price came from.", "optional"],
+      ["Used in bids", "The bids that picked this item, with the cost and sale price used in each. A bid keeps its own prices when the item changes.", "auto"],
       ["Bids and Last priced (list)", "How many bids used it and when, if that was loaded with the item.", "auto"]
     ],
     buttons: [
@@ -1255,7 +1257,8 @@ orbitScreenHelp({
     after: "The item can be picked on quotations and customer invoices. It does not appear in purchase orders, requests for quotation, stock, production or menu lists. In Products it carries a <b>Priced item</b> mark.",
     links: [
       { name: "Who sees costs", how: "Once people are ticked there, only they see the cost and the sale price of these items.", to: "est.costs" },
-      { name: "Tenders", how: "Where the rates are used to build a bid.", to: "est.list" },
+      { name: "Tenders", how: "From priced items on a bid builds a line out of them.", to: "est.list" },
+      { name: "Cost Codes", how: "The list the cost part is chosen from.", to: "cost.codes" },
       { name: "Products", how: "The goods you buy, stock and sell.", to: "products" }
     ],
     mistakes: [
@@ -1266,6 +1269,53 @@ orbitScreenHelp({
     ],
     tips: [
       "Give a price a <b>Note</b> such as the bid or supplier offer it came from. A year later it tells you whether to trust it."
+    ]
+  },
+
+  "est.compare": {
+    title: "Estimate vs real cost",
+    what: "Shows for <b>every project</b> what it was estimated to cost, what has been ordered and spent, and where it is heading. Open a project to see it <b>part by part</b>: materials, labour and your other cost codes. It is how you learn whether your rates were right before you price the next job.",
+    when: [
+      "A project is running and you want to know whether it stays inside its estimate.",
+      "A project is finished and you want to see which part was priced too low.",
+      "You are about to price a similar job."
+    ],
+    how: [
+      "Open <b>Estimation &rsaquo; Estimate vs real cost</b>. You should see one row per project that has an estimate, a budget or a cost.",
+      "Take a kitchen refit estimated at 10,000: joinery 7,000 and labour 3,000. Orders of 7,600 for joinery show in <b>Ordered</b>.",
+      "Read the row: Estimate 10,000.00, Ordered 7,600.00, Forecast 10,600.00, Over estimate 600.00 in red.",
+      "Click the project. The joinery row shows the 600 over, and the labour row shows <i>Not recorded</i> until labour is logged.",
+      "Click the tender under the project's name to see how the line was priced."
+    ],
+    fields: [
+      ["Estimate", "The cost of the tender the project came from. <i>budget</i> beside it means there is no estimate, so the project's cost budget is used.", "auto"],
+      ["Ordered", "Purchase orders on the project that are sent, confirmed or done, before tax.", "auto"],
+      ["Spent", "Posted bills for services, material issued from the store at cost price, and install labour.", "auto"],
+      ["% spent", "Spent as a percentage of the estimate.", "auto"],
+      ["Forecast", "Part by part, the larger of the estimate, and what is spent plus still on order.", "auto"],
+      ["Over estimate", "Forecast minus estimate. Red when above zero.", "auto"],
+      ["Contract value and Forecast margin (project)", "What the client pays, and what is left after the forecast cost.", "auto"]
+    ],
+    buttons: [
+      ["Filters", "<i>With orders or costs</i>, <i>Over estimate</i> and <i>No estimate</i>."],
+      ["Tender number (project)", "Opens the bid the estimate comes from."]
+    ],
+    after: "This screen only reads. Nothing is changed or posted. When a company keeps its costs to named people, only they can open it.",
+    links: [
+      { name: "Tenders", how: "Where the estimate is made. Mark Won links it to its project.", to: "est.list" },
+      { name: "Cost Codes", how: "The parts, and which product types fall under each.", to: "cost.codes" },
+      { name: "Purchase Orders", how: "Put the project on the order. Cost parts moves a line to another part.", to: "po.list" },
+      { name: "Material Issues", how: "Stock is charged to the project when it leaves the store.", to: "inv.issues" },
+      { name: "Who sees costs", how: "The people who can open this screen.", to: "est.costs" }
+    ],
+    mistakes: [
+      ["A project is missing", "It has no estimate, budget, order or cost yet, or its orders do not carry the project."],
+      ["Spent is far below Ordered", "Stocked material counts as spent when it is issued to the project, not when its bill arrives. Issue it from the store."],
+      ["Amounts in EUR are left out", "There is no exchange rate for that currency. Add one in Accounting, Exchange Rates."],
+      ["Costs sit on Uncoded", "Their products have no cost part. Add the product type to a cost code in Cost Codes."]
+    ],
+    tips: [
+      "The forecast never goes below the estimate: a saving is only certain once that part of the job is finished."
     ]
   },
 
@@ -1285,6 +1335,7 @@ orbitScreenHelp({
       "In the grid's first row type <i>R1</i> in Code, <i>Strip existing roof</i> in Description, m2 in Unit, 1,500 in Qty and 6.00 in Unit cost. You should see Cost 9,000.00 and Sell 10,080.00.",
       "Click <span class='man-key'>+ Row</span> and add <i>Insulated panels, supply and fix</i>: 1,500 m2 at 38.00. Cost shows 57,000.00.",
       "To break a row down, add a row under it and click the indent arrow in its row number cell. The parent row then totals its children.",
+      "To price a line from your own rates instead, click <span class='man-key'>+ From priced items</span>. Type the code, description, quantity, width and height, then pick each item: its quantity per unit fills in from the size, and its price is copied into the bid. <b>Add line</b> puts the line in the grid with its cost and margin.",
       "Read the totals under the grid: Total cost 66,000.00, Total value (sell) 73,920.00, Margin 7,920.00 (10.7%).",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
       "Once sent, click <span class='man-key'>Mark Submitted</span>, or click a stage in the bar at the top. The stage moves to <b>Submitted</b>.",
@@ -1300,6 +1351,8 @@ orbitScreenHelp({
       ["Valid until", "How long the bid price holds. It prints on the estimate.", "optional"],
       ["Code, Description, Unit (grid)", "The item's code, what it is and its unit.", "optional"],
       ["Qty and Unit cost (grid)", "How many and what one costs you.", "optional"],
+      ["Cost part columns (grid)", "A new tender has one unit cost column per cost code when the company has six or fewer, such as Glass / unit. Unit cost adds them up, and the project is later compared part by part.", "optional"],
+      ["Items of a line", "Each item's quantity in one unit of the line, its cost and its sale price as used in this bid. Changing a price here changes this bid only. When the price list has moved, today's price is shown and <b>Use today's prices</b> takes it.", "optional"],
       ["Cost (grid)", "Qty times Unit cost, as a formula you can change.", "auto"],
       ["Margin % (grid)", "The row's margin, starting from the default.", "optional"],
       ["Sell (grid)", "Cost plus the margin, as a formula you can change.", "auto"],
@@ -1333,15 +1386,18 @@ orbitScreenHelp({
       ["+ Add a revision sent outside the Inbox", "Adds the next revision number dated today, for an offer sent by WhatsApp, by hand or from a mailbox Orbit does not read. Type its amount on the new row."],
       ["Remove (revision)", "Only on a revision added by hand. Deletes that row."],
       ["Email (revision)", "Opens the email the revision was sent in."],
+      ["+ From priced items", "Builds a new line from your priced items. The list button in a row number cell does the same for an existing line, and a star beside the row number marks a line built this way."],
       ["+ Row and + Sub-item", "Add a row at the same level as the last row, or one level in under it."],
       ["Row arrows and &times;", "In a row number cell: move the row out a level, in a level, or delete it."],
       ["Column buttons", "In a column header: rename it, switch it between text (T), number (#) and money ($), delete it, or add a column with +."]
     ],
-    after: "A tender posts nothing. Mark Won creates a project named after the tender, with the tender number as its code, the client, and the total sell as its contract value. It adds a cost budget line <i>Estimate cost</i> for the total cost, and a schedule of values with one line per grid row that has no children, at its sell amount. The tender is then locked.",
+    after: "A tender posts nothing. Mark Won creates a project named after the tender, with the tender number as its code, the client, and the total sell as its contract value. It adds one cost budget line per cost part, or a single <i>Estimate cost</i> line when the bid is not split, and a schedule of values with one line per grid row that has no children, at its sell amount. The tender is then locked.",
     links: [
       { name: "Projects", how: "Mark Won creates the project there, with its budget and schedule of values.", to: "proj.list" },
       { name: "Customers", how: "The client on the tender becomes the project's customer.", to: "cust" },
       { name: "Leads", how: "Create Tender on a lead starts a tender linked back to it.", to: "crm.leads" },
+      { name: "Priced items", how: "The rates a line can be built from.", to: "est.items" },
+      { name: "Estimate vs real cost", how: "Every estimate beside what its project ordered and spent.", to: "est.compare" },
       { name: "Job Cost", how: "The project's cost budget from the tender is compared with actual cost there.", to: "proj.jobcost" },
       { name: "Quotations", how: "For a simple priced offer of products or services, use a quotation.", to: "so.list" }
     ],
