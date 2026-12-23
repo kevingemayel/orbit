@@ -123,6 +123,8 @@ const MUTATIONS = {
     s => s.replace("wireAttach(attEnt);", ""),
   "an openings list keeps a mark used on several floors":
     s => s.replace("return [r.floor, r.apartment, r.label || r.code]", "return [r.label || r.code]").replace("listed[k]--; already++;", "already++;"),
+  "logging out on one device leaves the others signed in":
+    s => s.replace('signOut({ scope: "local" })', "signOut()"),
   "no em dash": s => s.replace("Fabrication", "Fabri—cation"),
 };
 
