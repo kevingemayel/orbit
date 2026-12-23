@@ -165,7 +165,7 @@
 
         html += '</div></main>';
         app.innerHTML = html;
-        document.getElementById("signout").onclick = async function(){ await sb.auth.signOut(); location.href = window.location.origin + "/portal"; };
+        document.getElementById("signout").onclick = async function(){ await sb.auth.signOut({ scope: "local" }); location.href = window.location.origin + "/portal"; };
         if(isResident) wireProperty(prop);
       }
 
@@ -321,7 +321,7 @@
         if(ctxRes.error){ app.innerHTML = '<div class="center">Could not load the portal. Please try again later.</div>'; return; }
         if(!ctx){
           app.innerHTML = '<div class="signin"><h1>No portal access</h1><p>This account (' + esc(sess.user.email) + ') is not linked to a Space Work portal. Please contact your project manager to be invited.</p><button class="btn" id="so">Sign out</button></div>';
-          document.getElementById("so").onclick = async function(){ await sb.auth.signOut(); location.href = window.location.origin + "/portal"; };
+          document.getElementById("so").onclick = async function(){ await sb.auth.signOut({ scope: "local" }); location.href = window.location.origin + "/portal"; };
           return;
         }
         renderPortal(ctx);

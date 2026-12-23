@@ -939,6 +939,17 @@
         return ok("each row is one opening, with its own QR code, and a second load adds nothing");
       } },
 
+    { name: "logging out on one device leaves the others signed in",
+      why: "The auth library signs a person out everywhere unless told otherwise. A log out on the office PC threw the same person out on their phone, which read as Orbit forgetting them every few days.",
+      run: function (src) {
+        var calls = src.match(/auth\.signOut\([^)]*\)/g) || [];
+        var bare = calls.filter(function (c) { return !/scope: "(local|global)"/.test(c); });
+        if (bare.length) return bad("a sign-out with no scope ends every device's session: " + bare.join(", "));
+        if (!/async function signOut\(\) \{[^\n]*signOut\(\{ scope: "local" \}\)/.test(src)) return bad("Log out must end this device's session only");
+        if (calls.filter(function (c) { return /global/.test(c); }).length !== 1) return bad("only Log out of all devices may end every session");
+        return ok("Log out is this device only; all devices is its own menu entry");
+      } },
+
     { name: "no em dash",
       why: "A standing house rule for all Orbit copy.",
       run: function (src, css, help) {
