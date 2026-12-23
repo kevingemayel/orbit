@@ -2331,7 +2331,7 @@
         { label: "Talent", items: [["Skills", "hr.skills"], ["Employee Skills", "hr.empskills"], ["Certifications", "hr.certs"], ["Onboarding", "hr.onboard"], ["Appraisals", "hr.appraisals"]] },
         { label: "Planning", items: [["Planning", "hr.planning"], ["Shift Templates", "hr.shifttmpl"], ["Availability", "hr.avail"]] },
         { label: "Planning", items: [["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
-        { label: "Attendances", items: [["Attendances", "hr.att"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"]] },
+        { label: "Attendances", items: [["Attendances", "hr.att"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"], ["Time clock", "hr.clock"]] },
         { label: "Time Off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
         { label: "Payroll", items: [["Payslip Runs", "hr.runs"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
         { label: "Expenses", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] }
@@ -2434,7 +2434,7 @@
     "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
-    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
+    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
     "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "rec.forms": "recruitment", "kb.articles": "knowledge",
@@ -5681,6 +5681,7 @@
       case "hr.eos": return renderEOS();
       case "hr.payconsol": return renderPayrollConsolidation();
       case "hr.shifts": return renderList(cfgShifts());
+      case "hr.clock": return renderTimeClock();
       case "hr.avail": return renderList(cfgPeopleAvailability());
       case "hr.swaps": return renderList(cfgShiftSwaps());
       case "rst.bookings": return renderList(cfgTrainingBookings());
@@ -13712,6 +13713,7 @@
       '<div><label for="co-ccys">Currencies used</label>' + fhint("Currencies used", "The currencies offered on bills, invoices, vouchers and statements, for example USD, LBP, EUR. Leave empty to offer every currency.") + '<input id="co-ccys" value="' + esc((c.allowed_currencies || []).join(", ")) + '" placeholder="All currencies"></div>' +
       '<div class="row2"><div><label>Country</label><select id="co-country">' + countryOpts + '</select></div><div><label>Parent company</label>' + fhint("Parent company", "Link this company under another one to model a group (holding and subsidiaries). It keeps its own separate books.") + '<select id="co-parent">' + parentOpts + '</select></div></div>' +
       (id ? stockGlHTML(c, coAccs) : "") +
+      (id && c.employee_no_from ? '<div class="row2"><div><label for="co-empno">New employee numbers</label>' + fhint("__coempno", "The next number after the highest one used. Follow the ledger when your accountant gives each person an auxiliary number under Salaries payable: a new employee then gets the next auxiliary number, and the auxiliary is created with it.") + '<select id="co-empno"><option value="own">Their own list</option><option value="aux"' + (c.employee_no_from === "aux" ? " selected" : "") + '>The auxiliary number in the ledger</option></select></div><div><label for="co-emppre">Starts with</label>' + fhint("__coemppre", "Letters in front of the number, such as EMP-. Leave empty for a plain number. Not used when numbers follow the ledger.") + '<input id="co-emppre" value="' + esc(c.employee_no_prefix || "") + '"></div></div>' : "") +
       (id ? '<div><label>Company logo & documents</label>' + attachBlockHTML("company", id, { slot: true, fit: true, accept: "image/*,application/pdf" }) + '</div>' : '<div class="muted u-fs12">You can add a logo after the company is created.</div>') +
       '</div><div class="foot">' + (id ? '<button class="btn" id="co-del" style="margin-right:auto;color:var(--bad-t)">Delete</button>' : '') + '<button class="btn" id="co-cancel">Cancel</button><button class="btn pri u-app" id="co-save">' + (id ? "Save" : "Create company") + '</button></div></div>';
     document.body.appendChild(m);
@@ -13761,6 +13763,11 @@
       var ccysIn = (gv("co-ccys") || "").toUpperCase().split(/[\s,;]+/).filter(function (x) { return /^[A-Z]{3}$/.test(x); });
       row.allowed_currencies = ccysIn.length ? ccysIn.filter(function (v, i, a) { return a.indexOf(v) === i; }) : null;
       STOCK_GL.concat(POST_GL).forEach(function (g) { var el = document.getElementById("co-" + g[0]); if (el && !el.value && c[g[0]] && !el.querySelector('option[value="' + c[g[0]] + '"]')) return; /* an account the list could not show is kept, not wiped */  if (el) row[g[0]] = el.value || null; });
+      var enf = document.getElementById("co-empno");
+      if (enf) {
+        if (enf.value === "aux" && !row.salary_payable_account_id) { toast("Choose the Salaries payable account first: employee numbers come from its auxiliaries."); return; }
+        row.employee_no_from = enf.value; row.employee_no_prefix = gv("co-emppre");
+      }
       if (id) {
         var up = await sb.from("companies").update(row).eq("id", id); if (up.error) { toast("Could not save: " + errMsg(up.error)); return; }
         if (S.company && S.company.id === id) { Object.assign(S.company, row); INVACC = null; }
@@ -27571,14 +27578,6 @@
   }
 
   // ============================ EMPLOYEES / HR ============================
-  // Best-effort sequential staff code on a new employee. Silently no-ops until the
-  // employee_no column exists (added by 91-finalize.sql), so it never blocks a save.
-  async function assignEmployeeNo(id) {
-    try {
-      var cnt = (await sb.from("hr_employees").select("id", { count: "exact", head: true }).eq("company_id", S.company.id)).count || 0;
-      await sb.from("hr_employees").update({ employee_no: "EMP-" + String(cnt).padStart(4, "0") }).eq("id", id);
-    } catch (_e) { }
-  }
   function cfgEmployees() {
     return {
       title: "Employees", pageSize: 80, editTable: "hr_employees", archiveField: "is_active",
@@ -27591,8 +27590,9 @@
           await attachThumbs(rows, "employee"); return rows;
         });
       },
-      searchText: function (e) { return [e.name, e.first_name, e.last_name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
+      searchText: function (e) { return [e.employee_no, e.name, e.first_name, e.last_name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
       columns: [
+        { label: "Number", get: function (e) { return '<span class="muted">' + esc(e.employee_no || "") + '</span>'; } },
         { label: "Name", edit: { field: "name", type: "text" }, get: function (e) { return '<b>' + esc(e.name) + '</b>'; } },
         { label: "Job Position", get: function (e) { return esc(e.hr_jobs ? e.hr_jobs.name : ""); } },
         { label: "Department", get: function (e) { return esc(e.hr_departments ? e.hr_departments.name : ""); } },
@@ -27683,7 +27683,7 @@
       '</div></div>' +
       ghdr("Employment") +
       '<div class="o-groups"><div>' +
-      fld("Employee code", '<input value="' + esc(e.employee_no || (id === "new" ? "Assigned on save" : "-")) + '" disabled style="color:var(--ink2)">', "Auto-assigned staff code (needs the finalize migration to start filling).") +
+      fld("Employee number", '<input id="e-no" value="' + esc(e.employee_no || "") + '"' + (id === "new" ? ' placeholder="Next number, given on save"' : "") + '>', "Leave it empty on a new employee to get the next number. How numbers are given is set in Settings, Companies.") +
       fld("Department", '<select id="e-dept">' + opts(depts, e.department_id, "None") + '</select>', "The department this employee belongs to.") +
       fld("Job Position", '<select id="e-job">' + opts(jobs, e.job_id, "None") + '</select>', "The employee's job title / position.") +
       fld("Manager", '<select id="e-mgr">' + opts(emps.filter(function (x) { return x.id !== id; }), e.manager_id, "None") + '</select>', "Who this employee reports to.") +
@@ -27708,7 +27708,7 @@
       if (!name) { toast("Enter a first or last name"); return; }
       var pphone = gv("e-pphone");
       var row = {
-        name: name, first_name: first || null, last_name: last || null,
+        name: name, first_name: first || null, last_name: last || null, employee_no: gv("e-no") || null,
         dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null,
         nationality: gv("e-nat") || null, identification_no: gv("e-id") || null,
         personal_email: gv("e-pemail") || null, personal_phone: pphone || null, mobile_phone: pphone || null,
@@ -27720,8 +27720,8 @@
         iban: gv("e-iban") || null, wps_person_id: gv("e-wpsid") || null, routing_code: gv("e-route") || null,
         notes: gv("e-notes") || null, is_active: document.getElementById("e-active").value === "1"
       };
-      var r; if (id === "new") { row.company_id = S.company.id; var _ei = await sb.from("hr_employees").insert(row).select("id").single(); if (_ei.error) { toast("Could not save: " + errMsg(_ei.error)); return; } await mediaFlush("employee", _ei.data.id); assignEmployeeNo(_ei.data.id); } else { r = await sb.from("hr_employees").update(row).eq("id", id); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } }
-      toast("Saved"); go("hr.emp");
+      var r; if (id === "new") { row.company_id = S.company.id; var _ei = await sb.from("hr_employees").insert(row).select("id,employee_no").single(); if (_ei.error) { toast("Could not save: " + errMsg(_ei.error)); return; } await mediaFlush("employee", _ei.data.id); } else { r = await sb.from("hr_employees").update(row).eq("id", id); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } }
+      toast(id === "new" && _ei.data.employee_no ? "Saved. Employee number " + _ei.data.employee_no : "Saved"); go("hr.emp");
     };
   }
   function cfgDepartments() {
@@ -28274,7 +28274,7 @@
     if (row.excused) { r.late_in = 0; r.early_out = 0; if (r.net < 0) r.net = 0; }
     return r;
   }
-  // days: { "2026-12-01": row }. upto: days after it are not judged yet.
+  // days: { "2026-12-01": row }. upto: today. Days after it are not judged, nor today until it is over.
   function ptMeasure(ct, shift, days, from, to, upto) {
     var m = { worked: 0, missing: 0, holidays: 0, leave: 0, half: 0, early_in: 0, late_in: 0, early_out: 0, late_out: 0, net: 0, rows: 0, planned: 0, ahead: 0, partial: false };
     var a = ct.date_start && ct.date_start > from ? ct.date_start : from, b = ct.date_end && ct.date_end < to ? ct.date_end : to;
@@ -28282,8 +28282,10 @@
     ptDates(a, b).forEach(function (d) {
       var row = days[d]; if (row && row.kind !== "holiday" && row.kind !== "leave") m.rows++;   // a marked holiday is not a time sheet yet
       if (ptWorkDay(shift, d)) m.planned++;
-      if (!row && upto && d > upto) { if (ptWorkDay(shift, d)) m.ahead++; return; }
+      if (!row && upto && d >= upto) { if (ptWorkDay(shift, d)) m.ahead++; return; }   // today is not over: no absence yet
+      if (row && upto && d === upto && !row.edited && ptMin(row.time_out) != null && ptMin(row.time_out) < ptShiftEnd(shift, d)) row = Object.assign({}, row, { time_out: null });   // a midday punch is not leaving early
       var x = ptDay(row, ct, shift, d);
+      if (d === upto && x.state === "half") { m.worked++; return; }
       if (x.state === "worked" || x.state === "half") m.worked++;
       if (x.state === "half") m.half++;
       if (x.state === "holiday") m.holidays++;
@@ -28927,6 +28929,83 @@
     };
   }
 
+  // ---- Time clock: punches that arrive by themselves ----
+  // The keys live in the database and never come back to the browser; clock_sources answers
+  // with everything else, and /api/clock-sync fetches the punches every half hour.
+  async function renderTimeClock() {
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Time clock") + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet" id="tc"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var got = await Promise.all([sb.rpc("clock_sources", { p_company: S.company.id }), sb.from("companies").select("id,name").eq("org_id", S.company.org_id).order("name")]);
+    var box = document.getElementById("tc"); if (!box) return;
+    if (got[0].error) { box.innerHTML = '<div class="o-empty">' + esc(errMsg(got[0].error)) + '</div>'; return; }
+    var list = got[0].data || [], cos = got[1].data || [], cn = {}; cos.forEach(function (c) { cn[c.id] = c.name; });
+    var ids = []; list.forEach(function (c) { c.company_ids.forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); }); });
+    var emps = list.some(function (c) { return c.unmatched.length; }) ? (await allRows(function () { return sb.from("hr_employees").select("id,name,company_id").in("company_id", ids).eq("is_active", true).order("name").order("id"); })) : [];
+    box = document.getElementById("tc"); if (!box) return;
+    function when(t) { return t ? new Date(t).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "never"; }
+    box.innerHTML = '<div class="o-title"><h2>Time clock</h2></div><p class="muted">Connect your online time clock and the punches arrive every half hour. Each person\'s first punch of the day is their time in and the last is their time out, and draft payslips paid from a time sheet follow.</p>' +
+      list.map(function (c, i) {
+        return '<div class="o-nb-pg"><h3>' + esc(c.name) + ' ' + (!c.is_active ? '<span class="badge draft">Paused</span>' : c.last_error ? '<span class="badge unpaid">Needs attention</span>' : c.last_ok_at ? '<span class="badge paid">Connected</span>' : '<span class="badge draft">Waiting for the first check</span>') + '</h3>' +
+          '<p class="muted">For ' + esc(c.company_ids.map(function (x) { return cn[x] || "another company"; }).join(", ")) + '. Last good check: ' + esc(when(c.last_ok_at)) + (c.last_ok_at ? ", " + (c.last_count || 0) + " new punches" : "") + '.</p>' +
+          (c.last_error ? '<div class="o-note" role="alert">' + esc(c.last_error) + '</div>' : "") +
+          '<div class="o-inline"><button type="button" class="btn" data-now="' + i + '"' + (c.is_active ? "" : " disabled") + '>Check now</button><button type="button" class="btn" data-ed="' + i + '">Edit</button></div>' +
+          (c.unmatched.length ? '<div class="o-rt-wrap u-mt8"><table class="o-rt"><thead><tr><th>Name on the clock</th><th>Last punch</th><th>Employee</th></tr></thead><tbody>' + c.unmatched.map(function (u, j) {
+            return '<tr><td>' + esc(u.name) + '</td><td>' + esc(String(u.last || "").replace("T", " ").slice(0, 16)) + '</td><td><select data-un="' + i + "|" + j + '" aria-label="Employee for ' + esc(u.name) + '"><option value="">Not matched</option>' + emps.filter(function (e) { return c.company_ids.indexOf(e.company_id) >= 0; }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name + (c.company_ids.length > 1 ? " (" + (cn[e.company_id] || "") + ")" : "")) + '</option>'; }).join("") + '</select></td></tr>';
+          }).join("") + '</tbody></table></div>' : "") + '</div>';
+      }).join("") + '<div class="u-mt8"><button type="button" class="btn' + (list.length ? "" : " pri u-app") + '" id="tc-new">Connect a time clock</button></div>';
+    document.getElementById("tc-new").onclick = function () { openClockModal(null, cos); };
+    box.querySelectorAll("[data-ed]").forEach(function (b) { b.onclick = function () { openClockModal(list[Number(b.dataset.ed)], cos); }; });
+    box.querySelectorAll("[data-now]").forEach(function (b) { b.onclick = function () { b.disabled = true; clockCheck(list[Number(b.dataset.now)]); }; });
+    box.querySelectorAll("[data-un]").forEach(function (s) {
+      s.onchange = async function () {
+        if (!s.value) return; var k = s.dataset.un.split("|"), c = list[Number(k[0])]; s.disabled = true;
+        var r = await sb.rpc("clock_name_assign", { p_source: c.id, p_name: c.unmatched[Number(k[1])].name, p_employee: s.value });
+        if (r.error) { s.disabled = false; toast(errMsg(r.error)); return; }
+        toast("Matched. " + (r.data || 0) + " days filled in"); renderTimeClock();
+      };
+    });
+  }
+  // Ask for a check, then watch for its result.
+  async function clockCheck(c) {
+    var r = await sb.rpc("clock_sync_now", { p_source: c.id }); if (r.error) { toast(errMsg(r.error)); return; }
+    toast("Checking the time clock...");
+    for (var i = 0; i < 15; i++) {
+      await new Promise(function (ok) { setTimeout(ok, 2000); });
+      if (!document.getElementById("tc")) return;
+      var n = ((await sb.rpc("clock_sources", { p_company: S.company.id })).data || []).filter(function (x) { return x.id === c.id; })[0];
+      if (n && n.last_run_at && n.last_run_at !== c.last_run_at) { toast(n.last_error ? "The check did not work" : (n.last_count || 0) + " new punches"); renderTimeClock(); return; }
+    }
+    toast("No answer yet. Open this screen again in a few minutes."); renderTimeClock();
+  }
+  function openClockModal(c, cos) {
+    var e = c || { name: "Time clock", base_url: "", app_key: "", company_ids: [S.company.id], is_active: true, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" };
+    var zones = []; try { zones = Intl.supportedValuesOf("timeZone"); } catch (_e) { } if (zones.indexOf(e.time_zone) < 0) zones = [e.time_zone].concat(zones);
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>' + (c ? "Edit time clock" : "Connect a time clock") + '</h3><div class="form"><p class="muted u-mb4">Works with HikCentral Connect, also called Hik-Connect for Teams. The administrator of that account creates an app key and a secret key in it.</p>' +
+      '<div><label for="tc-name">Name</label><input id="tc-name" value="' + esc(e.name) + '"></div>' +
+      '<div><label for="tc-url">Address</label>' + fhint("__tcurl", "The address you see when signed in to HikCentral Connect, up to .com.") + '<input id="tc-url" value="' + esc(e.base_url) + '" placeholder="https://xxx.hikcentralconnect.com"></div>' +
+      '<div class="row2"><div><label for="tc-key">App key</label><input id="tc-key" autocomplete="off" value="' + esc(e.app_key) + '"></div><div><label for="tc-sec">Secret key</label><input id="tc-sec" type="password" autocomplete="new-password" placeholder="' + (c ? "Saved. Type only to replace it" : "") + '"></div></div>' +
+      '<div><label for="tc-tz">Time zone</label>' + fhint("__tctz", "Used when the clock sends a time without saying where it was.") + '<select id="tc-tz">' + zones.map(function (z) { return '<option' + (z === e.time_zone ? " selected" : "") + '>' + esc(z) + '</option>'; }).join("") + '</select></div>' +
+      '<div><label>People of</label>' + cos.map(function (x) { return '<label class="o-chkline"><input type="checkbox" data-co="' + x.id + '"' + (e.company_ids.indexOf(x.id) >= 0 ? " checked" : "") + (x.id === S.company.id ? " disabled" : "") + '> ' + esc(x.name) + '</label>'; }).join("") + '</div>' +
+      '<label class="o-chkline"><input type="checkbox" id="tc-on"' + (e.is_active ? " checked" : "") + '> Check every half hour</label>' +
+      '</div><div class="foot">' + (c ? '<button class="btn u-bad" id="tc-del">Disconnect</button>' : "") + '<button class="btn" id="tc-cancel">Cancel</button><button class="btn pri u-app" id="tc-save">Save and check</button></div></div>';
+    document.body.appendChild(m);
+    m.querySelector("#tc-cancel").onclick = function () { m.remove(); };
+    if (c) m.querySelector("#tc-del").onclick = async function () {
+      if (!confirm("Disconnect this time clock? The days it already filled in stay.")) return;
+      var r = await sb.rpc("clock_source_delete", { p_id: c.id }); if (r.error) { toast(errMsg(r.error)); return; }
+      m.remove(); toast("Disconnected"); renderTimeClock();
+    };
+    m.querySelector("#tc-save").onclick = async function () {
+      var ids = [S.company.id]; m.querySelectorAll("[data-co]").forEach(function (x) { if (x.checked && ids.indexOf(x.dataset.co) < 0) ids.push(x.dataset.co); });
+      var url = (/^(https?:\/\/[^\/]+)/i.exec(gv("tc-url")) || [])[1] || (gv("tc-url") ? "https://" + gv("tc-url").replace(/\/.*$/, "") : "");
+      var b = this, on = m.querySelector("#tc-on").checked; b.disabled = true;
+      var r = await sb.rpc("clock_source_save", { p_id: c ? c.id : null, p_company: S.company.id, p_companies: ids, p_name: gv("tc-name"), p_base_url: url, p_app_key: gv("tc-key"), p_app_secret: gv("tc-sec"), p_time_zone: m.querySelector("#tc-tz").value, p_active: on });
+      if (r.error) { b.disabled = false; toast(errMsg(r.error)); return; }
+      m.remove(); await renderTimeClock(); if (on) clockCheck({ id: r.data, last_run_at: c ? c.last_run_at : null });
+    };
+  }
   // ---- Shifts + Roster ----
   function cfgShifts() {
     return {
@@ -29543,10 +29622,24 @@
     var pxl = document.getElementById("pr-xls"); if (pxl) pxl.onclick = function () { if (!reg.length) { toast("Generate payslips first."); return; } exportRegister(run, reg); };
     // new times change the pay, so the drafts are worked out again straight away
     async function rebuild() {
-      var cts = (await sb.from("hr_contracts").select("*").eq("company_id", S.company.id).eq("state", "running")).data || [];
+      var at = new Date().toISOString(), cts = (await sb.from("hr_contracts").select("*").eq("company_id", S.company.id).eq("state", "running")).data || [];
       var b = await buildTimeSlips(run, cts); if (b.failed) toast("The payslips were not updated: " + b.failed);
+      else await sb.from("hr_payslip_runs").update({ times_at: at }).eq("id", id);
       renderPayslipRunForm(id);
     }
+    // With a time clock connected, a draft run follows it: opened after new punches, or on a
+    // new day (yesterday can now be judged), it is worked out again before anyone reads it.
+    if (id !== "new" && timed && !closed && run.state !== "done" && run.date_from && run.date_to && run.date_from <= today() && canManageApp(S.app)) (async function () {
+      var ck = await sb.rpc("clock_sources", { p_company: S.company.id });
+      if (ck.error || !(ck.data || []).some(function (c) { return c.is_active && c.last_ok_at; })) return;
+      var last = ((await sb.from("hr_time_days").select("updated_at").eq("company_id", S.company.id).gte("work_date", run.date_from).lte("work_date", run.date_to).order("updated_at", { ascending: false }).limit(1)).data || [])[0];
+      if (!last) return;
+      var t = run.times_at ? new Date(run.times_at) : null, dayOf = t ? t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2) : "";
+      if (t && t >= new Date(last.updated_at) && (dayOf === today() || dayOf > run.date_to)) return;
+      var box = document.getElementById("pr-reg"); if (!box || box.contains(document.activeElement)) return;   // gone elsewhere, or typing
+      var mark = id + last.updated_at + today(); if (S.clockRun === mark) return; S.clockRun = mark;   // once for the same punches, whatever this computer's clock says
+      await rebuild();
+    })();
     var pck = document.getElementById("pr-clock"); if (pck) pck.onclick = function () { openClockImport(run, rebuild); };
     var phl = document.getElementById("pr-hol"); if (phl) phl.onclick = function () { openHolidayModal(run, rebuild); };
     document.getElementById("pr-save").onclick = async function () {

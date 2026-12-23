@@ -39,8 +39,8 @@ orbitScreenHelp({
       "Under <b>Emergency contact</b>, enter the contact's name, relationship (for example <i>Parent</i>) and phone.",
       "Under <b>Employment</b>, choose the <b>Department</b> (for example <i>Front desk</i>), the <b>Job Position</b> (<i>Receptionist</i>) and the <b>Manager</b> they report to. Leave <b>Employee type</b> on <i>employee</i>.",
       "Set the <b>Hire date</b>, and type the <b>Bank account</b> so it appears in the payroll bank file. If you pay through WPS, also fill in <b>IBAN</b>, <b>WPS person ID</b> and <b>WPS routing code</b>.",
-      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the list again, with the new person marked <b>Active</b> and a red <b>No contract</b> badge.",
-      "Open the person again. The <b>Employee code</b> now shows a code such as <i>EMP-0012</i>, and the top of the form has two counters: <b>Time Off</b> and <b>Contract</b>.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved. Employee number EMP-0012</i> and the list again, with the new person marked <b>Active</b> and a red <b>No contract</b> badge.",
+      "Open the person again. The <b>Employee number</b> now shows the next number, such as <i>EMP-0012</i>, and the top of the form has two counters: <b>Time Off</b> and <b>Contract</b>.",
       "Click the <b>Contract</b> counter (it shows 0). A new contract opens with this employee already chosen, ready for their pay terms."
     ],
     fields: [
@@ -57,7 +57,7 @@ orbitScreenHelp({
       ["Work phone", "A desk or company phone.", "optional"],
       ["Home address", "Where they live.", "optional"],
       ["Contact name, Relationship, Contact phone", "Who to call in an emergency.", "optional"],
-      ["Employee code", "Given automatically after the first save, as EMP- and a four-digit number. You cannot type in it.", "auto"],
+      ["Employee number", "Leave it empty on a new employee and Orbit gives the next number when you save. Settings, Companies decides how: the next in the employees' own list, such as EMP-0012, or the next auxiliary number of the ledger, for a company whose accountant numbers each person under Salaries payable. A person already numbered in the ledger under the same name keeps that number. You can type or correct it; two people of one company cannot share a number.", "optional"],
       ["Department", "Where the person sits in your organisation. It drives the Department grouping and the headcount on Departments.", "optional"],
       ["Job Position", "Their role, from Job Positions. It drives the headcount on Job Positions.", "optional"],
       ["Manager", "Another employee they report to. It builds the org chart view of this list.", "optional"],
@@ -74,7 +74,7 @@ orbitScreenHelp({
     buttons: [
       ["New", "Opens a blank employee form. Only shown to people allowed to manage the Employees app."],
       ["Import", "Opens a box where you paste one employee per line: First, Last, Work email, Phone, Department, Job title, separated by commas or tabs. Department and job are matched by name to ones that already exist; a name that does not match is left blank. The box counts the rows ready before you click <span class='man-key'>Import</span>."],
-      ["Save", "Saves the record and returns to the list. A new employee gets an employee code."],
+      ["Save", "Saves the record and returns to the list. A new employee gets the next employee number, shown in the message."],
       ["Discard", "Returns to the list without saving your changes."],
       ["Time Off (counter)", "Shown on a saved employee: how many time off requests they have. Clicking it opens the Time Off Requests list."],
       ["Contract (counter)", "How many contracts they have. With none, clicking it starts a new contract for this employee; otherwise it opens the Contracts list."],
@@ -838,6 +838,59 @@ orbitScreenHelp({
     ]
   },
 
+  "hr.clock": {
+    title: "Time clock",
+    what: "Connects your online time clock to Orbit, so nobody exports and imports a file. Every half hour Orbit reads the new punches. A person's first punch of the day becomes their time in and the last becomes their time out, and the draft payslips of people paid from a time sheet follow. It works with HikCentral Connect, also called Hik-Connect for Teams.",
+    when: [
+      "Staff punch on a clock that reports to HikCentral Connect, and you prepare pay in Orbit.",
+      "A new person punches under a name Orbit does not know yet.",
+      "The screen says <b>Needs attention</b>, or the times on the payslips look old."
+    ],
+    how: [
+      "Ask the administrator of your HikCentral Connect account to create an app key and a secret key for its OpenAPI. For this example, a bakery with one shop connects its clock.",
+      "Open <b>Employees &rsaquo; Attendances &rsaquo; Time clock</b> and click <span class='man-key'>Connect a time clock</span>.",
+      "In <b>Address</b>, paste the address you see when signed in to HikCentral Connect, up to .com. Then paste the <b>App key</b> and the <b>Secret key</b>.",
+      "Under <b>People of</b>, tick every company whose people punch on this clock.",
+      "Click <span class='man-key'>Save and check</span>. After a few seconds you should see <b>Connected</b> and the number of new punches. The first check reads this month from its first day.",
+      "If a table lists names that are not matched, choose the employee next to each one. You should see <i>Matched. 14 days filled in</i>. Orbit remembers the name.",
+      "Open the draft run in <b>Payroll &rsaquo; Payslip Runs</b>. The payslips are worked out from the new times, and again each time you open it after new punches."
+    ],
+    fields: [
+      ["Name", "What you call this clock. Time clock to start with.", "optional"],
+      ["Address", "The HikCentral Connect address of your account. It must end in hikcentralconnect.com or hik-connect.com.", "required"],
+      ["App key", "The key that names your account to the clock service.", "required"],
+      ["Secret key", "The password that goes with the app key. It is stored in Orbit's database and never shown again. Leave it empty when editing to keep it; it is asked again if the address or the app key changes.", "required"],
+      ["Time zone", "Used when the clock sends a time without saying where it was. It starts as your computer's.", "required"],
+      ["People of", "The companies whose employees punch on this clock. The company you are in is always included.", "required"],
+      ["Check every half hour", "Untick to pause. The days already filled in stay.", "optional"]
+    ],
+    buttons: [
+      ["Connect a time clock", "Opens the box for a new connection."],
+      ["Check now", "Reads the new punches without waiting for the next half hour."],
+      ["Edit", "Changes the connection."],
+      ["Save and check", "Saves, then reads the punches."],
+      ["Disconnect", "Removes the connection, its keys and the punches kept with it, after you confirm. The days already filled in stay."],
+      ["Employee (in the table)", "Says who a name on the clock is. Their days of this month and last month fill in at once."]
+    ],
+    after: "Nothing posts to the accounts. The times go to the days on each payslip. A day corrected by hand keeps its times. A person who punches on a day marked as a holiday is shown as working that day. Each check also looks two days back, because a clock that was offline sends its punches late. Two punches less than 10 minutes apart count as one. Today is not judged until it is over, so nobody is absent or leaving early in the middle of the day. Only people who can change employees and see salaries, in every company the clock covers, can open this screen.",
+    links: [
+      { name: "Payslip Runs", how: "Draft runs follow the clock when you open them. Import clock file still works for a clock that is not online.", to: "hr.runs" },
+      { name: "Shifts", how: "The hours each day is compared with.", to: "hr.shifts" },
+      { name: "Employees", how: "A name on the clock that is the same as the employee's name is matched by itself.", to: "hr.emp" }
+    ],
+    mistakes: [
+      ["The clock service refused: (reason)", "The app key or the secret key is wrong, or your HikCentral Connect plan does not include the OpenAPI. Ask the account's administrator."],
+      ["The clock service did not answer. Check the address.", "The address is wrong or the service is down. Copy the address again from your browser."],
+      ["The address must look like https://xxx.hikcentralconnect.com", "Another address was typed. Use the one you see when signed in to HikCentral Connect."],
+      ["The clock sent (number) records but Orbit could not read a name and a time in them.", "The clock answers in a form Orbit does not know. Ask for help: Orbit has kept the form of the answer, without anybody's data."],
+      ["Your role cannot manage the time clock in every company you chose.", "You need to change employees and see salaries in each ticked company. Untick the others, or ask an administrator."]
+    ],
+    tips: [
+      "Match the names the first time and the rest of the year needs no work.",
+      "A person who uses two clocks under two names can be matched twice: the day is the first in and the last out of both."
+    ]
+  },
+
   "hr.shifts": {
     title: "Shifts",
     what: "The named working patterns you put people on in the Roster grid, such as <i>Morning</i>, <i>Evening</i> or <i>Night</i>, each with its start, end, work days, grace and paid hours. People paid from a time sheet have their days compared with their shift.",
@@ -1092,7 +1145,7 @@ orbitScreenHelp({
 
   "hr.runs": {
     title: "Payslip Runs",
-    what: "A <b>payslip run</b> pays everyone for one period in one go. You save the run with its period, click <span class='man-key'>Generate payslips</span> to make a draft payslip for every usable running contract, review them, then click <span class='man-key'>Post all</span> to post them to the ledger. People paid from a time sheet are worked out from the in and out times of each day, which come from your time clock's report. The run shows a register by department, down to what is still to pay each person. It can then export a bank payment file, or a WPS salary file for banks in the Gulf.",
+    what: "A <b>payslip run</b> pays everyone for one period in one go. You save the run with its period, click <span class='man-key'>Generate payslips</span> to make a draft payslip for every usable running contract, review them, then click <span class='man-key'>Post all</span> to post them to the ledger. People paid from a time sheet are worked out from the in and out times of each day, which come from your time clock, by itself or from its report. The run shows a register by department, down to what is still to pay each person. It can then export a bank payment file, or a WPS salary file for banks in the Gulf.",
     when: [
       "At the end of each pay period, usually monthly.",
       "Attendance or a contract was corrected before posting, and the drafts need rebuilding.",
@@ -1111,6 +1164,7 @@ orbitScreenHelp({
       "If you pay people from the time clock, click <span class='man-key'>Import clock file</span> after saving the run. Choose the clock's Excel or CSV report. For this example, a workshop imports August for 12 people and sees <i>310 days for 12 people</i>.",
       "Next to any name marked <b>Check</b>, choose the employee it belongs to. Orbit remembers it for next month. Click <span class='man-key'>Import</span>: the payslips are made or updated at once.",
       "Click <span class='man-key'>Holiday</span>, choose 15 August and click <span class='man-key'>Mark holiday</span>, so nobody on a monthly wage is counted absent that day.",
+      "If a time clock is connected in <b>Attendances &rsaquo; Time clock</b>, skip the file. Open the draft run: when new punches have arrived the payslips are worked out again by themselves, up to today.",
       "Read the <b>Check</b> column, click each name that needs it and correct the day on their payslip. Then type any <b>Advance</b> already given. <b>Net to pay</b> is what is left."
     ],
     fields: [
