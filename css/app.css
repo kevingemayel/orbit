@@ -3900,3 +3900,17 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .oc-var{font-size:11.5px;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);cursor:pointer;font-weight:600}
 .oc-var:hover,.oc-var:focus-visible{border-color:var(--app,var(--accent));color:var(--app,var(--accent))}
 .drcr{font-size:.85em;font-weight:600;margin-left:3px;color:var(--slate,#555)}
+
+/* payroll register and time sheet: many narrow columns that must line up */
+.o-paysheet td,.o-paysheet th{padding:5px 8px;font-size:13px;white-space:nowrap}
+.o-paysheet th{text-align:left}
+.o-paysheet .num{text-align:right;font-variant-numeric:tabular-nums}
+.o-paysheet input[type=number]{width:92px;text-align:right}
+.o-paysheet input,.o-paysheet select{padding:4px 6px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit;font-size:13px}
+.o-paysheet input[type=checkbox]{width:16px;height:16px}
+.o-paysheet .o-paychk{color:var(--bad-t);white-space:normal;min-width:150px;font-size:12px}
+.o-paydays tr.off td{background:var(--panel2);color:var(--ink3)}
+.o-lnk{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-align:left}
+.o-lnk:hover{text-decoration:underline}
+.o-inline{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+[data-by][hidden],[data-net][hidden],.o-inline [hidden]{display:none}

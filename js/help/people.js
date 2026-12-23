@@ -200,7 +200,7 @@ orbitScreenHelp({
   },
   "hr.contracts": {
     title: "Contracts",
-    what: "A <b>contract</b> holds how one employee is paid: their monthly wage, the salary structure that builds their payslip, their standard days and hours, and the overtime multiplier. Payroll only pays people whose contract is <b>Running</b>, and each employee can have only one running contract at a time. End of Service reads the contract's start date and wage.",
+    what: "A <b>contract</b> holds how one employee is paid: their wage, their standard days and hours, and how the pay is worked out. <b>Paid from</b> gives two ways: a <b>Salary structure</b> builds the payslip from salary heads, and a <b>Time sheet</b> builds it from the in and out time of each day, with that person's own shift, overtime and lateness. Payroll only pays people whose contract is <b>Running</b>, and each employee can have only one running contract at a time (time sheet contracts may follow one another when their dates do not meet). End of Service reads the contract's start date and wage.",
     when: [
       "A new employee's pay terms are agreed.",
       "Someone gets a pay rise: expire the old contract and start a new running one, so the history is kept.",
@@ -215,12 +215,23 @@ orbitScreenHelp({
       "Leave <b>Overtime Multiplier</b> on 1.25, so an overtime hour pays 15.63.",
       "Set <b>Start Date</b> to the first day of work and leave <b>End Date</b> blank for an open-ended contract.",
       "Change <b>Status</b> to <i>Running</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the contract in the list with a green <b>Running</b> badge.",
-      "Open Employees: the cook no longer has the <b>No contract</b> badge, and the next payslip run will include them."
+      "Open Employees: the cook no longer has the <b>No contract</b> badge, and the next payslip run will include them.",
+      "To pay someone from the time clock instead, choose <i>Time sheet</i> in <b>Paid from</b>. For this example, a workshop pays a machinist 1,300 a month over 26 days of 8 hours: choose <i>A month</i> in <b>Wage is</b>, pick their <b>Shift</b>, and leave <b>Overtime</b> and <b>Lateness</b> on <i>From the wage</i>.",
+      "Read the grey line at the bottom. It says what the contract pays in words, for example <i>1,300.00 a month over 26 days (50.00 a day). Overtime 6.25 an hour</i>, and changes as you type. The multiplier is 1 here; with 1.25 an overtime hour shows 7.81."
     ],
     fields: [
       ["Employee", "Who the contract is for. Opening a contract from an employee's Contract counter fills this in.", "required"],
-      ["Salary Structure", "The set of salary heads used to work out the payslip. A running contract cannot be saved without one.", "optional"],
-      ["Monthly Wage", "The basic monthly salary, in the company currency. The day rate is this divided by working days, and the hourly rate is the day rate divided by daily hours. A running contract needs more than 0.", "optional"],
+      ["Paid from", "Salary structure, or Time sheet. It decides which of the fields below are shown.", "optional"],
+      ["Salary Structure", "Shown for a salary structure. The set of salary heads used to work out the payslip. A running contract cannot be saved without one.", "optional"],
+      ["Wage is", "Time sheet only. A month: the full wage less absent days. A day worked: only the days worked are paid, holidays are not.", "optional"],
+      ["Shift", "Time sheet only. The hours, work days and grace this person is compared with. A running time sheet contract needs one.", "optional"],
+      ["Overtime", "Time sheet only. From the wage (hour rate x multiplier), a set amount an hour, or not paid.", "optional"],
+      ["Lateness", "Time sheet only. What an hour late or left early takes off: the hour rate, a set amount, or nothing.", "optional"],
+      ["Hours are counted", "Time sheet only. Apart: staying late is overtime, coming late is a deduction. Net: each day's hours less the shift's hours, plus or minus, at the overtime rate.", "optional"],
+      ["Early arrival", "Time sheet only. Whether time before the shift starts counts as overtime.", "optional"],
+      ["Left out of the hour rate", "Time sheet only. Part of a monthly wage, such as a transport allowance, left out when working out what an hour is worth. It does not change the day rate.", "optional"],
+      ["Round the pay to", "Time sheet only. 1 pays whole units of money, 0 pays to the cent. The difference shows as a Rounding line.", "optional"],
+      ["Monthly Wage", "The basic monthly salary, or the Day Rate when the wage is a day worked, in the company currency. The day rate is this divided by working days, and the hourly rate is the day rate divided by daily hours. A running contract needs more than 0.", "optional"],
       ["Status", "Draft, Running or Expired. Only Running contracts are picked up by payroll runs. Nothing changes the status on its own: an End Date passing does not expire a contract.", "optional"],
       ["Working Days / month", "Standard paid days in a month, used for the day rate and to prorate basic pay. Also the days paid when the employee has no attendance in a pay period. Blank or 0 is saved as 26.", "optional"],
       ["Daily Hours", "Standard hours in a day, used for the hourly rate and the expected hours behind overtime and undertime. Blank or 0 is saved as 8.", "optional"],
@@ -236,10 +247,10 @@ orbitScreenHelp({
       ["Discard", "Returns to the list without saving."],
       ["Delete", "Shown on a saved contract to people who can manage the app. Asks you to confirm, then deletes it for good. Payslips already made from it stay."],
       ["Filters", "Running, or Draft."],
-      ["Group By", "Group contracts by Structure."],
+      ["Group By", "Group contracts by what they are paid from."],
       ["Select", "Tick rows to export or delete several contracts."]
     ],
-    after: "A contract posts nothing to the ledger. Once it is <b>Running</b>, <b>Generate payslips</b> on a payslip run creates a payslip from it, and the wage of every running contract is counted as monthly payroll in the Cash Flow Forecast and the Cockpit. End of Service reads the start date and wage.",
+    after: "A contract posts nothing to the ledger. Once it is <b>Running</b>, <b>Generate payslips</b> on a payslip run creates a payslip from it, and the wage of every running contract (a day rate times its working days) is counted as monthly payroll in the Cash Flow Forecast and the Cockpit. End of Service reads the start date and wage.",
     links: [
       { name: "Employees", how: "The Missing contract filter lists active people with no running contract.", to: "hr.emp" },
       { name: "Salary Structures", how: "The structure chosen here decides which salary heads build the payslip.", to: "hr.struct" },
@@ -250,6 +261,10 @@ orbitScreenHelp({
     mistakes: [
       ["Pick an employee", "The Employee field is on None. Choose who the contract is for."],
       ["A running contract needs a salary structure - payroll would pay nothing without it.", "Status is Running but Salary Structure is None. Choose a structure, or save as Draft."],
+      ["A time sheet contract needs a shift, so Orbit knows the hours to compare with.", "Status is Running and Paid from is Time sheet, but Shift is None. Choose a shift, or create one under Attendances, Shifts."],
+      ["Type the amount an hour, or choose another option.", "Overtime or Lateness is on A set amount an hour with no amount. Type it, or pick From the wage."],
+      ["The end date is before the start date.", "Correct one of the two dates."],
+      ["This employee already has a running contract for these dates. Give the old one an end date before this one starts, or set it to Expired.", "Two time sheet contracts would both pay the same days. When terms change on the 16th, end the old contract on the 15th and start the new one on the 16th: the month gets one payslip for each part."],
       ["A running contract needs a wage above 0.", "Status is Running but Monthly Wage is 0. Enter the wage, or save as Draft."],
       ["This employee already has a running contract. Set the old one to Expired first.", "One running contract per employee, or payroll would pay them twice. Open the old contract, set it to Expired, save, then save this one."],
       ["Running contracts need a structure and a wage above 0. Use Draft, or set both.", "In Create for all you chose Running without a structure or a wage. Fill both in, or choose Draft."],
@@ -825,7 +840,7 @@ orbitScreenHelp({
 
   "hr.shifts": {
     title: "Shifts",
-    what: "The named working patterns you put people on in the Roster grid, such as <i>Morning</i>, <i>Evening</i> or <i>Night</i>, each with a start, an end, an unpaid break and its paid hours.",
+    what: "The named working patterns you put people on in the Roster grid, such as <i>Morning</i>, <i>Evening</i> or <i>Night</i>, each with its start, end, work days, grace and paid hours. People paid from a time sheet have their days compared with their shift.",
     when: [
       "Before using the Roster for the first time.",
       "Your opening hours change and a pattern needs new times.",
@@ -843,6 +858,9 @@ orbitScreenHelp({
       ["Name", "The shift name shown in the Roster cells, for example Day shift or Night shift.", "required"],
       ["Start time", "When the shift starts. A new shift starts at 08:00.", "optional"],
       ["End time", "When it ends. A new shift starts at 17:00.", "optional"],
+      ["Work days", "The days the shift is worked. Monday to Friday on a new shift. For someone paid by the month from a time sheet, a work day with no times is an absence, and time worked on any other day is all overtime.", "optional"],
+      ["Saturday end", "Only when Saturday finishes at a different time. Blank uses End time.", "optional"],
+      ["Grace (minutes)", "How late someone may arrive before it counts. Past the grace the whole delay counts, from the start time.", "optional"],
       ["Break (minutes)", "The unpaid break within the shift. A new shift starts at 60.", "optional"],
       ["Paid hours", "The paid working hours in the shift. Type it yourself: it is not worked out from the times and the break.", "optional"]
     ],
@@ -852,12 +870,13 @@ orbitScreenHelp({
       ["Cancel", "Closes without saving."],
       ["Select", "Tick rows to Archive them (hidden from the Roster, history kept) or Delete them."]
     ],
-    after: "Nothing posts to the accounts. Active shifts are the choices in the Roster grid. Deleting a shift leaves roster days that used it without a shift. Although the Paid hours hint mentions overtime, payroll does not read shifts: overtime comes from attendance and the contract's daily hours.",
+    after: "Nothing posts to the accounts. Active shifts are the choices in the Roster grid. Deleting a shift leaves roster days that used it without a shift. Payroll reads the shift of a contract that is paid from a time sheet: start, end, Saturday end, grace and work days. Changing a shift changes the draft payslips the next time they are worked out, never a posted one. For contracts paid from a salary structure, overtime comes from attendance and the contract's daily hours.",
     links: [
       { name: "Roster", how: "Where shifts are put onto people and days.", to: "hr.roster" },
       { name: "Contracts", how: "Daily Hours on the contract is what payroll uses for expected hours.", to: "hr.contracts" }
     ],
     mistakes: [
+      ["Tick at least one work day", "Every work day is unticked. Tick the days this shift is worked."],
       ["Name required", "The Name box is empty. Type a name."],
       ["A shift cannot be removed from the box", "The shift box has no Delete button. Use Select on the list, tick it, then Archive or Delete."]
     ],
@@ -1073,7 +1092,7 @@ orbitScreenHelp({
 
   "hr.runs": {
     title: "Payslip Runs",
-    what: "A <b>payslip run</b> pays everyone for one period in one go. You save the run with its period, click <span class='man-key'>Generate payslips</span> to make a draft payslip for every usable running contract, review them, then click <span class='man-key'>Post all</span> to post them to the ledger. The run can then export a bank payment file, or a WPS salary file for banks in the Gulf.",
+    what: "A <b>payslip run</b> pays everyone for one period in one go. You save the run with its period, click <span class='man-key'>Generate payslips</span> to make a draft payslip for every usable running contract, review them, then click <span class='man-key'>Post all</span> to post them to the ledger. People paid from a time sheet are worked out from the in and out times of each day, which come from your time clock's report. The run shows a register by department, down to what is still to pay each person. It can then export a bank payment file, or a WPS salary file for banks in the Gulf.",
     when: [
       "At the end of each pay period, usually monthly.",
       "Attendance or a contract was corrected before posting, and the drafts need rebuilding.",
@@ -1088,27 +1107,37 @@ orbitScreenHelp({
       "Click any row to open that payslip and check its lines. If something is wrong, fix the contract, the heads or the attendance, come back and click <span class='man-key'>Generate payslips</span> again. Do this only before posting.",
       "Click <span class='man-key'>Post all</span>. You should see <i>12 payslip(s) posted to the ledger</i>, and in the list the run now has a green <b>Done</b> badge.",
       "Open <b>Accounting &rsaquo; Accounting &rsaquo; Journal Entries</b>. You should see one entry per payslip, dated 31 August 2026, with the reference <i>Payslip</i> and the narration <i>Payroll 2026-08-01</i>.",
-      "Back on the run, click <span class='man-key'>Bank file</span>. A CSV file downloads and you should see <i>12 payment line(s) exported</i>."
+      "Back on the run, click <span class='man-key'>Bank file</span>. A CSV file downloads and you should see <i>12 payment line(s) exported</i>.",
+      "If you pay people from the time clock, click <span class='man-key'>Import clock file</span> after saving the run. Choose the clock's Excel or CSV report. For this example, a workshop imports August for 12 people and sees <i>310 days for 12 people</i>.",
+      "Next to any name marked <b>Check</b>, choose the employee it belongs to. Orbit remembers it for next month. Click <span class='man-key'>Import</span>: the payslips are made or updated at once.",
+      "Click <span class='man-key'>Holiday</span>, choose 15 August and click <span class='man-key'>Mark holiday</span>, so nobody on a monthly wage is counted absent that day.",
+      "Read the <b>Check</b> column, click each name that needs it and correct the day on their payslip. Then type any <b>Advance</b> already given. <b>Net to pay</b> is what is left."
     ],
     fields: [
       ["Name", "The title box at the top, for example August 2026. Left empty, it is saved as <i>Run</i>. Used in the exported file names.", "optional"],
       ["Period From", "The first day of the pay period. Attendance and approved time off are counted from this date. Starts as the first of this month.", "optional"],
       ["Period To", "The last day of the pay period. It is also the date of the journal entries. Starts as the last day of this month.", "optional"],
-      ["Payslips tab", "Shown once the run is saved: each payslip in the run with worked days, overtime hours, gross, deductions and net.", "auto"],
+      ["Payslips tab", "Shown once the run is saved: the register, by department with totals. Salary, Overtime, Deductions and Other add up to Total; Total less Advance and Paid is Net to pay.", "auto"],
+      ["Advance", "Money already given against this pay. Saved as you leave the box. It posts nothing: record the money itself in Counter or a journal voucher.", "optional"],
+      ["Paid", "Part of this pay already handed over. Saved and treated the same way as Advance.", "optional"],
+      ["Check", "What to look at before posting: no times this period, a day with only one punch, here for part of the period, pay below zero, or advance and paid above the pay.", "auto"],
       ["Status", "In the list only: Draft, or Done after Post all.", "auto"]
     ],
     buttons: [
       ["New", "Opens a new run for the current month."],
       ["Save", "Saves the name and dates and keeps the run open."],
       ["Discard", "Returns to the list without saving."],
-      ["Generate payslips", "Replaces the draft payslips in this run with a new draft payslip for each running contract, using the dates as last saved. It is refused once any payslip in the run is posted, because that pay is already in the ledger. A contract is skipped if it has no salary structure, a wage of 0, an end date before Period From or a start date after Period To; an employee with two running contracts is paid once."],
+      ["Generate payslips", "Replaces the draft payslips in this run with a new draft payslip for each running contract, using the dates as last saved. A time sheet payslip is updated where it stands, so the days, extra hours, advance and paid typed on it are kept. It is refused once any payslip in the run is posted, because that pay is already in the ledger. A contract is skipped if it has no salary structure (or no shift, for a time sheet), a wage of 0, an end date before Period From or a start date after Period To; an employee with two running salary structure contracts is paid once."],
+      ["Import clock file", "Shown when someone is paid from a time sheet and nothing is posted. Reads an Excel or CSV report, or pasted rows, with a name, a date, an in time and an out time. Several punches in a day become the first in and the last out. Days outside the period are left out, and a day corrected by hand in Orbit keeps its times."],
+      ["Holiday", "Marks one date as a paid holiday for the departments you tick, or removes it. People paid by the day are not paid for it, and anyone with times that day keeps them."],
+      ["Excel", "Downloads the register and every day's times as a workbook."],
       ["Post all", "Checks approval rules for payroll runs against the total net pay of the draft payslips, then posts each draft payslip to the ledger. The run is marked Done only when every payslip posted; otherwise it tells you how many are still drafts."],
-      ["Bank file", "Downloads a CSV file with one line per payslip in the run: Employee, Bank Account, Email, Currency and Net Amount."],
+      ["Bank file", "Downloads a CSV file with one line per payslip that still has something to pay: Employee, Bank Account, Email, Currency and Net Amount, which is the pay less advance and paid."],
       ["WPS SIF", "Downloads a .sif salary file for the Wage Protection System: a header with your employer WPS ID, bank code, the date and time, the salary month, the number of records, the total net pay and the currency, then one line per payslip with the WPS person ID, routing code, IBAN (or bank account), net pay and gross pay."],
       ["A payslip row", "Opens that payslip."],
       ["Delete", "On a saved run, to people with Manage rights on the Employees app. Refused while any payslip in the run is posted, because that pay is in the ledger. Otherwise, after you confirm, deletes the run and its draft payslips."]
     ],
-    after: "Post all writes one journal entry per payslip in the journal with the code MISC, dated Period To: the gross pay is debited to a salary expense account, net pay credited to a salaries payable account, and deductions credited to a payroll deductions account. Employer costs, when a structure has them, are debited to the same expense account and credited to that deductions account. Net pay goes to the <b>Salaries payable</b> account chosen in Settings, Companies, the same account a Salary payment in Counter starts on, so paying the salary clears it, and deductions go to the <b>Payroll deductions</b> account chosen in the same place. The expense account is chosen by name: an active expense account whose name contains salary, payroll, personnel, wage or staff (otherwise code 6000, otherwise the first expense account). A payslip that fails to post leaves nothing behind in the journal. Each payslip becomes <b>Confirmed</b>. It becomes <b>Paid</b> when the salary is paid from Counter against it. Posted payslips count in Payroll Consolidation. Payroll data is personal: the payroll screens can be switched off for a role in Settings, Roles &amp; Permissions. A payslip that keeps money back and has no Payroll deductions account set refuses to post and says so; nothing is written.",
+    after: "Post all writes one journal entry per payslip in the journal with the code MISC, dated Period To: the gross pay is debited to a salary expense account, net pay credited to a salaries payable account, and deductions credited to a payroll deductions account. Employer costs, when a structure has them, are debited to the same expense account and credited to that deductions account. Net pay goes to the <b>Salaries payable</b> account chosen in Settings, Companies, the same account a Salary payment in Counter starts on, so paying the salary clears it, and deductions go to the <b>Payroll deductions</b> account chosen in the same place. The expense account is the <b>Salary expense</b> account chosen in the same place; left blank, it is chosen by name: an active expense account whose name contains salary, payroll, personnel, wage or staff (otherwise code 6000, otherwise the first expense account). A payslip that fails to post leaves nothing behind in the journal. Each payslip becomes <b>Confirmed</b>. It becomes <b>Paid</b> when the salary is paid from Counter against it. Posted payslips count in Payroll Consolidation. Payroll data is personal: the payroll screens can be switched off for a role in Settings, Roles &amp; Permissions. A payslip that keeps money back and has no Payroll deductions account set refuses to post and says so; nothing is written.",
     links: [
       { name: "Contracts", how: "Only running contracts with a structure and a wage are paid.", to: "hr.contracts" },
       { name: "Salary Heads", how: "The lines each payslip is built from.", to: "hr.heads" },
@@ -1124,6 +1153,11 @@ orbitScreenHelp({
       ["No running contracts. Set a contract to Running first.", "No contract in this company is Running. Open Contracts and set them to Running, or use Create for all."],
       ["Nothing to pay: (number) running contract(s) have no wage/structure or have ended.", "Every running contract has no structure, a wage of 0, or ended before the period. Fix the contracts, then generate again."],
       ["(number) payslip(s) generated - (number) skipped (no wage/structure or ended)", "Some contracts were left out for those reasons. Check the Missing contract filter and the contracts before posting."],
+      ["No rows with a name and a date in this period were found.", "The file has no usable rows, or they belong to another month. Check the run's dates and that the report has a name, a date, an in and an out time."],
+      ["(name) is matched to somebody who already has another name in this file. Each employee can have one.", "Two clock names point to the same employee. Correct one, or choose Leave out."],
+      ["(number) time sheet contract(s) have no shift", "Those people were left out. Open their contracts and choose a shift."],
+      ["This payslip comes to less than zero, so it was not posted. Check its days and deductions.", "Absences or deductions are more than the wage. Open the payslip and correct them."],
+      ["Everyone in this run is already paid in full", "Advance and Paid cover every payslip, so there is nothing to send to the bank."],
       ["No draft payslips to post", "Everything in the run is already posted, or nothing was generated yet."],
       ["Sent for approval ((currency) (amount))", "Not an error: an approval rule covers a payroll of this size. Once the approver approves it in Settings, Approvals, open the run and click Post all again."],
       ["Already awaiting approval", "The run was already sent and the approver has not decided yet."],
@@ -1147,7 +1181,7 @@ orbitScreenHelp({
 
   "hr.slips": {
     title: "Payslips",
-    what: "A <b>payslip</b> is one employee's pay for one period: the salary heads as lines, gross pay, total deductions and net pay, plus employer costs and cost to company when the structure has them. It goes from <b>Draft</b> to <b>Confirmed</b> (posted to the ledger) to <b>Paid</b> (settled from Counter). Most payslips are made by a payslip run; you can also make one on its own, for example the final pay of someone leaving part way through a month.",
+    what: "A <b>payslip</b> is one employee's pay for one period: the salary heads as lines, gross pay, total deductions and net pay, plus employer costs and cost to company when the structure has them. It goes from <b>Draft</b> to <b>Confirmed</b> (posted to the ledger) to <b>Paid</b> (settled from Counter). For someone paid from a time sheet, the payslip also shows every day of the period, with in, out, lateness and overtime, and changes as you correct a day. Most payslips are made by a payslip run; you can also make one on its own, for example the final pay of someone leaving part way through a month.",
     when: [
       "Reviewing a payslip a run generated, before posting.",
       "Paying one person outside the normal run, such as a leaver or a late starter.",
@@ -1163,7 +1197,9 @@ orbitScreenHelp({
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the stage on <b>Draft</b>.",
       "Click <span class='man-key'>Confirm &amp; Post</span>. You should see <i>Confirmed &amp; posted to the ledger</i>, the stage move to <b>Confirmed</b>, and the fields lock.",
       "Click <span class='man-key'>Print</span> for a copy to hand over.",
-      "Pay the salary from <b>Counter &rsaquo; Cash Desk</b> as a <i>Salary</i> payment to the employee, choosing <i>Payslip - net</i> under <b>Settle a document</b>. The payslip then shows <b>Paid</b>."
+      "Pay the salary from <b>Counter &rsaquo; Cash Desk</b> as a <i>Salary</i> payment to the employee, choosing <i>Payslip - net</i> under <b>Settle a document</b>. The payslip then shows <b>Paid</b>.",
+      "For a time sheet payslip, open it from its run. For this example, a technician was sent to a customer and never punched out: type the out time on that day and see the total change. The day now says what the clock recorded.",
+      "If someone came late with a good reason, tick <b>Excuse</b> on that day. If they were on paid leave, choose <i>Paid leave</i> as the day type. Click <span class='man-key'>Save and next</span> to go on to the next person."
     ],
     fields: [
       ["Employee", "Who is being paid. Only active employees are listed. Their running contract sets the wage and structure; with no running contract, another of their contracts is used.", "required"],
@@ -1172,6 +1208,12 @@ orbitScreenHelp({
       ["Overtime Hours", "Hours beyond the expected hours. A run fills it from attendance.", "optional"],
       ["Undertime Hours", "Hours short of the expected hours, deducted by an undertime head.", "optional"],
       ["Leave Days", "Approved leave days in the period. Only a formula head using leave_days changes pay with it.", "optional"],
+      ["Absent days", "Time sheet only. Work days with no times up to today, counted from the sheet. Type a number only to replace the count. With no times at all in the period, nobody is counted absent.", "optional"],
+      ["Days to pay", "Time sheet, paid by the day only. The days worked, counted from the sheet. Type a number only to replace the count.", "optional"],
+      ["Extra days and Extra hours", "Time sheet only. Days paid on top at the day rate, and hours added to overtime for work the clock did not see. Extra hours can be negative.", "optional"],
+      ["Other amount and Reason", "Time sheet only. A bonus, or a deduction with a minus sign, and the words printed for it.", "optional"],
+      ["Advance, Paid and Net to pay", "Time sheet payslips, and every payslip in its run. What was already given, and what is left. They post nothing.", "optional"],
+      ["The days", "Time sheet only. In, out, day type (Work, Holiday, Paid leave, Absent), lateness and overtime in hours, Excuse and a note. Approved paid or sick time off fills in by itself.", "optional"],
       ["Salary computation", "The lines, grouped as Earnings, Gross, Deductions, Total deductions and Net pay, then Employer costs, Total employer cost and Cost to company when there are any.", "auto"]
     ],
     buttons: [
@@ -1179,13 +1221,15 @@ orbitScreenHelp({
       ["Save", "Computes the payslip from the contract and heads and saves it with its lines."],
       ["Discard", "Returns to the list without saving."],
       ["Compute", "Shown on a draft. Shows the lines for the figures on screen without saving anything."],
-      ["Confirm &amp; Post", "Shown on a draft. Computes, saves and posts the payslip to the ledger, making it Confirmed and locked. It does not check approval rules for payroll runs."],
+      ["Confirm &amp; Post", "Shown on a draft. Computes, saves and posts the payslip to the ledger, making it Confirmed and locked. It goes through the same payroll approval as a run."],
+      ["Save and next", "Time sheet only. Saves and opens the next person in the run."],
+      ["Fill normal hours", "Time sheet only. Gives every empty work day up to today the shift's own hours, for people who do not punch a clock. Clear the days they were absent, then Save."],
       ["Print", "Shown on a saved payslip. Prints a branded payslip with earnings, deductions, employer costs, gross, deductions, net pay and cost to company, as last saved."],
       ["Filters", "Draft, Confirmed or Paid."],
       ["Group By", "Group by Status."],
       ["Delete", "On a draft payslip, to people with Manage rights on the Employees app. Deletes it after you confirm. A confirmed or paid payslip cannot be deleted, because its pay is in the ledger."]
     ],
-    after: "Confirm &amp; Post writes the same journal entry as a payslip run: gross pay debited to a salary expense account, net pay credited to the <b>Salaries payable</b> account from Settings, Companies, and deductions and any employer costs credited to the <b>Payroll deductions</b> account from the same place, in the journal with the code MISC. There is no Edit or reverse on a posted payslip, and only a draft can be deleted. A Salary payment in Counter that settles the payslip marks it Paid. Confirmed and Paid payslips count in Payroll Consolidation, and a privacy export of the employee includes all their payslips. Any member of the company can read payslips at database level; in the app, the payroll screens follow the Employees (HR) module and its Payroll part in each role.",
+    after: "Confirm &amp; Post writes the same journal entry as a payslip run: gross pay debited to the <b>Salary expense</b> account, net pay credited to the <b>Salaries payable</b> account from Settings, Companies, and deductions and any employer costs credited to the <b>Payroll deductions</b> account from the same place, in the journal with the code MISC. There is no Edit or reverse on a posted payslip, and only a draft can be deleted. A Salary payment in Counter that settles the payslip marks it Paid. Confirmed and Paid payslips count in Payroll Consolidation, and a privacy export of the employee includes all their payslips. Only people whose role shows Salaries can read payslips, apart from each person's own; the payroll screens also follow the Payroll part of the Employees module in each role.",
     links: [
       { name: "Payslip Runs", how: "Makes and posts payslips for everyone at once.", to: "hr.runs" },
       { name: "Contracts", how: "The wage, structure, days and hours behind every payslip.", to: "hr.contracts" },
@@ -1197,6 +1241,8 @@ orbitScreenHelp({
     mistakes: [
       ["Pick an employee", "No employee is chosen. Pick one."],
       ["This employee has no contract. Create one under Contracts.", "The employee has no contract at all. Create one, with a structure and wage, first."],
+      ["This person is paid from a time sheet. Open Payslip Runs and generate the run for the period: their payslip is made there.", "A time sheet payslip belongs to a run. Create or open the run for the period and click Generate payslips."],
+      ["Someone is counted absent on a day they worked", "The clock has no times for that day. Type the in and out times, or choose Holiday or Paid leave as the day type."],
       ["The contract's salary structure has no heads.", "The contract's structure is empty, or the contract has no structure. Add heads on Salary Heads, or choose a structure on the contract."],
       ["Basic salary shows 0.00", "Worked Days is 0. Type the days worked and compute again."],
       ["Need a salary/expense account and a payable account in the chart", "The chart has no active expense or liability account. Add them in the Chart of Accounts."],
@@ -1205,7 +1251,7 @@ orbitScreenHelp({
       ["No MISC journal to post to", "The company has no journal with the code MISC. Add one before posting."],
       ["Post failed: Period locked on (date)", "Period To is on or before the locked date. Reopen the period, or use a later date."],
       ["Save failed", "The change to an existing payslip was refused, for example because your role cannot edit the Employees app."],
-      ["A payslip you edited has disappeared", "Its run was generated again, which deletes and remakes every payslip in the run. Make changes after the last generate, or on the contract and heads."]
+      ["A payslip you edited has disappeared", "Its run was generated again, which remakes every salary structure payslip in the run. Make changes after the last generate, or on the contract and heads. What you type on a time sheet payslip is kept."]
     ],
     tips: [
       "Set Salaries payable and Payroll deductions in Settings, Companies once: payslips credit net pay to the first and tax, social security and employer costs to the second, and a Salary payment in Counter starts on the first, so the amount owed clears when the salary is paid.",
