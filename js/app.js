@@ -219,6 +219,7 @@
   renderRequisitionForm = navScreen("renderRequisitionForm", renderRequisitionForm);
   renderSubcontractCertForm = navScreen("renderSubcontractCertForm", renderSubcontractCertForm);
   renderTenderForm = navScreen("renderTenderForm", renderTenderForm);
+  renderPricedItemForm = navScreen("renderPricedItemForm", renderPricedItemForm);
   renderPanelForm = navScreen("renderPanelForm", renderPanelForm);
   renderPanelGroupForm = navScreen("renderPanelGroupForm", renderPanelGroupForm);
   renderBomForm = navScreen("renderBomForm", renderBomForm);
@@ -2163,6 +2164,7 @@
       menus: [
         { label: "Pipeline", action: "est.pipe" },
         { label: "Tenders", action: "est.list" },
+        { label: "Priced items", action: "est.items" },
         { label: "Customers", action: "cust" },
         { label: "Configuration", items: [["Stages", "est.stages"], ["Who sees costs", "est.costs"]] }
       ]
@@ -2430,7 +2432,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "est.items": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -5411,6 +5413,7 @@
       case "est.pipe": return renderList(cfgTenders(true));
       case "est.stages": return renderList(cfgTenderStages());
       case "est.costs": return renderCostViewers();
+      case "est.items": return renderList(cfgPricedItems());
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
       case "mfg.panelgroups": return renderList(cfgPanelGroups());
@@ -8501,13 +8504,14 @@
         // show the price range of its variants instead of its own zero.
         var vkids = {}; rows.forEach(function (p) { if (p.parent_product_id) (vkids[p.parent_product_id] = vkids[p.parent_product_id] || []).push(p); });
         rows.forEach(function (p) { var k = vkids[p.id]; if (k) p._vars = k; });
+        await pricedInto(rows, true); rows.forEach(function (p) { if (p._rate) p.cost_price = p._rate.cost_rate; });
         await attachThumbs(rows, "product"); return rows;
       },
       searchText: function (p) { var s = p.spec || {}; return (p.name || "") + " " + (p.default_code || "") + " " + (p.supplier_code || "") + " " + (p._fam || []).join(" ") + " " + (p._typ || []).join(" ") + " " + (s.material || "") + " " + (s.color || "") + " " + (p.origin_country || ""); },
       columns: [
         { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p); } },
         { label: "Reference", edit: { field: "default_code", type: "text" }, get: function (p) { return '<span class="muted">' + esc(p.default_code || "") + '</span>'; } },
-        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return '<b>' + esc(p.name) + '</b>' + ((p.spec && p.spec.material) ? '<div class="muted u-fs11">' + esc(p.spec.material) + ((p.spec.color) ? " &middot; " + esc(p.spec.color) : "") + '</div>' : ""); } },
+        { label: "Name", edit: { field: "name", type: "text" }, get: function (p) { return '<b>' + esc(p.name) + '</b>' + (p.item_type === "priced" ? ' <span class="badge partial">Priced item</span>' : "") + ((p.spec && p.spec.material) ? '<div class="muted u-fs11">' + esc(p.spec.material) + ((p.spec.color) ? " &middot; " + esc(p.spec.color) : "") + '</div>' : ""); } },
         { label: "Family (brand)", get: function (p) { return clsCell(p._fam); } },
         { label: "Type", get: function (p) { return clsCell(p._typ); } },
         { label: "Form", get: function (p) { return p.material_form && p.material_form !== "generic" ? '<span class="badge">' + esc(matFormLabel(p.material_form)) + '</span>' : ""; } },
@@ -8516,11 +8520,12 @@
         { label: "Cost", num: true, edit: { field: "cost_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "cost_price") : money(p.cost_price); } },
         // A zero cost and an estimated one both look like a number in a list.
         // This says which is which, and makes the gaps findable with a filter.
-        { label: "Cost basis", get: function (p) { if (p._vars) return '<span class="badge draft" title="Each variant keeps its own cost">' + p._vars.length + ' variants</span>'; return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
+        { label: "Cost basis", get: function (p) { if (p._vars) return '<span class="badge draft" title="Each variant keeps its own cost">' + p._vars.length + ' variants</span>'; if (p.item_type === "priced") return '<span class="badge" title="Its rates are kept in Estimation, Priced items">Estimation rate</span>'; return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
         { label: "Status", get: function (p) { return p.is_active ? '<span class="badge">Active</span>' : '<span class="badge unpaid">Archived</span>'; } }
       ],
       filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Archived", test: function (p) { return !p.is_active; } },
-        { label: "No cost yet", test: function (p) { return !(Number(p.cost_price) > 0); } },
+        { label: "Priced items", test: function (p) { return p.item_type === "priced"; } }, { label: "Without priced items", test: function (p) { return p.item_type !== "priced"; } },
+        { label: "No cost yet", test: function (p) { return p.item_type !== "priced" && !(Number(p.cost_price) > 0); } },
         { label: "Cost is an estimate", test: function (p) { return p.cost_source === "weight_model"; } }],
       groupBy: [
         // Family and Type group as trees: brand > series > model, material > group > part.
@@ -8676,7 +8681,7 @@
     var allTaxes = (await sb.from("taxes").select("id,name,amount,scope,is_active").eq("company_id", S.company.id).order("amount", { ascending: false })).data || [];
     var taxes = liveTaxes(allTaxes, lineTaxIds).filter(function (t) { var s = (t.scope || "").toLowerCase(); return !s || s === "both" || s === (isSale ? "sale" : "purchase"); });
     if (!taxes.length) taxes = liveTaxes(allTaxes, lineTaxIds);
-    var products = ((await sb.from("products").select("id,name,default_code,list_price,cost_price,income_account_id,expense_account_id,sale_tax_id,purchase_tax_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
+    var products = await pricedInto(((await sb.from("products").select("id,item_type,name,default_code,list_price,cost_price,income_account_id,expense_account_id,sale_tax_id,purchase_tax_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [], isSale);
     var projects = ((await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
     var glLines = [];
     if (inv && inv.state === "posted" && inv.journal_entry_id) glLines = (await sb.from("journal_lines").select("*, accounts(code,name)").eq("entry_id", inv.journal_entry_id)).data || [];
@@ -10557,7 +10562,7 @@
     var amend = !!(opts && opts.amend && confirmed && canManageApp(isSale ? "sales" : "purchase"));
     var editable = !order || order.state === "draft" || order.state === "sent" || amend;
     var partners = (await sb.from("partners").select("id,name,pricelist_id,street,building,floor,city,country").eq("company_id", S.company.id).eq(isSale ? "is_customer" : "is_vendor", true).order("name")).data || [];
-    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,list_price,cost_price,sale_tax_id,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
+    var products = await pricedInto(((await sb.from("products").select("id,item_type,name,default_code,supplier_code,family,spec,material_form,uom,list_price,cost_price,sale_tax_id,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [], isSale);
     var plItemsCache = {};
     async function pricelistPriceFor(productId) {
       if (!isSale) return null;
@@ -11244,7 +11249,7 @@
     var fromOrder = preset.order || null, poLines = [];
     if (fromOrder) poLines = (await sb.from("purchase_order_lines").select("*").eq("order_id", fromOrder.id).order("sequence")).data || [];
     var vendors = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,supplier_code,barcode,uom,type,cost_price,material_form,spec,category_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,supplier_code,barcode,uom,type,cost_price,material_form,spec,category_id").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var uoms = (await sb.from("uoms").select("name,base_uom,factor").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var recvUsers = await companyUsers();
     var inv = await ensureInventory();
@@ -12250,7 +12255,7 @@
     var q = await sb.from("product_kit_components").select("*, comp:component_product_id(name,default_code,cost_price,list_price)").eq("kit_product_id", productId).order("seq");
     if (q.error) { if (/product_kit_components|does not exist|schema cache/i.test(q.error.message || "")) el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Kit components</div><div class="sub">Run <span class="path">supabase/104-inventory-depth.sql</span> once to enable kits.</div></div>'; return; }
     var rows = q.data || [];
-    var prods = (await sb.from("products").select("id,name,default_code,cost_price,list_price").eq("company_id", S.company.id).eq("is_active", true).neq("id", productId).neq("is_kit", true).order("name").limit(1000)).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,cost_price,list_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).neq("id", productId).neq("is_kit", true).order("name").limit(1000)).data || [];
     var cc = S.company.currency_code;
     var sumCost = rows.reduce(function (a, r) { return a + (Number((r.comp || {}).cost_price) || 0) * (Number(r.qty) || 0); }, 0);
     var sumList = rows.reduce(function (a, r) { return a + (Number((r.comp || {}).list_price) || 0) * (Number(r.qty) || 0); }, 0);
@@ -12276,7 +12281,7 @@
     if (p && p.parent_product_id) { el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Variant</div><div class="sub u-m0">This item is a variant of another product. <a href="#" id="pv-parent">Open the parent</a> to manage the full set.</div></div>'; var pl = document.getElementById("pv-parent"); if (pl) pl.onclick = function (e) { e.preventDefault(); renderProductForm(p.parent_product_id); }; return; }
     var attrs = (p && p.variant_attrs && typeof p.variant_attrs === "object") ? p.variant_attrs : {};
     var kids = (await sb.from("products").select("id,name,default_code,is_active").eq("parent_product_id", productId).order("name")).data || [];
-    var cands = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).is("parent_product_id", null).neq("id", productId).neq("is_kit", true).order("name").limit(1000)).data || [];
+    var cands = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").is("parent_product_id", null).neq("id", productId).neq("is_kit", true).order("name").limit(1000)).data || [];
     var axes = Object.keys(attrs);
     var inS = 'style="padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit;font-size:12.5px"';
     el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Variants</div><div class="sub" style="margin:-2px 0 9px">Sell this item in variations (e.g. Size &times; Colour). Define the axes, then generate a product for each combination.</div>' +
@@ -12422,6 +12427,7 @@
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var p = id === "new" ? { type: "service", is_active: true } : (await sb.from("products").select("*").eq("id", id).maybeSingle()).data || {};
+    if (p.item_type === "priced") return renderPricedItemForm(id);   // its prices are kept elsewhere
     await sugSeedFromProducts();
     var clsNodes = (await sb.from("classification_nodes").select("*").eq("company_id", S.company.id).order("sort")).data || [];
     _prCodeAuto = (id === "new" && !p.default_code);   // auto-build the item code from the tree until the user edits it
@@ -13471,7 +13477,7 @@
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var r = id === "new" ? { status: "draft", output_qty: 1, run_date: today() } : (await sb.from("production_runs").select("*").eq("id", id).maybeSingle()).data || {};
-    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").order("name")).data || [];
     var pitems = (await sb.from("project_items").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var lines = id === "new" ? [] : ((await sb.from("production_consumption").select("*").eq("run_id", id)).data || []);
@@ -13551,7 +13557,7 @@
     wireBc();
     var d = id === "new" ? { status: "draft", dn_date: today() } : (await sb.from("delivery_notes").select("*").eq("id", id).maybeSingle()).data || {};
     var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_customer", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).neq("item_type", "priced").order("name")).data || [];
     var runs = (await sb.from("production_runs").select("id,name").eq("company_id", S.company.id).order("run_date", { ascending: false })).data || [];
     var pitems = (await sb.from("project_items").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
@@ -17511,7 +17517,7 @@
 
   // ============================ INVENTORY CONFIG (delivery / packages / storage / putaway) ============================
   async function openScrapFlow() {
-    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     openStockModal("scrap", prods);
   }
   function cfgDeliveryMethods() {
@@ -17607,7 +17613,7 @@
   }
   async function openPutawayRuleModal(p) {
     p = p || {};
-    var products = (await sb.from("products").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name").eq("company_id", S.company.id).neq("item_type", "priced").order("name")).data || [];
     var cats = (await sb.from("product_categories").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var locs = (await sb.from("stock_locations").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var m = document.createElement("div"); m.className = "modal on";
@@ -18773,7 +18779,7 @@
   }
   async function openDieModal(d) {
     d = d || {};
-    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).order("name").limit(1000)).data || [];
+    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).neq("item_type", "priced").order("name").limit(1000)).data || [];
     var m = document.createElement("div"); m.className = "modal on";
     m.innerHTML = '<div class="sheet"><h3>' + (d.id ? "Edit die" : "New die") + '</h3><div class="form">' +
       '<div class="row2"><div><label>Die no.</label><input id="di-no" value="' + esc(d.die_no || "") + '" placeholder="e.g. D-1024"></div><div><label>Name</label><input id="di-name" value="' + esc(d.name || "") + '"></div></div>' +
@@ -21918,7 +21924,7 @@
     var bills = id === "new" ? [] : (await sb.from("invoices").select("id,number,ref,invoice_date,amount_total,currency_code,state,move_type, partners(name)").eq("shipment_id", id).order("invoice_date")).data || [];
     var vendors = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var uoms = (await sb.from("uoms").select("name,base_uom,factor").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var openPOs = (await sb.from("purchase_orders").select("id,number").eq("company_id", S.company.id).in("state", ["draft", "sent", "purchase"]).order("date_order", { ascending: false })).data || [];
     bcTitle(id === "new" ? "New" : (s.number || "Shipment"));
@@ -22150,7 +22156,7 @@
     var projects = (await sb.from("projects").select("id,name,code").eq("company_id", S.company.id).order("name")).data || [];
     var ccs = (await sb.from("cost_codes").select("id,code,name").eq("company_id", S.company.id).eq("is_active", true).order("sort")).data || [];
     var vendorParts = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name")).data || [];
-    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [];
+    var products = ((await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data) || [];
     var rfqTaxes = ((await sb.from("taxes").select("id,amount").eq("company_id", S.company.id)).data) || [];
     var lastPx = await loadLastPrices();
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
@@ -26000,7 +26006,7 @@
       '<div class="gap"></div>' + locSel +
       '</div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
-    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price,uom,material_form,spec,category_id,is_kit,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price,uom,material_form,spec,category_id,is_kit,parent_product_id").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     wireInvBtns(prods);
     var ls = document.getElementById("oh-loc"); if (ls) ls.onchange = function () { OH_LOC = this.value; renderOnHand(); };
     var body = document.getElementById("o-body");
@@ -26619,7 +26625,7 @@
     wireBc();
     await ensureInventory();
     var oh = await onHandMap();
-    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,type,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var storable = prods.filter(function (p) { return p.type === "storable" || p.type === "consumable"; });
     var rules = (await sb.from("reordering_rules").select("*").eq("company_id", S.company.id)).data || [];
     var ruleMap = {}; rules.forEach(function (r) { if (!r.location_id) ruleMap[r.product_id] = r; });
@@ -26668,7 +26674,7 @@
     wireBc();
     var inv = await ensureInventory();
     var locs = (inv.internal || []).slice();
-    var prods = (await sb.from("products").select("id,name,default_code,type,family,category_id,uom,cost_price,material_form,spec").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,type,family,category_id,uom,cost_price,material_form,spec").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var storable = prods.filter(function (p) { return p.type === "storable" || p.type === "consumable"; });
     var byLoc = await onHandByLoc();
     var body = document.getElementById("o-body");
@@ -26748,7 +26754,7 @@
     wireBc();
     await ensureInventory();
     var oh = await onHandMap();
-    var prods = (await sb.from("products").select("id,name,default_code,type,uom,cost_price").eq("company_id", S.company.id).eq("is_active", true)).data || [];
+    var prods = (await sb.from("products").select("id,name,default_code,type,uom,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true)).data || [];
     var pById = {}; prods.forEach(function (p) { pById[p.id] = p; });
     var demand = {}, srcTags = {};
     function addDemand(pid, qty, tag) { if (!pid || !(qty > 0)) return; demand[pid] = (demand[pid] || 0) + qty; (srcTags[pid] = srcTags[pid] || {})[tag] = 1; }
@@ -27520,7 +27526,7 @@
   // product and one of its size/finish options - the option's price and the product
   // (which carries the code) land on the first line, so there is nothing to retype.
   async function openQuoteFromLeadModal(l) {
-    var prods = (await sb.from("products").select("id,name,default_code,list_price,uom,sale_tax_id,lead_time_days").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = await pricedInto((await sb.from("products").select("id,item_type,name,default_code,list_price,uom,sale_tax_id,lead_time_days").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [], true);
     var m = document.createElement("div"); m.className = "modal on"; m.id = "qflmodal";
     m.innerHTML = '<div class="sheet"><h3>New quotation</h3><div class="form">' +
       '<div><label>Start from a product</label><select id="qfl-prod"><option value="">(blank quotation - add lines yourself)</option>' + prods.map(function (p) { return '<option value="' + p.id + '">' + esc((p.default_code ? p.default_code + " - " : "") + (p.name || "")) + '</option>'; }).join("") + '</select></div>' +
@@ -31628,7 +31634,7 @@
     document.getElementById("pos-sesstag").textContent = "Register open · opened " + (POS.session.opened_at || "").slice(11, 16);
     document.getElementById("pos-close").onclick = function () { posCloseSession(); };
     document.getElementById("pos-drop").onclick = function () { posDropToSafe(); };
-    POS.products = (await sb.from("products").select("id,name,price:list_price,category_id").eq("company_id", S.company.id).eq("is_active", true).order("name").limit(1000)).data || [];
+    POS.products = (await sb.from("products").select("id,name,price:list_price,category_id").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name").limit(1000)).data || [];
     POS.cart = []; POS.partner = null; POS.voucher = null; POS.redeem = 0; POS.pass = null; POS.usePass = false;
     var today = fmtD(new Date());
     POS.promos = (await sb.from("pos_promotions").select("*").eq("company_id", S.company.id).eq("active", true)).data || [];
@@ -32238,7 +32244,7 @@
     wireBc();
     var g = id === "new" ? { min_select: 0, max_select: 1, sort: 10, is_active: true } : (await sb.from("modifier_groups").select("*").eq("id", id).maybeSingle()).data || {};
     var opts = id === "new" ? [] : (await sb.from("modifiers").select("*").eq("group_id", id).order("sort")).data || [];
-    var prods = (await sb.from("products").select("id,name,cost_price,uom").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,cost_price,uom").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     bcTitle(id === "new" ? "New" : (g.name || "Group"));
     function prodOpts(sel) { return '<option value="">(none)</option>' + prods.map(function (p) { return '<option value="' + p.id + '"' + (sel === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join(""); }
     document.querySelector(".o-form").innerHTML =
@@ -32338,7 +32344,7 @@
     wireBc();
     var m = id === "new" ? { days_of_week: [0, 1, 2, 3, 4, 5, 6], is_active: true, sort: 10 } : (await sb.from("menus").select("*").eq("id", id).maybeSingle()).data || {};
     var chans = (await sb.from("sales_channels").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("sort")).data || [];
-    var prods = (await sb.from("products").select("id,name,list_price").eq("company_id", S.company.id).eq("is_active", true).eq("is_sellable", true).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,list_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).eq("is_sellable", true).order("name")).data || [];
     var items = id === "new" ? [] : (await sb.from("menu_items").select("*").eq("menu_id", id).order("sort")).data || [];
     bcTitle(id === "new" ? "New" : (m.name || "Menu"));
     var chosen = {}; items.forEach(function (i) { chosen[i.product_id] = i; });
@@ -32390,7 +32396,7 @@
     wireBc();
     var cc = S.company.currency_code;
     var chans = (await sb.from("sales_channels").select("*").eq("company_id", S.company.id).eq("is_active", true).order("sort")).data || [];
-    var prods = (await sb.from("products").select("id,name,list_price,cost_price").eq("company_id", S.company.id).eq("is_active", true).eq("is_sellable", true).order("name").limit(400)).data || [];
+    var prods = (await sb.from("products").select("id,name,list_price,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).eq("is_sellable", true).order("name").limit(400)).data || [];
     var prices = (await sb.from("product_prices").select("*").eq("company_id", S.company.id).lte("valid_from", today())).data || [];
     var costs = {};
     // plate cost where a recipe exists, else the item's own cost
@@ -33643,7 +33649,7 @@
     var accs = (await sb.from("wholesale_accounts").select("id,partner_id,route").eq("company_id", S.company.id).eq("is_active", true)).data || [];
     var apids = accs.map(function (a) { return a.partner_id; }).filter(Boolean), pn = {};
     if (apids.length) ((await sb.from("partners").select("id,name").in("id", apids)).data || []).forEach(function (p) { pn[p.id] = p.name; });
-    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name").limit(1000)).data || [];
+    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name").limit(1000)).data || [];
     function sel(id, list, cur, blank) {
       return '<select id="' + id + '">' + (blank ? '<option value="">' + esc(blank) + '</option>' : "") + list.map(function (o) {
         return '<option value="' + esc(o[0]) + '"' + (String(cur || "") === String(o[0]) ? " selected" : "") + '>' + esc(o[1]) + '</option>';
@@ -35314,7 +35320,7 @@
     var cats = (await fnbCo("product_categories", "id,name,sort,color,is_menu").order("sort").order("name")).data || [];
     cats = cats.filter(function (c) { return c.is_menu !== false; });
     var prods = (await fnbCo("products", "id,name,list_price,station,prep_minutes,category_id")
-      .eq("is_active", true).eq("is_sellable", true).order("name").limit(600)).data || [];
+      .neq("item_type", "priced").eq("is_active", true).eq("is_sellable", true).order("name").limit(600)).data || [];
     // 86'd items are not offered at all, at this store
     var off = storeId ? ((await fnbCo("store_item_availability", "product_id,is_available").eq("store_id", storeId)).data || []) : [];
     var offMap = {}; off.forEach(function (x) { if (!x.is_available) offMap[x.product_id] = 1; });
@@ -36507,7 +36513,7 @@
     var t = id === "new" ? { status: "new", priority: "normal", channel: "internal" } : ((await sb.from("service_tickets").select("*").eq("id", id).maybeSingle()).data || {});
     var lines = id === "new" ? [] : ((await sb.from("service_ticket_lines").select("*").eq("ticket_id", id).order("seq")).data || []);
     var custs = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var prods = (await sb.from("products").select("id,name,sale_price,cost_price").eq("company_id", S.company.id).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name,sale_price,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").order("name")).data || [];
     var equip = (await sb.from("plant_equipment").select("id,name,code").eq("company_id", S.company.id).order("name")).data || [];
     var techs = await svcTechnicians();
     var warrs = (await sb.from("service_warranties").select("*").eq("company_id", S.company.id)).data || [];
@@ -36670,7 +36676,7 @@
     wireBc();
     var w = id === "new" ? { wtype: "company", covers: "both", start_date: today() } : ((await sb.from("service_warranties").select("*").eq("id", id).maybeSingle()).data || {});
     var custs = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
+    var prods = (await sb.from("products").select("id,name").eq("company_id", S.company.id).neq("item_type", "priced").order("name")).data || [];
     bcTitle(id === "new" ? "New warranty" : (w.reference || w.serial_no || "Warranty"));
     function opt(list, v) { return '<option value="">(none)</option>' + list.map(function (o) { return '<option value="' + o.id + '"' + (v === o.id ? " selected" : "") + '>' + esc(o.name) + '</option>'; }).join(""); }
     function sel(list, v) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (v === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join(""); }
@@ -37425,7 +37431,7 @@
     wireBc();
     function fmtQ(n) { n = Number(n) || 0; return (Math.round(n * 1000) / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 }); }
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,supplier_code,barcode,uom,cost_price").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,supplier_code,barcode,uom,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var projOpts = '<option value="">(no project)</option>' + projs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("");
     document.getElementById("o-body").innerHTML =
       '<div style="padding:16px;max-width:1100px">' +
@@ -37554,7 +37560,7 @@
     var req = id === "new" ? { state: "draft", req_date: today() } : (await sb.from("material_requisitions").select("*").eq("id", id).maybeSingle()).data || {};
     var lines = id === "new" ? [] : (await sb.from("material_requisition_lines").select("*").eq("requisition_id", id).order("sequence")).data || [];
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,supplier_code,family,spec,material_form,uom,cost_price,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var lastPx = await loadLastPrices();
     var teamUsers = await companyUsers();
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
@@ -37945,7 +37951,7 @@
   async function procStatusBody(projectId) {
     S.procProj = projectId;
     var el = document.getElementById("ps-body"); if (!el) return;
-    var products = (await sb.from("products").select("id,name,material_form,spec,family,cost_price").eq("company_id", S.company.id)).data || [];
+    var products = (await sb.from("products").select("id,name,material_form,spec,family,cost_price").eq("company_id", S.company.id).neq("item_type", "priced")).data || [];
     var pById = {}; products.forEach(function (p) { pById[p.id] = p; });
     var lastPx = await loadLastPrices();
     function refPrice(pid) { var lp = lastPx[pid]; return lp ? lp.unit_price : (pById[pid] ? Number(pById[pid].cost_price || 0) : 0); }
@@ -38176,6 +38182,155 @@
         renderCostViewers();
       };
     });
+  }
+  // ---- Priced items: what this company always prices in its bids ----
+  // They are products of their own kind (item_type "priced"): sold on quotations and invoices,
+  // left out of buying, stock and production lists. Their rates are kept by date in
+  // priced_item_rates, for the people who may see this company's costs.
+  async function pricedRates() {
+    var by = {};
+    if (costsClosed()) return by;
+    (await allRows(function () { return sb.from("priced_item_rates").select("*").eq("company_id", S.company.id).order("valid_from").order("id"); }) || []).forEach(function (r) { by[r.product_id] = r; });
+    return by;   // the latest rate of each item
+  }
+  // Products for a document: a sale gets priced items at their current sale price, anything else goes without them.
+  async function pricedInto(products, sale) {
+    if (!sale) return products.filter(function (p) { return p.item_type !== "priced"; });
+    var priced = products.filter(function (p) { return p.item_type === "priced"; });
+    if (priced.length) { var by = await pricedRates(); priced.forEach(function (p) { var r = by[p.id]; if (r) { p._rate = r; p.list_price = Number(r.sale_rate); } }); }
+    return products;
+  }
+  function pricedMarkup(cost, sale) { cost = Number(cost) || 0; sale = Number(sale) || 0; return cost > 0 && sale > 0 ? Math.round((sale / cost - 1) * 1000) / 10 : null; }
+  function pricedCheckBadge(r) { return r && r.to_check ? '<span class="badge partial" title="Confirm this price before you rely on it">To check</span>' : ""; }
+  function cfgPricedItems() {
+    var closed = costsClosed();
+    function rate(f) { return function (p) { return p._rate && p._rate[f] != null ? money(p._rate[f]) : ""; }; }
+    return {
+      title: "Priced items", pageSize: 100, archiveField: "is_active", editTable: "products",
+      emptyHint: "Keep what you price in every bid here, with its unit, cost and sale price: a window system per m2, a day of labour, a service. Bought and stocked goods stay in Products.",
+      fetch: async function () {
+        var res = await Promise.all([
+          allRows(function () { return sb.from("products").select("id,name,default_code,uom,custom,is_active,product_categories(name)").eq("company_id", S.company.id).eq("item_type", "priced").order("default_code").order("id"); }),
+          pricedRates()]);
+        (res[0] || []).forEach(function (p) { p._rate = res[1][p.id]; p._cat = p.product_categories ? p.product_categories.name : ""; });
+        return res[0] || [];
+      },
+      searchText: function (p) { return (p.default_code || "") + " " + p.name + " " + p._cat + " " + ((p.custom || {}).cost_part || ""); },
+      columns: [
+        { label: "Code", get: function (p) { return '<span class="muted">' + esc(p.default_code || "") + '</span>'; } },
+        { label: "Item", get: function (p) { return '<b>' + esc(p.name) + '</b>'; } },
+        { label: "Category", get: function (p) { return esc(p._cat); } },
+        { label: "Cost part", get: function (p) { return esc((p.custom || {}).cost_part || ""); } },
+        { label: "Unit", get: function (p) { return esc(p.uom || ""); } },
+        { label: "Measured by", get: function (p) { return esc((p.custom || {}).measured_by || ""); } }
+      ].concat(closed ? [] : [
+        { label: "Cost", num: true, get: rate("cost_rate") },
+        { label: "Sale price", num: true, get: function (p) { return p._rate ? '<b>' + money(p._rate.sale_rate) + '</b>' : ""; } },
+        { label: "Markup", num: true, get: function (p) { var m = p._rate && pricedMarkup(p._rate.cost_rate, p._rate.sale_rate); return m == null ? "" : m + "%"; } },
+        { label: "Lowest cost", num: true, get: rate("low") },
+        { label: "Highest cost", num: true, get: rate("high") },
+        { label: "Bids", num: true, get: function (p) { return p._rate && p._rate.bids != null ? p._rate.bids : ""; } },
+        { label: "Last priced", get: function (p) { return '<span class="muted">' + esc((p._rate && (p._rate.last_used || p._rate.valid_from)) || "") + '</span>'; } },
+        { label: "Status", get: function (p) { return p.is_active ? pricedCheckBadge(p._rate) : '<span class="badge unpaid">Archived</span>'; } }
+      ]),
+      filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Archived", test: function (p) { return !p.is_active; } }]
+        .concat(closed ? [] : [{ label: "To check", test: function (p) { return !!(p._rate && p._rate.to_check); } }]),
+      groupBy: [{ label: "Category", get: function (p) { return p._cat || "None"; } }, { label: "Cost part", get: function (p) { return (p.custom || {}).cost_part || "None"; } }, { label: "Unit", get: function (p) { return p.uom || "None"; } }],
+      onOpen: function (p) { renderPricedItemForm(p.id); },
+      onNew: closed || !canManage("estimation") ? null : function () { renderPricedItemForm("new"); }
+    };
+  }
+  // The category an item sits in, always under "Priced items" so it never mixes with bought goods.
+  async function pricedCategoryId(name) {
+    async function one(nm, parent) {
+      var q = sb.from("product_categories").select("id").eq("company_id", S.company.id).eq("name", nm);
+      var f = await (parent ? q.eq("parent_id", parent) : q.is("parent_id", null)).limit(1); if (f.error) throw f.error;
+      if (f.data && f.data[0]) return f.data[0].id;
+      var ins = await sb.from("product_categories").insert({ company_id: S.company.id, name: nm, parent_id: parent || null }).select("id").single(); if (ins.error) throw ins.error;
+      return ins.data.id;
+    }
+    var top = await one("Priced items", null);
+    return name ? one(name, top) : top;
+  }
+  async function renderPricedItemForm(id) {
+    var isNew = id === "new", closed = costsClosed(), ro = closed || !canManage("estimation");
+    var parent = S.action === "products" ? { action: "products", title: "Products" } : { action: "est.items", title: "Priced items" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(isNew ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var co = S.company.id, res = await Promise.all([
+      isNew ? { data: { uom: "", custom: {}, is_active: true } } : sb.from("products").select("*, product_categories(name)").eq("id", id).maybeSingle(),
+      isNew || closed ? { data: [] } : sb.from("priced_item_rates").select("*").eq("product_id", id).order("valid_from", { ascending: false }),
+      sb.from("products").select("id,name,default_code,uom,custom,product_categories(name)").eq("company_id", co).eq("item_type", "priced"),
+      sb.from("uoms").select("name").eq("company_id", co).eq("is_active", true).order("name")]);
+    var form = document.querySelector(".o-form"); if (!form || !S.company || S.company.id !== co) return;
+    var p = res[0].data, err = res[0].error || res[1].error;
+    if (err || !p) { form.innerHTML = '<div class="o-sheet"><div class="o-empty">' + esc(err ? errMsg(err) : "This item is not there any more.") + '</div></div>'; return; }
+    var rates = res[1].data || [], cur = rates[0] || {}, others = res[2].data || [], cx = p.custom || {}, cc = S.company.currency_code;
+    bcTitle(isNew ? "New" : p.name);
+    function uniq(get) { var o = {}; others.forEach(function (x) { var v = get(x); if (v) o[v] = 1; }); return Object.keys(o).sort(); }
+    function pick(fid, val, opts, ph) { return '<input id="' + fid + '" list="' + fid + '-dl" autocomplete="off" value="' + esc(val || "") + '" placeholder="' + esc(ph) + '"' + dis + '><datalist id="' + fid + '-dl">' + opts.map(function (o) { return '<option value="' + esc(o) + '"></option>'; }).join("") + '</datalist>'; }
+    var dis = ro ? " disabled" : "";
+    function n4(v) { return v == null || v === "" ? "" : String(Math.round(Number(v) * 1e4) / 1e4); }
+    var units = uniq(function (x) { return x.uom; }).concat((res[3].data || []).map(function (u) { return u.name; })).filter(function (v, i, a) { return a.indexOf(v) === i; });
+    form.innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + (ro ? "" : '<button class="pri" id="pi-save">Save</button>') + '<button id="pi-discard">' + (ro ? "Back" : "Discard") + '</button></div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="pi-name" aria-label="Item name" value="' + esc(p.name || "") + '" placeholder="Item name"' + dis + '></div><div class="o-groups"><div>' +
+      fld("Code", '<input id="pi-code" value="' + esc(p.default_code || "") + '" placeholder="PRI-001"' + dis + '>', "A short code of your own.") +
+      fld("Category", pick("pi-cat", p.product_categories && p.product_categories.name !== "Priced items" ? p.product_categories.name : "", uniq(function (x) { return x.product_categories && x.product_categories.name !== "Priced items" ? x.product_categories.name : ""; }), "Pick or type"), "Kept under Priced items, apart from the goods you buy.") +
+      fld("Cost part", pick("pi-part", cx.cost_part, uniq(function (x) { return (x.custom || {}).cost_part; }), "Material, labour, other"), "The part of the cost budget it belongs to.") +
+      '</div><div>' +
+      fld("Unit", pick("pi-uom", p.uom, units, "m2, m, pcs"), "What one price covers.") +
+      fld("Measured by", pick("pi-meas", cx.measured_by, uniq(function (x) { return (x.custom || {}).measured_by; }), "area, perimeter, piece"), "How the quantity is taken off.") +
+      fld("Active", '<input id="pi-act" type="checkbox"' + (p.is_active ? " checked" : "") + dis + '>', "Untick to stop using it. Its price history stays.") +
+      '</div></div>' +
+      (closed ? '<div class="o-note u-mt12">Its cost and sale price are kept to the people chosen in this company.</div>' :
+        '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Current price</div></div><div class="o-nb-pg"><div class="o-groups"><div>' +
+        fld("Cost (" + esc(cc) + ")", '<input id="pi-cost" type="number" min="0" step="any" value="' + n4(cur.cost_rate) + '"' + dis + '>', "What one unit costs you, before tax.") +
+        fld("Markup %", '<input id="pi-mk" type="number" step="any" value="' + (pricedMarkup(cur.cost_rate, cur.sale_rate) == null ? "" : pricedMarkup(cur.cost_rate, cur.sale_rate)) + '"' + dis + '>', "Added on the cost. Change it and the sale price follows.") +
+        fld("Sale price (" + esc(cc) + ")", '<input id="pi-sale" type="number" min="0" step="any" value="' + n4(cur.sale_rate) + '"' + dis + '>', "What you charge for one unit, before tax.") +
+        '</div><div>' +
+        fld("Lowest cost", '<input id="pi-low" type="number" min="0" step="any" value="' + n4(cur.low) + '"' + dis + '>', "The lowest cost seen in your bids.") +
+        fld("Highest cost", '<input id="pi-high" type="number" min="0" step="any" value="' + n4(cur.high) + '"' + dis + '>', "The highest cost seen in your bids.") +
+        fld("To check", '<input id="pi-check" type="checkbox"' + (cur.to_check ? " checked" : "") + dis + '>', "Tick it when the price needs confirming before use.") +
+        fld("Note", '<input id="pi-note" value="' + esc(cur.note || "") + '" placeholder="Where the price came from"' + dis + '>') +
+        '</div></div></div></div>' +
+        '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Price history</div></div><div class="o-nb-pg">' +
+        (rates.length ? '<table class="o-lines"><thead><tr><th>From</th><th class="num">Cost</th><th class="num">Sale price</th><th class="num">Markup</th><th>Note</th></tr></thead><tbody>' + rates.map(function (r) {
+          var m = pricedMarkup(r.cost_rate, r.sale_rate);
+          return '<tr><td>' + esc(r.valid_from) + '</td><td class="num">' + money(r.cost_rate) + '</td><td class="num">' + money(r.sale_rate) + '</td><td class="num">' + (m == null ? "" : m + "%") + '</td><td>' + esc(r.note || "") + '</td></tr>';
+        }).join("") + '</tbody></table>' : '<div class="muted">No price yet.</div>') + '</div></div>') +
+      '</div>';
+    document.getElementById("pi-discard").onclick = function () { go(parent.action); };
+    if (ro) return;
+    function el(x) { return document.getElementById(x); }
+    function val(x) { var v = parseFloat(gv(x)); return isFinite(v) ? v : null; }
+    function r4(v) { return Math.round(v * 1e4) / 1e4; }
+    function toSale() { if (val("pi-cost") != null && val("pi-mk") != null) el("pi-sale").value = r4(val("pi-cost") * (1 + val("pi-mk") / 100)); }
+    el("pi-cost").oninput = toSale; el("pi-mk").oninput = toSale;
+    el("pi-sale").oninput = function () { var m = pricedMarkup(val("pi-cost"), val("pi-sale")); el("pi-mk").value = m == null ? "" : m; };
+    el("pi-save").onclick = async function () {
+      var name = gv("pi-name"), code = gv("pi-code"), cost = val("pi-cost") || 0, sale = val("pi-sale") || 0;
+      if (!name) { toast("Name is required"); return; }
+      if (!gv("pi-uom")) { toast("Say what one price covers: pick a unit"); return; }
+      if (cost < 0 || sale < 0) { toast("A price cannot be negative"); return; }
+      if (code && others.some(function (x) { return x.id !== id && (x.default_code || "").toLowerCase() === code.toLowerCase(); })) { toast("Another priced item already has this code"); return; }
+      var btn = this, pid = isNew ? null : id; btn.disabled = true;
+      try {
+        var row = { name: name, default_code: code, uom: gv("pi-uom"), is_active: el("pi-act").checked, category_id: await pricedCategoryId(gv("pi-cat")),
+          custom: Object.assign({}, cx, { kind: "priced_item", cost_part: gv("pi-part") || null, measured_by: gv("pi-meas") || null }) };
+        var pr = isNew ? await sb.from("products").insert(Object.assign({ company_id: co, type: "service", item_type: "priced", is_sellable: true }, row)).select("id").single()
+          : await sb.from("products").update(row).eq("id", id).select("id").single();
+        if (pr.error) throw pr.error;
+        pid = pr.data.id;
+        var moved = !cur.id || r4(cost) !== r4(cur.cost_rate) || r4(sale) !== r4(cur.sale_rate);
+        var rt = { product_id: pid, company_id: co, cost_rate: r4(cost), sale_rate: r4(sale), low: val("pi-low"), high: val("pi-high"), to_check: el("pi-check").checked, note: gv("pi-note") || null,
+          bids: cur.bids == null ? null : cur.bids, last_used: cur.last_used || null, updated_at: new Date().toISOString() };
+        // a new price starts today and the old one stays in the history; anything else corrects the current row
+        rt.valid_from = moved ? today() : cur.valid_from;
+        var rr = await sb.from("priced_item_rates").upsert(rt, { onConflict: "product_id,valid_from" });
+        if (rr.error) throw rr.error;
+        toast("Saved"); renderPricedItemForm(pid);
+      } catch (e) { toast("Could not save: " + errMsg(e)); if (isNew && pid) renderPricedItemForm(pid); else btn.disabled = false; }
+    };
   }
   // pipe: the same tenders opened as a board, one column per stage
   function cfgTenders(pipe) {
@@ -38820,7 +38975,7 @@
     var cc = S.company.currency_code;
     var p = id === "new" ? { state: "fabrication", pricing_basis: "unit", qty: 1 } : (await sb.from("panels").select("*").eq("id", id).maybeSingle()).data || {};
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var wos = (await sb.from("work_orders").select("id,number").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
     var groups = (await sb.from("panel_groups").select("id,name,code,project_id").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
     var boqLines = p.project_id ? ((await sb.from("project_boq").select("id,code,description,amount").eq("project_id", p.project_id).order("sequence")).data || []) : [];
@@ -38986,7 +39141,7 @@
   }
   async function openPanelBulk() {
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var groups = (await sb.from("panel_groups").select("id,name,code").eq("company_id", S.company.id).order("created_at", { ascending: false })).data || [];
     var cc = S.company.currency_code;
     var m = document.createElement("div"); m.className = "modal on"; m.id = "pbmodal";
@@ -39188,7 +39343,7 @@
     return { ins: ins, already: already, repeated: repeated };
   }
   async function openOpeningsAdd(projectId) {
-    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var m = document.createElement("div"); m.className = "modal on"; m.id = "oprmodal";
     m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="opr-h"><h3 id="opr-h">Add openings</h3><div class="form u-formpad">' +
       '<label for="opr-rows">Paste from Excel or type, one opening per line: Floor, Apartment, Mark, Width, Height</label>' +
@@ -39399,7 +39554,7 @@
     wireBc();
     var bom = id === "new" ? { output_qty: 1 } : (await sb.from("boms").select("*").eq("id", id).maybeSingle()).data || {};
     var lines = id === "new" ? [] : (await sb.from("bom_lines").select("*").eq("bom_id", id).order("sequence")).data || [];
-    var products = (await sb.from("products").select("id,name,default_code,uom,cost_price").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code,uom,cost_price").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     bcTitle(id === "new" ? "New" : (bom.name || "BOM"));
     function prodOpts(sel) { return '<option value="">-</option>' + products.map(function (p) { return '<option value="' + p.id + '"' + (sel === p.id ? " selected" : "") + '>' + esc((p.default_code ? "[" + p.default_code + "] " : "") + p.name) + '</option>'; }).join(""); }
     document.querySelector(".o-form").innerHTML =
@@ -39468,7 +39623,7 @@
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var wo = id === "new" ? { state: "draft", quantity: 1, date_planned: today() } : (await sb.from("work_orders").select("*").eq("id", id).maybeSingle()).data || {};
-    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    var products = (await sb.from("products").select("id,name,default_code").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var boms = (await sb.from("boms").select("id,name,product_id,output_qty").eq("company_id", S.company.id).order("name")).data || [];
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var done = wo.state === "done", editable = !done;

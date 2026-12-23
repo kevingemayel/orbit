@@ -1216,6 +1216,59 @@ orbitScreenHelp({
     ]
   },
 
+  "est.items": {
+    title: "Priced items",
+    what: "The <b>things you price in every bid</b>, each with its unit, its cost and its sale price: a window system per m2, a day of labour, a service. They are products you can sell, but of their own kind, so they never mix with the goods you buy and stock. Every price keeps its date, so you can see how it moved.",
+    when: [
+      "You price the same work again and again and want one agreed rate.",
+      "A supplier or labour rate changed and the next bids must use the new one.",
+      "You want to see what an item cost last year and what you sold it for."
+    ],
+    how: [
+      "Open <b>Estimation &rsaquo; Priced items</b> and click <span class='man-key'>New</span>. For this example, a contractor sells painting by the square metre.",
+      "Type <i>Interior painting, two coats</i> as the name, <i>PRI-010</i> as <b>Code</b>, <i>Finishes</i> as <b>Category</b>, <i>Labour</i> as <b>Cost part</b>, <i>m2</i> as <b>Unit</b> and <i>area</i> as <b>Measured by</b>.",
+      "Under <b>Current price</b> type 4 in <b>Cost</b> and 25 in <b>Markup %</b>. <b>Sale price</b> becomes 5.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and one line under <b>Price history</b>, dated today.",
+      "Next month change <b>Cost</b> to 4.4 and save. The history now shows both prices, the newest first.",
+      "On a quotation, pick the item like any other product: its sale price fills in for people who see costs."
+    ],
+    fields: [
+      ["Item name", "What you sell, as you would write it in an offer.", "required"],
+      ["Code", "A short code of your own. Two priced items cannot share one.", "optional"],
+      ["Category", "A group such as Systems or Labour. It is kept under <b>Priced items</b>, apart from product categories.", "optional"],
+      ["Cost part", "Which part of the cost it belongs to: material, labour, other.", "optional"],
+      ["Unit", "What one price covers: m2, m, pcs, day.", "required"],
+      ["Measured by", "How the quantity is taken off: area, perimeter, piece.", "optional"],
+      ["Active", "Untick it to stop using the item. Its history stays.", "optional"],
+      ["Cost", "What one unit costs you, before tax.", "optional"],
+      ["Markup %", "What you add on the cost. Changing it changes the sale price.", "optional"],
+      ["Sale price", "What you charge for one unit, before tax. Type it directly and the markup follows.", "optional"],
+      ["Lowest cost and Highest cost", "The range seen in your bids, to judge a new price against.", "optional"],
+      ["To check", "Ticked when the price needs confirming before anyone relies on it. The list has a filter for these.", "optional"],
+      ["Note", "Where the price came from.", "optional"],
+      ["Bids and Last priced (list)", "How many bids used it and when, if that was loaded with the item.", "auto"]
+    ],
+    buttons: [
+      ["Save", "Stores the item. A changed cost or sale price starts a new line in the history from today."],
+      ["Discard", "Leaves without saving."]
+    ],
+    after: "The item can be picked on quotations and customer invoices. It does not appear in purchase orders, requests for quotation, stock, production or menu lists. In Products it carries a <b>Priced item</b> mark.",
+    links: [
+      { name: "Who sees costs", how: "Once people are ticked there, only they see the cost and the sale price of these items.", to: "est.costs" },
+      { name: "Tenders", how: "Where the rates are used to build a bid.", to: "est.list" },
+      { name: "Products", how: "The goods you buy, stock and sell.", to: "products" }
+    ],
+    mistakes: [
+      ["Another priced item already has this code", "Give it another code, or open the item that has it."],
+      ["Say what one price covers: pick a unit", "The Unit is empty. Pick or type one."],
+      ["The cost and sale price are missing", "They are kept to the people chosen under Who sees costs. Ask the owner."],
+      ["The price is 0 when I pick the item on a quotation", "You do not see this company's costs, so its rate does not fill in. Type the price agreed for this client."]
+    ],
+    tips: [
+      "Give a price a <b>Note</b> such as the bid or supplier offer it came from. A year later it tells you whether to trust it."
+    ]
+  },
+
   "est.list": {
     title: "Tenders",
     what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
