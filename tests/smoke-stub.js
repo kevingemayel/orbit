@@ -200,7 +200,8 @@
         { id: "00000000-0000-4000-8000-0000000e00c4", project_id: "00000000-0000-4000-8000-0000000e00c0", contract_id: "00000000-0000-4000-8000-0000000e00c2", kind: "change", line_date: "2026-10-20", description: "One door removed", amount: -550 },
         { id: "00000000-0000-4000-8000-0000000e00c5", project_id: "00000000-0000-4000-8000-0000000e00c0", contract_id: "00000000-0000-4000-8000-0000000e00c2", kind: "payment", line_date: "2026-10-21", description: "Payment, cheque", amount: 2000, from_books: true }],
       variations: [{ id: "00000000-0000-4000-8000-0000000e00c6", project_id: "00000000-0000-4000-8000-0000000e00c0", number: "VO-01", description: "Extra bay", amount: 1000, vdate: "2026-09-15", contract_id: null }],
-      payments: [{ id: "00000000-0000-4000-8000-0000000e00c7", date: "2026-09-11", amount: 5000, remaining: 5000, currency_code: "USD", method: "bank", reference: "TR-1" }]
+      payments: [{ id: "00000000-0000-4000-8000-0000000e00c7", date: "2026-09-11", amount: 5000, remaining: 5000, currency_code: "USD", method: "bank", reference: "TR-1" }],
+      opening: { id: "00000000-0000-4000-8000-0000000e00c8", entry_number: "JV/2026/0001", date: "2026-09-30", credit: 5000 }
     },
     payment_receipt_issue: "RCT/2026/0001",
     payment_receipt: {

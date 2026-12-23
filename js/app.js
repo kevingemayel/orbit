@@ -30372,7 +30372,7 @@
       var isPay = kind === "payment", hand = [];
       if (pay) {
         // the same money may have been typed here before the books had it: offer to link, not to count it twice
-        hand = b.lines.concat().filter(function (x) { return x.kind === "payment" && !x.payment_id && Math.abs(Number(x.amount) - Number(pay.remaining)) < 0.005 &&
+        hand = b.lines.concat().filter(function (x) { return x.kind === "payment" && !x.payment_id && !x.opening_entry_id && Math.abs(Number(x.amount) - Number(pay.remaining)) < 0.005 &&
           (contracts.filter(function (c) { return c.id === x.contract_id; })[0] || {}).currency_code === pay.currency_code; });
         hand.sort(function (x, y) { return Math.abs(Date.parse(x.line_date) - Date.parse(pay.date)) - Math.abs(Date.parse(y.line_date) - Date.parse(pay.date)); });
       }
@@ -30447,8 +30447,12 @@
       toPlace.map(function (y) { return '<div class="pcs-pay"><span>' + esc([pdocDate(y.date), moneyC(y.remaining, y.currency_code), y.reference || y.memo || ""].filter(Boolean).join(", ")) + '</span>' + (edit ? '<button class="btn sm" data-pay="' + y.id + '">Place</button>' : '') + '</div>'; }).join("") + '</div>');
     var lost = b.lines.filter(function (l) { return l.kind === "payment" && !l.payment_id && l.from_books; });
     if (lost.length) notes.push('<div class="o-note warn"><b>Check before sending:</b> ' + lost.map(function (l) { return esc("the payment of " + money(l.amount) + " on " + pdocDate(l.line_date)); }).join(", ") + (lost.length === 1 ? " was" : " were") + ' cancelled or removed in Accounting but still counted here. Delete the line, or place the corrected payment.</div>');
-    var typed = b.lines.filter(function (l) { return l.kind === "payment" && !l.payment_id && !l.from_books; });
-    if (typed.length) notes.push('<div class="o-note">' + (typed.length === 1 ? "1 payment here was" : typed.length + " payments here were") + ' typed in and not linked to a payment recorded in Accounting. When the books have it, it shows here with a Place button, so it is never counted twice.</div>');
+    // money the books do not show as a payment: it is either inside the imported balance, or not recorded at all
+    var opening = data.opening || null, typed = b.lines.filter(function (l) { return l.kind === "payment" && !l.payment_id && !l.opening_entry_id && !l.from_books; });
+    if (typed.length) notes.push('<div class="o-note warn"><b>' + (typed.length === 1 ? "1 payment is" : typed.length + " payments are") + ' not recorded in Accounting</b>' +
+      typed.map(function (l) { return '<div class="pcs-pay"><span>' + esc([pdocDate(l.line_date), money(l.amount), l.description].filter(Boolean).join(", ")) + '</span>' +
+        (edit && opening && l.line_date <= opening.date ? '<button class="btn sm" data-open="' + l.id + '">In the opening balance</button>' : '') + '</div>'; }).join("") +
+      '<div class="muted">Record it in Accounting, then click Place here to link it.</div></div>');
     if (b.skipped.length) notes.push('<div class="o-note warn"><b>Not included:</b> ' + b.skipped.map(function (v) { return esc((v.number || "a variation") + " (" + moneyC(v.amount, S.company.currency_code) + ")"); }).join(", ") + '. Variations are priced in ' + esc(S.company.currency_code) + ' and the contract is in another currency. Add it with + Change.</div>');
     if (b.later) notes.push('<div class="o-note">' + b.later + ' later line' + (b.later > 1 ? "s are" : " is") + ' left out, because the statement is as at ' + esc(pdocDate(asAt)) + '.</div>');
     document.getElementById("ps-notes").innerHTML = notes.join("");
@@ -30470,6 +30474,17 @@
       };
     });
     rep.querySelectorAll("[data-add]").forEach(function (bt) { bt.onclick = function () { openLine(bt.dataset.add, bt.dataset.c); }; });
+    document.querySelectorAll("#ps-notes [data-open]").forEach(function (bt) {
+      bt.onclick = function () {
+        var l = typed.filter(function (x) { return x.id === bt.dataset.open; })[0];
+        var had = b.lines.reduce(function (t, x) { return t + (x.opening_entry_id ? Number(x.amount) : 0); }, 0), cr = Number(opening.credit);
+        plotModal("Already in the opening balance?", '<div class="sub">' + esc("The balance imported on " + pdocDate(opening.date) + " (" + opening.entry_number + ") shows this client " + (cr >= 0 ? "in credit by " : "owing ") + moneyC(Math.abs(cr), S.company.currency_code) +
+          ". Payments already linked to it: " + money(had) + ". Link this payment of " + money(l.amount) + " only if that balance includes it. The accounts do not change.") + '</div>', async function (m) {
+          m.querySelector("[data-s]").disabled = true;
+          saved(m, await sb.from("project_contract_lines").update({ opening_entry_id: opening.id }).eq("id", l.id).select("id").single());
+        });
+      };
+    });
     document.querySelectorAll("#ps-notes [data-pay]").forEach(function (bt) { bt.onclick = function () { openLine("payment", contracts[0].id, null, toPlace.filter(function (y) { return y.id === bt.dataset.pay; })[0]); }; });
   }
 

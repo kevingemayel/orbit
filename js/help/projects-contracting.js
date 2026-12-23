@@ -1824,10 +1824,11 @@ orbitScreenHelp({
       ["+ Payment and + Change", "Under each table. Add a line to that contract."],
       ["A line of the table", "Click it to change or delete it. Clicking an approved variation lets you move it to another contract or give it a table of its own."],
       ["Place", "Shown beside a payment recorded in Accounting that is not on a statement yet. Links it to a line already typed, or adds it."],
+      ["In the opening balance", "Shown beside a payment Accounting has no record of. Use it when the money came in before the books moved to Orbit and is part of the imported balance, so it is never recorded twice."],
       ["Heading and signature", "Sets the names, the reference and the signatory."],
       ["Print / PDF", "Prints the statement, or saves it as a PDF."]
     ],
-    after: "Nothing here posts to the accounts. An approved variation joins the project's first contract by itself, with that contract's VAT added. When Accounting records a payment from the client, it is listed above the statement until you place it. If you had already typed that payment, Place offers to link the two, so it is counted once. If a placed payment is later cancelled in Accounting, a warning asks you to check it.",
+    after: "Nothing here posts to the accounts. An approved variation joins the project's first contract by itself, with that contract's VAT added. When Accounting records a payment from the client, it is listed above the statement until you place it. If you had already typed that payment, Place offers to link the two, so it is counted once. A payment that is neither recorded in Accounting nor part of the imported opening balance is listed above the statement until it is. If a placed payment is later cancelled in Accounting, a warning asks you to check it.",
     links: [
       { name: "Variations", how: "Approved variations appear on the statement by themselves.", to: "var.list" },
       { name: "Projects", how: "The customer, contract value and contract reference come from the project.", to: "proj.list" },
