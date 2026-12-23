@@ -67,6 +67,7 @@ test("one punch is a day worked and is flagged", () => {
 test("no times at all pays the full wage, flagged; days still to come are not absences", () => {
   const r = pay(monthly, {});
   assert.equal(r.net, 2300); assert.equal(r.measures.untimed, true);
+  assert.equal(pay(monthly, { "2027-03-09": { kind: "holiday" } }).net, 2300, "a holiday marked before the clock file is in");
   const half = {}; Object.entries(month()).forEach(([k, v]) => { if (k <= "2027-03-15") half[k] = v; });
   assert.equal(pay(monthly, half, {}, shift, "2027-03-15").net, 2300);
   assert.equal(pay(monthly, half, {}, shift, "2027-03-31").measures.absent, 12);

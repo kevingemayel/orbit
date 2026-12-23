@@ -28260,7 +28260,7 @@
     var a = ct.date_start && ct.date_start > from ? ct.date_start : from, b = ct.date_end && ct.date_end < to ? ct.date_end : to;
     m.partial = a !== from || b !== to; m.from = a; m.to = b;
     ptDates(a, b).forEach(function (d) {
-      var row = days[d]; if (row) m.rows++;
+      var row = days[d]; if (row && row.kind !== "holiday" && row.kind !== "leave") m.rows++;   // a marked holiday is not a time sheet yet
       if (ptWorkDay(shift, d)) m.planned++;
       if (!row && upto && d > upto) { if (ptWorkDay(shift, d)) m.ahead++; return; }
       var x = ptDay(row, ct, shift, d);
