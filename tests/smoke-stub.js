@@ -109,6 +109,12 @@
     // its priced line, and the costs kept apart from it (308)
     tender_lines: [{ id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", sequence: 10, code: "W1", description: "Sliding window", unit: "pcs", quantity: 2, sell_rate: 575, line_total: 1150 }],
     tender_costs: [{ tender_id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, cost_sheet: null, total_cost: 1000, margin_pct: 15, notes: "Glass price of 1 Dec" }],
+    // one unit of the smoke window is a priced item under the first cost part (310)
+    tender_line_parts: [{ id: "00000000-0000-4000-8000-0000000e0091", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", line_id: "00000000-0000-4000-8000-0000000e0017", sequence: 10, cost_code_id: "00000000-0000-4000-8000-0000000e0092", product_id: "00000000-0000-4000-8000-0000000e0083", quantity: 5, cost_rate: 100, sale_rate: 130, amount: 500, tenders: { number: "AV.1000.26", name: "Smoke villa", tender_date: "2026-12-01" } }],
+    cost_codes: [
+      { id: "00000000-0000-4000-8000-0000000e0092", company_id: CO_ID, code: "MAT", name: "Materials", category: "Materials", sort: 10, is_active: true },
+      { id: "00000000-0000-4000-8000-0000000e0093", company_id: CO_ID, code: "LAB", name: "Labour", category: "Labour", sort: 20, is_active: true }],
+    projects: [{ id: "00000000-0000-4000-8000-0000000e00c0", company_id: CO_ID, name: "Smoke tower", code: "SMT", is_active: true, contract_value: 15000 }],
     tender_line_costs: [{ line_id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", material_cost: 500, labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: 15 }],
     tender_stages: [
       { id: "00000000-0000-4000-8000-0000000e0013", company_id: CO_ID, name: "Being priced", sequence: 10, status: "draft" },
@@ -154,7 +160,7 @@
     // one item with two current supplier prices and one older price (history)
     products: [
       { id: "00000000-0000-4000-8000-0000000e0080", company_id: CO_ID, name: "Glass carrier 40-44", default_code: "SCU-268737", type: "product", uom: "pack", is_active: true, cost_price: 0, list_price: 0 },
-      { id: "00000000-0000-4000-8000-0000000e0083", company_id: CO_ID, name: "Sliding window, 2 leaves", default_code: "PRI-001", type: "service", item_type: "priced", uom: "m2", is_active: true, cost_price: 0, list_price: 0, custom: { cost_part: "Material", measured_by: "area" }, product_categories: { name: "Systems" } }
+      { id: "00000000-0000-4000-8000-0000000e0083", company_id: CO_ID, name: "Sliding window, 2 leaves", default_code: "PRI-001", type: "service", item_type: "priced", uom: "m2", cost_code_id: "00000000-0000-4000-8000-0000000e0092", is_active: true, cost_price: 0, list_price: 0, custom: { cost_part: "Material", measured_by: "area" }, product_categories: { name: "Systems" } }
     ],
     // the priced item's rates, kept apart from the product (309)
     priced_item_rates: [{ id: "00000000-0000-4000-8000-0000000e0084", product_id: "00000000-0000-4000-8000-0000000e0083", company_id: CO_ID, valid_from: "2026-12-01", cost_rate: 100, sale_rate: 130, low: 90, high: 120, bids: 4, last_used: "2026-12-01", to_check: true, note: "Average of 4 bids" }],
@@ -187,6 +193,8 @@
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
+    // the smoke tower: estimated, partly ordered, one part over (310)
+    project_cost_parts: [["estimate", "0092", 7000], ["estimate", "0093", 3000], ["ordered", "0092", 7600], ["issue", "0092", 1200]].map(function (x) { return { project_id: "00000000-0000-4000-8000-0000000e00c0", kind: x[0], cost_code_id: "00000000-0000-4000-8000-0000000e" + x[1], currency_code: "USD", amount: x[2] }; }),
     // a colleague who owns the smoke tender, and one bid shared with me
     client_people: [{ user_id: "00000000-0000-4000-8000-0000000e0015", name: "Smoke Colleague", private_clients: true }, { user_id: USER.id, name: "Smoke User", private_clients: false }],
     shared_with_me: [{ entity: "tender", id: "00000000-0000-4000-8000-0000000e0010", number: "AV.1000.26", name: "Smoke villa", stage: "Submitted", client: null, contact: null, email: "buyer@client.test", amount: 12500, currency: "USD", shared_by: "Smoke Colleague", shared_at: "2026-12-12T09:00:00Z" }],
