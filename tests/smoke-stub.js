@@ -104,8 +104,13 @@
     email_attachments: [{ id: "00000000-0000-4000-8000-0000000e0004", email_id: "00000000-0000-4000-8000-0000000e0001", name: "NCR-AR-01-A.pdf", mime: "application/pdf", bytes: 120000, is_inline: false }],
     // one quotation sent twice, so Tenders shows the register columns and the
     // tender form its Revisions sent table
-    tenders: [{ id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, number: "AV.1000.26", name: "Smoke villa", status: "submitted", tender_date: "2026-12-01", submitted_date: "2026-12-01",
+    tenders: [{ id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, number: "AV.1000.26", name: "Smoke villa", status: "submitted", stage_id: "00000000-0000-4000-8000-0000000e0014", owner_id: "00000000-0000-4000-8000-0000000e0015", tender_date: "2026-12-01", submitted_date: "2026-12-01",
       revision: 1, last_sent_at: "2026-12-10T09:00:00Z", offered_amount: 12500, offered_currency: "USD", contact_email: "buyer@client.test", margin_pct: 15, total_cost: 0, total_sell: 0 }],
+    tender_stages: [
+      { id: "00000000-0000-4000-8000-0000000e0013", company_id: CO_ID, name: "Being priced", sequence: 10, status: "draft" },
+      { id: "00000000-0000-4000-8000-0000000e0014", company_id: CO_ID, name: "Submitted", sequence: 20, status: "submitted" },
+      { id: "00000000-0000-4000-8000-0000000e0016", company_id: CO_ID, name: "Awarded", sequence: 30, status: "won" }
+    ],
     tender_revisions: [
       { id: "00000000-0000-4000-8000-0000000e0011", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 1, variant: "Discount", sent_at: "2026-12-10T09:00:00Z", sent_to: ["buyer@client.test"], amount: 12500, currency: "USD", email_id: "00000000-0000-4000-8000-0000000e0001", files: ["AV.1000.26 Smoke villa-R1.pdf"] },
       { id: "00000000-0000-4000-8000-0000000e0012", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", revision: 0, sent_at: "2026-12-01T09:00:00Z", sent_to: [], amount: null, currency: "USD", email_id: null, files: [] }
@@ -175,6 +180,9 @@
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
+    // a colleague who owns the smoke tender, and one bid shared with me
+    client_people: [{ user_id: "00000000-0000-4000-8000-0000000e0015", name: "Smoke Colleague", private_clients: true }, { user_id: USER.id, name: "Smoke User", private_clients: false }],
+    shared_with_me: [{ entity: "tender", id: "00000000-0000-4000-8000-0000000e0010", number: "AV.1000.26", name: "Smoke villa", stage: "Submitted", client: null, contact: null, email: "buyer@client.test", amount: 12500, currency: "USD", shared_by: "Smoke Colleague", shared_at: "2026-12-12T09:00:00Z" }],
     is_platform_admin: true, my_home_orgs: [ORG_ID], my_pending_invites: [],
     // the receipt is a document the database works out, so a screen that renders one
     // needs the shape back from here or it is never exercised
