@@ -57,7 +57,7 @@ orbitScreenHelp({
       ["Work phone", "A desk or company phone.", "optional"],
       ["Home address", "Where they live.", "optional"],
       ["Contact name, Relationship, Contact phone", "Who to call in an emergency.", "optional"],
-      ["Employee number", "Leave it empty on a new employee and Orbit gives the next number when you save. Settings, Companies decides how: the next in the employees' own list, such as EMP-0012, or the next auxiliary number of the ledger, for a company whose accountant numbers each person under Salaries payable. A person already numbered in the ledger under the same name keeps that number. You can type or correct it; two people of one company cannot share a number.", "optional"],
+      ["Employee number", "Leave it empty on a new employee and Orbit gives the next number when you save. A department with a <b>Last employee number</b> gives the one after it. Otherwise Settings, Companies decides: the next in the employees' own list, such as EMP-0012, or the next auxiliary number of the ledger, for a company whose accountant numbers each person under Salaries payable. When the company numbers by department and the department has no run, the number stays empty for you to type. Changing the department later keeps the number. You can type or correct it; two people of one company cannot share a number.", "optional"],
       ["Department", "Where the person sits in your organisation. It drives the Department grouping and the headcount on Departments.", "optional"],
       ["Job Position", "Their role, from Job Positions. It drives the headcount on Job Positions.", "optional"],
       ["Manager", "Another employee they report to. It builds the org chart view of this list.", "optional"],
@@ -129,6 +129,7 @@ orbitScreenHelp({
       ["Name", "The department name, for example Engineering or Site Operations.", "required"],
       ["Parent department", "The department this one sits under. Leave it on None for a top-level department.", "optional"],
       ["Manager", "The employee who runs the department. It shows in the list, the tree and the org chart.", "optional"],
+      ["Last employee number", "The last number given in this department, for a company that numbers people by where they work. With <i>1012020</i> here, the next new employee of the department gets <i>1012021</i> and the field moves on to it. A number someone already holds, in any company of the group, is passed over, so two departments can share one run. Leave it empty to number the department like the rest of the company.", "optional"],
       ["Headcount", "In the list only: how many employees have this department.", "auto"]
     ],
     buttons: [
