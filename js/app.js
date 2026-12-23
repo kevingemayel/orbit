@@ -28260,7 +28260,7 @@
     var a = ct.date_start && ct.date_start > from ? ct.date_start : from, b = ct.date_end && ct.date_end < to ? ct.date_end : to;
     m.partial = a !== from || b !== to; m.from = a; m.to = b;
     ptDates(a, b).forEach(function (d) {
-      var row = days[d]; if (row) m.rows++;
+      var row = days[d]; if (row && row.kind !== "holiday" && row.kind !== "leave") m.rows++;   // a marked holiday is not a time sheet yet
       if (ptWorkDay(shift, d)) m.planned++;
       if (!row && upto && d > upto) { if (ptWorkDay(shift, d)) m.ahead++; return; }
       var x = ptDay(row, ct, shift, d);
@@ -28374,11 +28374,12 @@
     return { rows: order.map(function (k) { return by[k]; }), skipped: skipped, outside: outside };
   }
   function ptNameKey(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(); }
-  // The employee a clock name belongs to: exact on the saved clock name or the name; else
+  // The employee a clock name belongs to: exact on a saved clock name (several are kept
+  // with ; between them, one for each clock the person uses) or the name; else
   // a guess on shared words, which the screen asks a person to confirm.
   function ptMatch(name, emps) {
     var k = ptNameKey(name), i, best = null, score = 0, tie = false;
-    for (i = 0; i < emps.length; i++) if (emps[i].clock_name && ptNameKey(emps[i].clock_name) === k) return { id: emps[i].id, sure: true };
+    for (i = 0; i < emps.length; i++) if (String(emps[i].clock_name || "").split(";").some(function (c) { return c.trim() && ptNameKey(c) === k; })) return { id: emps[i].id, sure: true };
     var same = emps.filter(function (e) { return ptNameKey(e.name) === k; });
     if (same.length === 1) return { id: same[0].id, sure: true };
     var w = k.split(" ").filter(function (x) { return x.length > 2; });
@@ -28590,16 +28591,21 @@
       } catch (e) { out.innerHTML = '<div class="o-note warn">Could not read that file. Save it as Excel or CSV and try again, or paste the rows.</div>'; }
     };
     goBtn.onclick = async function () {
-      var who = {}, twice = {}; m.querySelectorAll("[data-who]").forEach(function (s) { who[got.names[Number(s.dataset.who)].name] = s.value; });
-      var dup = Object.keys(who).filter(function (n) { var v = who[n]; if (!v) return false; if (twice[v]) return true; twice[v] = 1; return false; });
-      if (dup.length) { toast(dup[0] + " is matched to somebody who already has another name in this file. Each employee can have one."); return; }
-      if (!Object.keys(twice).length) { toast("Match at least one name to an employee"); return; }
+      var who = {}; m.querySelectorAll("[data-who]").forEach(function (x) { who[got.names[Number(x.dataset.who)].name] = x.value; });
+      if (!Object.keys(who).some(function (n) { return who[n]; })) { toast("Match at least one name to an employee"); return; }
       goBtn.disabled = true;
       var have = {}, now = await allRows(function () { return sb.from("hr_time_days").select("*").eq("company_id", S.company.id).gte("work_date", run.date_from).lte("work_date", run.date_to).order("work_date").order("id"); });
       now.forEach(function (d) { have[d.employee_id + "|" + d.work_date] = d; });
       var kept = 0, rows = [];
-      got.rows.forEach(function (r) {
+      // somebody who used two clocks has two names here: their day is the first in and the last out of both
+      var byDay = {}; got.rows.forEach(function (r) {
         var e = who[r.name]; if (!e) return;
+        var x = byDay[e + "|" + r.date]; if (!x) { byDay[e + "|" + r.date] = { e: e, date: r.date, in: r.in, out: r.out }; return; }
+        if (r.in && (!x.in || r.in < x.in)) x.in = r.in;
+        if (r.out && (!x.out || r.out > x.out)) x.out = r.out;
+      });
+      Object.keys(byDay).forEach(function (k) {
+        var r = byDay[k], e = r.e;
         var h = have[e + "|" + r.date], row = { company_id: S.company.id, employee_id: e, work_date: r.date, clock_in: r.in, clock_out: r.out, time_in: r.in, time_out: r.out, kind: "work", excused: false, edited: false, note: null };
         if (h) {
           row.excused = h.excused; row.note = h.note; row.edited = h.edited; row.kind = h.kind;
@@ -28613,7 +28619,10 @@
         if (u.error) { goBtn.disabled = false; toast("Import stopped: " + errMsg(u.error)); return; }
       }
       // remember who each unfamiliar name is, for next month
-      for (var j = 0; j < got.names.length; j++) { var n = got.names[j]; if (who[n.name] && !(n.sure && n.id === who[n.name])) await sb.from("hr_employees").update({ clock_name: n.name }).eq("id", who[n.name]); }
+      for (var j = 0; j < emps.length; j++) {
+        var add = got.names.filter(function (n) { return who[n.name] === emps[j].id && !(n.sure && n.id === emps[j].id); }).map(function (n) { return n.name; });
+        if (add.length) await sb.from("hr_employees").update({ clock_name: (emps[j].clock_name ? [emps[j].clock_name] : []).concat(add).join("; ") }).eq("id", emps[j].id);
+      }
       m.remove(); toast(rows.length + " days imported" + (kept ? ", " + kept + " corrected by hand were kept" : "")); done();
     };
   }
