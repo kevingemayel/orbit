@@ -13722,7 +13722,7 @@
       '<div><label for="co-ccys">Currencies used</label>' + fhint("Currencies used", "The currencies offered on bills, invoices, vouchers and statements, for example USD, LBP, EUR. Leave empty to offer every currency.") + '<input id="co-ccys" value="' + esc((c.allowed_currencies || []).join(", ")) + '" placeholder="All currencies"></div>' +
       '<div class="row2"><div><label>Country</label><select id="co-country">' + countryOpts + '</select></div><div><label>Parent company</label>' + fhint("Parent company", "Link this company under another one to model a group (holding and subsidiaries). It keeps its own separate books.") + '<select id="co-parent">' + parentOpts + '</select></div></div>' +
       (id ? stockGlHTML(c, coAccs) : "") +
-      (id && c.employee_no_from ? '<div class="row2"><div><label for="co-empno">New employee numbers</label>' + fhint("__coempno", "The next number after the highest one used. Follow the ledger when your accountant gives each person an auxiliary number under Salaries payable: a new employee then gets the next auxiliary number, and the auxiliary is created with it.") + '<select id="co-empno"><option value="own">Their own list</option><option value="aux"' + (c.employee_no_from === "aux" ? " selected" : "") + '>The auxiliary number in the ledger</option></select></div><div><label for="co-emppre">Starts with</label>' + fhint("__coemppre", "Letters in front of the number, such as EMP-. Leave empty for a plain number. Not used when numbers follow the ledger.") + '<input id="co-emppre" value="' + esc(c.employee_no_prefix || "") + '"></div></div>' : "") +
+      (id && c.employee_no_from ? '<div class="row2"><div><label for="co-empno">New employee numbers</label>' + fhint("__coempno", "Their own list gives the next number after the highest one used. By department gives the next number after the Last employee number of the department. Follow the ledger when your accountant gives each person an auxiliary number under Salaries payable.") + '<select id="co-empno"><option value="own">Their own list</option><option value="aux"' + (c.employee_no_from === "aux" ? " selected" : "") + '>The auxiliary number in the ledger</option><option value="dept"' + (c.employee_no_from === "dept" ? " selected" : "") + '>By department</option></select></div><div><label for="co-emppre">Starts with</label>' + fhint("__coemppre", "Letters in front of the number, such as EMP-. Leave empty for a plain number. Only used with Their own list.") + '<input id="co-emppre" value="' + esc(c.employee_no_prefix || "") + '"></div></div>' : "") +
       (id ? '<div><label>Company logo & documents</label>' + attachBlockHTML("company", id, { slot: true, fit: true, accept: "image/*,application/pdf" }) + '</div>' : '<div class="muted u-fs12">You can add a logo after the company is created.</div>') +
       '</div><div class="foot">' + (id ? '<button class="btn" id="co-del" style="margin-right:auto;color:var(--bad-t)">Delete</button>' : '') + '<button class="btn" id="co-cancel">Cancel</button><button class="btn pri u-app" id="co-save">' + (id ? "Save" : "Create company") + '</button></div></div>';
     document.body.appendChild(m);
@@ -27805,7 +27805,7 @@
       '</div></div>' +
       ghdr("Employment") +
       '<div class="o-groups"><div>' +
-      fld("Employee number", '<input id="e-no" value="' + esc(e.employee_no || "") + '"' + (id === "new" ? ' placeholder="Next number, given on save"' : "") + '>', "Leave it empty on a new employee to get the next number. How numbers are given is set in Settings, Companies.") +
+      fld("Employee number", '<input id="e-no" value="' + esc(e.employee_no || "") + '"' + (id === "new" ? ' placeholder="Next number, given on save"' : "") + '>', "Leave it empty on a new employee to get the next number of the department, or of the company. Changing the department later keeps the number.") +
       fld("Department", '<select id="e-dept">' + opts(depts, e.department_id, "None") + '</select>', "The department this employee belongs to.") +
       fld("Job Position", '<select id="e-job">' + opts(jobs, e.job_id, "None") + '</select>', "The employee's job title / position.") +
       fld("Manager", '<select id="e-mgr">' + opts(emps.filter(function (x) { return x.id !== id; }), e.manager_id, "None") + '</select>', "Who this employee reports to.") +
@@ -27843,7 +27843,7 @@
         notes: gv("e-notes") || null, is_active: document.getElementById("e-active").value === "1"
       };
       var r; if (id === "new") { row.company_id = S.company.id; var _ei = await sb.from("hr_employees").insert(row).select("id,employee_no").single(); if (_ei.error) { toast("Could not save: " + errMsg(_ei.error)); return; } await mediaFlush("employee", _ei.data.id); } else { r = await sb.from("hr_employees").update(row).eq("id", id); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } }
-      toast(id === "new" && _ei.data.employee_no ? "Saved. Employee number " + _ei.data.employee_no : "Saved"); go("hr.emp");
+      toast(id !== "new" ? "Saved" : _ei.data.employee_no ? "Saved. Employee number " + _ei.data.employee_no : "Saved without a number. Choose a department that has a Last employee number, or type one."); go("hr.emp");
     };
   }
   function cfgDepartments() {
@@ -27878,6 +27878,7 @@
       '<div><label>Name</label>' + fhint("__dname", "The department name, e.g. Engineering or Site Operations.") + '<input id="d-name" value="' + esc(dept.name || "") + '"></div>' +
       '<div class="row2"><div><label>Parent department</label>' + fhint("__dparent", "The department this one sits under, if any.") + '<select id="d-parent">' + opts(depts.filter(function (x) { return x.id !== dept.id; }), dept.parent_id) + '</select></div>' +
       '<div><label>Manager</label>' + fhint("__dmgr", "The employee who manages this department.") + '<select id="d-mgr">' + opts(emps, dept.manager_id) + '</select></div></div>' +
+      '<div><label for="d-nolast">Last employee number</label>' + fhint("__dnolast", "The last number given in this department, such as 1012020. The next new employee gets 1012021, and this moves on by itself. Leave it empty to number the department like the rest of the company.") + '<input id="d-nolast" value="' + esc(dept.employee_no_last || "") + '"></div>' +
       '</div><div class="foot"><button class="btn" id="d-cancel">Cancel</button>' + (dept.id ? '<button class="btn u-bad" id="d-del">Delete</button>' : '') + '<button class="btn pri u-app" id="d-save">Save</button></div></div>';
     document.body.appendChild(m);
     document.getElementById("d-cancel").onclick = function () { m.remove(); };
@@ -27893,7 +27894,9 @@
     };
     document.getElementById("d-save").onclick = async function () {
       var name = gv("d-name"); if (!name) { toast("Name required"); return; }
-      var row = { name: name, parent_id: document.getElementById("d-parent").value || null, manager_id: document.getElementById("d-mgr").value || null };
+      var row = { name: name, parent_id: document.getElementById("d-parent").value || null, manager_id: document.getElementById("d-mgr").value || null }, nol = gv("d-nolast");
+      if (nol && !/[0-9]$/.test(nol)) { toast("The last employee number must end with a digit."); return; }
+      if (nol !== (dept.employee_no_last || "")) row.employee_no_last = nol || null;   // left alone otherwise: it moves by itself as people are added
       var r; if (dept.id) r = await sb.from("hr_departments").update(row).eq("id", dept.id); else { row.company_id = S.company.id; r = await sb.from("hr_departments").insert(row); }
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
       m.remove(); toast("Saved"); renderView();
