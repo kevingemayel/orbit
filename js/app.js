@@ -2164,7 +2164,7 @@
         { label: "Pipeline", action: "est.pipe" },
         { label: "Tenders", action: "est.list" },
         { label: "Customers", action: "cust" },
-        { label: "Configuration", items: [["Stages", "est.stages"]] }
+        { label: "Configuration", items: [["Stages", "est.stages"], ["Who sees costs", "est.costs"]] }
       ]
     },
     inventory: {
@@ -2430,7 +2430,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2624,11 +2624,17 @@
     var mod = moduleForAction(action);
     if (mod && !canView(mod)) return false;
     if (!featureAllowed(action)) return false;
+    if (COST_ACTIONS[action] && costsClosed()) return false;
     return true;
   }
   // three money switches: costs and margins (the older "can see money"), salaries, bank and cash
   function roleSees(col) { var r = S.role; if (!r || r.full_access) return true; return r[col] != null ? r[col] !== false : r.can_see_money !== false; }
   function canSeeMoney() { return roleSees("see_costs"); }
+  // A company can keep estimate costs, margins and project budgets to named people, whatever
+  // the role (Estimation > Who sees costs, migration 308). The database holds the figures
+  // back; this only keeps empty cost columns and reports off the screen.
+  var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1 };
+  function costsClosed(cid) { return S.costClosed === "all" || (S.costClosed || []).indexOf(cid || (S.company && S.company.id)) >= 0; }
   function canSeeSalaries() { return roleSees("see_salaries"); }
   function canSeeBank() { return roleSees("see_bank"); }
   function canManageRoles() { return !S.role || !!S.role.full_access || !!S.role.can_manage_roles; }
@@ -2640,6 +2646,8 @@
   // resolve the current user's role for the active company's org (org-specific first, then global template)
   async function loadRole() {
     try {
+      // unknown counts as closed: a cost sheet that could not be read must not be saved over
+      try { var _cc = await sb.rpc("my_cost_closed_ids"); S.costClosed = _cc.error ? "all" : (_cc.data || []).map(function (x) { return x && x.my_cost_closed_ids ? x.my_cost_closed_ids : x; }); } catch (e3) { S.costClosed = "all"; }
       if (!S.company || !S.company.org_id) return { slug: "owner", full_access: true, can_manage_roles: true, can_see_money: true, rank: 100 };
       var mem = (await sb.from("org_members").select("*").eq("org_id", S.company.org_id).eq("user_id", S.user.id).maybeSingle()).data;
       // a member limited to some companies is that company's admin at most, never the organisation's
@@ -5402,6 +5410,7 @@
       case "est.list": return renderList(cfgTenders());
       case "est.pipe": return renderList(cfgTenders(true));
       case "est.stages": return renderList(cfgTenderStages());
+      case "est.costs": return renderCostViewers();
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
       case "mfg.panelgroups": return renderList(cfgPanelGroups());
@@ -24890,7 +24899,7 @@
       var o = projById[k], contract = fx(o.p.company_id, o.p.contract_value), bl = Math.max(0, contract - o.cert); backlog += bl;
       var co = byCo[o.p.company_id]; co.active++; co.backlog += bl;
       if (o.bud > 0 && o.act > o.bud + 0.005) { overBudget.push(o.p.name); co.over++; }
-      if (o.cert > 0 && (o.cert - o.act) < 0) { marginRisk.push(o.p.name); co.risk++; }
+      if (o.cert > 0 && (o.cert - o.act) < 0 && !costsClosed(o.p.company_id)) { marginRisk.push(o.p.name); co.risk++; }
     });
     var t0 = new Date(); t0.setHours(0, 0, 0, 0);
     var overdueTot = 0; overdue.forEach(function (d) { var pd = parseD(d.due_date); if (pd && pd < t0) overdueTot += fx(d.company_id, d.amount_residual); });
@@ -26933,7 +26942,7 @@
       '<button class="sb" id="pf-sm-boq"><span class="v">' + cc + " " + money(boqTot > 0 ? boqTot : (p.contract_value || 0)) + '</span><span class="k">Contract' + (boqTot > 0 ? ' (BOQ)' : '') + '</span></button>' +
       '<button class="sb" id="pf-sm-cert"><span class="v">' + cc + " " + money(certTot) + '</span><span class="k">Certified</span></button>' +
       (canGo("proj.stmt") ? '<button class="sb" id="pf-sm-stmt"><span class="v">&#9776;</span><span class="k">Client statement</span></button>' : '') +
-      '<button class="sb" id="pf-sm-budget"><span class="v">&#9776;</span><span class="k">Cost budget</span></button>' +
+      (costsClosed() ? '' : '<button class="sb" id="pf-sm-budget"><span class="v">&#9776;</span><span class="k">Cost budget</span></button>') +
       '<button class="sb" id="pf-sm-hours"><span class="v">' + totalHours.toFixed(1) + '</span><span class="k">Hours' + (unapprovedHours > 0.001 ? ", " + unapprovedHours.toFixed(1) + " unapproved" : "") + '</span></button></div>' : "";
     var custOpts = '<option value="">(none)</option>' + customers.map(function (c) { return '<option value="' + c.id + '"' + (p.partner_id === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("");
     var billOpts = Object.keys(BILLING).map(function (k) { return '<option value="' + k + '"' + (p.billing_type === k ? " selected" : "") + '>' + BILLING[k] + '</option>'; }).join("");
@@ -27498,7 +27507,7 @@
     var tndb = document.getElementById("ld-tender"); if (tndb) tndb.onclick = async function () {
       if (!l.partner_id) { toast("Link or create a customer first (use Create Customer)."); return; }
       var num = await nextTenderNumber();
-      var tn = await sb.from("tenders").insert({ company_id: S.company.id, number: num, name: l.name || "Tender", partner_id: l.partner_id, status: "draft", tender_date: today(), margin_pct: 15, total_cost: 0, total_sell: Number(l.expected_revenue || 0), source_lead_id: id, notes: "From opportunity: " + (l.name || "") }).select("id").single();
+      var tn = await sb.from("tenders").insert({ company_id: S.company.id, number: num, name: l.name || "Tender", partner_id: l.partner_id, status: "draft", tender_date: today(), total_sell: Number(l.expected_revenue || 0), source_lead_id: id, notes: "From opportunity: " + (l.name || "") }).select("id").single();
       if (tn.error) { toast("Could not create tender: " + errMsg(tn.error)); return; }
       toast("Tender created from lead - price it, then Mark Won to open the project"); renderTenderForm(tn.data.id);
     };
@@ -30201,6 +30210,7 @@
 
   // ---- Cost budget ----
   async function renderBudget(projectId) {
+    if (costsClosed()) { toast("You do not have access to this company's costs"); return; }
     var proj = (await sb.from("projects").select("name,contract_value").eq("id", projectId).maybeSingle()).data || {};
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Cost Budget", { action: "proj.list", title: "Projects" }) + '<div class="gap"></div><button class="o-new" id="bg-add">+ Add line</button><button class="o-filtbtn" id="bg-save">Save</button></div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-title">Cost Budget &middot; ' + esc(proj.name || "") + '</div><div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:160px">Cost code</th><th style="width:140px">Category</th><th>Description</th><th style="width:130px;text-align:right">Budgeted cost</th><th style="width:24px"></th></tr></thead><tbody id="bg-body"></tbody></table></div><div class="o-tot u-mt10" id="bg-tot"></div></div></div></div></div>';
     wireBc();
@@ -31055,6 +31065,7 @@
 
   // ---- Per-project cost drill-down (from Project P&L rows / project smart button) ----
   async function renderProjectCosts(projectId) {
+    if (costsClosed()) { toast("You do not have access to this company's costs"); return; }
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", { action: "proj.pnl", title: "Project P&L" }) + '<div class="gap"></div><button class="o-filtbtn" id="rp-print">Print</button></div><div class="o-form-bg"><div class="o-report wide" id="rep"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
     wireBc();
     document.getElementById("rp-print").onclick = function () { window.print(); };
@@ -38140,6 +38151,32 @@
       m.remove(); toast("Stage deleted"); renderView();
     };
   }
+  // Who sees estimate costs in this company. Nobody ticked: the role decides, as before.
+  async function renderCostViewers() {
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Who sees costs", { action: "est.pipe", title: "Pipeline" }) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var co = S.company.id, res = await Promise.all([sb.rpc("client_people", { p_company: co }), sb.from("estimate_cost_viewers").select("user_id").eq("company_id", co)]);
+    var sheet = main.querySelector(".o-sheet"); if (!sheet || !S.company || S.company.id !== co) return;
+    if (res[0].error || res[1].error) { sheet.innerHTML = '<div class="o-empty">' + esc(errMsg(res[0].error || res[1].error)) + '</div>'; return; }
+    var on = {}; (res[1].data || []).forEach(function (x) { on[x.user_id] = 1; });
+    var n = Object.keys(on).length, mayEdit = !!(S.role && S.role.slug === "owner");
+    sheet.innerHTML = '<div class="o-title">Who sees costs</div>' +
+      '<div class="sub">Estimate costs, margins, costing files and project cost budgets of ' + esc(S.company.name) + '. Everyone else whose role opens Estimation still sees each bid, its client and its selling prices.</div>' +
+      '<div class="o-note u-mt12">' + (n ? "Limited to the people ticked below, whatever their role." : "Nobody is ticked, so everyone whose role opens Estimation or Sales sees costs. Tick yourself first to limit them.") + (mayEdit ? "" : " Only the owner can change this.") + '</div>' +
+      '<table class="o-lines u-mt12"><thead><tr><th>Person</th><th>Sees costs</th></tr></thead><tbody>' + (res[0].data || []).map(function (p) {
+        return '<tr><td><label for="cv-' + p.user_id + '">' + esc(p.name) + '</label></td><td><input type="checkbox" class="cv-on" id="cv-' + p.user_id + '" data-u="' + p.user_id + '"' + (on[p.user_id] ? " checked" : "") + (mayEdit ? "" : " disabled") + '></td></tr>';
+      }).join("") + '</tbody></table>';
+    sheet.querySelectorAll(".cv-on").forEach(function (c) {
+      c.onchange = async function () {
+        if (!c.checked && n === 1 && !confirm("This is the last person ticked. Without anyone ticked, everyone whose role opens Estimation or Sales sees the costs again. Continue?")) { c.checked = true; return; }
+        c.disabled = true;
+        var r = await sb.rpc("set_estimate_cost_viewer", { p_company: co, p_user: c.dataset.u, p_on: c.checked });
+        if (r.error) toast(errMsg(r.error)); else { toast("Saved"); S.role = await loadRole(); }
+        renderCostViewers();
+      };
+    });
+  }
   // pipe: the same tenders opened as a board, one column per stage
   function cfgTenders(pipe) {
     var stages = [], board = { label: "Stage", field: "stage_id", options: [], onSet: async function (row, val) {
@@ -38158,12 +38195,12 @@
       emptyHint: "A tender is a priced construction bid: build up cost by trade, add margin, and track win/loss. This is the right place for project bids (not Sales quotations). Win one and it becomes a project.",
       fetch: async function () {
         var res = await Promise.all([
-          allRows(function () { return sb.from("tenders").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).order("id"); }),
+          allRows(function () { return sb.from("tenders").select("*, partners(name)" + (costsClosed() ? "" : ", tender_costs(total_cost)")).eq("company_id", S.company.id).order("created_at", { ascending: false }).order("id"); }),
           ensureTenderStages(), clientPeopleLoad()
         ]);
         stages = res[1]; board.options = stages.map(function (x) { return [x.id, x.name]; });
         var nm = {}; stages.forEach(function (x) { nm[x.id] = x.name; });
-        (res[0] || []).forEach(function (t) { t._stage = nm[t.stage_id] || ""; });
+        (res[0] || []).forEach(function (t) { t._stage = nm[t.stage_id] || ""; t._cost = Number((t.tender_costs && t.tender_costs.total_cost) || 0); });
         return res[0] || [];
       },
       searchText: function (t) { return (t.number || "") + " " + (t.name || "") + " " + (t.partners ? t.partners.name : "") + " " + (t.contact_email || ""); },
@@ -38176,12 +38213,12 @@
         { label: "Rev", num: true, get: function (t) { return t.revision == null ? "" : "R" + t.revision; } },
         { label: "Last sent", get: function (t) { return '<span class="muted">' + esc(t.last_sent_at ? String(t.last_sent_at).slice(0, 10) : (t.submitted_date || t.tender_date || "")) + '</span>'; } },
         { label: "Offered", num: true, get: function (t) { return t.offered_amount == null ? "" : '<b>' + esc(t.offered_currency || "") + " " + money(t.offered_amount) + '</b>'; } },
-        { label: "Cost", num: true, get: function (t) { return money(t.total_cost); } },
+        costsClosed() ? null : { label: "Cost", num: true, get: function (t) { return money(t._cost); } },
         { label: "Value", num: true, get: function (t) { return '<b>' + money(t.total_sell) + '</b>'; } },
-        { label: "Margin", num: true, get: function (t) { var c = Number(t.total_cost || 0), s = Number(t.total_sell || 0); return s ? ((s - c) / s * 100).toFixed(1) + "%" : "-"; } },
+        costsClosed() ? null : { label: "Margin", num: true, get: function (t) { var c = t._cost, s = Number(t.total_sell || 0); return s && c ? ((s - c) / s * 100).toFixed(1) + "%" : "-"; } },
         { label: "Stage", get: function (t) { return t._stage ? '<span class="badge' + ({ won: " paid", lost: " unpaid", submitted: " partial" }[t.status] || " draft") + '">' + esc(t._stage) + '</span>' : tenderStatusBadge(t.status); } },
         { label: "Whose client", get: function (t) { return ownerCell(t.id, t.owner_id); } }
-      ],
+      ].filter(Boolean),
       filters: [
         { label: "Open", test: function (t) { return t.status === "draft" || t.status === "submitted"; } },
         { label: "Waiting 30+ days", test: function (t) { return t.status === "submitted" && tenderDaysSince(t) >= 30; } },
@@ -38250,6 +38287,13 @@
       return { lvl: 0, cells: [ String(l.code || ""), String(l.description || ""), String(l.unit || ""), sgNum(Number(l.quantity || 0)), sgNum(uc), "=@D*@E", sgNum(Number(l.margin_pct || 0)), "=@F*(1+@G/100)" ] };
     });
     return sh;
+  }
+  // the same bid for somebody who does not see its costs: quantities and selling prices
+  function sgSellSheet(lines) {
+    return { cols: [
+      { label: "Code", kind: "text", key: "code", w: 80 }, { label: "Description", kind: "text", key: "desc", w: 340 }, { label: "Unit", kind: "text", key: "unit", w: 60 },
+      { label: "Qty", kind: "num", key: "qty", w: 80 }, { label: "Rate", kind: "num", key: null, w: 100 }, { label: "Amount", kind: "money", key: "sell", w: 120 }
+    ], rows: (lines || []).map(function (l) { return { lvl: 0, cells: [String(l.code || ""), String(l.description || ""), String(l.unit || ""), sgNum(Number(l.quantity || 0)), (Math.round(Number(l.sell_rate || 0) * 100) / 100).toFixed(2), String(Number(l.line_total || 0))] }; }) };
   }
   function sgEval(expr, at, curRow) {
     function cellNum(col, row) { var ci = sgColIdx(col); return ci < 0 ? 0 : at(ci, (parseInt(row, 10) || 0) - 1); }
@@ -38430,6 +38474,16 @@
     wireBc();
     var t = id === "new" ? { status: "draft", tender_date: today(), margin_pct: 15 } : (await sb.from("tenders").select("*").eq("id", id).maybeSingle()).data || {};
     var lines = id === "new" ? [] : (await sb.from("tender_lines").select("*").eq("tender_id", id).order("sequence")).data || [];
+    // costs live apart from the bid, for the people who may see them
+    var noCost = costsClosed(), costNotes = "";
+    if (!noCost && id !== "new") {
+      var tcr = await Promise.all([sb.from("tender_costs").select("*").eq("tender_id", id).maybeSingle(), sb.from("tender_line_costs").select("*").eq("tender_id", id)]);
+      if (tcr[0].error || tcr[1].error) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty2"><div class="o-empty2-t">The costs of this tender did not load</div><div class="o-empty2-h">Nothing was changed. Check the connection and open it again.</div></div></div>'; return; }
+      var tcRow = tcr[0].data || {}, lcBy = {};
+      t.cost_sheet = tcRow.cost_sheet; t.total_cost = tcRow.total_cost; t.margin_pct = tcRow.margin_pct; costNotes = tcRow.notes || "";
+      (tcr[1].data || []).forEach(function (k) { lcBy[k.line_id] = k; });
+      lines.forEach(function (l) { var k = lcBy[l.id]; if (k) ["material_cost", "labour_cost", "subcontract_cost", "other_cost", "margin_pct"].forEach(function (f) { l[f] = k[f]; }); });
+    }
     var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_customer", true).order("name")).data || [];
     var tuoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var srcLead = t.source_lead_id ? (await sb.from("crm_leads").select("id,name").eq("id", t.source_lead_id).maybeSingle()).data : null;
@@ -38456,7 +38510,7 @@
       '<div class="o-groups"><div>' +
       fld("Number", '<input id="tn-num" value="' + esc(t.number || "") + '"' + (locked ? " disabled" : "") + ' placeholder="auto">', "Your tender reference. Left blank, we number it.") +
       fld("Client", '<select id="tn-client"' + (locked ? " disabled" : "") + '>' + partnerOpts + '</select>', "The client inviting the tender.") +
-      fld("Default margin %", '<input id="tn-margin" type="number" step="0.1" value="' + defMargin + '"' + (locked ? " disabled" : "") + '>', "Applied to new lines; override per line.") +
+      (noCost ? "" : fld("Default margin %", '<input id="tn-margin" type="number" step="0.1" value="' + defMargin + '"' + (locked ? " disabled" : "") + '>', "Applied to new lines; override per line.")) +
       '</div><div>' +
       fld("Tender date", '<input id="tn-date" type="date" value="' + (t.tender_date || today()) + '"' + (locked ? " disabled" : "") + '>', "When you price / submit the bid.") +
       fld("Valid until", '<input id="tn-valid" type="date" value="' + (t.valid_until || "") + '"' + (locked ? " disabled" : "") + '>', "Bid validity date.") +
@@ -38466,7 +38520,12 @@
       (id === "new" ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Notes &amp; follow-ups</div></div><div class="o-nb-pg"><button id="tn-logact" class="o-addln">+ Log activity</button>' + (tacts.length ? '<div class="u-mt6">' + tacts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No notes yet.</div>') + '</div></div>' +
         '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Drawings &amp; files</div></div><div class="o-nb-pg">' + attachBlockHTML("tender", id, { label: "Files on this bid", accept: "*/*" }) + '</div></div>') +
       (id !== "new" ? tenderRevsHTML(revs, t) : "") +
-      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Cost estimate &middot; spreadsheet</div></div><div class="o-nb-pg"><div id="tn-grid" class="sg-host"></div><div class="o-tot u-mt12" id="tn-tot"></div></div></div>' +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">' + (noCost ? "Priced items" : "Cost estimate &middot; spreadsheet") + '</div></div><div class="o-nb-pg">' +
+      (noCost ? '<div class="sub">Quantities and selling prices. Costs and margins are kept to the people chosen in this company.</div>' + (lines.length ? "" : '<div class="muted u-mt8">No priced items yet.</div>') : "") +
+      '<div id="tn-grid" class="sg-host"' + (noCost && !lines.length ? " hidden" : "") + '></div><div class="o-tot u-mt12" id="tn-tot"></div>' +
+      (noCost ? "" : '<div class="u-mt12"><label for="tn-cnotes">Pricing notes</label><textarea id="tn-cnotes" rows="3" placeholder="Where the prices came from, what is excluded">' + esc(costNotes) + '</textarea></div>' +
+        (id === "new" ? "" : attachBlockHTML("tender_cost", id, { label: "Costing files", accept: "*/*", note: "Only the people who see this company's costs can open these files." }))) +
+      '</div></div>' +
       '</div>';
     document.querySelectorAll(".o-stages .st[data-tstage]").forEach(function (x) {
       x.onclick = async function () {
@@ -38478,27 +38537,33 @@
       };
     });
     if (id !== "new") {
-      wireAttach("tender"); mountClientOwner("tender", id, t.owner_id);
+      wireAttach("tender"); if (!noCost) wireAttach("tender_cost"); mountClientOwner("tender", id, t.owner_id);
       document.getElementById("tn-logact").onclick = function () { openLeadActivity(null, t.partner_id, { tender: id, done: function () { renderTenderForm(id); } }); };
       document.querySelectorAll(".ld-actdone").forEach(function (b) { b.onclick = async function () { var r = await sb.from("crm_activities").update({ done: true, done_at: new Date().toISOString() }).eq("id", b.dataset.id); if (r.error) { toast(errMsg(r.error)); return; } toast("Marked done"); renderTenderForm(id); }; });
     }
     document.getElementById("tn-discard").onclick = function () { go(parent.action); };
     var tfl = document.getElementById("tn-fromlead"); if (tfl) tfl.onclick = function () { renderLeadForm(srcLead.id); };
-    var sheet = (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) ? t.cost_sheet : (lines.length ? sgFromTenderLines(lines, defMargin) : sgDefaultSheet("tender", defMargin));
+    var sheet = noCost ? sgSellSheet(lines) : (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) ? t.cost_sheet : (lines.length ? sgFromTenderLines(lines, defMargin) : sgDefaultSheet("tender", defMargin));
     function paintTot(tot) {
       var el = document.getElementById("tn-tot"); if (!el) return;
       var tc = Number(tot.cost || 0), ts = Number(tot.sell || 0);
+      if (noCost) { el.innerHTML = '<div class="r tt"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(t.total_sell) + '</span></div>'; return; }
       el.innerHTML = '<div class="r"><span class="k">Total cost</span><span>' + S.company.currency_code + " " + money(tc) + '</span></div><div class="r"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(ts) + '</span></div><div class="r tt"><span class="k">Margin</span><span>' + S.company.currency_code + " " + money(ts - tc) + " (" + (ts ? ((ts - tc) / ts * 100).toFixed(1) : "0") + '%)</span></div>';
     }
-    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: locked, defMargin: defMargin, onChange: function (sh, tot) { paintTot(tot); } });
+    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: locked || noCost, defMargin: defMargin, onChange: function (sh, tot) { paintTot(tot); } });
     async function persist() {
       var tot = grid.totals();
       var n = gv("tn-num") || (t.number || (await nextTenderNumber()));
-      var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, margin_pct: num(gv("tn-margin")), total_cost: Number(tot.cost || 0), total_sell: Number(tot.sell || 0), cost_sheet: grid.getSheet(), contact_email: (gv("tn-contact") || "").trim().toLowerCase() || null };
+      var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, contact_email: (gv("tn-contact") || "").trim().toLowerCase() || null };
+      if (!noCost) row.total_sell = Number(tot.sell || 0);
       if (document.getElementById("tn-lostwhy")) row.lost_reason = gv("tn-lostwhy");
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.stage_id = t.stage_id; row.status = (tstages.filter(function (x) { return x.id === t.stage_id; })[0] || { status: "draft" }).status; var ins = await sb.from("tenders").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
-      else { if ((await sb.from("tenders").update(row).eq("id", id)).error) { toast("Save failed"); return null; } await sb.from("tender_lines").delete().eq("tender_id", id); }
+      else { if ((await sb.from("tenders").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
+      if (noCost) return sid;   // the priced lines belong to whoever sees their costs
+      var cu = await sb.from("tender_costs").upsert({ tender_id: sid, company_id: S.company.id, cost_sheet: grid.getSheet(), total_cost: Number(tot.cost || 0), margin_pct: num(gv("tn-margin")), notes: gv("tn-cnotes") || null, updated_at: new Date().toISOString() }, { onConflict: "tender_id" });
+      if (cu.error) { toast("Costs not saved: " + errMsg(cu.error)); return null; }
+      if (id !== "new") await sb.from("tender_lines").delete().eq("tender_id", id);
       var leaves = grid.leafRows();
       if (leaves.length) {
         var lns = leaves.map(function (l, i) { var q = Number(l.quantity || 0); return { company_id: S.company.id, tender_id: sid, sequence: (i + 1) * 10, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: q, material_cost: (q ? l.cost / q : l.cost), labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: (l.cost ? (l.sell - l.cost) / l.cost * 100 : 0), sell_rate: (q ? l.sell / q : l.sell), line_total: l.sell }; });
@@ -38587,28 +38652,14 @@
     var proj = await sb.from("projects").insert({ company_id: S.company.id, name: t.name || "Project", code: normProjCode(t.number) || null, partner_id: t.partner_id || null, contract_value: Number(t.total_sell || 0), source_tender_id: tenderId, is_active: true }).select("id").single();
     if (proj.error) { toast("Could not create project: " + errMsg(proj.error)); return; }
     var pid = proj.data.id;
-    var boq = [], buds = [];
-    if (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) {
-      // spreadsheet estimate: schedule of values from leaf rows, cost budget from the sheet total
-      var comp = sgCompute(t.cost_sheet), leaves = sgLeafRows(t.cost_sheet, comp);
-      boq = leaves.map(function (l, i) { var q = Number(l.quantity || 0); return { company_id: S.company.id, project_id: pid, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: q, rate: (q ? Number(l.sell || 0) / q : Number(l.sell || 0)), amount: Number(l.sell || 0), sequence: (i + 1) * 10 }; });
-      var totCost = Number(t.total_cost || 0); if (totCost > 0) buds.push({ company_id: S.company.id, project_id: pid, category: "Estimate cost", description: "From tender " + (t.number || ""), amount: totCost });
-    } else {
-      // legacy flat lines
-      var lines = (await sb.from("tender_lines").select("*").eq("tender_id", tenderId).order("sequence")).data || [];
-      var mat = 0, lab = 0, sub = 0, oth = 0;
-      lines.forEach(function (l) { var q = Number(l.quantity || 0); mat += Number(l.material_cost || 0) * q; lab += Number(l.labour_cost || 0) * q; sub += Number(l.subcontract_cost || 0) * q; oth += Number(l.other_cost || 0) * q; });
-      if (mat > 0) buds.push({ category: "Material", amount: mat });
-      if (lab > 0) buds.push({ category: "Labour", amount: lab });
-      if (sub > 0) buds.push({ category: "Subcontract", amount: sub });
-      if (oth > 0) buds.push({ category: "Overhead / other", amount: oth });
-      buds = buds.map(function (b) { return { company_id: S.company.id, project_id: pid, category: b.category, description: "From tender " + (t.number || ""), amount: b.amount }; });
-      boq = lines.map(function (l, i) { return { company_id: S.company.id, project_id: pid, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: Number(l.quantity || 0), rate: Number(l.sell_rate || 0), amount: Number(l.line_total || 0), sequence: (i + 1) * 10 }; });
-    }
-    if (buds.length) await sb.from("project_budgets").insert(buds);
+    // schedule of values from the priced lines (every save writes one per leaf row of the sheet)
+    var lines = (await sb.from("tender_lines").select("*").eq("tender_id", tenderId).order("sequence")).data || [];
+    var boq = lines.map(function (l, i) { return { company_id: S.company.id, project_id: pid, code: l.code || "", description: l.description || "Item", unit: l.unit || "", quantity: Number(l.quantity || 0), rate: Number(l.sell_rate || 0), amount: Number(l.line_total || 0), sequence: (i + 1) * 10 }; });
     if (boq.length) await sb.from("project_boq").insert(boq);
     await sb.from("tenders").update({ status: "won", project_id: pid }).eq("id", tenderId);
-    toast("Tender won - project created with cost budget & schedule of values"); renderProjectForm(pid);
+    // the database carries the cost budget, so it arrives even when the person converting does not see costs
+    var bg = await sb.rpc("tender_budget_to_project", { p_tender: tenderId });
+    toast(bg.error ? "Project created, but its cost budget was not: " + errMsg(bg.error) : "Tender won - project created with cost budget & schedule of values"); renderProjectForm(pid);
   }
 
   // ============================ MANUFACTURING / FABRICATION ============================

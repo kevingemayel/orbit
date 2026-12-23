@@ -105,7 +105,11 @@
     // one quotation sent twice, so Tenders shows the register columns and the
     // tender form its Revisions sent table
     tenders: [{ id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, number: "AV.1000.26", name: "Smoke villa", status: "submitted", stage_id: "00000000-0000-4000-8000-0000000e0014", owner_id: "00000000-0000-4000-8000-0000000e0015", tender_date: "2026-12-01", submitted_date: "2026-12-01",
-      revision: 1, last_sent_at: "2026-12-10T09:00:00Z", offered_amount: 12500, offered_currency: "USD", contact_email: "buyer@client.test", margin_pct: 15, total_cost: 0, total_sell: 0 }],
+      revision: 1, last_sent_at: "2026-12-10T09:00:00Z", offered_amount: 12500, offered_currency: "USD", contact_email: "buyer@client.test", total_sell: 1150 }],
+    // its priced line, and the costs kept apart from it (308)
+    tender_lines: [{ id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", sequence: 10, code: "W1", description: "Sliding window", unit: "pcs", quantity: 2, sell_rate: 575, line_total: 1150 }],
+    tender_costs: [{ tender_id: "00000000-0000-4000-8000-0000000e0010", company_id: CO_ID, cost_sheet: null, total_cost: 1000, margin_pct: 15, notes: "Glass price of 1 Dec" }],
+    tender_line_costs: [{ line_id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", material_cost: 500, labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: 15 }],
     tender_stages: [
       { id: "00000000-0000-4000-8000-0000000e0013", company_id: CO_ID, name: "Being priced", sequence: 10, status: "draft" },
       { id: "00000000-0000-4000-8000-0000000e0014", company_id: CO_ID, name: "Submitted", sequence: 20, status: "submitted" },

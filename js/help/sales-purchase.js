@@ -1181,6 +1181,41 @@ orbitScreenHelp({
     ]
   },
 
+  "est.costs": {
+    title: "Who sees costs",
+    what: "The <b>people who may see what a bid costs you</b> in this company: the cost sheet, the margin, the pricing notes, the costing files and the project cost budget. Until somebody is ticked, everyone whose role opens Estimation or Sales sees them. Once somebody is ticked, only the ticked people do, whatever their role.",
+    when: [
+      "Costs and profit should stay with the owner and the estimator.",
+      "The estimator changed, or somebody new prices your bids."
+    ],
+    how: [
+      "Open <b>Estimation &rsaquo; Configuration &rsaquo; Who sees costs</b>. For this example, only you and Sara should see costs.",
+      "Tick your own name. You should see <i>Saved</i>, and the note changes to <b>Limited to the people ticked below</b>.",
+      "Tick <i>Sara</i>.",
+      "Ask a colleague who is not ticked to open a tender. They should see <b>Priced items</b> with quantities and selling prices, and no cost or margin."
+    ],
+    fields: [
+      ["Person", "Everybody who can open this company.", "auto"],
+      ["Sees costs", "Ticked: sees costs, margins, costing files and project cost budgets of this company.", "optional"]
+    ],
+    buttons: [
+      ["Sees costs", "Saves as soon as you tick or untick it."]
+    ],
+    after: "It applies at once, in lists, exports, prints, files and backups. For people who are not ticked, Job Cost, Project P&L and WIP Schedule leave the menu. Purchase orders and supplier bills stay with the roles that work on them.",
+    links: [
+      { name: "Tenders", how: "Cost and Margin columns show only for the ticked people.", to: "est.list" },
+      { name: "Job Cost", how: "Closed to people who are not ticked.", to: "proj.jobcost" }
+    ],
+    mistakes: [
+      ["Only the owner decides who sees estimate costs.", "Your role is not Owner. Ask the owner to change the list."],
+      ["That person cannot open this company.", "They have no access to this company. Ask whoever manages users."],
+      ["I unticked everybody", "Then nobody is limited and the roles decide again. Tick the names you want."]
+    ],
+    tips: [
+      "Keep the estimator's Excel under <b>Costing files</b> on the tender. The Drawings &amp; files box is open to everyone who sees the bid."
+    ]
+  },
+
   "est.list": {
     title: "Tenders",
     what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
@@ -1217,6 +1252,7 @@ orbitScreenHelp({
       ["Sell (grid)", "Cost plus the margin, as a formula you can change.", "auto"],
       ["Formulas (grid)", "Type = to start one. <b>@D</b> means this row's column D, <b>A1</b> any cell; SUM, AVG, MIN, MAX, COUNT, ROUND and ABS work with ranges such as D1:D9.", "optional"],
       ["Total cost, Total value (sell), Margin", "The money columns added up over the top-level rows.", "auto"],
+      ["Pricing notes and Costing files", "Where the prices came from, and the estimator's own files. Like the costs, only the people allowed to see costs can read them.", "optional"],
       ["Sent to", "The address the offer went to: the first recipient outside your own company. Filled from the email; you can change it.", "auto"],
       ["Lost reason", "Shown once the tender is Lost. Why it was lost: price, timing, no answer, another supplier.", "optional"],
       ["Revisions sent", "One row per offer sent: revision (R0 is the first issue, R2 the second revision), any variant written after it in the subject (such as <i>Discount</i>), the date, the recipients and the PDF names. A revision found in the mailbox has an <b>Email</b> button that opens the message.", "auto"],
@@ -1265,7 +1301,8 @@ orbitScreenHelp({
     ],
     tips: [
       "Use sub-items for detail: a parent row totals its children, and only the rows with no children go to the schedule of values.",
-      "The Margin column on the list is margin on sell, so 12% on cost shows as 10.7%."
+      "The Margin column on the list is margin on sell, so 12% on cost shows as 10.7%.",
+      "Costs and margins can be kept to named people in Estimation, Configuration, Who sees costs. Everyone else sees Priced items: quantities and selling prices."
     ]
   }
 
