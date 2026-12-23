@@ -70,7 +70,7 @@ test("no times at all pays the full wage, flagged; days still to come are not ab
   assert.equal(pay(monthly, { "2027-03-09": { kind: "holiday" } }).net, 2300, "a holiday marked before the clock file is in");
   const half = {}; Object.entries(month()).forEach(([k, v]) => { if (k <= "2027-03-15") half[k] = v; });
   assert.equal(pay(monthly, half, {}, shift, "2027-03-15").net, 2300);
-  assert.equal(pay(monthly, half, {}, shift, "2027-03-31").measures.absent, 12);
+  assert.equal(pay(monthly, half, {}, shift, "2027-04-01").measures.absent, 12);
 });
 test("part of a month: two contracts together pay the month once", () => {
   const a = pay({ ...monthly, date_end: "2027-03-15" }, month()), b = pay({ ...monthly, date_start: "2027-03-16" }, month());
@@ -105,4 +105,12 @@ test("a clock name finds its employee, and a guess says it is one", () => {
   assert.deepEqual(P.ptMatch("b chen", e), { id: 2, sure: true });
   assert.deepEqual(P.ptMatch("12 Ann", e), { id: 1, sure: false });
   assert.deepEqual(P.ptMatch("Ray", e), { id: null, sure: false });
+});
+test("today is not judged before it is over", () => {
+  const upto = "2027-03-09", till = month(); for (const d in till) if (d > upto) delete till[d];
+  const without = { ...till }; delete without[upto];
+  assert.equal(pay(monthly, without, {}, shift, upto).net, 2300);                                                     // not in yet
+  assert.equal(pay(monthly, { ...till, [upto]: { time_in: "08:00", time_out: "12:30", kind: "work" } }, {}, shift, upto).net, 2300);   // a lunch punch
+  assert.equal(pay(monthly, { ...till, [upto]: { time_in: "08:00", time_out: "19:00", kind: "work" } }, {}, shift, upto).net, 2337.5);
+  assert.equal(pay(monthly, without, {}, shift, "2027-03-10").net, 2200);                                             // a day later it is an absence
 });
