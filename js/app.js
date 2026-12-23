@@ -15538,6 +15538,18 @@
         : accLabel(accById[STMT_ACCT]) + (ids.length > 1 ? " with its auxiliaries" : "");
       if (STMT_AUXPID) subject = accLabel(accById[STMT_ACCT]) + " - " + auxLabelOf(STMT_ACCT, STMT_AUXPID);
     }
+    // The ledger knows no contracts. When this client has a statement by contract, lead there.
+    if (isContact && canGo("proj.stmt")) {
+      sb.from("project_contracts").select("project_id, projects!inner(id,name,partner_id)").eq("company_id", S.company.id).eq("projects.partner_id", STMT_PID).then(function (r) {
+        var seen = {}, ps = (r.data || []).map(function (x) { return x.projects; }).filter(function (x) { if (!x || seen[x.id]) return false; seen[x.id] = 1; return true; });
+        var at = document.getElementById("rep"); if (!ps.length || !at || at !== rep || document.getElementById("st-bycon")) return;
+        var n = document.createElement("div"); n.id = "st-bycon"; n.className = "o-note pcs-notes";
+        n.innerHTML = '<div>This page shows only what is posted in the accounts. For contracts, changes, payments and what is left to pay, open the statement by contract.</div><div class="pcs-acts">' +
+          ps.map(function (x) { return '<button class="btn sm pri" data-p="' + esc(x.id) + '">Statement by contract: ' + esc(x.name) + '</button>'; }).join("") + '</div>';
+        rep.parentNode.insertBefore(n, rep);
+        n.querySelectorAll("[data-p]").forEach(function (b) { b.onclick = function () { renderProjectStatement(b.dataset.p); }; });
+      });
+    }
     var rep = document.getElementById("rep");
     rep.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
     // narration and the journal name give each row a readable document type and description

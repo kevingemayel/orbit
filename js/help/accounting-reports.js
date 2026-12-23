@@ -616,6 +616,7 @@ orbitScreenHelp({
       ["Email", "Shown when the statement is for a contact. Sends it straight to them, so you do not have to print to PDF and attach it by hand. The preview in the box is the email itself. If the contact has no address on file, type one and leave <b>Save this address on the contact</b> ticked, because Orbit only sends to an address the company already holds."]
     ],
     links: [
+      { name: "Client statements", how: "Shows a client's contracts, changes, payments and what is left to pay. When the contact has one, a button here opens it.", to: "proj.stmt" },
       { name: "Customers", how: "Each customer's form has a <span class='man-key'>Statement</span> button that opens this screen for them.", to: "cust" },
       { name: "Vendors", how: "Each vendor's form has the same Statement button.", to: "vend" },
       { name: "Partner Ledger", how: "Every contact's lines at once, with no period.", to: "rep.partner" },
