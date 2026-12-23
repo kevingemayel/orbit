@@ -98,9 +98,10 @@ test("a clock report is read with or without headings, in any usual date and tim
   assert.deepEqual([d.rows[0].in, d.rows[0].out], ["08:00", null], "a single punch repeated is one punch");
 });
 test("a clock name finds its employee, and a guess says it is one", () => {
-  const e = [{ id: 1, name: "Ann Lee" }, { id: 2, name: "Bo Ray Chen", clock_name: "204-bo" }, { id: 3, name: "Cy Ray" }];
+  const e = [{ id: 1, name: "Ann Lee" }, { id: 2, name: "Bo Ray Chen", clock_name: "204-bo; B. Chen" }, { id: 3, name: "Cy Ray" }];
   assert.deepEqual(P.ptMatch("ann  LEE", e), { id: 1, sure: true });
   assert.deepEqual(P.ptMatch("204-Bo", e), { id: 2, sure: true });
+  assert.deepEqual(P.ptMatch("b chen", e), { id: 2, sure: true });
   assert.deepEqual(P.ptMatch("12 Ann", e), { id: 1, sure: false });
   assert.deepEqual(P.ptMatch("Ray", e), { id: null, sure: false });
 });
