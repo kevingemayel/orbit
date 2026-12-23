@@ -1299,7 +1299,7 @@
       { t: "Turning a lead into work", h: "<p>When a lead warms up, convert it in one click, with no retyping:</p><ul><li><b>Create Customer</b> - saves them as a proper customer you can invoice.</li><li><b>Create Quotation</b> - a simple priced offer of products or services.</li><li><b>Create Tender</b> - a full priced construction bid with a cost build-up and margin (see the Bidding chapter). Win it and it becomes a project.</li></ul><p>Quotations and tenders need a customer on the lead first. A tender carries over the lead's name, its expected value and a link back to the opportunity. A quotation starts empty, with the customer and a note naming the opportunity, so you add its lines yourself.</p>" }
     ] },
     { key: "estimation", title: "Bidding a job (Estimation)", articles: [
-      { t: "What a tender is", h: "<p>A <b>tender</b> is a priced bid for a construction job - not a quick quote, but a proper cost build-up: every item of work, what it costs you to do, and the <b>margin</b> you add on top to reach the price you offer. It is how you decide whether a job is worth bidding, and at what price.</p><p>Tenders live in the <b>Estimation</b> app. Start one from scratch (Estimation &rsaquo; Tenders &rsaquo; New) or from a warm opportunity in the CRM (<b>Create Tender</b>).</p>" },
+      { t: "What a tender is", h: "<p>A <b>tender</b> is a priced bid for a construction job - not a quick quote, but a proper cost build-up: every item of work, what it costs you to do, and the <b>margin</b> you add on top to reach the price you offer. It is how you decide whether a job is worth bidding, and at what price.</p><p>Tenders live in the <b>Estimation</b> app: <b>Pipeline</b> shows them as cards by stage, <b>Tenders</b> as a list. Start one from scratch (Estimation &rsaquo; Tenders &rsaquo; New) or from a warm opportunity in the CRM (<b>Create Tender</b>).</p>" },
       { t: "Building a priced bid", h: "<ol><li>Open the tender and add the work items - a cost breakdown of the whole job.</li><li>For each item enter the quantity and your <b>unit cost</b>; Orbit totals it.</li><li>Set the <b>margin %</b> and Orbit works out the <b>sell price</b> - what you bid.</li><li>Use the built-in spreadsheet grid for detailed cost sheets where a line needs breaking down further.</li></ol><p>The whole point: you see your cost, your margin and your price together, so you never bid a job that quietly loses money.</p>" },
       { t: "Winning a tender", h: "<p>When you win, open the tender and mark it <b>Won</b>. Orbit turns it into a <b>project</b>, carrying the contract value and the cost build-up across as the project's budget, so the job starts with its numbers already in place. From there it is a normal project (see the Projects chapter): buy against it, log time, certify progress, and watch the job cost.</p>" }
     ] },
@@ -1785,6 +1785,7 @@
       { i: "board", n: "Stages", l: "Configuration", d: "The columns a deal moves through. Add your own to match how you sell." }
     ] },
     estimation: { intro: "Everything in the <b>Estimation</b> app:", list: [
+      { i: "docMoney", n: "Pipeline", l: "Pipeline", d: "Every bid as a card, one column per stage. Drag a card to move it." },
       { i: "docMoney", n: "Tenders", l: "Tenders", d: "Priced construction bids with a cost build-up and margin." },
       { i: "person", n: "Customers", l: "Customers", d: "The clients you are bidding to." }
     ] },
@@ -2153,14 +2154,17 @@
       menus: [
         { label: "Pipeline", action: "crm.pipe" },
         { label: "Leads", action: "crm.leads" },
+        { label: "Shared with me", action: "crm.shared" },
         { label: "Configuration", items: [["Stages", "crm.stages"]] }
       ]
     },
     estimation: {
-      name: "Estimation", icon: "▣", color: "#0d9488", color2: "#0f766e", home: "est.list",
+      name: "Estimation", icon: "▣", color: "#0d9488", color2: "#0f766e", home: "est.pipe",
       menus: [
+        { label: "Pipeline", action: "est.pipe" },
         { label: "Tenders", action: "est.list" },
-        { label: "Customers", action: "cust" }
+        { label: "Customers", action: "cust" },
+        { label: "Configuration", items: [["Stages", "est.stages"]] }
       ]
     },
     inventory: {
@@ -2426,13 +2430,13 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
     "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
-    "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm",
+    "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
@@ -2578,6 +2582,7 @@
   // a row belongs to the signed-in person: assigned to them, raised by them, or their own employee record
   function ownRow(r) {
     if (!r) return false;
+    if (CLIENTS.shared[r.id]) return true;   // somebody shared this one with them
     var uid = S.user && S.user.id, em = ((S.user && S.user.email) || "").toLowerCase(), emp = S.myEmployeeId;
     var byUser = ["user_id", "owner_id", "assigned_to", "assignee_user_id", "salesperson_id", "responsible_id", "created_by"].some(function (k) { return r[k] && r[k] === uid; });
     var byEmp = emp && ["employee_id", "assignee_id", "technician_id", "operator_id", "engineer_id"].some(function (k) { return r[k] && r[k] === emp; });
@@ -5395,6 +5400,8 @@
       case "so.list": return renderList(cfgOrders("sale"));
       case "po.list": return renderList(cfgOrders("purchase"));
       case "est.list": return renderList(cfgTenders());
+      case "est.pipe": return renderList(cfgTenders(true));
+      case "est.stages": return renderList(cfgTenderStages());
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
       case "mfg.panelgroups": return renderList(cfgPanelGroups());
@@ -5668,6 +5675,7 @@
       case "crm.pipe": return renderPipeline();
       case "crm.leads": return renderList(cfgLeads());
       case "crm.stages": return renderList(cfgCrmStages());
+      case "crm.shared": return renderList(cfgSharedWithMe());
       case "hr.emp": return renderList(cfgEmployees());
       case "hr.dept": return renderList(cfgDepartments());
       case "hr.jobs": return renderList(cfgJobPositions());
@@ -11761,6 +11769,7 @@
     function wireBankDel() { document.querySelectorAll("#pb-lines .pb-del").forEach(function (x) { x.onclick = function () { x.closest("tr").remove(); }; }); }
     wireBankDel();
     wireAttach("partner");
+    if (id !== "new" && !p.is_vendor && (isCust || p.is_customer || p.owner_id)) mountClientOwner("partner", id, p.owner_id);
     if (id !== "new" && ck === "company") loadCompanyPeople(id, p.name);
     var ptEl = document.getElementById("p-payterms"); if (ptEl) ptEl.value = p.payment_days != null ? String(p.payment_days) : "";
     document.getElementById("pb-add").onclick = function () { document.getElementById("pb-lines").insertAdjacentHTML("beforeend", bankRow()); wireBankDel(); };
@@ -16734,7 +16743,7 @@
     var roleList = await rolesForOrg();
     var roleLabel = {}, roleRank = {}; roleList.forEach(function (r) { roleLabel[r.slug] = r.label || r.slug; roleRank[r.slug] = r.rank; });
     // when each person's access ends; an auditor always has a date
-    var expBy = {}; ((await sb.from("org_members").select("id,expires_at").eq("org_id", oid)).data || []).forEach(function (x) { expBy[x.id] = x.expires_at; });
+    var expBy = {}, privBy = {}; ((await sb.from("org_members").select("id,expires_at,private_clients").eq("org_id", oid)).data || []).forEach(function (x) { expBy[x.id] = x.expires_at; privBy[x.id] = !!x.private_clients; });
     var myRank = myRoleRank();
     var canMng = canManageTeam();
     var multiCompany = S.companies.length > 1;
@@ -16759,6 +16768,7 @@
       a += (mem.status === "suspended"
         ? '<button class="o-filtbtn um-act" data-id="' + mem.member_id + '" data-act="reactivate">Reactivate</button>'
         : '<button class="o-filtbtn um-act" data-id="' + mem.member_id + '" data-act="suspend">Suspend</button>');
+      a += '<button class="o-filtbtn um-priv" data-id="' + mem.member_id + '" title="With a private client list, this person sees only their own leads, tenders and clients, and the ones shared with them">' + (privBy[mem.member_id] ? "Client list: private" : "Client list: open") + '</button>';
       a += '<button class="o-filtbtn um-pw" data-id="' + mem.member_id + '">Reset password</button>';
       a += '<button class="o-filtbtn um-remove u-bad" data-id="' + mem.member_id + '">Remove</button>';
       return a;
@@ -16823,6 +16833,15 @@
     });
     body.querySelectorAll(".um-act").forEach(function (b) { b.onclick = async function () { var r = await sb.rpc("set_member_status", { p_member: b.dataset.id, p_status: b.dataset.act === "suspend" ? "suspended" : "active" }); if (r.error) { toast(errMsg(r.error)); } else { toast(b.dataset.act === "suspend" ? "Access suspended" : "Access restored"); renderUsers(); } }; });
     body.querySelectorAll(".um-comp").forEach(function (b) { b.onclick = function () { openMemberCompaniesModal(team.filter(function (x) { return x.member_id === b.dataset.id; })[0]); }; });
+    body.querySelectorAll(".um-priv").forEach(function (b) {
+      b.onclick = async function () {
+        var on = !privBy[b.dataset.id], who = team.filter(function (x) { return x.member_id === b.dataset.id; })[0] || {}, nm = who.full_name || who.email || "This person";
+        if (!confirm(on ? nm + " will see only their own leads, tenders and clients, plus the ones shared with them. Continue?" : nm + " will see every lead, tender and client their role allows. Continue?")) return;
+        var r = await sb.rpc("set_member_private_clients", { p_member: b.dataset.id, p_on: on });
+        if (r.error) { toast(errMsg(r.error)); return; }
+        toast(on ? "Client list is private" : "Client list is open"); renderUsers();
+      };
+    });
     body.querySelectorAll(".um-pw").forEach(function (b) { b.onclick = function () { openResetPwModal(team.filter(function (x) { return x.member_id === b.dataset.id; })[0]); }; });
     body.querySelectorAll(".um-remove").forEach(function (b) { b.onclick = function () { var mem = team.filter(function (x) { return x.member_id === b.dataset.id; })[0]; confirmModal("Remove from team?", "They lose access to <b>" + esc(S.org ? S.org.name : "this team") + "</b> immediately. Their work stays. You can invite them again later.", "Remove", async function () { var r = await sb.rpc("remove_member", { p_member: b.dataset.id }); if (r.error) { toast(errMsg(r.error)); } else { toast("Removed from team"); renderUsers(); } }); }; });
     body.querySelectorAll(".inv-resend").forEach(function (b) { b.onclick = async function () { b.disabled = true; b.textContent = "Sending..."; var er = await sendInviteEmail(b.dataset.id); b.disabled = false; b.textContent = "Resend email"; toast(er && er.ok ? "Email sent" : ("Could not send: " + ((er && er.error) || "unknown"))); }; });
@@ -27194,7 +27213,11 @@
   }
   var ACT_TYPES = [["call", "Call"], ["email", "Email"], ["meeting", "Meeting"], ["note", "Note"], ["task", "Task"]];
   function actTypeLabel(t) { return (ACT_TYPES.filter(function (x) { return x[0] === t; })[0] || [null, t])[1] || "Note"; }
-  async function openLeadActivity(leadId, partnerId) {
+  // One line of a lead's or a tender's activity log.
+  function actItemHtml(a) { return '<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:64px;font-weight:600;font-size:12px;color:var(--accent)">' + esc(actTypeLabel(a.act_type)) + '</div><div class="u-flex1"><div>' + (a.subject || !a.note ? '<b>' + esc(a.subject || "(no subject)") + '</b>' : '') + (a.due_date && !a.done ? ' <span class="ob-flag"' + (a.due_date < today() ? ' style="background:var(--bad)"' : '') + '>follow up ' + esc(a.due_date) + '</span>' : '') + (a.done ? ' <span class="badge paid">done</span>' : '') + '</div>' + (a.note ? '<div class="muted u-fs125" style="white-space:pre-line">' + esc(a.note) + '</div>' : '') + '<div class="muted u-fs11">' + esc([a.author_name || clientOwnerName(a.created_by), String(a.created_at || "").slice(0, 10)].filter(Boolean).join(", ")) + '</div></div>' + (!a.done ? '<button class="ld-actdone" data-id="' + a.id + '" style="border:none;background:none;color:var(--good-t);cursor:pointer;font-size:12px;font-weight:600">Mark done</button>' : '') + '</div>'; }
+  // For a tender pass opts.tender; opts.done redraws the screen it was opened from.
+  async function openLeadActivity(leadId, partnerId, opts) {
+    opts = opts || {};
     var m = document.createElement("div"); m.className = "modal on"; m.id = "actmodal";
     m.innerHTML = '<div class="sheet"><h3>Log activity</h3><div class="form u-formpad">' +
       '<div class="row2"><div><label>Type</label><select id="ac-type">' + ACT_TYPES.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join("") + '</select></div><div><label>Follow-up date</label><input id="ac-due" type="date"></div></div>' +
@@ -27206,11 +27229,11 @@
     document.getElementById("ac-cancel").onclick = function () { m.remove(); };
     document.getElementById("ac-save").onclick = async function () {
       var doneChk = document.getElementById("ac-done").checked;
-      var row = { company_id: S.company.id, lead_id: leadId, partner_id: partnerId || null, act_type: document.getElementById("ac-type").value, subject: gv("ac-subj"), note: (document.getElementById("ac-note") || {}).value || "", due_date: gv("ac-due") || null, done: doneChk };
+      var row = { company_id: S.company.id, lead_id: leadId || null, tender_id: opts.tender || null, partner_id: partnerId || null, act_type: document.getElementById("ac-type").value, subject: gv("ac-subj"), note: (document.getElementById("ac-note") || {}).value || "", due_date: gv("ac-due") || null, done: doneChk };
       if (doneChk) row.done_at = new Date().toISOString();
       var r = await sb.from("crm_activities").insert(row);
       if (r.error) { toast(errMsg(r.error)); return; }
-      m.remove(); toast("Activity logged"); renderLeadForm(leadId);
+      m.remove(); toast("Activity logged"); if (opts.done) opts.done(); else renderLeadForm(leadId);
     };
   }
   // The canonical set, offered in the dropdown. Anything already on a record is
@@ -27231,6 +27254,7 @@
         if (L.cfg) L.cfg._wonStages = wonSm;
         // the stage dropdown for editing in place
         if (L.cfg) L.cfg._stageOpts = [["", ""]].concat((res[1].data || []).map(function (s) { return [s.id, s.name]; }));
+        await clientPeopleLoad();
         var rows = (res[0].data || []).map(function (l) { l._stage = sm[l.stage_id]; return l; });
         // a site photo is the fastest way to recognise a lead, so it comes
         // along for the table, the board and the gallery
@@ -27264,7 +27288,8 @@
         { label: "Their stage", edit: { field: "site_stage", type: "text" }, get: function (l) { return esc(l.site_stage || ""); } },
         { label: "Stage", edit: { field: "stage_id", type: "select", options: function () { return (L.cfg && L.cfg._stageOpts) || []; } }, get: function (l) { return '<span class="badge">' + esc(l._stage || "") + '</span>'; } },
         { label: "Next action", edit: { field: "next_action", type: "text" }, get: function (l) { return esc(l.next_action || ""); } },
-        { label: "Owner", edit: { field: "next_action_owner", type: "text" }, get: function (l) { return esc(l.next_action_owner || ""); } },
+        { label: "Whose client", get: function (l) { return ownerCell(l.id, l.user_id); } },
+        { label: "Next step by", edit: { field: "next_action_owner", type: "text" }, get: function (l) { return esc(l.next_action_owner || ""); } },
         { label: "By when", edit: { field: "next_action_date", type: "date" }, get: function (l) { return esc(l.next_action_date || ""); } },
         { label: "Quoted", num: true, edit: { field: "quoted_amount", type: "number" }, get: function (l) { return l.quoted_amount == null ? "" : money(l.quoted_amount); } },
         { label: "Map", cls: "thumbcol", get: function (l) { return l.map_url ? '<a class="lnk" href="' + esc(l.map_url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Map</a>' : ""; } }
@@ -27279,6 +27304,7 @@
       ],
       groupBy: [
         { label: "Stage", get: function (l) { return l._stage || "None"; } },
+        { label: "Whose client", get: function (l) { return clientOwnerName(l.user_id) || "Nobody"; } },
         { label: "Area", get: function (l) { return l.area || "No area"; } },
         { label: "How they stand", get: function (l) { return l.qualification || "Not set"; } },
         { label: "Their project stage", get: function (l) { return l.site_stage || "Not set"; } }
@@ -27296,9 +27322,9 @@
     var l = id === "new" ? { probability: 10 } : (await sb.from("crm_leads").select("*, partners(name)").eq("id", id).maybeSingle()).data || {};
     var stages = await ensureCrmStages();
     var customers = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_customer", true).order("name")).data || [];
+    await clientPeopleLoad();
     var acts = id === "new" ? [] : (await sb.from("crm_activities").select("*").eq("lead_id", id).order("created_at", { ascending: false })).data || [];
     var lcs = id === "new" ? [] : (await sb.from("crm_lead_contacts").select("*").eq("lead_id", id).order("sort")).data || [];
-    function actItemHtml(a) { return '<div style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:64px;font-weight:600;font-size:12px;color:var(--accent)">' + esc(actTypeLabel(a.act_type)) + '</div><div class="u-flex1"><div><b>' + esc(a.subject || "(no subject)") + '</b>' + (a.due_date && !a.done ? ' <span class="ob-flag"' + (a.due_date < today() ? ' style="background:var(--bad)"' : '') + '>follow up ' + esc(a.due_date) + '</span>' : '') + (a.done ? ' <span class="badge paid">done</span>' : '') + '</div>' + (a.note ? '<div class="muted u-fs125">' + esc(a.note) + '</div>' : '') + '<div class="muted u-fs11">' + esc(String(a.created_at || "").slice(0, 10)) + '</div></div>' + (!a.done ? '<button class="ld-actdone" data-id="' + a.id + '" style="border:none;background:none;color:var(--good-t);cursor:pointer;font-size:12px;font-weight:600">Mark done</button>' : '') + '</div>'; }
     var actSection = id === "new" ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Activity &amp; follow-ups</div></div><div class="o-nb-pg"><button id="ld-logact" class="o-addln">+ Log activity</button>' + (acts.length ? '<div class="u-mt6">' + acts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No activity logged yet.</div>') + '</div></div>';
     // Suggest what this company already uses rather than inventing a taxonomy.
     var seen = (await sb.from("crm_leads").select("area,qualification,site_stage").eq("company_id", S.company.id).limit(2000)).data || [];
@@ -27396,7 +27422,7 @@
     });
     document.getElementById("ld-discard").onclick = function () { go("crm.pipe"); };
     custPickerAdd("ld-cust");
-    if (id !== "new") wireAttach("lead");
+    if (id !== "new") { wireAttach("lead"); mountClientOwner("lead", id, l.user_id); }
     // the people on the lead: add, edit and remove as a small grid
     var caddr = document.getElementById("ld-caddrow");
     if (caddr) caddr.onclick = function () {
@@ -27575,6 +27601,102 @@
       if (dr.error) { toast("Could not delete the stage: " + errMsg(dr.error)); return; }
       m.remove(); toast("Stage deleted"); renderView();
     };
+  }
+
+  // ============================ WHOSE CLIENT IT IS ============================
+  // A lead, a tender and a client each have an owner. People whose client list is
+  // private (Settings > Users) see their own, the ones shared with them and the ones
+  // nobody owns. The database enforces it (306); this is the owner and Share strip.
+  var CLIENTS = { co: null, people: [], shared: {} };
+  async function clientPeopleLoad() {
+    if (!S.company || !S.user) return;
+    var co = S.company.id, res = await Promise.all([
+      CLIENTS.co === co ? Promise.resolve(null) : sb.rpc("client_people", { p_company: co }),
+      sb.from("client_shares").select("entity_id").eq("company_id", co).eq("user_id", S.user.id)
+    ]);
+    if (res[0] && !res[0].error) { CLIENTS.people = res[0].data || []; CLIENTS.co = co; }
+    CLIENTS.shared = {}; (res[1].data || []).forEach(function (x) { CLIENTS.shared[x.entity_id] = 1; });
+  }
+  function clientOwnerName(uid) { if (!uid) return ""; var p = CLIENTS.people.filter(function (x) { return x.user_id === uid; })[0]; return p ? p.name : ""; }
+  function clientListPrivate() { var me = CLIENTS.people.filter(function (x) { return S.user && x.user_id === S.user.id; })[0]; return !!(me && me.private_clients && !(S.role && S.role.full_access)); }
+  function ownerCell(id, uid) { return esc(clientOwnerName(uid)) + (CLIENTS.shared[id] ? ' <span class="badge partial">Shared with you</span>' : ""); }
+  var CLIENT_KIND = { lead: { table: "crm_leads", field: "user_id", mod: "crm" }, tender: { table: "tenders", field: "owner_id", mod: "estimation" }, partner: { table: "partners", field: "owner_id", mod: "contacts" } };
+  async function mountClientOwner(entity, id, ownerId) {
+    var sheet = document.querySelector(".o-form .o-sheet"); if (!sheet) return;
+    var k = CLIENT_KIND[entity], box = document.createElement("div"); box.className = "o-owner";
+    await clientPeopleLoad();
+    var shares = (await sb.from("client_shares").select("user_id").eq("entity", entity).eq("entity_id", id)).data || [];
+    if (!sheet.isConnected) return;
+    var mine = !!(S.user && ownerId === S.user.id), priv = clientListPrivate();
+    var canOwn = !priv && canManage(k.mod), canShare = mine || canOwn;
+    var has = {}; shares.forEach(function (x) { has[x.user_id] = 1; });
+    var ownerHtml = canOwn
+      ? '<select id="own-sel" aria-label="Whose client this is"><option value="">Nobody</option>' + CLIENTS.people.map(function (p) { return '<option value="' + p.user_id + '"' + (p.user_id === ownerId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>'
+      : '<b>' + esc(mine ? "You" : (clientOwnerName(ownerId) || "Nobody")) + '</b>';
+    var chips = shares.map(function (x) {
+      var nm = S.user && x.user_id === S.user.id ? "You" : (clientOwnerName(x.user_id) || "Former member");
+      return '<span class="badge">' + esc(nm) + (canShare ? ' <button type="button" class="own-x" data-u="' + x.user_id + '" aria-label="Stop sharing with ' + esc(nm) + '">&times;</button>' : "") + '</span>';
+    }).join(" ");
+    var others = CLIENTS.people.filter(function (p) { return p.user_id !== ownerId && !has[p.user_id] && !(S.user && p.user_id === S.user.id); });
+    box.innerHTML = '<span class="k">Whose client</span>' + ownerHtml + '<span class="k">Shared with</span>' + (chips || '<span class="muted">Nobody</span>') +
+      (canShare && others.length ? '<select id="own-share" aria-label="Share with a colleague"><option value="">+ Share with...</option>' + others.map(function (p) { return '<option value="' + p.user_id + '">' + esc(p.name) + '</option>'; }).join("") + '</select>' : "");
+    var old = sheet.querySelector(".o-owner"); if (old) old.remove();
+    var after = sheet.querySelector(".o-titlerow") || sheet.querySelector(".o-title");
+    if (after) after.insertAdjacentElement("afterend", box); else sheet.insertBefore(box, sheet.firstChild);
+    async function share(uid, on) {
+      var r = await sb.rpc("share_client", { p_entity: entity, p_id: id, p_user: uid, p_on: on });
+      if (r.error) { toast(errMsg(r.error)); return; }
+      toast(on ? "Shared with " + clientOwnerName(uid) : "No longer shared"); mountClientOwner(entity, id, ownerId);
+    }
+    var os = box.querySelector("#own-sel"); if (os) os.onchange = async function () {
+      var u = {}; u[k.field] = os.value || null;
+      var r = await sb.from(k.table).update(u).eq("id", id).select("id");
+      if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "Your role cannot change this."); os.value = ownerId || ""; return; }
+      toast("Owner changed"); mountClientOwner(entity, id, os.value || null);
+    };
+    var sh = box.querySelector("#own-share"); if (sh) sh.onchange = function () { if (sh.value) share(sh.value, true); };
+    box.querySelectorAll(".own-x").forEach(function (b) { b.onclick = function () { share(b.dataset.u, false); }; });
+  }
+  // What colleagues opened to me. A bid shared with someone outside Estimation opens
+  // as a summary: stage, offer, notes and files, never the cost sheet.
+  function cfgSharedWithMe() {
+    var KIND = { lead: "Lead", tender: "Tender", partner: "Client" };
+    return {
+      title: "Shared with me", pageSize: 80,
+      fetch: function () { return sb.rpc("shared_with_me", { p_company: S.company.id }).then(function (r) { if (r.error) toast(errMsg(r.error)); return r.data || []; }); },
+      searchText: function (x) { return [x.number, x.name, x.client, x.contact, x.email, x.shared_by].filter(Boolean).join(" "); },
+      emptyHint: "Leads, tenders and clients that a colleague shares with you appear here. To share one of yours, open it and pick a name under Share with.",
+      columns: [
+        { label: "Name", get: function (x) { return '<b>' + esc(x.name || "") + '</b>' + (x.number ? '<div class="muted u-fs11">' + esc(x.number) + '</div>' : ""); } },
+        { label: "Kind", get: function (x) { return '<span class="badge">' + KIND[x.entity] + '</span>'; } },
+        { label: "Stage", get: function (x) { return esc(x.stage || ""); } },
+        { label: "Client", get: function (x) { return esc(x.client || x.contact || ""); } },
+        { label: "Offered", num: true, get: function (x) { return x.amount == null ? "" : esc(x.currency || S.company.currency_code) + " " + money(x.amount); } },
+        { label: "Shared by", get: function (x) { return esc(x.shared_by || ""); } },
+        { label: "On", get: function (x) { return '<span class="muted">' + esc(String(x.shared_at || "").slice(0, 10)) + '</span>'; } }
+      ],
+      groupBy: [{ label: "Kind", get: function (x) { return KIND[x.entity]; } }, { label: "Shared by", get: function (x) { return x.shared_by || "None"; } }],
+      onOpen: function (x) {
+        if (x.entity === "lead") renderLeadForm(x.id);
+        else if (x.entity === "partner") renderPartnerForm(x.id, "customer");
+        else if (canView("estimation")) renderTenderForm(x.id);
+        else openSharedTender(x);
+      }
+    };
+  }
+  async function openSharedTender(x) {
+    await clientPeopleLoad();
+    var acts = (await sb.from("crm_activities").select("*").eq("tender_id", x.id).order("created_at", { ascending: false })).data || [];
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>' + esc([x.number, x.name].filter(Boolean).join(" ")) + '</h3><div class="form u-formpad">' +
+      '<div class="sub">' + [["Stage", x.stage], ["Client", x.client], ["Contact", x.contact], ["Email", x.email], ["Offered", x.amount == null ? "" : (x.currency || "") + " " + money(x.amount)], ["Shared by", x.shared_by]].filter(function (f) { return f[1]; }).map(function (f) { return '<div><b>' + f[0] + ':</b> ' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
+      attachBlockHTML("tender", x.id, { label: "Files" }) +
+      '<div class="o-cf-head u-mt14">Notes and follow-ups</div>' + (acts.length ? acts.map(actItemHtml).join("") : '<div class="muted">Nothing noted yet.</div>') +
+      '</div><div class="foot"><button class="btn" id="st-log">+ Log activity</button><button class="btn pri" id="st-close">Close</button></div></div>';
+    document.body.appendChild(m); wireAttach("tender");
+    m.querySelectorAll(".ld-actdone").forEach(function (b) { b.onclick = async function () { var r = await sb.from("crm_activities").update({ done: true, done_at: new Date().toISOString() }).eq("id", b.dataset.id); if (r.error) { toast(errMsg(r.error)); return; } m.remove(); openSharedTender(x); }; });
+    m.querySelector("#st-close").onclick = function () { m.remove(); };
+    m.querySelector("#st-log").onclick = function () { m.remove(); openLeadActivity(null, null, { tender: x.id, done: function () { openSharedTender(x); } }); };
   }
 
   // ============================ EMPLOYEES / HR ============================
@@ -37962,11 +38084,85 @@
   }
 
   // ============================ ESTIMATION / TENDERING ============================
-  function cfgTenders() {
+  // Stages are the columns bids move through. Each carries the status behind it, so the
+  // win rate, Mark Won and the mailbox register read the same whatever a column is called.
+  var TENDER_STATUS = [["draft", "Being priced"], ["submitted", "Sent, waiting for an answer"], ["won", "Won"], ["lost", "Lost"], ["cancelled", "Cancelled, not counted as lost"]];
+  async function ensureTenderStages() {
+    function load() { return sb.from("tender_stages").select("*").eq("company_id", S.company.id).order("sequence").then(function (r) { return r.data || []; }); }
+    var st = await load();
+    if (!st.length && canManage("estimation")) {
+      await sb.from("tender_stages").insert([["Draft", 10, "draft"], ["Submitted", 20, "submitted"], ["Won", 30, "won"], ["Lost", 40, "lost"]].map(function (d) { return { company_id: S.company.id, name: d[0], sequence: d[1], status: d[2] }; }));
+      st = await load();
+    }
+    return st;
+  }
+  // The status goes along with the stage so a win is announced; the database keeps the two together.
+  async function setTenderStage(t, stage) {
+    var r = await sb.from("tenders").update({ stage_id: stage.id, status: stage.status }).eq("id", t.id).select("id");
+    if (r.error) { toast(errMsg(r.error)); return false; }
+    if (!(r.data || []).length) { toast("Your role cannot move this tender."); return false; }
+    t.stage_id = stage.id; t.status = stage.status; t._stage = stage.name;
+    return true;
+  }
+  function cfgTenderStages() {
     return {
-      title: "Tenders", pageSize: 80, table: "tenders",
+      title: "Bid stages", pageSize: 50,
+      fetch: ensureTenderStages,
+      searchText: function (s) { return s.name || ""; },
+      columns: [{ label: "Stage", get: function (s) { return '<b>' + esc(s.name) + '</b>'; } }, { label: "Order", num: true, get: function (s) { return s.sequence; } }, { label: "Means", get: function (s) { return esc((TENDER_STATUS.filter(function (x) { return x[0] === s.status; })[0] || ["", ""])[1]); } }],
+      onNew: function () { openTenderStageModal(null); },
+      onOpen: function (s) { openTenderStageModal(s); }
+    };
+  }
+  function openTenderStageModal(stg) {
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>' + (stg ? "Edit bid stage" : "New bid stage") + '</h3><div class="form">' +
+      '<div><label for="ts-name">Name</label><input id="ts-name" value="' + esc(stg ? stg.name : "") + '"></div>' +
+      '<div class="row2"><div><label for="ts-seq">Order</label><input id="ts-seq" type="number" value="' + (stg ? Number(stg.sequence) : 50) + '"></div><div><label for="ts-status">Means</label><select id="ts-status">' + TENDER_STATUS.map(function (x) { return '<option value="' + x[0] + '"' + (stg && stg.status === x[0] ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select></div></div>' +
+      '</div><div class="foot">' + (stg ? '<button class="btn" id="ts-del" style="color:var(--bad);margin-right:auto">Delete</button>' : '') + '<button class="btn" id="ts-cancel">Cancel</button><button class="btn pri u-app" id="ts-save">Save</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("ts-cancel").onclick = function () { m.remove(); };
+    document.getElementById("ts-save").onclick = async function () {
+      var name = gv("ts-name").trim(); if (!name) { toast("Name required"); return; }
+      var row = { name: name, sequence: parseInt(gv("ts-seq"), 10) || 50, status: document.getElementById("ts-status").value };
+      var r = stg ? await sb.from("tender_stages").update(row).eq("id", stg.id) : await sb.from("tender_stages").insert(Object.assign({ company_id: S.company.id }, row));
+      if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
+      m.remove(); toast(stg ? "Stage saved" : "Stage added"); renderView();
+    };
+    var del = document.getElementById("ts-del");
+    if (del) del.onclick = async function () {
+      if (!confirm('Delete the stage "' + stg.name + '"?')) return;
+      var r = await sb.from("tender_stages").delete().eq("id", stg.id);   // refused while a tender is in it
+      if (r.error) { toast(errMsg(r.error)); return; }
+      m.remove(); toast("Stage deleted"); renderView();
+    };
+  }
+  // pipe: the same tenders opened as a board, one column per stage
+  function cfgTenders(pipe) {
+    var stages = [], board = { label: "Stage", field: "stage_id", options: [], onSet: async function (row, val) {
+      var st = stages.filter(function (x) { return x.id === val; })[0]; if (!st) return null;
+      return (await setTenderStage(row, st)) ? "Moved to " + st.name : null;
+    } };
+    return {
+      title: pipe ? "Pipeline" : "Tenders", pageSize: 80, table: "tenders", defaultView: pipe ? "kanban" : undefined,
+      kanban: { groups: [board] },
+      kanbanCard: function (t) {
+        var days = t.status === "submitted" ? tenderDaysSince(t) : 0;
+        return '<div class="t">' + esc(t.name) + '</div><div class="muted">' + esc([t.number, t.partners ? t.partners.name : (t.contact_name || t.contact_email)].filter(Boolean).join(" - ")) + '</div>' +
+          '<div class="r"><span>' + (t.offered_amount == null ? "" : '<b>' + esc(t.offered_currency || "") + " " + money(t.offered_amount) + '</b>') + '</span><span class="muted">' + (days ? days + " days" : "") + '</span></div>' +
+          (CLIENTS.shared[t.id] ? '<span class="badge partial">Shared with you</span>' : "");
+      },
       emptyHint: "A tender is a priced construction bid: build up cost by trade, add margin, and track win/loss. This is the right place for project bids (not Sales quotations). Win one and it becomes a project.",
-      fetch: function () { return sb.from("tenders").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).then(function (r) { return r.data || []; }); },
+      fetch: async function () {
+        var res = await Promise.all([
+          allRows(function () { return sb.from("tenders").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }).order("id"); }),
+          ensureTenderStages(), clientPeopleLoad()
+        ]);
+        stages = res[1]; board.options = stages.map(function (x) { return [x.id, x.name]; });
+        var nm = {}; stages.forEach(function (x) { nm[x.id] = x.name; });
+        (res[0] || []).forEach(function (t) { t._stage = nm[t.stage_id] || ""; });
+        return res[0] || [];
+      },
       searchText: function (t) { return (t.number || "") + " " + (t.name || "") + " " + (t.partners ? t.partners.name : "") + " " + (t.contact_email || ""); },
       // Offers emailed out (Mail > Sent) land here by themselves: the
       // number from the subject, each send as a revision, the last one on top.
@@ -37980,20 +38176,22 @@
         { label: "Cost", num: true, get: function (t) { return money(t.total_cost); } },
         { label: "Value", num: true, get: function (t) { return '<b>' + money(t.total_sell) + '</b>'; } },
         { label: "Margin", num: true, get: function (t) { var c = Number(t.total_cost || 0), s = Number(t.total_sell || 0); return s ? ((s - c) / s * 100).toFixed(1) + "%" : "-"; } },
-        { label: "Status", get: function (t) { return tenderStatusBadge(t.status); } }
+        { label: "Stage", get: function (t) { return t._stage ? '<span class="badge' + ({ won: " paid", lost: " unpaid", submitted: " partial" }[t.status] || " draft") + '">' + esc(t._stage) + '</span>' : tenderStatusBadge(t.status); } },
+        { label: "Whose client", get: function (t) { return ownerCell(t.id, t.owner_id); } }
       ],
       filters: [
         { label: "Open", test: function (t) { return t.status === "draft" || t.status === "submitted"; } },
         { label: "Waiting 30+ days", test: function (t) { return t.status === "submitted" && tenderDaysSince(t) >= 30; } },
         { label: "No amount yet", test: function (t) { return t.status !== "draft" && t.offered_amount == null; } },
         { label: "Won", test: function (t) { return t.status === "won"; } },
-        { label: "Lost", test: function (t) { return t.status === "lost"; } }
+        { label: "Lost", test: function (t) { return t.status === "lost"; } },
+        { label: "Cancelled", test: function (t) { return t.status === "cancelled"; } }
       ],
-      groupBy: [{ label: "Status", get: function (t) { return t.status || "draft"; } }, { label: "Client", get: function (t) { return t.partners ? t.partners.name : (t.contact_email ? t.contact_email.split("@")[1] : "None"); } }, { label: "Month sent", get: function (t) { return String(t.last_sent_at || t.submitted_date || t.tender_date || "").slice(0, 7) || "Not sent"; } }],
-      onOpen: function (t) { renderTenderForm(t.id); }, onNew: function () { renderTenderForm("new"); }
+      groupBy: [{ label: "Stage", get: function (t) { return t._stage || "None"; } }, { label: "Whose client", get: function (t) { return clientOwnerName(t.owner_id) || "Nobody"; } }, { label: "Status", get: function (t) { return t.status || "draft"; } }, { label: "Client", get: function (t) { return t.partners ? t.partners.name : (t.contact_email ? t.contact_email.split("@")[1] : "None"); } }, { label: "Month sent", get: function (t) { return String(t.last_sent_at || t.submitted_date || t.tender_date || "").slice(0, 7) || "Not sent"; } }],
+      onOpen: function (t) { renderTenderForm(t.id); }, onNew: function (seed) { renderTenderForm("new", seed && seed.field === "stage_id" ? seed.value : null); }
     };
   }
-  function tenderStatusBadge(st) { return st === "won" ? '<span class="badge paid">Won</span>' : st === "lost" ? '<span class="badge unpaid">Lost</span>' : st === "submitted" ? '<span class="badge partial">Submitted</span>' : '<span class="badge draft">Draft</span>'; }
+  function tenderStatusBadge(st) { return st === "won" ? '<span class="badge paid">Won</span>' : st === "lost" ? '<span class="badge unpaid">Lost</span>' : st === "cancelled" ? '<span class="badge draft">Cancelled</span>' : st === "submitted" ? '<span class="badge partial">Submitted</span>' : '<span class="badge draft">Draft</span>'; }
   function tenderDaysSince(t) { var d = t.last_sent_at || t.submitted_date; return d ? Math.floor((Date.now() - new Date(d).getTime()) / 864e5) : 0; }
   async function nextTenderNumber() {
     var cfg = await seqCfg("TND"), py = seqPrefixYear(cfg);
@@ -38223,8 +38421,8 @@
     return { getSheet: function () { return sheet; }, totals: function () { return sgTotals(sheet, sgCompute(sheet)); }, leafRows: function () { var cc = sgCompute(sheet); return sgLeafRows(sheet, cc); }, compute: function () { return sgCompute(sheet); } };
   }
 
-  async function renderTenderForm(id) {
-    var parent = { action: "est.list", title: "Tenders" };
+  async function renderTenderForm(id, stageId) {
+    var parent = S.action === "est.list" ? { action: "est.list", title: "Tenders" } : { action: "est.pipe", title: "Pipeline" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var t = id === "new" ? { status: "draft", tender_date: today(), margin_pct: 15 } : (await sb.from("tenders").select("*").eq("id", id).maybeSingle()).data || {};
@@ -38233,15 +38431,20 @@
     var tuoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var srcLead = t.source_lead_id ? (await sb.from("crm_leads").select("id,name").eq("id", t.source_lead_id).maybeSingle()).data : null;
     var revs = id === "new" ? [] : (await sb.from("tender_revisions").select("*").eq("tender_id", id).order("revision", { ascending: false }).order("sent_at", { ascending: false })).data || [];
-    var locked = t.status === "won";
+    var tstages = await ensureTenderStages(); await clientPeopleLoad();
+    if (id === "new") t.stage_id = stageId || (tstages[0] && tstages[0].id) || null;
+    var tacts = id === "new" ? [] : (await sb.from("crm_activities").select("*").eq("tender_id", id).order("created_at", { ascending: false })).data || [];
+    // a bid is locked once its project exists; before that a won bid still needs its client
+    var locked = t.status === "won" && !!t.project_id;
     var defMargin = Number(t.margin_pct != null ? t.margin_pct : 15);
     bcTitle(id === "new" ? "New" : (t.number || t.name || "Tender"));
     function num(v) { return parseFloat(v) || 0; }
     var btns = (locked ? "" : '<button class="pri" id="tn-save">Save</button>') + '<button id="tn-discard">Discard</button><button id="tn-print">Print</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("tenders", id, "est.list", "tender") : "");
     if (id !== "new" && t.status === "draft") btns += '<button id="tn-submit">Mark Submitted</button>';
     if (id !== "new" && (t.status === "draft" || t.status === "submitted")) btns += '<button id="tn-won">Mark Won</button><button id="tn-lost">Mark Lost</button>';
+    if (id !== "new" && t.status === "won" && !t.project_id) btns += '<button id="tn-won">Create project</button>';
     if (t.status === "won" && t.project_id) btns += '<button id="tn-goproj">Open project</button>';
-    var stages = '<div class="o-stages"><span class="st ' + (t.status === "draft" ? "on" : "done") + '">Draft</span><span class="st ' + (t.status === "submitted" ? "on" : (t.status === "won" || t.status === "lost" ? "done" : "")) + '">Submitted</span><span class="st ' + (t.status === "won" ? "on" : "") + '">' + (t.status === "lost" ? "Lost" : "Won") + '</span></div>';
+    var stages = '<div class="o-stages">' + tstages.map(function (x) { return '<span class="st ' + (t.stage_id === x.id ? "on" : "") + '" data-tstage="' + x.id + '">' + esc(x.name) + '</span>'; }).join("") + '</div>';
     var partnerOpts = '<option value="">(none)</option>' + partners.map(function (p) { return '<option value="' + p.id + '"' + (t.partner_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("");
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
@@ -38257,10 +38460,26 @@
       fld("Sent to", '<input id="tn-contact" type="email" value="' + esc(t.contact_email || "") + '" placeholder="client@example.com">', "The address the offer went to. Filled from the email when the offer was sent from Orbit's Inbox.") +
       (t.status === "lost" ? fld("Lost reason", '<input id="tn-lostwhy" value="' + esc(t.lost_reason || "") + '" placeholder="Price, timing, no answer, chose another supplier">', "Why it was lost, so the win rate can be read by reason.") : "") +
       '</div></div>' +
+      (id === "new" ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Notes &amp; follow-ups</div></div><div class="o-nb-pg"><button id="tn-logact" class="o-addln">+ Log activity</button>' + (tacts.length ? '<div class="u-mt6">' + tacts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No notes yet.</div>') + '</div></div>' +
+        '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Drawings &amp; files</div></div><div class="o-nb-pg">' + attachBlockHTML("tender", id, { label: "Files on this bid", accept: "*/*" }) + '</div></div>') +
       (id !== "new" ? tenderRevsHTML(revs, t) : "") +
       '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Cost estimate &middot; spreadsheet</div></div><div class="o-nb-pg"><div id="tn-grid" class="sg-host"></div><div class="o-tot u-mt12" id="tn-tot"></div></div></div>' +
       '</div>';
-    document.getElementById("tn-discard").onclick = function () { go("est.list"); };
+    document.querySelectorAll(".o-stages .st[data-tstage]").forEach(function (x) {
+      x.onclick = async function () {
+        var st = tstages.filter(function (z) { return z.id === x.dataset.tstage; })[0]; if (!st || st.id === t.stage_id) return;
+        if (id !== "new" && !locked && canManage("estimation") && !(await persist())) return;   // keep what was typed
+        if (id !== "new" && !(await setTenderStage(t, st))) return;
+        if (id === "new") { t.stage_id = st.id; document.querySelectorAll(".o-stages .st").forEach(function (y) { y.classList.toggle("on", y === x); }); return; }
+        toast("Moved to " + st.name); renderTenderForm(id);
+      };
+    });
+    if (id !== "new") {
+      wireAttach("tender"); mountClientOwner("tender", id, t.owner_id);
+      document.getElementById("tn-logact").onclick = function () { openLeadActivity(null, t.partner_id, { tender: id, done: function () { renderTenderForm(id); } }); };
+      document.querySelectorAll(".ld-actdone").forEach(function (b) { b.onclick = async function () { var r = await sb.from("crm_activities").update({ done: true, done_at: new Date().toISOString() }).eq("id", b.dataset.id); if (r.error) { toast(errMsg(r.error)); return; } toast("Marked done"); renderTenderForm(id); }; });
+    }
+    document.getElementById("tn-discard").onclick = function () { go(parent.action); };
     var tfl = document.getElementById("tn-fromlead"); if (tfl) tfl.onclick = function () { renderLeadForm(srcLead.id); };
     var sheet = (t.cost_sheet && t.cost_sheet.cols && t.cost_sheet.cols.length) ? t.cost_sheet : (lines.length ? sgFromTenderLines(lines, defMargin) : sgDefaultSheet("tender", defMargin));
     function paintTot(tot) {
@@ -38275,7 +38494,7 @@
       var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, margin_pct: num(gv("tn-margin")), total_cost: Number(tot.cost || 0), total_sell: Number(tot.sell || 0), cost_sheet: grid.getSheet(), contact_email: (gv("tn-contact") || "").trim().toLowerCase() || null };
       if (document.getElementById("tn-lostwhy")) row.lost_reason = gv("tn-lostwhy");
       var sid = id;
-      if (id === "new") { row.company_id = S.company.id; row.status = "draft"; var ins = await sb.from("tenders").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
+      if (id === "new") { row.company_id = S.company.id; row.stage_id = t.stage_id; row.status = (tstages.filter(function (x) { return x.id === t.stage_id; })[0] || { status: "draft" }).status; var ins = await sb.from("tenders").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("tenders").update(row).eq("id", id)).error) { toast("Save failed"); return null; } await sb.from("tender_lines").delete().eq("tender_id", id); }
       var leaves = grid.leafRows();
       if (leaves.length) {

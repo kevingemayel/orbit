@@ -1058,6 +1058,129 @@ orbitScreenHelp({
     ]
   },
 
+  "crm.shared": {
+    title: "Shared with me",
+    what: "The leads, tenders and clients that <b>a colleague chose to share with you</b>. When your client list is private you see only your own clients, the ones nobody owns, and the ones on this list. A tender shared with someone who has no Estimation access opens as a summary: its stage, the amount offered, the notes and the files, never the costs or the margin.",
+    when: [
+      "A colleague says they shared a client with you.",
+      "You and a colleague are working the same client and you need their notes or files."
+    ],
+    how: [
+      "Open <b>CRM &rsaquo; Shared with me</b>. For this example, Sara shared the tender <i>Harbour offices</i> with you.",
+      "Find <i>Harbour offices</i>. You should see <b>Tender</b> under Kind, its stage, the amount offered and <i>Sara</i> under Shared by.",
+      "Click it. Without Estimation access you should see the summary with its notes and files; with it, the tender itself opens.",
+      "Click <span class='man-key'>+ Log activity</span>, type <i>Client asked for a sample</i> and press <span class='man-key'>Log</span>. Sara sees the note on her tender.",
+      "To share one of yours, open the lead, tender or client and pick a name under <b>+ Share with...</b>. You should see the name appear under <b>Shared with</b>, and that person gets a notification."
+    ],
+    fields: [
+      ["Kind", "Lead, Tender or Client.", "auto"],
+      ["Stage", "Where it stands in the CRM or bid pipeline.", "auto"],
+      ["Client", "The client, or the contact when no client is linked yet.", "auto"],
+      ["Offered", "The latest amount quoted.", "auto"],
+      ["Shared by and On", "Who shared it, and when.", "auto"]
+    ],
+    buttons: [
+      ["A row", "Opens the lead, the client or the tender."],
+      ["+ Log activity", "In a tender's summary. Adds a note or a follow-up its owner sees too."],
+      ["Close", "Closes the summary."]
+    ],
+    after: "Nothing changes for the owner except the notes and files you add. When the owner stops sharing, the record leaves this list and you can no longer open it.",
+    links: [
+      { name: "Pipeline", how: "Leads shared with you also appear there, marked Shared with you in Leads.", to: "crm.pipe" },
+      { name: "Bid pipeline", how: "Tenders shared with you appear there when you have Estimation.", to: "est.pipe" }
+    ],
+    mistakes: [
+      ["Only the owner or a manager can share this.", "It was shared with you, so you cannot pass it on. Ask the owner to share it."],
+      ["That person cannot open this company.", "They have no access to this company. Ask whoever manages users."],
+      ["Only a manager can change whose client this is. You can share it instead.", "With a private client list you cannot hand a client over. Share it, or ask a manager to change the owner."]
+    ],
+    tips: [
+      "Whether somebody's client list is private is set in Settings, Users &amp; Roles, with the Client list button."
+    ]
+  },
+
+  "est.pipe": {
+    title: "Bid pipeline",
+    what: "Every bid as a card, in <b>one column per stage</b>, from being priced to won or lost. It holds the same tenders as the Tenders list. Moving a card changes the tender's stage and the status behind it, so the win rate follows. An offer emailed with its number in the subject moves itself to the first Sent stage.",
+    when: [
+      "You want to see where every bid stands at a glance.",
+      "A client answered and the bid needs to move.",
+      "You are deciding which bids to chase this week."
+    ],
+    how: [
+      "Open <b>Estimation &rsaquo; Pipeline</b>. For this example, the client of <i>Warehouse roof, Unit 4</i> asked for time to decide.",
+      "Find the card <i>Warehouse roof, Unit 4</i> under <b>Submitted</b>. It shows the number, the client, the amount offered and how many days ago it was sent.",
+      "Drag it to <b>To follow up</b>. You should see <i>Moved to To follow up</i>. On a phone, open the card and tap the stage at the top instead.",
+      "Click the card, then <span class='man-key'>+ Log activity</span>. Choose <b>Call</b>, set a follow-up date, type <i>Decision expected Monday</i> and press <span class='man-key'>Log</span>.",
+      "To let a colleague see this bid, pick their name under <b>+ Share with...</b>. You should see it appear under <b>Shared with</b>.",
+      "To add a bid, press <span class='man-key'>+ Add</span> under a column. The new tender starts in that stage."
+    ],
+    fields: [
+      ["Card title", "The tender's name.", "auto"],
+      ["Number and client", "Your reference and who it is for.", "auto"],
+      ["Amount", "The latest amount offered.", "auto"],
+      ["Days", "On a sent bid, days since the last offer went out.", "auto"],
+      ["Columns by", "What the columns are. Stage lets you drag; the other groupings are for reading only.", "optional"]
+    ],
+    buttons: [
+      ["New", "Starts a blank tender in the first stage."],
+      ["+ Add", "Starts a tender in that column's stage."],
+      ["A card", "Opens the tender."],
+      ["The view icons", "Switch between the board and the list."]
+    ],
+    after: "The stage changes on the tender everywhere. Moving a card to a won stage does not create the project: open the tender and press Create project when the contract is agreed.",
+    links: [
+      { name: "Tenders", how: "The same bids as a list, with costs and margin.", to: "est.list" },
+      { name: "Bid stages", how: "Rename, reorder or add the columns.", to: "est.stages" },
+      { name: "Shared with me", how: "What colleagues opened to you.", to: "crm.shared" }
+    ],
+    mistakes: [
+      ["Your role cannot move this tender.", "You can read bids but not change them. Ask for Work in Estimation."],
+      ["A bid is missing", "It may belong to a colleague with a private client list. Ask them to share it with you."]
+    ],
+    tips: [
+      "Use Filters, then Waiting 30+ days, to see which clients to call first."
+    ]
+  },
+
+  "est.stages": {
+    title: "Bid stages",
+    what: "The <b>columns of the bid pipeline</b>. Name them the way your team talks. Each stage also says what it means: being priced, sent, won, lost or cancelled. That meaning is what the win rate and the dashboards count, whatever you call the column.",
+    when: [
+      "Your bids go through a step that has no column.",
+      "A column's name or order does not match how you work."
+    ],
+    how: [
+      "Open <b>Estimation &rsaquo; Configuration &rsaquo; Stages</b>. For this example, you want a column for bids waiting on the director.",
+      "Click <span class='man-key'>New</span>, type <i>Waiting for approval</i>, set <b>Order</b> to 15 and leave <b>Means</b> on Being priced.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Stage added</i> and the row between your first and second stages.",
+      "Open <b>Pipeline</b>. You should see the new column in the same place."
+    ],
+    fields: [
+      ["Name", "The column's name.", "required"],
+      ["Order", "Lower numbers come first.", "optional"],
+      ["Means", "Being priced, Sent, Won, Lost or Cancelled. Changing it changes the status of every tender in the stage.", "required"]
+    ],
+    buttons: [
+      ["New", "Adds a stage."],
+      ["A row", "Opens that stage to change or delete it."],
+      ["Save and Cancel", "Save the stage, or close the box without saving."],
+      ["Delete", "Deletes a stage that has no tenders in it."]
+    ],
+    after: "The pipeline and the stage bar on every tender follow at once. When Orbit sets a status itself, such as Mark Lost, the tender goes to the first stage with that meaning.",
+    links: [
+      { name: "Bid pipeline", how: "Each stage is a column there.", to: "est.pipe" },
+      { name: "Tenders", how: "The Stage column uses these names.", to: "est.list" }
+    ],
+    mistakes: [
+      ["Name required", "Type a name for the stage."],
+      ["Move the tenders out of this stage first.", "Tenders are still in it. Move them in the pipeline, then delete it."]
+    ],
+    tips: [
+      "Cancelled is separate from Lost, so a job the client dropped does not lower your win rate."
+    ]
+  },
+
   "est.list": {
     title: "Tenders",
     what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
@@ -1076,7 +1199,7 @@ orbitScreenHelp({
       "To break a row down, add a row under it and click the indent arrow in its row number cell. The parent row then totals its children.",
       "Read the totals under the grid: Total cost 66,000.00, Total value (sell) 73,920.00, Margin 7,920.00 (10.7%).",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
-      "Once sent, click <span class='man-key'>Mark Submitted</span>. The stage moves to <b>Submitted</b>.",
+      "Once sent, click <span class='man-key'>Mark Submitted</span>, or click a stage in the bar at the top. The stage moves to <b>Submitted</b>.",
       "When the client accepts, click <span class='man-key'>Mark Won</span>. You should see <i>Tender won - project created with cost budget &amp; schedule of values</i> and the new project open.",
       "Offers sent by email need no typing. Say the bidding team emails <i>AV.3682.26 Tilal views-R2</i> with the PDF attached: once the mailbox is read (Mail &rsaquo; Sent), the list shows a tender <i>AV.3682.26</i>, Rev <i>R2</i>, Last sent and the client's address. Open it, type the total from the PDF (for example 127,747.11 USD) in <b>Offered amount</b> on the R2 row and press Tab. You should see <i>Saved</i>, and the list's <b>Offered</b> column shows USD 127,747.11."
     ],
@@ -1098,17 +1221,24 @@ orbitScreenHelp({
       ["Lost reason", "Shown once the tender is Lost. Why it was lost: price, timing, no answer, another supplier.", "optional"],
       ["Revisions sent", "One row per offer sent: revision (R0 is the first issue, R2 the second revision), any variant written after it in the subject (such as <i>Discount</i>), the date, the recipients and the PDF names. A revision found in the mailbox has an <b>Email</b> button that opens the message.", "auto"],
       ["Offered amount and currency (revision)", "The total printed on that revision's PDF. Saved as soon as you leave the box. The latest revision that has an amount is the tender's <b>Offered</b> amount in the list.", "optional"],
+      ["Whose client", "Who owns this bid. A colleague with a private client list sees it only when it is theirs or shared with them. A manager can change it.", "auto"],
+      ["Shared with", "The colleagues the owner opened this bid to.", "optional"],
+      ["Notes and follow-ups", "Calls, notes and dates to chase, newest first.", "optional"],
+      ["Drawings and files", "Files kept with the bid.", "optional"],
       ["Rev, Last sent, Offered (list)", "The latest revision number, the date it went out and its amount.", "auto"],
       ["Correspondence", "Every email linked to the tender: the offers, and any reply that carries the number in its subject.", "auto"]
     ],
     buttons: [
       ["New", "Starts a blank tender."],
-      ["Save", "Saves the tender and its grid. Not shown on a won tender, which is locked."],
+      ["Save", "Saves the tender and its grid. Not shown once a won tender has its project, which locks it."],
       ["Discard", "Goes back to the list."],
       ["Print", "Prints the estimate: code, description, quantity, unit, rate and amount, with the total."],
       ["Delete", "On a saved tender. Removes it for good after you confirm."],
       ["Mark Submitted", "On a draft. Saves and marks it Submitted with today's date."],
       ["Mark Won", "On a draft or submitted tender. Saves, then creates the project and marks the tender Won."],
+      ["Create project", "On a tender moved to a won stage that has no project yet. Saves and creates it."],
+      ["+ Share with...", "Opens this bid to one colleague. The cross beside a name stops sharing."],
+      ["+ Log activity", "Adds a call, a note or a follow-up."],
       ["Mark Lost", "On a draft or submitted tender. Saves and marks it Lost."],
       ["Open project", "On a won tender. Opens the project it created."],
       ["+ Add a revision sent outside the Inbox", "Adds the next revision number dated today, for an offer sent by WhatsApp, by hand or from a mailbox Orbit does not read. Type its amount on the new row."],

@@ -62,6 +62,7 @@ orbitScreenHelp({
       ["Cancel", "Closes the window without inviting anyone."],
       ["Companies", "On the row of someone ranked below you, when you have more than one company. Opens the Company access window for that person."],
       ["Save (Company access)", "Saves which companies the person can see and work in."],
+      ["Client list: open / private", "On the row of someone ranked below you. Private means they see only their own leads, tenders and clients, the ones shared with them, and the ones nobody owns. Turn it on for each person who should keep their own clients, such as two sales representatives. Files and emails about a hidden client are hidden too. People left on open see what their role allows."],
       ["Access ends", "On the row of someone ranked below you. Sets or clears the last day of their access. Their row then shows <i>Until</i> and the date, or <i>Access ended</i> once it has passed. Choosing External Auditor as a role asks for this date first, and on an External Auditor the date cannot be cleared afterwards, only moved."],
       ["Suspend", "Switches the person's access off without removing them. While suspended they see none of the organisation's companies and cannot change anything. Their role and companies are kept."],
       ["Reactivate", "Shown on a suspended person. Gives their access back with the same role and companies."],
