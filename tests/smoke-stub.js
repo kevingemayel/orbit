@@ -188,6 +188,20 @@
       { key: "origin", label: "Certificate of origin", found: false, ticked: false },
       { key: "insurance", label: "Insurance certificate", found: false, ticked: false },
       { key: "customs", label: "Customs declaration", found: false, ticked: false }],
+    // a client statement: two contracts, an approved variation, a change, typed and unplaced payments
+    project_statement_data: {
+      projects: [{ id: "00000000-0000-4000-8000-0000000e00c0", name: "Smoke tower", code: "SMT", client: "Smoke Customer", is_active: true, contract_value: 15000, date_start: "2026-09-01" }],
+      setups: [],
+      contracts: [
+        { id: "00000000-0000-4000-8000-0000000e00c1", company_id: CO_ID, project_id: "00000000-0000-4000-8000-0000000e00c0", sequence: 10, name: "Contract 1", title: "Facade", contract_date: "2026-09-01", note: "Contract signed", amount: 11100, vat_pct: 11, currency_code: "USD" },
+        { id: "00000000-0000-4000-8000-0000000e00c2", company_id: CO_ID, project_id: "00000000-0000-4000-8000-0000000e00c0", sequence: 20, name: "Contract 2", title: "Doors", contract_date: "2026-10-01", note: "Contract signed", amount: 5550, vat_pct: 11, currency_code: "USD" }],
+      lines: [
+        { id: "00000000-0000-4000-8000-0000000e00c3", project_id: "00000000-0000-4000-8000-0000000e00c0", contract_id: "00000000-0000-4000-8000-0000000e00c1", kind: "payment", line_date: "2026-09-10", description: "Payment", amount: 5000 },
+        { id: "00000000-0000-4000-8000-0000000e00c4", project_id: "00000000-0000-4000-8000-0000000e00c0", contract_id: "00000000-0000-4000-8000-0000000e00c2", kind: "change", line_date: "2026-10-20", description: "One door removed", amount: -550 },
+        { id: "00000000-0000-4000-8000-0000000e00c5", project_id: "00000000-0000-4000-8000-0000000e00c0", contract_id: "00000000-0000-4000-8000-0000000e00c2", kind: "payment", line_date: "2026-10-21", description: "Payment, cheque", amount: 2000, from_books: true }],
+      variations: [{ id: "00000000-0000-4000-8000-0000000e00c6", project_id: "00000000-0000-4000-8000-0000000e00c0", number: "VO-01", description: "Extra bay", amount: 1000, vdate: "2026-09-15", contract_id: null }],
+      payments: [{ id: "00000000-0000-4000-8000-0000000e00c7", date: "2026-09-11", amount: 5000, remaining: 5000, currency_code: "USD", method: "bank", reference: "TR-1" }]
+    },
     payment_receipt_issue: "RCT/2026/0001",
     payment_receipt: {
       payment: { id: "00000000-0000-4000-8000-00000000y001", receipt_no: "RCT/2026/0001", date: "2026-10-07",
