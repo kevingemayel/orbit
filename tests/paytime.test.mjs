@@ -114,3 +114,21 @@ test("today is not judged before it is over", () => {
   assert.equal(pay(monthly, { ...till, [upto]: { time_in: "08:00", time_out: "19:00", kind: "work" } }, {}, shift, upto).net, 2337.5);
   assert.equal(pay(monthly, without, {}, shift, "2027-03-10").net, 2200);                                             // a day later it is an absence
 });
+test("a night is a full day: in place of the day, on top of it, or on a day off", () => {
+  const night = { kind: "night", time_in: "19:00", time_out: null };
+  assert.equal(pay(monthly, month({ "2027-03-02": night })).net, 2300);
+  assert.equal(pay(monthly, month({ "2027-03-07": night })).net, 2400);          // a Sunday
+  const both = pay(monthly, month({ "2027-03-02": { kind: "daynight", time_in: "08:00", time_out: "06:00" } }));
+  assert.equal(both.net, 2400); assert.equal(both.measures.ot_hours, 0);
+  assert.equal(pay(monthly, month({ "2027-03-07": { kind: "daynight" } })).net, 2500);
+  assert.equal(pay(monthly, month({ "2027-03-02": { kind: "daynight", time_in: "09:00" } })).net, 2387.5);   // an hour late in the morning
+  const daily = { ...monthly, wage: 40, wage_basis: "daily" };
+  assert.equal(pay(daily, { "2027-03-02": night }).net, 40);
+  assert.equal(pay(daily, { "2027-03-02": { ...night, kind: "daynight" } }).net, 80);
+  assert.equal(pay(daily, { "2027-03-07": night }).net, 40);
+  assert.equal(pay({ ...monthly, time_rule: "net" }, month({ "2027-03-02": { ...night, kind: "daynight", time_in: "08:00" } })).net, 2400);
+});
+test("a lone punch after 17:00 is counted as a possible night", () => {
+  const m = pay(monthly, month({ "2027-03-02": { time_in: "18:30", time_out: null }, "2027-03-03": { time_in: "08:00", time_out: null } })).measures;
+  assert.equal(m.half, 2); assert.equal(m.evening, 1);
+});

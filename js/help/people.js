@@ -873,7 +873,7 @@ orbitScreenHelp({
       ["Disconnect", "Removes the connection, its keys and the punches kept with it, after you confirm. The days already filled in stay."],
       ["Employee (in the table)", "Says who a name on the clock is. Their days of this month and last month fill in at once."]
     ],
-    after: "Nothing posts to the accounts. The times go to the days on each payslip. A day corrected by hand keeps its times. A person who punches on a day marked as a holiday is shown as working that day. Each check also looks two days back, because a clock that was offline sends its punches late. Two punches less than 10 minutes apart count as one. Today is not judged until it is over, so nobody is absent or leaving early in the middle of the day. Only people who can change employees and see salaries, in every company the clock covers, can open this screen.",
+    after: "Nothing posts to the accounts. The times go to the days on each payslip. A day corrected by hand keeps its times. A person who punches on a day marked as a holiday is shown as working that day. Each check also looks two days back, because a clock that was offline sends its punches late. Two punches less than 10 minutes apart count as one. A punch before 04:00 closes the evening before when the person punched in the 14 hours before it, so someone who starts at 19:00 and leaves at 02:00 has one day. Someone who leaves later in the morning looks like a new day: their days are marked <b>Pending review</b> when only one punch is left on them, and you choose <i>Night shift</i> on the payslip. Today is not judged until it is over, so nobody is absent or leaving early in the middle of the day. Only people who can change employees and see salaries, in every company the clock covers, can open this screen.",
     links: [
       { name: "Payslip Runs", how: "Draft runs follow the clock when you open them. Import clock file still works for a clock that is not online.", to: "hr.runs" },
       { name: "Shifts", how: "The hours each day is compared with.", to: "hr.shifts" },
@@ -1166,7 +1166,7 @@ orbitScreenHelp({
       "Next to any name marked <b>Check</b>, choose the employee it belongs to. Orbit remembers it for next month. Click <span class='man-key'>Import</span>: the payslips are made or updated at once.",
       "Click <span class='man-key'>Holiday</span>, choose 15 August and click <span class='man-key'>Mark holiday</span>, so nobody on a monthly wage is counted absent that day.",
       "If a time clock is connected in <b>Attendances &rsaquo; Time clock</b>, skip the file. Open the draft run: when new punches have arrived the payslips are worked out again by themselves, up to today.",
-      "Read the <b>Check</b> column, click each name that needs it and correct the day on their payslip. Then type any <b>Advance</b> already given. <b>Net to pay</b> is what is left."
+      "Read the <b>Check</b> column. Click each name marked <b>Pending review</b> and correct the day on their payslip, or tick <i>I checked it, the pay is right as shown</i>. Then type any <b>Advance</b> already given. <b>Net to pay</b> is what is left."
     ],
     fields: [
       ["Name", "The title box at the top, for example August 2026. Left empty, it is saved as <i>Run</i>. Used in the exported file names.", "optional"],
@@ -1176,7 +1176,7 @@ orbitScreenHelp({
       ["Shift", "The name of the shift the pay was worked out against, for people paid from a time sheet. It comes from the contract and is kept on the payslip. To use the names people know from the time clock, rename the shift in <b>Attendances &rsaquo; Shifts</b>; a draft shows the new name after <b>Generate payslips</b>. Empty for a salary structure payslip.", "auto"],
       ["Advance", "Money already given against this pay. Saved as you leave the box. It posts nothing: record the money itself in Counter or a journal voucher.", "optional"],
       ["Paid", "Part of this pay already handed over. Saved and treated the same way as Advance.", "optional"],
-      ["Check", "What to look at before posting: no times this period, a day with only one punch, here for part of the period, pay below zero, or advance and paid above the pay.", "auto"],
+      ["Check", "What to look at before posting: no times this period, a day with only one punch, here for part of the period, pay below zero, or advance and paid above the pay. <b>Pending review</b> marks a payslip the clock leaves open: no times at all, or a day with one punch. The run cannot be posted while one is left.", "auto"],
       ["Status", "In the list only: Draft, or Done after Post all.", "auto"]
     ],
     buttons: [
@@ -1213,6 +1213,7 @@ orbitScreenHelp({
       ["(number) time sheet contract(s) have no shift", "Those people were left out. Open their contracts and choose a shift."],
       ["This payslip comes to less than zero, so it was not posted. Check its days and deductions.", "Absences or deductions are more than the wage. Open the payslip and correct them."],
       ["Everyone in this run is already paid in full", "Advance and Paid cover every payslip, so there is nothing to send to the bank."],
+      ["Nothing was posted: (number) payslips are pending review.", "The clock left something open on those payslips. Open each name marked <b>Pending review</b>, correct the days or tick <i>I checked it, the pay is right as shown</i>, Save, then click Post all again."],
       ["No draft payslips to post", "Everything in the run is already posted, or nothing was generated yet."],
       ["Sent for approval ((currency) (amount))", "Not an error: an approval rule covers a payroll of this size. Once the approver approves it in Settings, Approvals, open the run and click Post all again."],
       ["Already awaiting approval", "The run was already sent and the approver has not decided yet."],
@@ -1254,7 +1255,7 @@ orbitScreenHelp({
       "Click <span class='man-key'>Print</span> for a copy to hand over.",
       "Pay the salary from <b>Counter &rsaquo; Cash Desk</b> as a <i>Salary</i> payment to the employee, choosing <i>Payslip - net</i> under <b>Settle a document</b>. The payslip then shows <b>Paid</b>.",
       "For a time sheet payslip, open it from its run. For this example, a technician was sent to a customer and never punched out: type the out time on that day and see the total change. The day now says what the clock recorded.",
-      "If someone came late with a good reason, tick <b>Excuse</b> on that day. If they were on paid leave, choose <i>Paid leave</i> as the day type. Click <span class='man-key'>Save and next</span> to go on to the next person."
+      "If someone came late with a good reason, tick <b>Excuse</b> on that day. If they were on paid leave, choose <i>Paid leave</i> as the day type. If they worked the night, choose <i>Night shift</i>. Click <span class='man-key'>Save and next</span> to go on to the next person."
     ],
     fields: [
       ["Employee", "Who is being paid. Only active employees are listed. Their running contract sets the wage and structure; with no running contract, another of their contracts is used.", "required"],
@@ -1268,7 +1269,10 @@ orbitScreenHelp({
       ["Extra days and Extra hours", "Time sheet only. Days paid on top at the day rate, and hours added to overtime for work the clock did not see. Extra hours can be negative.", "optional"],
       ["Other amount and Reason", "Time sheet only. A bonus, or a deduction with a minus sign, and the words printed for it.", "optional"],
       ["Advance, Paid and Net to pay", "Time sheet payslips, and every payslip in its run. What was already given, and what is left. They post nothing.", "optional"],
-      ["The days", "Time sheet only. In, out, day type (Work, Holiday, Paid leave, Absent), lateness and overtime in hours, Excuse and a note. Approved paid or sick time off fills in by itself.", "optional"],
+      ["The days", "Time sheet only. In, out, day type (Work, Night shift, Day and night, Holiday, Paid leave, Absent), lateness and overtime in hours, Excuse and a note. Approved paid or sick time off fills in by itself.", "optional"],
+      ["Night shift", "Day type for someone who worked the night instead of the day. It counts as one full day, with no lateness and no overtime, whatever the punches say. On a day off, a person on a monthly wage gets one extra day at the day rate.", "optional"],
+      ["Day and night", "Day type for someone who worked the day and then the night. The day counts as usual, without overtime, and the night adds one extra day at the day rate. For example, a baker on 26 a day who does both gets 52 for that date.", "optional"],
+      ["Pending review", "Time sheet only. Shown when the clock has no times for the period, or a day has one punch. The payslip cannot be posted until you correct the days or tick <i>I checked it, the pay is right as shown</i>, then Save. If another day becomes unclear later, it is asked again.", "auto"],
       ["Salary computation", "The lines, grouped as Earnings, Gross, Deductions, Total deductions and Net pay, then Employer costs, Total employer cost and Cost to company when there are any.", "auto"]
     ],
     buttons: [
@@ -1297,6 +1301,7 @@ orbitScreenHelp({
       ["Pick an employee", "No employee is chosen. Pick one."],
       ["This employee has no contract. Create one under Contracts.", "The employee has no contract at all. Create one, with a structure and wage, first."],
       ["This person is paid from a time sheet. Open Payslip Runs and generate the run for the period: their payslip is made there.", "A time sheet payslip belongs to a run. Create or open the run for the period and click Generate payslips."],
+      ["Saved, not posted: this payslip is pending review. Correct the days, or tick that the pay is right as shown.", "A day has only one punch, or there are no times. Fix the day marked <i>One punch is missing</i>, or tick the box at the top, then post again."],
       ["Someone is counted absent on a day they worked", "The clock has no times for that day. Type the in and out times, or choose Holiday or Paid leave as the day type."],
       ["The contract's salary structure has no heads.", "The contract's structure is empty, or the contract has no structure. Add heads on Salary Heads, or choose a structure on the contract."],
       ["Basic salary shows 0.00", "Worked Days is 0. Type the days worked and compute again."],
