@@ -125,6 +125,8 @@ const MUTATIONS = {
     s => s.replace("return [r.floor, r.apartment, r.label || r.code]", "return [r.label || r.code]").replace("listed[k]--; already++;", "already++;"),
   "logging out on one device leaves the others signed in":
     s => s.replace('signOut({ scope: "local" })', "signOut()"),
+  "every list and table can be sorted":
+    s => s.replace('if (_tsWatch) _tsWatch.observe(document.documentElement,', 'if (_tsWatch) _tsWatch.observeGone(document.documentElement,'),
   "no em dash": s => s.replace("Fabrication", "Fabri—cation"),
 };
 
