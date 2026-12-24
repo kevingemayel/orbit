@@ -119,6 +119,15 @@ test("the lines and columns of a costing sheet are recognised", () => {
   assert.equal(g.cols.qty, 3); assert.equal(g.cols.cost, 7); assert.equal(g.cols.sell, 10);
 });
 
+test("a total under one line is no line, and lines at zero do not end the list", () => {
+  const one = costing(); one.rows.splice(3, 1); one.rows[3].cells = one.rows[3].cells.map((x) => x.replace(/3:([A-K])4/, "3:$13"));
+  assert.deepEqual(X.guessBid(one, one).lines, { from: 2, to: 2 });
+  const long = costing(), last = long.rows.splice(3, 2)[0], empty = (r) => Object.assign({}, last, { cells: last.cells.map((x) => (x[0] === "=" ? x.replace(/([A-K])4/g, "$1" + r) : "")) });
+  for (let r = 4; r < 13; r++) long.rows.push(empty(r));
+  long.rows.push(Object.assign({}, last, { cells: last.cells.map((x) => x.replace(/([A-K])4/g, "$113")) }));
+  assert.deepEqual(X.guessBid(long, long).lines, { from: 2, to: 12 });
+});
+
 // width, height, qty, area, two rates, cost, sell, then a rate nobody uses and side figures
 function cluttered() {
   return sheet([
@@ -147,6 +156,11 @@ test("cleaning a sheet takes out what the price does not use and moves no figure
   assert.equal(O.compute(w).errors.length, 0);
   assert.deepEqual(w.names, {});
   assert.ok(!w.rows.some((x) => x.cells[0] === "Waste check"), "a caption whose figure went goes too");
+});
+
+test("cleaning a sheet copes with a line that reads an empty row", () => {
+  const wb = cluttered(); O.insertRows(wb, wb, 0, 5, () => ({ lvl: 0, cells: wb.cols.map(() => "") })); wb.rows[7].cells[7] = "=E8+F8+B4";
+  const r = O.trim(wb); assert.ok(!r.moved && r.sheets.length === 2); assert.equal(O.compute(r.wb).errors.length, 0);
 });
 
 test("cleaning a sheet keeps the tabs asked for, and a column that is multiplied", () => {

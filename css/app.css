@@ -2352,6 +2352,7 @@ body.sx-full{overflow:hidden}
 .st-list button:hover,.st-list button:focus-visible{border-color:var(--accent)}.st-list button span{color:var(--ink3);font-size:12px;line-height:1.4}
 @media(max-width:620px){.xi-g,.st-list section>div{grid-template-columns:1fr}}
 @media(max-width:820px){.sx-side{position:absolute;right:0;top:0;bottom:0;z-index:4;box-shadow:-8px 0 24px rgba(0,0,0,.16)}.sx-g small{display:none}.sx-fbar .sx-name{width:64px}.sx-stat{gap:8px;padding:0 6px}.sx-g .b>button{min-width:32px}}
+.pi-size{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pi-size input{width:92px;flex:none}
 .bi-top{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
 .bi-top .bi-w{grid-column:span 5}
 .bi-top>div:nth-child(n+3){grid-column:span 1}

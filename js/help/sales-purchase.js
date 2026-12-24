@@ -1294,6 +1294,7 @@ orbitScreenHelp({
       ["Cost", "What one unit costs you, before tax.", "optional"],
       ["Markup %", "What you add on the cost. Changing it changes the sale price.", "optional"],
       ["Sale price", "What you charge for one unit, before tax. Type it directly and the markup follows.", "optional"],
+      ["Small piece and Large piece", "A cost per unit for small and for large pieces, with the area in m2 where each begins, such as under 2 m2 and from 6 m2. A small window costs more per m2 because its corners and handles are shared by less area. The markup of the normal price applies to both. Leave them empty when size makes no difference.", "optional"],
       ["Lowest cost and Highest cost", "The range seen in your bids, to judge a new price against.", "optional"],
       ["To check", "Ticked when the price needs confirming before anyone relies on it. The list has a filter for these.", "optional"],
       ["Note", "Where the price came from.", "optional"],
@@ -1314,6 +1315,7 @@ orbitScreenHelp({
     mistakes: [
       ["Another priced item already has this code", "Give it another code, or open the item that has it."],
       ["Say what one price covers: pick a unit", "The Unit is empty. Pick or type one."],
+      ["Give both the m2 and the cost of a small piece, or leave both empty", "A size needs its limit in m2 and its cost. The same goes for a large piece."],
       ["The cost and sale price are missing", "They are kept to the people chosen under Who sees costs. Ask the owner."],
       ["The price is 0 when I pick the item on a quotation", "You do not see this company's costs, so its rate does not fill in. Type the price agreed for this client."]
     ],
