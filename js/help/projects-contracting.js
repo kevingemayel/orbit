@@ -1705,9 +1705,9 @@ orbitScreenHelp({
       ["Certify", "Shown on a saved draft. Saves it and marks it Certified, which locks it. There is no button to take it back to Draft."],
       ["Create client invoice", "Shown on a Certified certificate. Creates a draft customer invoice for the amount due, posts the retention and advance recovery entries, and marks the certificate Invoiced."],
       ["Print", "Shown on a saved certificate. Prints the certificate with its breakdown and summary."],
-      ["+ Row and + Sub-item", "Add a row to the claim breakdown, at the top level or nested under the row above."],
-      ["Row arrows and cross", "Indent or outdent a row (a parent row totals its children), or delete it."],
-      ["Column headers", "Rename a column, change its type, delete it, or add one with +. Type = in a cell for a formula."],
+      ["Rows of the breakdown", "Type in the empty row under the last one to add an item. Right-click a row number to insert or delete a row, or to group it under the row above, which then totals it."],
+      ["Ribbon and formula bar", "The breakdown works like Excel: number formats, fills, sum and copy down on Home, functions on Formulas. Type = in a cell for a formula."],
+      ["Column headers", "Double-click a heading to rename it. Right-click it to insert, delete or hide a column."],
       ["Filters and Group By", "Filter to Draft, Certified or Invoiced; group by project."],
       ["Select and Export", "Export the ticked rows, or the whole list, as a CSV file."]
     ],

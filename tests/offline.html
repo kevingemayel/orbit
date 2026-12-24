@@ -46,6 +46,8 @@
   }
   window.supabase = { createClient: function () { return { from: mkChain, rpc: function () { return Promise.resolve({ data: null, error: null }); }, auth: { getSession: function () { return Promise.resolve({ data: {} }); }, onAuthStateChange: function () { } } }; } };
 </script>
+<script src="../js/sheet-engine.js"></script>
+<script src="../js/sheet-ui.js"></script>
 <script src="../js/app.js"></script>
 <script>
 (async function () {

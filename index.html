@@ -27,9 +27,12 @@
       var c = document.createElement("script");
       c.src = "config.js?t=" + t;
       c.onload = function () {
-        var a = document.createElement("script");
-        a.src = "js/app.js?t=" + t;
-        document.body.appendChild(a);
+        // in this order: the spreadsheet engine, its screen, then the app
+        ["js/sheet-engine.js", "js/sheet-ui.js", "js/app.js"].forEach(function (f) {
+          var a = document.createElement("script");
+          a.async = false; a.src = f + "?t=" + t;
+          document.body.appendChild(a);
+        });
       };
       document.body.appendChild(c);
     })();

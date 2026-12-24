@@ -13,6 +13,8 @@
     document.write('<link rel="stylesheet" href="css/app.css?t=' + t + '">');
     document.write('<script src="tests/smoke-stub.js?t=' + t + '"><\/script>');
     document.write('<script>window.__ORBIT_SMOKE__ = true;<\/script>');
+    document.write('<script src="js/sheet-engine.js?t=' + t + '"><\/script>');
+    document.write('<script src="js/sheet-ui.js?t=' + t + '"><\/script>');
     document.write('<script src="js/app.js?t=' + t + '"><\/script>');
   })();
 </script>

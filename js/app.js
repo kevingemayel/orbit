@@ -220,6 +220,7 @@
   renderSubcontractCertForm = navScreen("renderSubcontractCertForm", renderSubcontractCertForm);
   renderTenderForm = navScreen("renderTenderForm", renderTenderForm);
   renderPricedItemForm = navScreen("renderPricedItemForm", renderPricedItemForm);
+  renderSheetTemplateForm = navScreen("renderSheetTemplateForm", renderSheetTemplateForm);
   renderCostCompare = navScreen("renderCostCompare", renderCostCompare);
   renderPanelForm = navScreen("renderPanelForm", renderPanelForm);
   renderPanelGroupForm = navScreen("renderPanelGroupForm", renderPanelGroupForm);
@@ -1302,7 +1303,7 @@
     ] },
     { key: "estimation", title: "Bidding a job (Estimation)", articles: [
       { t: "What a tender is", h: "<p>A <b>tender</b> is a priced bid for a construction job - not a quick quote, but a proper cost build-up: every item of work, what it costs you to do, and the <b>margin</b> you add on top to reach the price you offer. It is how you decide whether a job is worth bidding, and at what price.</p><p>Tenders live in the <b>Estimation</b> app: <b>Pipeline</b> shows them as cards by stage, <b>Tenders</b> as a list. Start one from scratch (Estimation &rsaquo; Tenders &rsaquo; New) or from a warm opportunity in the CRM (<b>Create Tender</b>).</p>" },
-      { t: "Building a priced bid", h: "<ol><li>Open the tender and add the work items - a cost breakdown of the whole job.</li><li>For each item enter the quantity and your <b>unit cost</b>; Orbit totals it.</li><li>Set the <b>margin %</b> and Orbit works out the <b>sell price</b> - what you bid.</li><li>Use the built-in spreadsheet grid for detailed cost sheets where a line needs breaking down further.</li></ol><p>The whole point: you see your cost, your margin and your price together, so you never bid a job that quietly loses money.</p>" },
+      { t: "Building a priced bid", h: "<ol><li>Open the tender and add the work items - a cost breakdown of the whole job.</li><li>For each item enter the quantity and your <b>unit cost</b>; Orbit totals it.</li><li>Set the <b>margin %</b> and Orbit works out the <b>sell price</b> - what you bid.</li><li>The cost sheet works like Excel, with a ribbon, a formula bar and your own formulas. Put waste, labour and exchange rates in yellow <b>factor</b> cells: change one and every line follows.</li><li>Start from a <b>template</b>, or bring in the Excel file you already price with, from the Costing tab.</li></ol><p>The whole point: you see your cost, your margin and your price together, so you never bid a job that quietly loses money.</p>" },
       { t: "Winning a tender", h: "<p>When you win, open the tender and mark it <b>Won</b>. Orbit turns it into a <b>project</b>, carrying the contract value and the cost build-up across as the project's budget, so the job starts with its numbers already in place. From there it is a normal project (see the Projects chapter): buy against it, log time, certify progress, and watch the job cost.</p>" }
     ] },
     { key: "purchase", title: "Buying things", articles: [
@@ -2168,7 +2169,7 @@
         { label: "Priced items", action: "est.items" },
         { label: "Estimate vs real cost", action: "est.compare" },
         { label: "Customers", action: "cust" },
-        { label: "Configuration", items: [["Stages", "est.stages"], ["Who sees costs", "est.costs"]] }
+        { label: "Configuration", items: [["Stages", "est.stages"], ["Cost sheet templates", "est.templates"], ["Who sees costs", "est.costs"]] }
       ]
     },
     inventory: {
@@ -2434,7 +2435,7 @@
     accounts: "accounting", "rep.pl": "accounting", "rep.bs": "accounting", "rep.tb": "accounting",
     "rep.gl": "accounting", "rep.partner": "accounting", "rep.aged.recv": "accounting", "rep.aged.pay": "accounting", "rep.tax": "accounting", "rep.stmt": "accounting",
     "settings.setup": "settings", "settings.import": "settings", "settings.customfields": "settings", "settings.classification": "inventory", "settings.terminology": "settings", "settings.automations": "settings", "settings.privacy": "settings", "settings.backups": "settings", "settings.networks": "settings", "settings.api": "settings", "platform.pending": "settings", "platform.tenants": "settings", "settings.audit": "settings", "site.incidents": "site", companies: "settings", taxes: "accounting", products: "sales", "so.list": "sales", "po.list": "purchase",
-    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "est.items": "estimation", "est.compare": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
+    "est.list": "estimation", "est.pipe": "estimation", "est.stages": "estimation", "est.costs": "estimation", "est.items": "estimation", "est.templates": "estimation", "est.compare": "estimation", "mfg.wo": "manufacturing", "mfg.panels": "manufacturing", "mfg.openings": "manufacturing", "mfg.panelgroups": "manufacturing", "mfg.boms": "manufacturing", "inst.jobs": "site", "doc.search": "documents", "mail.inbox": "mail", "mail.review": "mail", "mail.sent": "mail", "mail.all": "mail", "doc.drawings": "site", "doc.subs": "site", "doc.rfis": "site", "doc.ncrs": "site", "doc.letters": "site", "doc.meetings": "site", "doc.trans": "site",
     "pur.req": "purchase", "pur.cutlist": "purchase", "pur.nesting": "purchase", "rep.trace": "accounting", "pur.procstatus": "purchase", "pur.scorecards": "purchase", "pur.blanket": "purchase", "pur.sccert": "purchase", "pur.match": "purchase", "rfq.list": "purchase", "shp.list": "purchase", "shp.board": "purchase", "shp.new": "purchase",
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
@@ -2637,7 +2638,7 @@
   // A company can keep estimate costs, margins and project budgets to named people, whatever
   // the role (Estimation > Who sees costs, migration 308). The database holds the figures
   // back; this only keeps empty cost columns and reports off the screen.
-  var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1, "est.compare": 1 };
+  var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1, "est.compare": 1, "est.templates": 1 };
   function costsClosed(cid) { return S.costClosed === "all" || (S.costClosed || []).indexOf(cid || (S.company && S.company.id)) >= 0; }
   function canSeeSalaries() { return roleSees("see_salaries"); }
   function canSeeBank() { return roleSees("see_bank"); }
@@ -3559,7 +3560,7 @@
     sales: { intro: "Quote, confirm and invoice everything you sell.", steps: ["Pick or add a customer (you can add one on the fly from the dropdown).", "Create a Quotation, add lines, and Confirm it into a Sales Order.", "Turn the order into an invoice when it's delivered."] },
     purchase: { intro: "Order from suppliers, receive the goods, and match the bill.", steps: ["Create a Purchase Order for a supplier, confirm it, and print it to send.", "Receive the goods against it (stock updates for product lines).", "Record the vendor bill - the 3-Way Match shows order vs received vs billed."] },
     crm: { intro: "Track leads and deals through your pipeline.", steps: ["Add an opportunity with a contact and an expected value.", "Log calls/meetings and set the probability as it warms up.", "When it is ready, use Create Customer, Create Quotation or Create Tender on the lead."] },
-    estimation: { intro: "Build priced tenders (bids) with a full cost breakdown.", steps: ["Create a Tender and set the customer.", "Build the cost sheet - each item's quantity and unit cost - and set your margin.", "Mark it Won and it becomes a project with its budget and schedule of values."] },
+    estimation: { intro: "Build priced tenders (bids) with a full cost breakdown.", steps: ["Create a Tender and set the customer.", "Build the cost sheet from a template, an Excel file or line by line, and set your margin.", "Mark it Won and it becomes a project with its budget and schedule of values."] },
     inventory: { intro: "Track stock, movements and valuation across locations.", steps: ["Add your products (add one instantly from any product dropdown).", "Receive stock in, then issue/deliver it out - on-hand and value update live.", "Use On Hand to see where everything is and what it is worth."] },
     project: { intro: "Deliver jobs on budget - tasks, cost, certificates and margin.", steps: ["Create a project (or win a tender straight into one) with a contract value.", "Set the cost Budget and the Schedule of Values (BOQ).", "Tag POs, bills, timesheets and issues to it - Job Cost and P&L fill themselves in."] },
     manufacturing: { intro: "Fabricate finished goods from a bill of materials.", steps: ["Create a Bill of Materials: the finished product + its components (add products on the fly).", "Raise a Work Order for the quantity to build and Start it.", "Complete it - components are consumed and the finished goods are booked into stock."] },
@@ -5416,6 +5417,7 @@
       case "est.stages": return renderList(cfgTenderStages());
       case "est.costs": return renderCostViewers();
       case "est.items": return renderList(cfgPricedItems());
+      case "est.templates": return renderList(cfgSheetTemplates());
       case "est.compare": return renderList(cfgCostCompare());
       case "mfg.wo": return renderList(cfgWorkOrders());
       case "mfg.panels": return renderList(cfgPanels());
@@ -31017,7 +31019,7 @@
     async function persist() {
       var projId = id === "new" ? (document.getElementById("pc-proj") ? document.getElementById("pc-proj").value : cert.project_id) : cert.project_id;
       var s = summaryFrom(ipcGrid.totals());
-      var row = { project_id: projId, number: gv("pc-num"), date_to: gv("pc-date"), work_done: s.work, materials_on_site: s.mat, variations_done: 0, gross_to_date: s.gross, retention_pct: retPct, retention_amount: s.retention, advance_recovery: s.adv, lc_recovery: s.lc, other_deductions: s.oth, deductions_note: gv("pc-othwhy") || null, application_no: gv("pc-app") || null, client_cert_no: gv("pc-ccn") || null, applied_amount: s.applied, certified_on: gv("pc-certon") || null, net_to_date: s.net, previous_certified: s.prevNet, current_certified: s.current, claim_sheet: ipcGrid.getSheet(), tax_id: (document.getElementById("pc-tax") ? (document.getElementById("pc-tax").value || null) : (cert.tax_id || null)) };
+      var row = { project_id: projId, number: gv("pc-num"), date_to: gv("pc-date"), work_done: s.work, materials_on_site: s.mat, variations_done: 0, gross_to_date: s.gross, retention_pct: retPct, retention_amount: s.retention, advance_recovery: s.adv, lc_recovery: s.lc, other_deductions: s.oth, deductions_note: gv("pc-othwhy") || null, application_no: gv("pc-app") || null, client_cert_no: gv("pc-ccn") || null, applied_amount: s.applied, certified_on: gv("pc-certon") || null, net_to_date: s.net, previous_certified: s.prevNet, current_certified: s.current, claim_sheet: OrbitSheet.pack(ipcGrid.getSheet()), tax_id: (document.getElementById("pc-tax") ? (document.getElementById("pc-tax").value || null) : (cert.tax_id || null)) };
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; row.state = "draft"; var ins = await sb.from("project_certificates").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("project_certificates").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
@@ -31029,7 +31031,7 @@
     function printCertificate() {
       var sh = ipcGrid.getSheet(), comp = ipcGrid.compute(), s = summaryFrom(ipcGrid.totals()), cc2 = S.company.currency_code;
       var cCode = sgColByKey(sh, "code"), cDesc = sgColByKey(sh, "desc"), cContract = sgColByKey(sh, "contract"), cDone = sgColByKey(sh, "donepct"), cTodate = sgColByKey(sh, "todate"), cPeriod = sgColByKey(sh, "period");
-      function cell(r, ci) { return ci < 0 ? "" : esc(String(sh.rows[r].cells[ci] == null ? "" : sh.rows[r].cells[ci])); }
+      function cell(r, ci) { return esc(sgText(sh, comp, r, ci)); }
       function val(r, ci) { return ci < 0 ? 0 : (typeof comp.vals[r][ci] === "number" ? comp.vals[r][ci] : 0); }
       var body = sh.rows.map(function (r, ri) {
         var isG = comp.grp[ri], lvl = r.lvl | 0, pad = 8 + lvl * 14;
@@ -38535,22 +38537,13 @@
     var rows = (await sb.from("tenders").select("number").eq("company_id", S.company.id).like("number", py + "%")).data || [];
     return py + seqPad(cfg, maxSeq(rows, py) + 1);
   }
-  // ======================= SPREADSHEET ENGINE (Excel-like grid) =======================
-  // A "sheet" = { cols:[{label,kind,key,w}], rows:[{lvl, cells:[raw,...]}] }.
-  //   kind: "text" | "num" | "money".  money columns roll up (auto-sum children) on
-  //   parent/section rows; text/num do not.  A cell holds a literal or an "=formula".
-  //   Formulas: A1 cell refs, @D for "this row's column D", SUM/AVG/MIN/MAX/COUNT/
-  //   ROUND/ABS with ranges (A1:B3), + - * / ( ) and %.  key gives a column its
-  //   meaning (code/desc/unit/qty/cost/sell/margin) so totals & BOQ can be derived.
-  function sgColLetter(i) { var s = "", n = i + 1; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-  function sgColIdx(letters) { var n = 0, u = String(letters).toUpperCase(); for (var i = 0; i < u.length; i++) { var c = u.charCodeAt(i) - 64; if (c < 1 || c > 26) return -1; n = n * 26 + c; } return n - 1; }
+  // ======================= SPREADSHEETS =======================
+  // The calculation is js/sheet-engine.js (window.OrbitSheet) and the screen js/sheet-ui.js
+  // (window.OrbitSheetUI). What is here is what a bid or a certificate reads out of a sheet.
+  //   A column's key gives it its meaning (code/desc/unit/qty/ucost/cost/margin/usell/sell)
+  //   so totals and lines can be derived; col.part is the cost code a column counts in.
+  //   sheet.lines = {from,to}: only these rows are lines of the bid. Without it every row is.
   function sgNum(v) { if (typeof v !== "number" || !isFinite(v)) return ""; var r = Math.round(v * 1e6) / 1e6; return String(r); }
-  function sgNormalize(sheet) {
-    if (!sheet || !sheet.cols) return sgDefaultSheet("tender");
-    sheet.rows = sheet.rows || [];
-    sheet.rows.forEach(function (r) { r.lvl = Math.max(0, r.lvl | 0); r.cells = r.cells || []; while (r.cells.length < sheet.cols.length) r.cells.push(""); r.cells.length = sheet.cols.length; });
-    return sheet;
-  }
   function sgDefaultSheet(kind, defMargin) {
     if (kind === "ipc") {
       return { cols: [
@@ -38580,7 +38573,7 @@
   // cost codes: what is typed there is what the project is compared with later.
   function sgPartSheet(codes, defMargin) {
     var sh = sgDefaultSheet("tender", defMargin); if (!codes.length || codes.length > 6) return sh;
-    var n = codes.length, L = function (i) { return "@" + sgColLetter(i); }, sum = codes.map(function (c, i) { return L(4 + i); }).join("+");
+    var n = codes.length, L = function (i) { return "@" + OrbitSheet.colName(i); }, sum = codes.map(function (c, i) { return L(4 + i); }).join("+");
     sh.cols.splice.apply(sh.cols, [4, 0].concat(codes.map(function (c) { return { label: (c.name || c.code) + " / unit", kind: "num", key: null, part: c.id, w: 136 }; })));
     sh.rows = [{ lvl: 0, cells: ["", "", "", "1"].concat(codes.map(function () { return "0"; }), ["=" + sum, "=@D*" + L(4 + n), String(defMargin != null ? defMargin : 15), "=" + L(5 + n) + "*(1+" + L(6 + n) + "/100)"]) }];
     return sh;
@@ -38601,80 +38594,26 @@
       { label: "Qty", kind: "num", key: "qty", w: 80 }, { label: "Rate", kind: "num", key: null, w: 100 }, { label: "Amount", kind: "money", key: "sell", w: 120 }
     ], rows: (lines || []).map(function (l) { return { lvl: 0, cells: [String(l.code || ""), String(l.description || ""), String(l.unit || ""), sgNum(Number(l.quantity || 0)), (Math.round(Number(l.sell_rate || 0) * 100) / 100).toFixed(2), String(Number(l.line_total || 0))] }; }) };
   }
-  function sgEval(expr, at, curRow) {
-    function cellNum(col, row) { var ci = sgColIdx(col); return ci < 0 ? 0 : at(ci, (parseInt(row, 10) || 0) - 1); }
-    var e = String(expr);
-    // functions with ranges / arg lists
-    e = e.replace(/\b(SUM|AVG|AVERAGE|MIN|MAX|COUNT|ROUND|ABS)\s*\(([^()]*)\)/gi, function (m, fn, args) {
-      fn = fn.toUpperCase(); var nums = [];
-      args.split(",").forEach(function (part) {
-        part = part.trim(); if (part === "") return;
-        var rg = part.match(/^@?([A-Za-z]+)(\d*):@?([A-Za-z]+)(\d*)$/);
-        var rf = part.match(/^([A-Za-z]+)(\d+)$/);
-        var at1 = part.match(/^@([A-Za-z]+)$/);
-        if (rg && rg[2] && rg[4]) { var c1 = sgColIdx(rg[1]), r1 = parseInt(rg[2], 10) - 1, c2 = sgColIdx(rg[3]), r2 = parseInt(rg[4], 10) - 1; var ca = Math.min(c1, c2), cb = Math.max(c1, c2), ra = Math.min(r1, r2), rb = Math.max(r1, r2); for (var rr = ra; rr <= rb; rr++) for (var cc = ca; cc <= cb; cc++) nums.push(at(cc, rr)); }
-        else if (at1) { nums.push(at(sgColIdx(at1[1]), curRow)); }
-        else if (rf) { nums.push(cellNum(rf[1], rf[2])); }
-        else { var nn = parseFloat(part); nums.push(isNaN(nn) ? 0 : nn); }
-      });
-      var sum = nums.reduce(function (a, b) { return a + b; }, 0);
-      if (fn === "SUM") return "(" + sum + ")";
-      if (fn === "AVG" || fn === "AVERAGE") return "(" + (nums.length ? sum / nums.length : 0) + ")";
-      if (fn === "MIN") return "(" + (nums.length ? Math.min.apply(null, nums) : 0) + ")";
-      if (fn === "MAX") return "(" + (nums.length ? Math.max.apply(null, nums) : 0) + ")";
-      if (fn === "COUNT") return "(" + nums.length + ")";
-      if (fn === "ROUND") { var f = Math.pow(10, nums[1] || 0); return "(" + (Math.round((nums[0] || 0) * f) / f) + ")"; }
-      if (fn === "ABS") return "(" + Math.abs(nums[0] || 0) + ")";
-      return "(0)";
-    });
-    e = e.replace(/@([A-Za-z]+)/g, function (m, col) { var ci = sgColIdx(col); return "(" + (ci < 0 ? 0 : at(ci, curRow)) + ")"; });
-    e = e.replace(/\b([A-Za-z]+)(\d+)\b/g, function (m, col, row) { return "(" + cellNum(col, row) + ")"; });
-    e = e.replace(/%/g, "/100");
-    if (!/^[-+*/().,0-9eE\s]*$/.test(e)) return 0;
-    try { var v = Function('"use strict";return (' + (e.trim() || "0") + ')')(); return (typeof v === "number" && isFinite(v)) ? v : 0; } catch (_) { return 0; }
-  }
-  function sgCompute(sheet) {
-    sgNormalize(sheet);
-    var rows = sheet.rows, cols = sheet.cols, R = rows.length, C = cols.length;
-    var vals = [], grp = [];
-    for (var i = 0; i < R; i++) { var a = []; for (var k = 0; k < C; k++) a.push(0); vals.push(a); grp.push(i + 1 < R && (rows[i + 1].lvl | 0) > (rows[i].lvl | 0)); }
-    function kids(i) { var lvl = rows[i].lvl | 0, o = []; for (var j = i + 1; j < R; j++) { var lj = rows[j].lvl | 0; if (lj <= lvl) break; if (lj === lvl + 1) o.push(j); } return o; }
-    function raw(r, c) { var ce = rows[r].cells; var v = ce ? ce[c] : ""; return v == null ? "" : String(v); }
-    function at(c0, r0) { if (r0 < 0 || r0 >= R || c0 < 0 || c0 >= C) return 0; var v = vals[r0][c0]; return typeof v === "number" ? v : (parseFloat(v) || 0); }
-    var passes = Math.min(80, R * 2 + 8);
-    for (var p = 0; p < passes; p++) {
-      var changed = false;
-      for (var r = 0; r < R; r++) for (var c = 0; c < C; c++) {
-        var kind = cols[c].kind || "num", nv;
-        if (grp[r] && kind === "money") { var s = 0; kids(r).forEach(function (ci) { var v = vals[ci][c]; if (typeof v === "number") s += v; }); nv = s; }
-        else { var rw = raw(r, c).trim();
-          if (rw.charAt(0) === "=") nv = sgEval(rw.slice(1), at, r);
-          else if (kind === "text") nv = rw;
-          else if (rw === "") nv = 0;
-          else { var n = parseFloat(rw.replace(/%/g, "").replace(/,/g, "")); nv = isNaN(n) ? 0 : n; }
-        }
-        if (vals[r][c] !== nv) { vals[r][c] = nv; changed = true; }
-      }
-      if (!changed) break;
-    }
-    return { vals: vals, grp: grp, kids: kids };
-  }
+  function sgCompute(sheet) { return OrbitSheet.compute(sheet); }
   function sgTotals(sheet, comp) {
     var out = {}, cols = sheet.cols, rows = sheet.rows;
+    if (sheet.lines) { out.cost = 0; out.sell = 0; sgLeafRows(sheet, comp).forEach(function (l) { out.cost += l.cost; out.sell += l.sell; }); return out; }
     cols.forEach(function (col, c) { if (!col.key) return; var s = 0; for (var r = 0; r < rows.length; r++) if ((rows[r].lvl | 0) === 0 && col.kind === "money") { var v = comp.vals[r][c]; if (typeof v === "number") s += v; } if (col.kind === "money") out[col.key] = s; });
     return out;
   }
   function sgColByKey(sheet, key) { for (var c = 0; c < sheet.cols.length; c++) if (sheet.cols[c].key === key) return c; return -1; }
+  function sgText(sheet, comp, r, c) { if (c < 0) return ""; var v = comp.vals[r][c]; return v == null || OrbitSheet.isErr(v) ? "" : typeof v === "number" ? sgNum(v) : String(v).trim(); }
   function sgLeafRows(sheet, comp) {
-    var out = [], rows = sheet.rows;
-    var cCode = sgColByKey(sheet, "code"), cDesc = sgColByKey(sheet, "desc"), cUnit = sgColByKey(sheet, "unit"), cQty = sgColByKey(sheet, "qty"), cCost = sgColByKey(sheet, "cost"), cSell = sgColByKey(sheet, "sell");
-    for (var r = 0; r < rows.length; r++) {
+    var out = [], rows = sheet.rows, k = function (x) { return sgColByKey(sheet, x); };
+    var cCode = k("code"), cDesc = k("desc"), cUnit = k("unit"), cQty = k("qty"), cUc = k("ucost"), cCost = k("cost"), cUs = k("usell"), cSell = k("sell"), cM = k("margin");
+    var from = sheet.lines ? Math.max(0, sheet.lines.from) : 0, to = sheet.lines ? Math.min(rows.length - 1, sheet.lines.to) : rows.length - 1;
+    for (var r = from; r <= to; r++) {
       if (comp.grp[r]) continue; // sections are roll-ups, not lines
-      function txt(ci) { return ci < 0 ? "" : String(rows[r].cells[ci] == null ? "" : rows[r].cells[ci]).trim(); }
-      function nv(ci) { return ci < 0 ? 0 : (typeof comp.vals[r][ci] === "number" ? comp.vals[r][ci] : 0); }
-      var desc = txt(cDesc);
-      if (!desc && !nv(cCost) && !nv(cSell) && !txt(cCode)) continue; // skip empty rows
-      out.push({ code: txt(cCode), description: desc || "Item", unit: txt(cUnit), quantity: nv(cQty) || 0, cost: nv(cCost), sell: nv(cSell), r: r });
+      var nv = function (ci) { return ci < 0 ? 0 : (typeof comp.vals[r][ci] === "number" ? comp.vals[r][ci] : 0); };
+      var desc = sgText(sheet, comp, r, cDesc), code = sgText(sheet, comp, r, cCode), qty = nv(cQty);
+      var cost = cCost >= 0 ? nv(cCost) : nv(cUc) * qty, sell = cSell >= 0 ? nv(cSell) : cUs >= 0 ? nv(cUs) * qty : cost * (1 + nv(cM) / 100);
+      if (sheet.lines ? !cost && !sell : !desc && !cost && !sell && !code) continue; // empty rows, and the headings and notes of a costing sheet
+      out.push({ code: code, description: desc || code || "Item", unit: sgText(sheet, comp, r, cUnit), quantity: qty || 0, cost: cost, sell: sell, r: r });
     }
     return out;
   }
@@ -38685,7 +38624,7 @@
     function sum(a) { return a.reduce(function (t, x) { return t + x.amount; }, 0); }
     var items = (sheet.rows[r].items || []).map(function (it) { return { cost_code_id: it.c || null, product_id: it.p || null, name: it.n || null, quantity: Number(it.q) || 0, cost_rate: Number(it.cost) || 0, sale_rate: Number(it.sale) || 0, amount: (Number(it.q) || 0) * (Number(it.cost) || 0) }; });
     var cols = [];
-    sheet.cols.forEach(function (col, c) { var v = comp.vals[r][c]; if (col.part && typeof v === "number" && v) cols.push({ cost_code_id: col.part, product_id: null, name: col.label || null, quantity: 1, cost_rate: null, sale_rate: null, amount: v }); });
+    sheet.cols.forEach(function (col, c) { var v = comp.vals[r][c]; if (col.part && col.pt === "line" && typeof v === "number") { var q0 = sgColByKey(sheet, "qty"), q1 = q0 < 0 ? 1 : comp.vals[r][q0]; v = typeof q1 === "number" && q1 ? v / q1 : v; } if (col.part && typeof v === "number" && v) cols.push({ cost_code_id: col.part, product_id: null, name: sgHead(sheet, c) || null, quantity: 1, cost_rate: null, sale_rate: null, amount: v }); });
     var fits = function (a) { return a.length && Math.abs(sum(a) - unitCost) < 0.01; };
     var use = fits(items) ? items : fits(cols) ? cols : (items.length ? items : cols), t = sum(use);
     if (!use.length || !(t > 0) || !(unitCost > 0)) return [];
@@ -38693,7 +38632,9 @@
     return use;
   }
   // A column holding the width or the height of a window or door, found by its heading.
-  function sgSizeCol(sheet, letter) { for (var c = 0; c < sheet.cols.length; c++) if (!sheet.cols[c].key && new RegExp("^" + (letter === "w" ? "w(idth)?" : "h(eight)?") + "\\b", "i").test(String(sheet.cols[c].label || "").trim())) return c; return -1; }
+  function sgSizeCol(sheet, letter) { for (var c = 0; c < sheet.cols.length; c++) if (!sheet.cols[c].key && new RegExp("^" + (letter === "w" ? "w(idth)?" : "h(eight)?") + "\\b", "i").test(sgHead(sheet, c))) return c; return -1; }
+  // what a column is called: its own heading, or on a costing sheet the words above its lines
+  function sgHead(sheet, c) { var t = String(sheet.cols[c].label || "").trim(); if (t || !sheet.lines) return t; for (var r = sheet.lines.from - 1; r >= Math.max(0, sheet.lines.from - 4); r--) { t = String((sheet.rows[r].cells || [])[c] || "").trim(); if (t && t.charAt(0) !== "=" && isNaN(OrbitSheet.parseNum(t))) return t.replace(/\s+/g, " ").slice(0, 80); } return ""; }
   // Put the picked items on a row: its parts, its unit cost and, unless the sheet works the
   // margin out by formula, the margin that gives the items' sale prices.
   function sgApplyItems(sheet, r, d) {
@@ -38704,110 +38645,38 @@
     if (d.w) put(sgSizeCol(sheet, "w"), sgNum(d.w)); if (d.h) put(sgSizeCol(sheet, "h"), sgNum(d.h));
     if (d.w && d.h) sheet.cols.forEach(function (col, c) { if (/^m2\b/i.test(col.label || "") && String(cells[c]).charAt(0) !== "=") put(c, sgNum(d.w * d.h)); });
     var by = {}, cost = 0, sale = 0, mapped = true, pcols = {};
-    sheet.cols.forEach(function (col, c) { if (col.part) pcols[col.part] = c; });
+    if (!sheet.lines) sheet.cols.forEach(function (col, c) { if (col.part) pcols[col.part] = c; }); // a costing sheet keeps its own columns; only the cost of one is typed over
     d.items.forEach(function (it) { var a = it.q * it.cost; by[it.c || ""] = (by[it.c || ""] || 0) + a; cost += a; sale += it.q * it.sale; if (pcols[it.c] === undefined) mapped = false; });
     Object.keys(pcols).forEach(function (k) { put(pcols[k], sgNum(mapped ? Math.round((by[k] || 0) * 1e4) / 1e4 : 0)); });
     var cu = sgColByKey(sheet, "ucost"), cm = sgColByKey(sheet, "margin");
     if (cu >= 0 && !(mapped && Object.keys(pcols).length && String(cells[cu]).charAt(0) === "=")) put(cu, sgNum(Math.round(cost * 1e4) / 1e4));
     if (cm >= 0 && String(cells[cm]).charAt(0) !== "=" && cost > 0) put(cm, sgNum(Math.round((sale / cost - 1) * 1e6) / 1e4));
   }
-  // ---- interactive grid renderer ----
+  // a new row with the formulas its columns stand for
+  function sgBlankRow(sheet, lvl, defMargin) {
+    var L = function (k) { return "@" + OrbitSheet.colName(sgColByKey(sheet, k)); }, has = function () { for (var i = 0; i < arguments.length; i++) if (sgColByKey(sheet, arguments[i]) < 0) return false; return true; };
+    return { lvl: lvl, cells: sheet.cols.map(function (col) {
+      if (col.key === "qty") return "1"; if (col.part) return "0";
+      if (col.key === "ucost") { var ps = []; sheet.cols.forEach(function (x, i) { if (x.part && x.pt !== "line") ps.push("@" + OrbitSheet.colName(i)); }); return ps.length ? "=" + ps.join("+") : "0"; }
+      if (col.key === "cost" && has("qty", "ucost")) return "=" + L("qty") + "*" + L("ucost");
+      if (col.key === "margin") return String(defMargin != null ? defMargin : 15);
+      if (col.key === "sell" && has("cost", "margin")) return "=" + L("cost") + "*(1+" + L("margin") + "/100)";
+      if (col.key === "donepct") return "=" + L("prevpct") + "+" + L("thispct");
+      if (col.key === "todate") return "=" + L("contract") + "*" + L("donepct") + "/100";
+      if (col.key === "period") return "=" + L("contract") + "*" + L("thispct") + "/100";
+      if (col.key === "prevpct" || col.key === "thispct" || col.key === "contract") return "0";
+      return "";
+    }) };
+  }
+  // The spreadsheet on a screen. opts: readOnly, defMargin, onItems(row), onChange(sheet, totals, comp),
+  // and what OrbitSheetUI.mount takes (onSave, roles, parts, menu, state).
   function renderSheetGrid(mount, sheet, opts) {
-    opts = opts || {}; sgNormalize(sheet);
-    var ro = !!opts.readOnly, cur = opts.currency || (S.company && S.company.currency_code) || "";
-    var comp = sgCompute(sheet);
-    function disp(r, c) {
-      var col = sheet.cols[c], v = comp.vals[r][c];
-      if (col.kind === "money") return (typeof v === "number" ? money(v) : "");
-      if (col.kind === "num") return (typeof v === "number" ? sgNum(v) : (v || ""));
-      return (v == null ? "" : String(v));
-    }
-    function rawAt(r, c) { var v = sheet.rows[r].cells[c]; return v == null ? "" : String(v); }
-    function build() {
-      comp = sgCompute(sheet); // always render from a compute that matches the current rows/cols
-      var C = sheet.cols.length;
-      var colg = '<colgroup><col style="width:' + (opts.onItems ? 58 : 34) + 'px">' + sheet.cols.map(function (col) { return '<col style="width:' + (col.w || 90) + 'px">'; }).join("") + (ro ? "" : '<col style="width:26px">') + '</colgroup>';
-      var head = '<tr><th class="sg-cnr"></th>' + sheet.cols.map(function (col, c) {
-        return '<th class="sg-h ' + (col.kind === "text" ? "" : "sg-hn") + '" data-c="' + c + '"><span class="sg-hl">' + sgColLetter(c) + '</span>' + (ro ? '<span class="sg-hlbl">' + esc(col.label) + '</span>' : '<input class="sg-hin" data-c="' + c + '" value="' + esc(col.label) + '"><button class="sg-kind" data-c="' + c + '" title="Column type">' + (col.kind === "money" ? "$" : col.kind === "num" ? "#" : "T") + '</button><button class="sg-cdel" data-c="' + c + '" title="Delete column">&times;</button>') + '</th>';
-      }).join("") + (ro ? "" : '<th class="sg-addc"><button id="sg-addcol" title="Add column">+</button></th>') + '</tr>';
-      var body = sheet.rows.map(function (row, r) {
-        var isG = comp.grp[r], lvl = row.lvl | 0;
-        var tds = sheet.cols.map(function (col, c) {
-          var auto = isG && col.kind === "money";
-          var pad = (c === 1 ? 'style="padding-left:' + (6 + lvl * 16) + 'px"' : "");
-          var cls = "sg-td " + (col.kind === "text" ? "sg-t" : "sg-n") + (auto ? " sg-auto" : "") + (isG ? " sg-g" : "");
-          if (ro || auto) return '<td class="' + cls + '" ' + pad + '>' + esc(disp(r, c)) + '</td>';
-          return '<td class="' + cls + '" ' + pad + '><input class="sg-in" data-r="' + r + '" data-c="' + c + '" value="' + esc(disp(r, c)) + '"></td>';
-        }).join("");
-        var gut = ro ? ('<td class="sg-gut">' + (r + 1) + '</td>') : ('<td class="sg-gut"><span class="sg-rn"' + (row.items && row.items.length ? ' title="Built from priced items"><b>' + (r + 1) + '</b>*' : '>' + (r + 1)) + '</span><span class="sg-rt">' + (opts.onItems && !isG ? '<button data-act="items" data-r="' + r + '" title="Build this line from priced items">&#9776;</button>' : '') + '<button data-act="out" data-r="' + r + '" title="Outdent">&#9666;</button><button data-act="in" data-r="' + r + '" title="Indent (nest)">&#9656;</button><button data-act="del" data-r="' + r + '" title="Delete row">&times;</button></span></td>');
-        return '<tr class="' + (isG ? "sg-grow" : "") + '">' + gut + tds + (ro ? "" : '<td class="sg-pad"></td>') + '</tr>';
-      }).join("");
-      var totRow = '<tr class="sg-foot"><td class="sg-gut"></td>' + sheet.cols.map(function (col, c) { if (c === 0) return '<td class="sg-tl">Total</td>'; if (col.kind !== "money") return '<td></td>'; var s = 0; for (var r = 0; r < sheet.rows.length; r++) if ((sheet.rows[r].lvl | 0) === 0) { var v = comp.vals[r][c]; if (typeof v === "number") s += v; } return '<td class="sg-tv">' + money(s) + '</td>'; }).join("") + (ro ? "" : '<td></td>') + '</tr>';
-      var tbl = '<div class="sg-scroll"><table class="sg">' + colg + '<thead>' + head + '</thead><tbody>' + body + totRow + '</tbody></table></div>';
-      var tools = ro ? "" : '<div class="sg-tools"><button id="sg-addrow">+ Row</button><button id="sg-addsub">+ Sub-item</button>' + (opts.onItems ? '<button id="sg-additems">+ From priced items</button>' : '') + '<span class="sg-hint">Type <b>=</b> for a formula. Use <b>@D</b> for this row (e.g. <b>=@D*@E</b>) or <b>A1</b> style for any cell. Functions: SUM, AVG, MIN, MAX. Indent (&#9656;) to nest under the row above; parents total their children.</span></div>';
-      mount.innerHTML = tbl + tools;
-      wire();
-    }
-    function recompute() {
-      comp = sgCompute(sheet);
-      mount.querySelectorAll(".sg-in").forEach(function (inp) { if (inp === document.activeElement) return; var r = +inp.dataset.r, c = +inp.dataset.c; inp.value = disp(r, c); });
-      refreshStatics();
-      if (opts.onChange) opts.onChange(sheet, sgTotals(sheet, comp), comp);
-    }
-    function refreshStatics() {
-      mount.querySelectorAll("td.sg-auto").forEach(function (td) { var r = +td.dataset.r, c = +td.dataset.c; if (!isNaN(r) && !isNaN(c)) td.textContent = disp(r, c); });
-      mount.querySelectorAll("td.sg-tv").forEach(function (td) { var c = +td.dataset.c; if (isNaN(c)) return; var s = 0; for (var r = 0; r < sheet.rows.length; r++) if ((sheet.rows[r].lvl | 0) === 0) { var v = comp.vals[r][c]; if (typeof v === "number") s += v; } td.textContent = money(s); });
-    }
-    function wire() {
-      if (ro) return;
-      // annotate auto + total cells with indices for cheap refresh
-      var trs = mount.querySelectorAll("table.sg tbody tr");
-      var ri = 0;
-      trs.forEach(function (tr) {
-        if (tr.classList.contains("sg-foot")) { var tds = tr.children; for (var c = 0; c < sheet.cols.length; c++) { var td = tds[c + 1]; if (td && sheet.cols[c].kind === "money") { td.classList.add("sg-tv"); td.dataset.c = c; } } return; }
-        var tds2 = tr.children; for (var c2 = 0; c2 < sheet.cols.length; c2++) { var td2 = tds2[c2 + 1]; if (td2 && td2.classList.contains("sg-auto")) { td2.dataset.r = ri; td2.dataset.c = c2; } }
-        ri++;
-      });
-      mount.addEventListener("focusin", onFocusIn);
-      mount.addEventListener("focusout", onFocusOut);
-      mount.addEventListener("keydown", onKey);
-      mount.querySelectorAll(".sg-rt button").forEach(function (b) { b.onclick = function () { rowAct(b.dataset.act, +b.dataset.r); }; });
-      mount.querySelectorAll(".sg-hin").forEach(function (h) { h.onchange = function () { sheet.cols[+h.dataset.c].label = h.value; if (opts.onChange) opts.onChange(sheet, sgTotals(sheet, comp), comp); }; });
-      mount.querySelectorAll(".sg-kind").forEach(function (k) { k.onclick = function () { var c = +k.dataset.c, order = ["text", "num", "money"], col = sheet.cols[c]; col.kind = order[(order.indexOf(col.kind || "num") + 1) % 3]; col.key = col.key && ["code", "desc", "unit"].indexOf(col.key) >= 0 && col.kind !== "text" ? null : col.key; build(); recompute(); }; });
-      mount.querySelectorAll(".sg-cdel").forEach(function (d) { d.onclick = function () { var c = +d.dataset.c; if (sheet.cols.length <= 1) return; sheet.cols.splice(c, 1); sheet.rows.forEach(function (r) { r.cells.splice(c, 1); }); build(); recompute(); }; });
-      var ac = mount.querySelector("#sg-addcol"); if (ac) ac.onclick = function () { sheet.cols.push({ label: "New", kind: "num", w: 90 }); sheet.rows.forEach(function (r) { r.cells.push(""); }); build(); recompute(); };
-      var ar = mount.querySelector("#sg-addrow"); if (ar) ar.onclick = function () { var last = sheet.rows[sheet.rows.length - 1]; sheet.rows.push(blankRow(last ? (last.lvl | 0) : 0)); build(); recompute(); };
-      var asb = mount.querySelector("#sg-addsub"); if (asb) asb.onclick = function () { var last = sheet.rows[sheet.rows.length - 1]; sheet.rows.push(blankRow(last ? (last.lvl | 0) + 1 : 0)); build(); recompute(); };
-      var ai = mount.querySelector("#sg-additems"); if (ai) ai.onclick = function () { opts.onItems(null); };
-      refreshStatics();
-    }
-    function blankRow(lvl) {
-      var cells = sheet.cols.map(function (col) {
-        if (col.key === "qty") return "1"; if (col.part) return "0";
-        if (col.key === "ucost") { var ps = []; sheet.cols.forEach(function (x, i) { if (x.part) ps.push("@" + sgColLetter(i)); }); return ps.length ? "=" + ps.join("+") : "0"; } if (col.key === "cost") return "=@" + sgColLetter(sgColByKey(sheet, "qty")) + "*@" + sgColLetter(sgColByKey(sheet, "ucost"));
-        if (col.key === "margin") return String(opts.defMargin != null ? opts.defMargin : 15);
-        if (col.key === "sell") return "=@" + sgColLetter(sgColByKey(sheet, "cost")) + "*(1+@" + sgColLetter(sgColByKey(sheet, "margin")) + "/100)";
-        if (col.key === "donepct") return "=@" + sgColLetter(sgColByKey(sheet, "prevpct")) + "+@" + sgColLetter(sgColByKey(sheet, "thispct"));
-        if (col.key === "todate") return "=@" + sgColLetter(sgColByKey(sheet, "contract")) + "*@" + sgColLetter(sgColByKey(sheet, "donepct")) + "/100";
-        if (col.key === "period") return "=@" + sgColLetter(sgColByKey(sheet, "contract")) + "*@" + sgColLetter(sgColByKey(sheet, "thispct")) + "/100";
-        if (col.key === "prevpct" || col.key === "thispct" || col.key === "contract") return "0";
-        return "";
-      });
-      return { lvl: lvl, cells: cells };
-    }
-    function rowAct(act, r) {
-      if (act === "items") { opts.onItems(r); return; }
-      if (act === "del") { sheet.rows.splice(r, 1); if (!sheet.rows.length) sheet.rows.push(blankRow(0)); }
-      else if (act === "in") { var prev = sheet.rows[r - 1]; var max = prev ? (prev.lvl | 0) + 1 : 0; sheet.rows[r].lvl = Math.min(max, (sheet.rows[r].lvl | 0) + 1); }
-      else if (act === "out") { sheet.rows[r].lvl = Math.max(0, (sheet.rows[r].lvl | 0) - 1); }
-      build(); recompute();
-    }
-    function onFocusIn(e) { var inp = e.target; if (!inp.classList || !inp.classList.contains("sg-in")) return; inp.value = rawAt(+inp.dataset.r, +inp.dataset.c); setTimeout(function () { try { inp.select(); } catch (_) {} }, 0); }
-    function onFocusOut(e) { var inp = e.target; if (!inp.classList || !inp.classList.contains("sg-in")) return; var r = +inp.dataset.r, c = +inp.dataset.c; sheet.rows[r].cells[c] = inp.value.trim(); recompute(); }
-    function onKey(e) { var inp = e.target; if (!inp.classList || !inp.classList.contains("sg-in")) return; if (e.key === "Enter") { e.preventDefault(); var r = +inp.dataset.r, c = +inp.dataset.c; var next = mount.querySelector('.sg-in[data-r="' + (r + 1) + '"][data-c="' + c + '"]'); inp.blur(); if (next) next.focus(); } }
-    build();
-    if (opts.onChange) opts.onChange(sheet, sgTotals(sheet, comp), comp);
-    return { blankRow: blankRow, refresh: function () { build(); recompute(); }, getSheet: function () { return sheet; }, totals: function () { return sgTotals(sheet, sgCompute(sheet)); }, leafRows: function () { var cc = sgCompute(sheet); return sgLeafRows(sheet, cc); }, compute: function () { return sgCompute(sheet); } };
+    opts = opts || {}; if (mount._sx) mount._sx.destroy(); if (!sheet || !sheet.cols) sheet = sgDefaultSheet("tender");
+    function blankRow(lvl) { return sgBlankRow(sheet, lvl, opts.defMargin); }
+    var ui = mount._sx = OrbitSheetUI.mount(mount, sheet, Object.assign({ currency: (S.company && S.company.currency_code) || "" }, opts, {
+      blankRow: blankRow, onChange: function (sh, comp) { if (opts.onChange) opts.onChange(sh, sgTotals(sh, comp), comp); },
+      isLine: sheet.cols.some(function (c) { return c.key === "sell" || c.key === "usell"; }) || opts.roles ? function (sh, comp) { var o = {}; sgLeafRows(sh, comp).forEach(function (l) { o[l.r] = 1; }); return o; } : null }));
+    return { ui: ui, blankRow: blankRow, change: ui.change, refresh: ui.refresh, getSheet: function () { return sheet; }, totals: function () { return sgTotals(sheet, ui.compute()); }, leafRows: function () { return sgLeafRows(sheet, ui.compute()); }, compute: ui.compute };
   }
 
   // ---- an estimate line from priced items ----
@@ -38894,19 +38763,199 @@
       if (!items.length) { toast("Add at least one priced item"); q("#bi-add").focus(); return; }
       var zero = items.filter(function (it) { return !(it.q > 0); })[0]; if (zero) { toast("Enter how much " + ((byId[zero.p] || {}).name || "of the item") + " goes in one unit"); return; }
       var at2 = r;
+      grid.change(function () {
       if (isNew) {
         // the untouched first row of a new sheet is used before a row is added
         var last = sheet.rows[sheet.rows.length - 1], cd = sgColByKey(sheet, "desc"), cu = sgColByKey(sheet, "code"), cp = grid.compute();
         var blank = last && !String(last.cells[cd] || "").trim() && !(cu >= 0 && String(last.cells[cu] || "").trim()) && !(last.items || []).length && !cp.grp[sheet.rows.length - 1] && !Number(cp.vals[sheet.rows.length - 1][sgColByKey(sheet, "ucost")]);
-        if (!blank) sheet.rows.push(grid.blankRow(last ? (last.lvl | 0) : 0));
-        at2 = sheet.rows.length - 1;
+        at2 = sheet.lines ? sheet.lines.to + 1 : sheet.rows.length - (blank ? 1 : 0);
+        if (sheet.lines) OrbitSheet.insertRows(sheet, sheet, at2, 1, function () { return grid.ui.newLine(at2, 0); });
+        else if (!blank) sheet.rows.push(grid.ui.newLine(at2, last ? (last.lvl | 0) : 0));
       }
+      var rw = sheet.rows[at2]; sheet.rows[at2] = Object.assign({}, rw, { cells: rw.cells.slice() });
       sgApplyItems(sheet, at2, { code: q("#bi-code").value.trim(), desc: q("#bi-desc").value.trim(), unit: q("#bi-unit").value.trim(), qty: v("#bi-qty"), w: v("#bi-wd"), h: v("#bi-ht"), items: items.map(function (it) { return { p: it.p, n: it.n, c: it.c, q: it.q, cost: it.cost, sale: it.sale }; }) });
-      m.remove(); grid.refresh();
+      });
+      m.remove(); if (grid.ui.select) grid.ui.select(at2, 0);
     };
     paint(); q(isNew ? "#bi-code" : "#bi-add").focus();
   }
 
+  // ---- Excel files and templates for the cost sheet of a bid ----
+  var BID_ROLES = [["code", "Code"], ["desc", "Description"], ["unit", "Unit"], ["qty", "Quantity"], ["ucost", "Cost of one"], ["cost", "Total cost"], ["margin", "Margin %"], ["usell", "Selling price of one"], ["sell", "Total selling price"]];
+  var SHEET_SIZES = [["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
+  function sheetSizeName(k) { return (SHEET_SIZES.filter(function (x) { return x[0] === k; })[0] || ["", ""])[1]; }
+  function sheetParts(codes) { return (codes || []).filter(function (c) { return c.is_active !== false; }).map(function (c) { return { id: c.id, name: costCodeName(c) }; }); }
+  var _sheetState = {};   // where each bid's sheet was left: tab, cell, zoom
+  function sheetState(id) { return id === "new" ? {} : (_sheetState[id] = _sheetState[id] || {}); }
+  function loadSheetXlsx() { return loadPvLib("sheetxlsx", "js/sheet-xlsx.js", "OrbitSheetXlsx"); }
+  function pickSheetFile(done) {
+    var f = document.createElement("input"); f.type = "file"; f.accept = ".xlsx,.xlsm,.xltx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
+    f.onchange = function () { if (f.files[0]) done(f.files[0]); }; f.click();
+  }
+  // "J:X, AC" as column numbers
+  function sheetColList(text, max) {
+    var out = [], bad = String(text || "").toUpperCase().split(/[\s,;]+/).filter(Boolean).some(function (p) {
+      var m = p.match(/^([A-Z]{1,3})(?:[:-]([A-Z]{1,3}))?$/); if (!m) return true; var a = OrbitSheet.colIndex(m[1]), b = m[2] ? OrbitSheet.colIndex(m[2]) : a; if (Math.max(a, b) >= max) return true;
+      for (var c = Math.min(a, b); c <= Math.max(a, b); c++) if (out.indexOf(c) < 0) out.push(c); return false;
+    }); return bad ? null : out;
+  }
+  function sheetColText(l) { var o = [], a = -1, b = -1; l.slice().sort(function (x, y) { return x - y; }).concat([1e9]).forEach(function (c) { if (c === b + 1) { b = c; return; } if (a >= 0) o.push(OrbitSheet.colName(a) + (b > a ? ":" + OrbitSheet.colName(b) : "")); a = b = c; }); return o.join(", "); }
+  // An Excel file becomes the bid's workbook, formulas and all. What it works out to is checked
+  // against the results Excel had saved in the file before anything in the bid is replaced.
+  async function openSheetImport(file, grid, parts) {
+    var X, res, off, gone, total, old = /\.xls$/i.test(file.name);
+    toast("Reading " + file.name + "...");
+    try {
+      X = await loadSheetXlsx(); var buf = await file.arrayBuffer();
+      if (old) { var L = await loadPvLib("xlsx", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX"); buf = L.write(L.read(buf, { type: "array", cellFormula: true, cellNF: true, cellStyles: true }), { type: "array", bookType: "xlsx", cellStyles: true }); }
+      res = await X.read(buf); var cmp = X.compare(res); off = cmp.off; total = cmp.same + off.length; gone = X.tidy(res.wb);
+    } catch (e) { toast("This file could not be read: " + errMsg(e)); return; }
+    var O = OrbitSheet, wb = res.wb, tabs = O.sheets(wb), pick = wb, set = {};
+    // the columns the cost of one adds up, each under the cost part its headings speak of
+    function guessParts(s, g) {
+      var o = {}; parts.forEach(function (p) { o[p.id] = []; }); if (!g || g.cols.ucost == null || !parts.length) return o;
+      var v = O.compute(wb).all[tabs.indexOf(s)], sum = {}, own = {}, u = g.cols.ucost, rest = parts.filter(function (p) { return /other|misc|autre|divers/i.test(p.name); })[0] || parts[parts.length - 1], main = parts.filter(function (p) { return p !== rest; })[0] || rest;
+      for (var r = g.lines.from; r <= g.lines.to; r++) O.refsOf(s.rows[r].cells[u]).forEach(function (k) { if (k.t !== "ref" || k.sh != null || k.r !== r || (k.rng && k.r2 !== r)) return; for (var c = k.c; c <= (k.rng ? k.c2 : k.c); c++) if (c !== u && typeof v[r][c] === "number" && v[r][c]) sum[c] = 1; });
+      Object.keys(sum).map(Number).sort(function (x, y) { return x - y; }).forEach(function (c) {
+        var words = ""; for (var i = g.head; i >= Math.max(0, g.head - 4); i--) if (typeof v[i][c] === "string") words += " " + v[i][c].toLowerCase();
+        for (i = g.lines.from; i <= g.lines.to && !own[c]; i++) if (O.refsOf(s.rows[i].cells[c]).filter(function (k) { return k.t === "ref" && k.r === i && k.c !== c; }).length > 3) own[c] = 1; // it already adds up other columns
+        var hit = parts.filter(function (x) { return x !== rest && x.name.toLowerCase().split(/[^a-z0-9\u00c0-\uffff]+/).some(function (w) { return w.length > 3 && words.indexOf(w.replace(/s$/, "")) >= 0; }) || (/labou?r|manpower/i.test(x.name) && /manufactur|install|labou?r|manpower|fabricat/.test(words)); })[0];
+        o[(hit || (own[c] || /shipping|price|material|system/.test(words) ? hit || main : rest)).id].push(c);
+      });
+      if (!o[main.id].length && o[rest.id].length > 1) { var tot = function (c) { var n = 0; for (var i = g.lines.from; i <= g.lines.to; i++) n += typeof v[i][c] === "number" ? v[i][c] : 0; return n; }; var top = o[rest.id].slice().sort(function (x, y) { return tot(y) - tot(x); })[0]; o[main.id].push(top); o[rest.id].splice(o[rest.id].indexOf(top), 1); } // the dearest column nobody claims is the main material
+      return o;
+    }
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="xi-h"><h3 id="xi-h">Use ' + esc(file.name) + ' as the cost sheet</h3><div class="form">' +
+      '<div class="o-note' + (off.length ? " warn" : "") + '">' + (total ? off.length ? (total - off.length) + " of " + total + " formulas give the same result as in Excel. These do not:" : "All " + total + " formulas give the same result as in Excel." : "This file has no formulas, only figures.") +
+      (off.length ? '<ul class="xi-off">' + off.slice(0, 8).map(function (o) { function v(x) { return x && x.e ? x.e : typeof x === "number" ? String(Math.round(x * 1e6) / 1e6) : String(x == null || x === "" ? "empty" : x); } return '<li><b>' + esc(o.s + " " + O.colName(o.c) + (o.r + 1)) + '</b> Excel ' + esc(v(o.excel)) + ', here ' + esc(v(o.orbit)) + '</li>'; }).join("") + (off.length > 8 ? '<li>and ' + (off.length - 8) + ' more</li>' : "") + '</ul>' : "") +
+      (gone ? '<div>' + gone + (gone === 1 ? " column that only said #REF! was" : " columns that only said #REF! were") + ' left out.</div>' : "") + res.notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join("") + (old ? '<div>An .xls file comes in without its colours. Save it as .xlsx in Excel first to keep them.</div>' : "") + '</div>' +
+      '<div class="sub">Say what the bid reads from it. The rest of the file stays as it is.</div><div id="xi-map"></div><div id="xi-tot" class="o-tot" aria-live="polite"></div>' +
+      '</div><div class="foot"><button class="btn" id="xi-no">Cancel</button><button class="btn pri u-accent" id="xi-yes">Use this file</button></div></div>';
+    document.body.appendChild(m); function q(x) { return m.querySelector(x); }
+    function choose(s) { tabs.forEach(function (t) { t.cols = t.cols.map(function (c) { var o = Object.assign({}, c); delete o.key; delete o.part; delete o.pt; return o; }); delete t.lines; }); pick = s; var g = X.guessBid(wb, s); set = { cols: g ? g.cols : {}, lines: g ? g.lines : { from: 0, to: Math.max(0, s.rows.length - 1) }, parts: guessParts(s, g), head: g ? g.head : -1 }; draw(); }
+    function draw() {
+      var hv = set.head >= 0 ? O.compute(wb).all[tabs.indexOf(pick)][set.head] : [];
+      function cols(k) { return '<option value="">Not in this file</option>' + pick.cols.map(function (c, i) { var t = typeof hv[i] === "string" ? hv[i] : c.label || ""; return '<option value="' + i + '"' + (set.cols[k] === i ? " selected" : "") + '>' + O.colName(i) + (t ? " - " + esc(String(t).replace(/\s+/g, " ").slice(0, 40)) : "") + '</option>'; }).join(""); }
+      q("#xi-map").innerHTML = '<div class="xi-g"><div><label for="xi-tab">Sheet</label><select id="xi-tab">' + tabs.map(function (s, i) { return '<option value="' + i + '"' + (s === pick ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("") + '</select></div>' +
+        '<div><label for="xi-from">First line, row</label><input id="xi-from" type="number" min="1" value="' + (set.lines.from + 1) + '"></div><div><label for="xi-to">Last line, row</label><input id="xi-to" type="number" min="1" value="' + (set.lines.to + 1) + '"></div>' +
+        BID_ROLES.map(function (r) { return '<div><label for="xi-' + r[0] + '">' + r[1] + '</label><select id="xi-' + r[0] + '" data-k="' + r[0] + '">' + cols(r[0]) + '</select></div>'; }).join("") + '</div>' +
+        (parts.length ? '<div class="sub u-mt12">Columns that make up the cost of one, by cost part. Write them like J:X, AC.</div><div class="xi-g">' + parts.map(function (p, i) { return '<div><label for="xi-p' + i + '">' + esc(p.name) + '</label><input id="xi-p' + i + '" data-p="' + p.id + '" value="' + sheetColText(set.parts[p.id] || []) + '" placeholder="None"></div>'; }).join("") + '</div>' : "");
+      sums();
+    }
+    function apply(s) {
+      s.cols = s.cols.map(function (x) { var o = Object.assign({}, x); delete o.key; delete o.part; delete o.pt; return o; });
+      BID_ROLES.forEach(function (r) { var i = set.cols[r[0]]; if (i != null && s.cols[i]) s.cols[i].key = r[0]; }); parts.forEach(function (p) { (set.parts[p.id] || []).forEach(function (i) { if (s.cols[i] && !s.cols[i].key) s.cols[i].part = p.id; }); });
+      s.lines = { from: set.lines.from, to: set.lines.to };
+    }
+    function result() { apply(pick); return O.reroot(wb, pick); }
+    function sums() {
+      var w = result(), comp = O.compute(w), l = sgLeafRows(w, comp), cost = 0, sell = 0, part = 0; l.forEach(function (x) { cost += x.cost; sell += x.sell; var u = x.quantity ? x.cost / x.quantity : x.cost, raw = 0; w.cols.forEach(function (c, i) { var v = comp.vals[x.r][i]; if (c.part && typeof v === "number") raw += v; }); if (raw && Math.abs(raw - u) > 0.01) part++; });
+      var cc = S.company.currency_code; q("#xi-tot").innerHTML = '<div class="r"><span class="k">Lines</span><span>' + l.length + '</span></div><div class="r"><span class="k">Total cost</span><span>' + esc(cc) + " " + money(cost) + '</span></div><div class="r tt"><span class="k">Total selling price</span><span>' + esc(cc) + " " + money(sell) + '</span></div>' + (part ? '<div class="sub">On ' + part + (part === 1 ? " line" : " lines") + ' the cost parts do not add up to the cost of one. They are shared out in proportion.</div>' : "");
+    }
+    m.addEventListener("change", function (e) {
+      var t = e.target; if (t.id === "xi-tab") { choose(tabs[+t.value]); return; }
+      if (t.dataset.k) { if (t.value === "") delete set.cols[t.dataset.k]; else set.cols[t.dataset.k] = +t.value; }
+      if (t.id === "xi-from") set.lines.from = Math.max(0, (parseInt(t.value, 10) || 1) - 1); if (t.id === "xi-to") set.lines.to = Math.min(pick.rows.length, Math.max(1, parseInt(t.value, 10) || 1)) - 1;
+      if (t.dataset.p) { var l = sheetColList(t.value, pick.cols.length); if (!l) { toast("Write the columns like J:X, AC"); t.focus(); return; } set.parts[t.dataset.p] = l; }
+      sums();
+    });
+    q("#xi-no").onclick = function () { m.remove(); };
+    q("#xi-yes").onclick = function () { if (set.cols.sell == null && set.cols.cost == null && set.cols.ucost == null && set.cols.usell == null) { toast("Pick at least the column of the cost or of the selling price"); return; } if (set.lines.to < set.lines.from) { toast("The last line comes before the first"); return; } var w = result(); m.remove(); grid.ui.replace(OrbitSheet.pack(w)); toast(file.name + " is now the cost sheet of this bid. Save to keep it."); };
+    choose(pick); q("#xi-tab").focus();
+  }
+  async function saveSheetFile(grid, name) {
+    try { var X = await loadSheetXlsx(), blob = await X.write(grid.getSheet(), grid.compute()); downloadBlob((String(name || "Cost sheet").replace(/[\\\/:*?"<>|]+/g, " ").trim() || "Cost sheet") + ".xlsx", blob, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); } catch (e) { toast("The Excel file could not be made: " + errMsg(e)); }
+  }
+  function sheetTemplates(all) { var q = sb.from("cost_sheet_templates").select("id,name,category,size,description,sort,is_active,updated_at").eq("company_id", S.company.id); if (!all) q = q.eq("is_active", true); return q.order("sort").order("name").then(function (r) { if (r.error) throw r.error; return r.data || []; }); }
+  // Templates by what they price, one button for each size.
+  async function openSheetTemplates(grid) {
+    var l; try { l = await sheetTemplates(); } catch (e) { toast("The templates did not load: " + errMsg(e)); return; }
+    var groups = [], by = {}; l.forEach(function (t) { var k = t.category || t.name; if (!by[k]) { by[k] = []; groups.push(k); } by[k].push(t); });
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="st-h"><h3 id="st-h">Start from a template</h3><div class="form">' + (l.length ? '<div class="st-list">' + groups.map(function (g) {
+      return '<section><h4>' + esc(g) + '</h4><div>' + by[g].map(function (t) { return '<button data-t="' + t.id + '"><b>' + esc(sheetSizeName(t.size) || t.name) + '</b><span>' + esc(t.description || "") + '</span></button>'; }).join("") + '</div></section>'; }).join("") + '</div><div class="sub">The template replaces what is in this bid\'s sheet. Undo brings it back.</div>'
+      : '<div class="o-empty2"><div class="o-empty2-t">No templates yet</div><div class="o-empty2-h">Set up a cost sheet the way you price, with its factors and formulas, then choose File, Save as a template.</div></div>') +
+      '</div><div class="foot"><button class="btn" id="st-no">Close</button></div></div>';
+    document.body.appendChild(m); m.querySelector("#st-no").onclick = function () { m.remove(); };
+    m.addEventListener("click", async function (e) {
+      var b = e.target.closest("[data-t]"); if (!b) return; var t = l.filter(function (x) { return x.id === b.dataset.t; })[0]; b.disabled = true;
+      var r = await sb.from("cost_sheet_templates").select("sheet").eq("id", t.id).maybeSingle(); if (r.error || !r.data) { b.disabled = false; toast(r.error ? errMsg(r.error) : "This template is not there any more"); return; }
+      m.remove(); grid.ui.replace(r.data.sheet); toast(t.name + " is in place. Fill in the yellow cells.");
+    });
+    var f = m.querySelector("[data-t]") || m.querySelector("#st-no"); f.focus();
+  }
+  async function openSaveTemplate(grid) {
+    var l; try { l = await sheetTemplates(true); } catch (e) { toast("The templates did not load: " + errMsg(e)); return; }
+    var cats = l.map(function (t) { return t.category; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }), m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sv-h"><h3 id="sv-h">Save as a template</h3><div class="form">' +
+      '<div><label for="sv-to">Save to</label><select id="sv-to"><option value="">A new template</option>' + l.map(function (t) { return '<option value="' + t.id + '">Replace ' + esc(t.name) + '</option>'; }).join("") + '</select></div>' +
+      '<div id="sv-new"><div><label for="sv-name">Name</label><input id="sv-name" placeholder="Sliding windows, medium"></div><div class="row2"><div><label for="sv-cat">What it prices</label><input id="sv-cat" list="sv-cats" autocomplete="off" placeholder="Sliding windows"><datalist id="sv-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join("") + '</datalist></div><div><label for="sv-size">Size of the job</label><select id="sv-size"><option value="">Any</option>' + SHEET_SIZES.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join("") + '</select></div></div>' +
+      '<div><label for="sv-desc">When to use it</label><input id="sv-desc" placeholder="Up to 50 m2"></div></div><label class="xi-ck"><input type="checkbox" id="sv-clear" checked> Empty the typed figures of the lines and keep their formulas</label>' +
+      '<div class="sub">The template holds your rates, so only the people who see costs can open it.</div></div><div class="foot"><button class="btn" id="sv-no">Cancel</button><button class="btn pri u-accent" id="sv-yes">Save template</button></div></div>';
+    document.body.appendChild(m); function q(x) { return m.querySelector(x); }
+    q("#sv-to").onchange = function () { q("#sv-new").hidden = !!this.value; }; q("#sv-no").onclick = function () { m.remove(); };
+    q("#sv-yes").onclick = async function () {
+      var to = q("#sv-to").value, name = q("#sv-name").value.trim(); if (!to && !name) { toast("Give the template a name"); q("#sv-name").focus(); return; }
+      if (to && !confirm("Replace the sheet of this template? Bids already made from it do not change.")) return;
+      var sheet = OrbitSheet.pack(grid.getSheet()); if (q("#sv-clear").checked) sheet = sgEmptyLines(sheet); this.disabled = true;
+      var row = to ? { sheet: sheet, updated_at: new Date().toISOString() } : { company_id: S.company.id, name: name, category: q("#sv-cat").value.trim() || null, size: q("#sv-size").value || null, description: q("#sv-desc").value.trim() || null, sheet: sheet, sort: l.length ? l[l.length - 1].sort + 10 : 10 };
+      var r = await (to ? sb.from("cost_sheet_templates").update(row).eq("id", to) : sb.from("cost_sheet_templates").insert(row)).select("id");
+      if (r.error || !(r.data || []).length) { this.disabled = false; toast(r.error ? errMsg(r.error) : "The template was not saved"); return; } m.remove(); toast("Template saved");
+    };
+    q("#sv-to").focus();
+  }
+  // the bid lines of a sheet with their typed figures taken out, formulas and formats kept
+  function sgEmptyLines(sheet) {
+    var s = JSON.parse(JSON.stringify(sheet)), comp = sgCompute(s); if (!s.lines) return s;
+    for (var r = s.lines.from; r <= Math.min(s.lines.to, s.rows.length - 1); r++) if (!comp.grp[r]) { delete s.rows[r].items; delete s.rows[r].size; s.rows[r].cells = s.rows[r].cells.map(function (x) { return String(x).charAt(0) === "=" ? x : ""; }); }
+    return OrbitSheet.pack(s);
+  }
+  function bidSheetMenu(getGrid, parts, name) {
+    return [{ label: "Start from a template...", short: "Use a template", big: true, costing: true, run: function () { openSheetTemplates(getGrid()); } }, { label: "Save as a template...", short: "Save as a template", costing: true, run: function () { openSaveTemplate(getGrid()); } }, { sep: true },
+      { label: "Bring in an Excel file...", short: "Bring in Excel", costing: true, run: function () { pickSheetFile(function (f) { openSheetImport(f, getGrid(), parts); }); } }, { label: "Download as Excel", run: function () { saveSheetFile(getGrid(), name()); } }];
+  }
+  function cfgSheetTemplates() {
+    return {
+      title: "Cost sheet templates", pageSize: 100, archiveField: "is_active", editTable: "cost_sheet_templates", table: canManage("estimation") ? "cost_sheet_templates" : null,
+      emptyHint: "Keep the cost sheets you start a bid from here: one for each kind of work and size of job, with your rates and formulas already in.",
+      fetch: function () { return sheetTemplates(true); },
+      searchText: function (t) { return t.name + " " + (t.category || "") + " " + (t.description || ""); },
+      columns: [{ label: "Template", get: function (t) { return '<b>' + esc(t.name) + '</b>'; } }, { label: "Prices", get: function (t) { return esc(t.category || ""); } }, { label: "Size of the job", get: function (t) { return esc(sheetSizeName(t.size) || "Any"); } }, { label: "When to use it", get: function (t) { return esc(t.description || ""); } }, { label: "Changed", get: function (t) { return '<span class="muted">' + esc(String(t.updated_at || "").slice(0, 10)) + '</span>'; } }, { label: "Status", get: function (t) { return t.is_active ? "" : '<span class="badge unpaid">Archived</span>'; } }],
+      filters: [{ label: "Active", test: function (t) { return t.is_active; } }, { label: "Archived", test: function (t) { return !t.is_active; } }],
+      groupBy: [{ label: "Prices", get: function (t) { return t.category || "None"; } }, { label: "Size of the job", get: function (t) { return sheetSizeName(t.size) || "Any"; } }],
+      onOpen: function (t) { renderSheetTemplateForm(t.id); }, onNew: canManage("estimation") ? function () { renderSheetTemplateForm("new"); } : null
+    };
+  }
+  async function renderSheetTemplateForm(id) {
+    var isNew = id === "new", ro = !canManage("estimation"), parent = { action: "est.templates", title: "Cost sheet templates" }, dis = ro ? " disabled" : "";
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(isNew ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc(); var co = S.company.id, codes, all, res;
+    try { res = await Promise.all([isNew ? { data: { is_active: true } } : sb.from("cost_sheet_templates").select("*").eq("id", id).maybeSingle(), costCodesOf(co), sheetTemplates(true)]); if (res[0].error) throw res[0].error; codes = res[1]; all = res[2]; } catch (e) { var f0 = document.querySelector(".o-form"); if (f0) f0.innerHTML = '<div class="o-sheet"><div class="o-empty">' + esc(errMsg(e)) + '</div></div>'; return; }
+    var form = document.querySelector(".o-form"), t = res[0].data; if (!form || !S.company || S.company.id !== co) return; if (!t) { form.innerHTML = '<div class="o-sheet"><div class="o-empty">This template is not there any more.</div></div>'; return; }
+    bcTitle(isNew ? "New" : t.name); var cats = all.map(function (x) { return x.category; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+    form.innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + (ro ? "" : '<button class="pri" id="ct-save">Save</button>') + '<button id="ct-discard">' + (ro ? "Back" : "Discard") + '</button>' + (isNew || ro ? "" : '<button id="ct-copy">Duplicate</button>' + formDelBtn("cost_sheet_templates", id, "est.templates", "template")) + '</div></div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="ct-name" aria-label="Template name" value="' + esc(t.name || "") + '" placeholder="Template name"' + dis + '></div><div class="o-groups"><div>' +
+      fld("What it prices", '<input id="ct-cat" list="ct-cats" autocomplete="off" value="' + esc(t.category || "") + '" placeholder="Pick or type"' + dis + '><datalist id="ct-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join("") + '</datalist>', "Templates with the same words here stand together when a bid picks one.") +
+      fld("Size of the job", '<select id="ct-size"' + dis + '><option value="">Any</option>' + SHEET_SIZES.map(function (s) { return '<option value="' + s[0] + '"' + (t.size === s[0] ? " selected" : "") + '>' + s[1] + '</option>'; }).join("") + '</select>') + '</div><div>' +
+      fld("When to use it", '<input id="ct-desc" value="' + esc(t.description || "") + '" placeholder="Up to 50 m2"' + dis + '>', "Shown under its button when a bid picks a template.") +
+      fld("Active", '<input id="ct-act" type="checkbox"' + (t.is_active ? " checked" : "") + dis + '>', "Untick to stop offering it. Bids already made from it do not change.") + '</div></div>' +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Cost sheet</div></div><div class="o-nb-pg"><div id="ct-grid" class="sg-host"></div></div></div></div>';
+    var sheet = t.sheet && t.sheet.cols && t.sheet.cols.length ? t.sheet : sgPartSheet(codes.filter(function (c) { return c.is_active !== false; }), 15), parts = sheetParts(codes);
+    async function save() {
+      if (!gv("ct-name").trim()) { toast("Give the template a name"); return null; }
+      var row = { name: gv("ct-name").trim(), category: gv("ct-cat").trim() || null, size: gv("ct-size") || null, description: gv("ct-desc").trim() || null, is_active: document.getElementById("ct-act").checked, sheet: OrbitSheet.pack(grid.getSheet()), updated_at: new Date().toISOString() };
+      if (isNew) { row.company_id = co; row.sort = all.length ? all[all.length - 1].sort + 10 : 10; }
+      var r = await (isNew ? sb.from("cost_sheet_templates").insert(row) : sb.from("cost_sheet_templates").update(row).eq("id", id)).select("id"); if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "The template was not saved"); return null; }
+      __dirty = false; toast("Saved"); return r.data[0].id;
+    }
+    async function saveOpen() { var x = await save(); if (x && isNew) renderSheetTemplateForm(x); }
+    var grid = renderSheetGrid(document.getElementById("ct-grid"), sheet, { readOnly: ro, onItems: ro ? null : function (r) { openBidItems(grid, r, codes); }, onSave: saveOpen, roles: BID_ROLES, parts: parts, state: sheetState("t" + id),
+      menu: [{ label: "Bring in an Excel file...", short: "Bring in Excel", big: true, costing: true, run: function () { pickSheetFile(function (f) { openSheetImport(f, grid, parts); }); } }, { label: "Download as Excel", run: function () { saveSheetFile(grid, gv("ct-name")); } }] });
+    document.getElementById("ct-discard").onclick = function () { go("est.templates"); }; if (ro) return;
+    document.getElementById("ct-save").onclick = saveOpen;
+    var cp = document.getElementById("ct-copy"); if (cp) cp.onclick = async function () { var r = await sb.from("cost_sheet_templates").insert({ company_id: co, name: (gv("ct-name").trim() || "Template") + " (copy)", category: gv("ct-cat").trim() || null, size: gv("ct-size") || null, description: gv("ct-desc").trim() || null, sheet: OrbitSheet.pack(grid.getSheet()), sort: (t.sort || 0) + 1 }).select("id").single(); if (r.error) { toast(errMsg(r.error)); return; } __dirty = false; toast("Copied"); renderSheetTemplateForm(r.data.id); };
+  }
   async function renderTenderForm(id, stageId) {
     var parent = S.action === "est.list" ? { action: "est.list", title: "Tenders" } : { action: "est.pipe", title: "Pipeline" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
@@ -38958,15 +39007,15 @@
       fld("Sent to", '<input id="tn-contact" type="email" value="' + esc(t.contact_email || "") + '" placeholder="client@example.com">', "The address the offer went to. Filled from the email when the offer was sent from Orbit's Inbox.") +
       (t.status === "lost" ? fld("Lost reason", '<input id="tn-lostwhy" value="' + esc(t.lost_reason || "") + '" placeholder="Price, timing, no answer, chose another supplier">', "Why it was lost, so the win rate can be read by reason.") : "") +
       '</div></div>' +
-      (id === "new" ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Notes &amp; follow-ups</div></div><div class="o-nb-pg"><button id="tn-logact" class="o-addln">+ Log activity</button>' + (tacts.length ? '<div class="u-mt6">' + tacts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No notes yet.</div>') + '</div></div>' +
-        '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Drawings &amp; files</div></div><div class="o-nb-pg">' + attachBlockHTML("tender", id, { label: "Files on this bid", accept: "*/*" }) + '</div></div>') +
-      (id !== "new" ? tenderRevsHTML(revs, t) : "") +
-      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">' + (noCost ? "Priced items" : "Cost estimate &middot; spreadsheet") + '</div></div><div class="o-nb-pg">' +
+      '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">' + (noCost ? "Priced items" : "Cost sheet") + '</div></div><div class="o-nb-pg">' +
       (noCost ? '<div class="sub">Quantities and selling prices. Costs and margins are kept to the people chosen in this company.</div>' + (lines.length ? "" : '<div class="muted u-mt8">No priced items yet.</div>') : "") +
       '<div id="tn-grid" class="sg-host"' + (noCost && !lines.length ? " hidden" : "") + '></div><div class="o-tot u-mt12" id="tn-tot"></div>' +
       (noCost ? "" : '<div class="u-mt12"><label for="tn-cnotes">Pricing notes</label><textarea id="tn-cnotes" rows="3" placeholder="Where the prices came from, what is excluded">' + esc(costNotes) + '</textarea></div>' +
         (id === "new" ? "" : attachBlockHTML("tender_cost", id, { label: "Costing files", accept: "*/*", note: "Only the people who see this company's costs can open these files." }))) +
       '</div></div>' +
+      (id === "new" ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Notes &amp; follow-ups</div></div><div class="o-nb-pg"><button id="tn-logact" class="o-addln">+ Log activity</button>' + (tacts.length ? '<div class="u-mt6">' + tacts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No notes yet.</div>') + '</div></div>' +
+        '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Drawings &amp; files</div></div><div class="o-nb-pg">' + attachBlockHTML("tender", id, { label: "Files on this bid", accept: "*/*" }) + '</div></div>') +
+      (id !== "new" ? tenderRevsHTML(revs, t) : "") +
       '</div>';
     document.querySelectorAll(".o-stages .st[data-tstage]").forEach(function (x) {
       x.onclick = async function () {
@@ -38991,7 +39040,12 @@
       if (noCost) { el.innerHTML = '<div class="r tt"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(t.total_sell) + '</span></div>'; return; }
       el.innerHTML = '<div class="r"><span class="k">Total cost</span><span>' + S.company.currency_code + " " + money(tc) + '</span></div><div class="r"><span class="k">Total value (sell)</span><span>' + S.company.currency_code + " " + money(ts) + '</span></div><div class="r tt"><span class="k">Margin</span><span>' + S.company.currency_code + " " + money(ts - tc) + " (" + (ts ? ((ts - tc) / ts * 100).toFixed(1) : "0") + '%)</span></div>';
     }
-    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: locked || noCost, defMargin: defMargin, onItems: locked || noCost ? null : function (r) { openBidItems(grid, r, ccodes || []); }, onChange: function (sh, tot) { paintTot(tot); } });
+    var shParts = sheetParts(ccodes), roSheet = locked || noCost;
+    var grid = renderSheetGrid(document.getElementById("tn-grid"), sheet, { readOnly: roSheet, defMargin: defMargin, onItems: roSheet ? null : function (r) { openBidItems(grid, r, ccodes || []); }, onChange: function (sh, tot) { paintTot(tot); },
+      onSave: async function () { var sid = await persist(); if (!sid) return; __dirty = false; savedNote(); if (id === "new") renderTenderForm(sid); }, roles: roSheet ? null : BID_ROLES, parts: shParts, state: sheetState(id),
+      menu: roSheet ? null : bidSheetMenu(function () { return grid; }, shParts, function () { return [gv("tn-num") || t.number, gv("tn-name") || t.name].filter(Boolean).join(" ") + " cost sheet"; }) });
+    // a line that shows an error is saved as 0, so it is said at the moment of saving
+    function savedNote() { var bad = noCost ? 0 : grid.ui.lineErrors().length; toast(bad ? "Saved, but " + bad + (bad === 1 ? " priced line has an error and counts as 0" : " priced lines have an error and count as 0") : "Saved"); }
     async function persist() {
       var tot = grid.totals();
       var n = gv("tn-num") || (t.number || (await nextTenderNumber()));
@@ -39002,7 +39056,7 @@
       if (id === "new") { row.company_id = S.company.id; row.stage_id = t.stage_id; row.status = (tstages.filter(function (x) { return x.id === t.stage_id; })[0] || { status: "draft" }).status; var ins = await sb.from("tenders").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; }
       else { if ((await sb.from("tenders").update(row).eq("id", id)).error) { toast("Save failed"); return null; } }
       if (noCost) return sid;   // the priced lines belong to whoever sees their costs
-      var cu = await sb.from("tender_costs").upsert({ tender_id: sid, company_id: S.company.id, cost_sheet: grid.getSheet(), total_cost: Number(tot.cost || 0), margin_pct: num(gv("tn-margin")), notes: gv("tn-cnotes") || null, updated_at: new Date().toISOString() }, { onConflict: "tender_id" });
+      var cu = await sb.from("tender_costs").upsert({ tender_id: sid, company_id: S.company.id, cost_sheet: OrbitSheet.pack(grid.getSheet()), total_cost: Number(tot.cost || 0), margin_pct: num(gv("tn-margin")), notes: gv("tn-cnotes") || null, updated_at: new Date().toISOString() }, { onConflict: "tender_id" });
       if (cu.error) { toast("Costs not saved: " + errMsg(cu.error)); return null; }
       if (id !== "new") await sb.from("tender_lines").delete().eq("tender_id", id);
       var leaves = grid.leafRows(), shp = grid.getSheet(), cmp = grid.compute(), parts = [];
@@ -39018,7 +39072,7 @@
       }
       return sid;
     }
-    var sv = document.getElementById("tn-save"); if (sv) sv.onclick = async function () { var sid = await persist(); if (sid) { toast("Saved"); renderTenderForm(sid); } };
+    var sv = document.getElementById("tn-save"); if (sv) sv.onclick = async function () { var sid = await persist(); if (sid) { savedNote(); renderTenderForm(sid); } };
     var subb = document.getElementById("tn-submit"); if (subb) subb.onclick = async function () { var sid = await persist(); if (!sid) return; await sb.from("tenders").update({ status: "submitted", submitted_date: today() }).eq("id", sid); toast("Marked submitted"); renderTenderForm(sid); };
     var lostb = document.getElementById("tn-lost"); if (lostb) lostb.onclick = async function () { var sid = await persist(); if (!sid) return; await sb.from("tenders").update({ status: "lost" }).eq("id", sid); toast("Marked lost"); renderTenderForm(sid); };
     var wonb = document.getElementById("tn-won"); if (wonb) wonb.onclick = async function () { var sid = await persist(); if (!sid) return; await convertTenderToProject(sid); };
@@ -39026,10 +39080,12 @@
     function printTender() {
       var sh = grid.getSheet(), comp = grid.compute(), cc = S.company.currency_code;
       var cCode = sgColByKey(sh, "code"), cDesc = sgColByKey(sh, "desc"), cUnit = sgColByKey(sh, "unit"), cQty = sgColByKey(sh, "qty"), cSell = sgColByKey(sh, "sell");
-      function cell(r, ci) { return ci < 0 ? "" : esc(String(sh.rows[r].cells[ci] == null ? "" : sh.rows[r].cells[ci])); }
+      function cell(r, ci) { return esc(sgText(sh, comp, r, ci)); }
       function val(r, ci) { return ci < 0 ? 0 : (typeof comp.vals[r][ci] === "number" ? comp.vals[r][ci] : 0); }
+      var priced = {}; sgLeafRows(sh, comp).forEach(function (l) { priced[l.r] = l.sell; });
       var body = sh.rows.map(function (r, ri) {
-        var isG = comp.grp[ri], lvl = r.lvl | 0, pad = 8 + lvl * 14, sell = val(ri, cSell);
+        if (sh.lines && (ri < sh.lines.from || ri > sh.lines.to || (!comp.grp[ri] && priced[ri] == null))) return "";
+        var isG = comp.grp[ri], lvl = r.lvl | 0, pad = 8 + lvl * 14, sell = priced[ri] != null ? priced[ri] : val(ri, cSell);
         if (isG) return '<tr><td colspan="5" style="padding-left:' + pad + 'px;font-weight:700">' + (cell(ri, cDesc) || cell(ri, cCode)) + '</td><td class="r u-b">' + money(sell) + '</td></tr>';
         var q = val(ri, cQty), rate = q ? sell / q : sell;
         if (!cell(ri, cDesc) && !q && !sell && !cell(ri, cCode)) return "";
