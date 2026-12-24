@@ -28453,11 +28453,21 @@
   // One day against the shift. Hours, always positive except net, which is hours worked
   // less the shift's own and can go below zero.
   function ptDay(row, ct, shift, date) {
-    var r = { state: "", early_in: 0, late_in: 0, early_out: 0, late_out: 0, net: 0 };
+    var r = { state: "", early_in: 0, late_in: 0, early_out: 0, late_out: 0, net: 0, night: 0 };
     var plan = ptWorkDay(shift, date), kind = (row && row.kind) || "work";
     var i = row ? ptMin(row.time_in) : null, o = row ? ptMin(row.time_out) : null;
     if (kind === "holiday" || kind === "leave") { r.state = kind; return r; }
     if (kind === "absent") { r.state = "absent"; return r; }
+    // A night shift is a full day's pay whatever the hours. It takes the place of the day,
+    // or comes on top: after a day's work, or on a day off for someone on a monthly wage.
+    var off = !plan && ct.wage_basis !== "daily";
+    if (kind === "night" || (kind === "daynight" && off)) { r.state = off ? "off" : "worked"; r.night = off ? (kind === "night" ? 1 : 2) : 0; return r; }
+    if (kind === "daynight") {
+      var g = i == null || i >= 1020 ? 0 : i - ptMin(shift.start_time);   // only an evening punch says nothing about the morning
+      r.state = "worked"; r.night = 1;
+      if (g > (Number(shift.grace_minutes) || 0) && !row.excused) { r.late_in = g / 60; r.net = -r.late_in; }
+      return r;
+    }
     if (i == null && o == null) { r.state = plan ? "missing" : "off"; return r; }
     if (i == null || o == null) { r.state = "half"; return r; }   // present, but one punch is missing
     r.state = "worked";
@@ -28475,7 +28485,7 @@
   }
   // days: { "2026-12-01": row }. upto: today. Days after it are not judged, nor today until it is over.
   function ptMeasure(ct, shift, days, from, to, upto) {
-    var m = { worked: 0, missing: 0, holidays: 0, leave: 0, half: 0, early_in: 0, late_in: 0, early_out: 0, late_out: 0, net: 0, rows: 0, planned: 0, ahead: 0, partial: false };
+    var m = { worked: 0, missing: 0, holidays: 0, leave: 0, half: 0, early_in: 0, late_in: 0, early_out: 0, late_out: 0, net: 0, night: 0, evening: 0, rows: 0, planned: 0, ahead: 0, partial: false };
     var a = ct.date_start && ct.date_start > from ? ct.date_start : from, b = ct.date_end && ct.date_end < to ? ct.date_end : to;
     m.partial = a !== from || b !== to; m.from = a; m.to = b;
     ptDates(a, b).forEach(function (d) {
@@ -28486,11 +28496,11 @@
       var x = ptDay(row, ct, shift, d);
       if (d === upto && x.state === "half") { m.worked++; return; }
       if (x.state === "worked" || x.state === "half") m.worked++;
-      if (x.state === "half") m.half++;
+      if (x.state === "half") { m.half++; if (ptMin(row.time_in || row.time_out) >= 1020) m.evening++; }   // only seen after 17:00: a night shift, or no punch in the morning
       if (x.state === "holiday") m.holidays++;
       if (x.state === "leave") m.leave++;
       if (x.state === "missing" || x.state === "absent") m.missing++;
-      ["early_in", "late_in", "early_out", "late_out", "net"].forEach(function (k) { m[k] += x[k]; });
+      ["early_in", "late_in", "early_out", "late_out", "net", "night"].forEach(function (k) { m[k] += x[k]; });
     });
     // Days to take off a monthly wage. A person here for part of the month is paid for the
     // days they were here: on a calendar basis (28 days or more) the days outside the
@@ -28517,6 +28527,7 @@
     if (daily) add("BASIC", "Salary (" + n(paidDays) + " days)", paidDays * rt.day);
     else add("BASIC", "Salary", Number(ct.wage) || 0);
     if (extraDays) add("EXTRA", "Extra days (" + n(extraDays) + ")", extraDays * rt.day);
+    if (m.night) add("NIGHT", "Night shifts (" + n(m.night) + ")", m.night * rt.day);
     add("OT", ot < 0 ? "Short hours (" + n(-ot) + " h)" : "Overtime (" + n(ot) + " h)", ot * rt.ot);
     if (!daily) add("ABSENT", "Absence (" + n(absent) + " days)", -absent * rt.day);
     add("LATE", "Late and early leaving (" + n(short) + " h)", -short * rt.late);
@@ -28648,7 +28659,7 @@
   function timeSlipRow(ct, cx, from, to, inputs) {
     var shift = cx.shifts[ct.shift_id], res = ptPayslip(ct, shift, cx.days[ct.employee_id] || {}, from, to, inputs, today()), m = res.measures;
     function sum(codes) { return ptR2(res.lines.filter(function (l) { return codes.indexOf(l.code) >= 0; }).reduce(function (s, l) { return s + l.amount; }, 0)); }
-    m.sums = { salary: sum(["BASIC", "EXTRA"]), overtime: sum(["OT"]), deduction: sum(["ABSENT", "LATE"]), other: sum(["OTHER", "ROUND"]) };
+    m.sums = { salary: sum(["BASIC", "EXTRA", "NIGHT"]), overtime: sum(["OT"]), deduction: sum(["ABSENT", "LATE"]), other: sum(["OTHER", "ROUND"]) };
     m.shift = shift ? shift.name : ""; m.terms = contractTerms(ct, shift);   // kept on the payslip, so it still explains itself after a pay rise
     return { res: res, row: { company_id: S.company.id, employee_id: ct.employee_id, contract_id: ct.id, date_from: from, date_to: to, pay_by: "time", inputs: inputs || {}, measures: m,
       worked_days: m.days_used, worked_hours: 0, ot_hours: Math.max(0, m.ot_hours), ut_hours: m.short_hours, leave_days: m.leave, gross: res.net, total_deductions: 0, net: res.net, currency_code: ct.currency_code || S.company.currency_code, state: "draft" } };
@@ -28691,13 +28702,18 @@
     var m = s.measures || {}, w = [];
     if (s.pay_by === "time") {
       if (m.untimed) w.push("No times this period");
-      if (m.half) w.push(m.half + (m.half === 1 ? " day has" : " days have") + " only one punch");
+      if (m.half) w.push(m.half + (m.half === 1 ? " day has" : " days have") + " only one punch" + (m.evening ? (m.evening === m.half ? "" : ", " + m.evening + " of them") + " in the evening: a night shift?" : ""));
       if (m.partial) w.push("Here for part of the period");
     }
     if (Number(s.net) < 0) w.push("Pay is below zero");
     else if (slipDue(s) < 0) w.push("Advance and paid are more than the pay");
     return w;
   }
+  // Days the clock leaves open put a payslip on hold: it is not posted until someone corrects
+  // them or says the pay is right as it stands. That answer holds only for what was open then.
+  function slipOpenKey(m) { m = m || {}; return m.untimed ? "none" : m.half ? "half" + m.half : ""; }
+  function slipPending(s) { var k = s.pay_by === "time" && (!s.state || s.state === "draft") ? slipOpenKey(s.measures) : ""; return !!k && (s.inputs || {}).reviewed !== k; }
+  function slipCheckHTML(s) { return (slipPending(s) ? '<span class="badge draft">Pending review</span> ' : "") + esc(slipWarnings(s).join(". ")); }
   function slipPeople(slips, emps, deps) {
     var e = {}, d = {}; emps.forEach(function (x) { e[x.id] = x; }); deps.forEach(function (x) { d[x.id] = x.name; });
     return slips.map(function (s) { var p = e[s.employee_id] || {}; return { s: s, name: p.name || "", dept: d[p.department_id] || "No department" }; })
@@ -28712,15 +28728,16 @@
     if (!rows.length) return '<div class="muted u-p10">No payslips yet. Click <b>Generate payslips</b>.</div>';
     var depts = []; rows.forEach(function (r) { if (depts.indexOf(r.dept) < 0) depts.push(r.dept); });
     function tot(k, label, list) { var t = regTotals(list); return '<tr class="tot"><td>' + esc(label) + '</td><td></td><td></td>' + REG_COLS.map(function (c) { return '<td class="num" data-tot="' + k + "|" + c[0] + '">' + money(t[c[0]]) + '</td>'; }).join("") + '<td></td></tr>'; }
-    return '<div class="o-rt-wrap"><table class="o-rt o-paysheet"><thead><tr><th>Employee</th><th>Shift</th><th class="num">Days</th>' + REG_COLS.map(function (c) { return '<th class="num">' + c[1] + '</th>'; }).join("") + '<th>Check</th></tr></thead><tbody>' +
+    var open = rows.filter(function (r) { return slipPending(r.s); }).length;
+    return (open ? '<div class="o-note warn u-mb8"><b>' + open + (open === 1 ? " payslip is" : " payslips are") + ' pending review.</b> Their pay is not final. Open each one, then correct the days, or tick that the pay is right as shown. The run can be posted once none is left.</div>' : "") + '<div class="o-rt-wrap"><table class="o-rt o-paysheet"><thead><tr><th>Employee</th><th>Shift</th><th class="num">Days</th>' + REG_COLS.map(function (c) { return '<th class="num">' + c[1] + '</th>'; }).join("") + '<th>Check</th></tr></thead><tbody>' +
       depts.map(function (d, i) {
         var list = rows.filter(function (r) { return r.dept === d; });
         return '<tr class="sec"><td colspan="' + (REG_COLS.length + 4) + '">' + esc(d) + '</td></tr>' + list.map(function (r) {
-          var s = r.s, v = regVals(s), w = slipWarnings(s);
+          var s = r.s, v = regVals(s);
           return '<tr><td><button type="button" class="o-lnk" data-slip="' + s.id + '">' + esc(r.name) + '</button></td><td>' + esc(regShift(s)) + '</td><td class="num">' + Number(s.worked_days || 0) + '</td>' + REG_COLS.map(function (c) {
             if (c[0] === "advance" || c[0] === "paid") return '<td class="num"><input type="number" step="0.01" min="0" data-cash="' + s.id + "|" + c[0] + '" aria-label="' + c[1] + " for " + esc(r.name) + '" value="' + (v[c[0]] || "") + '"' + (s.state === "paid" ? " disabled" : "") + '></td>';
             return '<td class="num"' + (c[0] === "due" ? ' data-due="' + s.id + '"><b>' + money(v.due) + '</b>' : ">" + (v[c[0]] || c[0] === "total" ? money(v[c[0]]) : "")) + '</td>';
-          }).join("") + '<td class="o-paychk" data-warn="' + s.id + '">' + esc(w.join(". ")) + '</td></tr>';
+          }).join("") + '<td class="o-paychk" data-warn="' + s.id + '">' + slipCheckHTML(s) + '</td></tr>';
         }).join("") + (depts.length > 1 ? tot(String(i), d + " total", list) : "");
       }).join("") + tot("all", "Total", rows) + '</tbody></table></div>';
   }
@@ -28740,7 +28757,7 @@
         if (u.error || !(u.data || []).length) { toast("Not saved: " + (u.error ? errMsg(u.error) : "your role cannot change payslips")); inp.value = r.s[k[1]] || ""; return; }
         r.s[k[1]] = v;
         box.querySelector('[data-due="' + k[0] + '"]').innerHTML = "<b>" + money(slipDue(r.s)) + "</b>";
-        box.querySelector('[data-warn="' + k[0] + '"]').textContent = slipWarnings(r.s).join(". ");
+        box.querySelector('[data-warn="' + k[0] + '"]').innerHTML = slipCheckHTML(r.s);
         paint();
       };
     });
@@ -28751,7 +28768,7 @@
     var head = ["Employee", "Department", "Shift", "Currency", "Days", "Overtime h", "Late or early h", "Absent days"].concat(REG_COLS.map(function (c) { return c[1]; })).concat(["Check", "Terms"]);
     var aoa = [head].concat(rows.map(function (r) {
       var s = r.s, m = s.measures || {}, v = regVals(s);
-      return [r.name, r.dept, regShift(s), s.currency_code || S.company.currency_code, Number(s.worked_days || 0), ptR2(Number(m.ot_hours != null ? m.ot_hours : s.ot_hours) || 0), ptR2(Number(s.ut_hours) || 0), Number(m.absent_used || 0)].concat(REG_COLS.map(function (c) { return v[c[0]]; })).concat([slipWarnings(s).join(". "), m.terms || ""]);
+      return [r.name, r.dept, regShift(s), s.currency_code || S.company.currency_code, Number(s.worked_days || 0), ptR2(Number(m.ot_hours != null ? m.ot_hours : s.ot_hours) || 0), ptR2(Number(s.ut_hours) || 0), Number(m.absent_used || 0)].concat(REG_COLS.map(function (c) { return v[c[0]]; })).concat([(slipPending(s) ? "Pending review. " : "") + slipWarnings(s).join(". "), m.terms || ""]);
     }));
     var t = regTotals(rows); aoa.push(["Total", "", "", "", "", "", "", ""].concat(REG_COLS.map(function (c) { return t[c[0]]; })));
     var days = await allRows(function () { return sb.from("hr_time_days").select("*").eq("company_id", S.company.id).gte("work_date", run.date_from).lte("work_date", run.date_to).order("work_date").order("id"); });
@@ -28878,7 +28895,7 @@
     m.querySelector("#hd-save").onclick = function () { run2(false); };
     m.querySelector("#hd-clear").onclick = function () { run2(true); };
   }
-  var DAY_KINDS = [["work", "Work"], ["holiday", "Holiday"], ["leave", "Paid leave"], ["absent", "Absent"]];
+  var DAY_KINDS = [["work", "Work"], ["night", "Night shift"], ["daynight", "Day and night"], ["holiday", "Holiday"], ["leave", "Paid leave"], ["absent", "Absent"]];
   function ptHours(h) { return h ? String(Math.round(h * 100) / 100) : ""; }
   // One person's month: the days, what they add up to, and what was typed on top.
   async function renderTimePayslip(slip) {
@@ -28896,7 +28913,7 @@
     form.innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + (posted ? "" : '<button class="pri" id="ts-save">Save</button>' + (next ? '<button id="ts-next">Save and next</button>' : "")) + '<button id="ts-back">' + (slip.run_id ? "Back to the run" : "Back") + '</button>' + (posted ? "" : '<button id="ts-fill">Fill normal hours</button><button id="ts-post">Confirm &amp; Post</button>') + '<button id="ts-print">Print</button></div>' +
       '<div class="o-stages"><span class="st ' + (!posted ? "on" : "done") + '">Draft</span><span class="st ' + (slip.state === "confirmed" ? "on" : slip.state === "paid" ? "done" : "") + '">Confirmed</span><span class="st ' + (slip.state === "paid" ? "on" : "") + '">Paid</span></div></div>' +
       '<div class="o-sheet"><div class="o-title">' + esc(emp.name || "") + '</div><p class="muted u-mb4">' + esc(slip.date_from) + " to " + esc(slip.date_to) + ". " + esc(posted && slip.measures && slip.measures.terms ? slip.measures.terms : contractTerms(ct, shift)) + '</p>' +
-      '<div class="o-groups"><div>' +
+      '<div id="ts-open"></div><div class="o-groups"><div>' +
       (daily ? nf("ts-worked", "Days to pay", "Days worked on the time sheet. Type a number only to replace the count.", inp.worked_days, "0.5", "auto") : nf("ts-absent", "Absent days", "Working days with no times. Type a number only to replace the count.", inp.absent_days, "0.5", "auto")) +
       nf("ts-xdays", "Extra days", "Days paid on top, at the day rate.", inp.extra_days, "0.5") +
       nf("ts-xhours", "Extra hours", "Hours added to overtime, for work the clock did not see. Use a minus to take hours away.", inp.extra_hours, "0.25") +
@@ -28914,19 +28931,25 @@
           '<td><input type="checkbox" data-f="excused" aria-label="Excuse lateness, ' + lab + '"' + (r.excused ? " checked" : "") + dis + '></td><td><input data-f="note" aria-label="Note, ' + lab + '" value="' + esc(r.note || "") + '"' + dis + '><div class="muted u-fs12" data-info></div></td></tr>';
       }).join("") + '</tbody></table></div></div>';
     function readInputs() {
-      var o = { extra_days: ptNum(gv("ts-xdays")), extra_hours: ptNum(gv("ts-xhours")), other_amount: ptNum(gv("ts-other")), other_note: gv("ts-why") };
+      var o = { extra_days: ptNum(gv("ts-xdays")), extra_hours: ptNum(gv("ts-xhours")), other_amount: ptNum(gv("ts-other")), other_note: gv("ts-why"), reviewed: inp.reviewed };
       o[daily ? "worked_days" : "absent_days"] = ptNum(gv(daily ? "ts-worked" : "ts-absent"));
       Object.keys(o).forEach(function (k) { if (o[k] == null || o[k] === "") delete o[k]; }); return o;
     }
     function paint() {
       cx.days[slip.employee_id] = days; inp = readInputs();
-      var t = timeSlipRow(ct, cx, slip.date_from, slip.date_to, inp), m = t.res.measures;
+      var t = timeSlipRow(ct, cx, slip.date_from, slip.date_to, inp), m = t.res.measures, open = posted ? "" : slipOpenKey(m), obox = document.getElementById("ts-open");
+      if (obox.dataset.k !== open) {
+        obox.dataset.k = open;
+        obox.innerHTML = open ? '<div class="o-note warn u-mb8"><b>Pending review:</b> ' + (m.untimed ? "the clock has no times for this person in this period." : m.half + (m.half === 1 ? " day has" : " days have") + " only one punch, marked in the list below.") + ' Correct the days, or:<label class="o-chkline"><input type="checkbox" id="ts-ok"' + (inp.reviewed === open ? " checked" : "") + '> I checked it, the pay is right as shown</label></div>' : "";
+        var ok = document.getElementById("ts-ok"); if (ok) ok.onchange = function () { if (ok.checked) inp.reviewed = open; else delete inp.reviewed; paint(); };
+      }
       form.querySelectorAll("tr[data-d]").forEach(function (tr) {
         var d = tr.dataset.d, r = days[d], x = ptDay(r, ct, shift, d), info = [];
         if (net) tr.querySelector("[data-net]").textContent = ptHours(x.net);
         else { tr.querySelector("[data-late]").textContent = ptHours(x.late_in + x.early_out); tr.querySelector("[data-ot]").textContent = ptHours(x.late_out + (ct.early_in_counts ? x.early_in : 0)); }
         if (x.state === "missing" && d <= today() && !m.untimed) info.push(daily ? "Not paid" : "Counted absent");
-        if (x.state === "half") info.push("One punch is missing");
+        if (x.state === "half") info.push("One punch is missing" + (ptMin(r.time_in || r.time_out) >= 1020 ? ". A night shift?" : ""));
+        if (x.night) info.push("Night: " + x.night + (x.night === 1 ? " extra day" : " extra days"));
         if (r && (r.clock_in || r.clock_out) && (hhmm(r.clock_in) !== hhmm(r.time_in) || hhmm(r.clock_out) !== hhmm(r.time_out))) info.push("Clock said " + (hhmm(r.clock_in) || "nothing") + " to " + (hhmm(r.clock_out) || "nothing"));
         tr.querySelector("[data-info]").textContent = info.join(". ");
       });
@@ -28974,6 +28997,7 @@
     on("ts-post", async function () {
       if (!(await save())) return;
       var fresh = (await sb.from("hr_payslips").select("*").eq("id", slip.id).maybeSingle()).data;
+      if (slipPending(fresh)) { toast("Saved, not posted: this payslip is pending review. Correct the days, or tick that the pay is right as shown."); return; }
       if (await approvalGate("payroll", fresh.run_id || fresh.id, "Payslip", Number(fresh.net) || 0, null) === "blocked") return;
       if (await postPayslip(fresh)) { toast("Confirmed & posted to the ledger"); renderPayslipForm(slip.id); }
     });
@@ -29888,6 +29912,8 @@
     var pab = document.getElementById("pr-postall"); if (pab) pab.onclick = async function () {
       var todo = (await sb.from("hr_payslips").select("*").eq("company_id", S.company.id).eq("run_id", id).eq("state", "draft")).data || [];
       if (!todo.length) { toast("No draft payslips to post"); return; }
+      var _open = todo.filter(slipPending).length;
+      if (_open) { toast("Nothing was posted: " + _open + (_open === 1 ? " payslip is" : " payslips are") + " pending review. Open each one marked in the Check column first."); return; }
       var _payTot = todo.reduce(function (s, x) { return s + Number(x.net || 0); }, 0);
       var _pg = await approvalGate("payroll", id, (run.name || "Payroll run"), _payTot, null); if (_pg === "blocked") return;
       var n = 0; for (var i = 0; i < todo.length; i++) { if (await postPayslip(todo[i])) n++; }
