@@ -176,3 +176,29 @@ test("cleaning leaves a sheet alone when nothing is spare or a formula builds it
   const wb = cluttered(); wb.rows[2].cells[7] = '=INDIRECT("E3")'; const r = O.trim(wb);
   assert.equal(r.wb, wb); assert.equal(r.cols, 0);
 });
+
+// Excel keeps a name per tab. A copied tab then has its own Rate and reads the first one as Costing!Rate.
+test("a name read through its tab is that tab's cell", async () => {
+  const cell = (r, x) => `<c r="${r}">${x}</c>`, sheet = (...rows) => `<worksheet><sheetData>${rows.map((c, i) => `<row r="${i + 1}">${c}</row>`).join("")}</sheetData></worksheet>`;
+  const files = {
+    "xl/workbook.xml": '<workbook><sheets><sheet name="Costing" r:id="a"/><sheet name="Costing (2)" r:id="b"/></sheets><definedNames><definedName name="Rate">#REF!</definedName><definedName name="Rate" localSheetId="0">Costing!$A$1</definedName><definedName name="Rate" localSheetId="1">\'Costing (2)\'!$A$1</definedName></definedNames></workbook>',
+    "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="a" Type="x/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="b" Type="x/worksheet" Target="worksheets/sheet2.xml"/></Relationships>',
+    "xl/worksheets/sheet1.xml": sheet(cell("A1", "<v>7</v>"), cell("A2", "<f>Rate*2</f><v>14</v>")),
+    "xl/worksheets/sheet2.xml": sheet(cell("A1", "<f>Costing!Rate+1</f><v>8</v>"), cell("A2", "<f>Rate*2</f><v>16</v>"), cell("A3", "<f>'Costing (2)'!Rate*3</f><v>24</v>"), cell("A4", "<f>Costing!A2</f><v>14</v>")),
+  };
+  const r = await X.read(stored(files)), c = X.compare(r);
+  assert.deepEqual(c.off, []); assert.equal(c.same, 5);
+});
+// a zip with nothing compressed, enough for the reader
+function stored(files) {
+  const body = [], dir = []; let at = 0;
+  for (const n in files) {
+    const name = Buffer.from(n), data = Buffer.from(files[n]), h = Buffer.alloc(30), d = Buffer.alloc(46);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt32LE(data.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(name.length, 26);
+    d.writeUInt32LE(0x02014b50, 0); d.writeUInt32LE(data.length, 20); d.writeUInt32LE(data.length, 24); d.writeUInt16LE(name.length, 28); d.writeUInt32LE(at, 42);
+    body.push(h, name, data); dir.push(d, name); at += 30 + name.length + data.length;
+  }
+  const size = dir.reduce((a, b) => a + b.length, 0), end = Buffer.alloc(22), k = Object.keys(files).length;
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(k, 8); end.writeUInt16LE(k, 10); end.writeUInt32LE(size, 12); end.writeUInt32LE(at, 16);
+  return Buffer.concat([...body, ...dir, end]);
+}
