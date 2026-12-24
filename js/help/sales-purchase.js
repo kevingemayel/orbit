@@ -1452,6 +1452,8 @@ orbitScreenHelp({
       ["Formulas tab", "Functions with what each one needs, the Factors panel, <b>Show formulas</b> in place of results, and <b>Next error</b>."],
       ["Costing tab", "Priced items on the selected line, Group and Ungroup, new factors, what the bid reads, and the templates."],
       ["Column is...", "On the Costing tab. Says what a column holds for the bid: code, quantity, cost of one, total selling price, or a cost part."],
+      ["Clean up", "On the Costing tab. Lists the sheets the price does not read and counts the spare columns, then takes them out. Cost, selling price and lines stay the same: Orbit works them out before and after, and removes nothing if one of them moves. Untick a sheet to keep it. Undo brings everything back."],
+      ["Leave out the sheets and columns the price does not use", "In the Bring in Excel window, ticked at first. Old workbooks carry sheets nobody uses any more; this leaves them behind. Untick it to bring in the whole file."],
       ["Lines are the selected rows", "On the Costing tab. Select the rows that are priced lines and click it when a sheet has headings, rates or totals around them. <b>Every row is a line</b> undoes it."],
       ["Full screen", "The corner button of the green bar. Esc brings the form back."],
       ["Right click", "On a cell, a row number or a column letter: insert, delete, hide, size, group, note, make a factor, or pick a column from a list."]

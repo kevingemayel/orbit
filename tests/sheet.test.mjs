@@ -118,3 +118,47 @@ test("the lines and columns of a costing sheet are recognised", () => {
   assert.deepEqual(g.lines, { from: 2, to: 3 });
   assert.equal(g.cols.qty, 3); assert.equal(g.cols.cost, 7); assert.equal(g.cols.sell, 10);
 });
+
+// width, height, qty, area, two rates, cost, sell, then a rate nobody uses and side figures
+function cluttered() {
+  return sheet([
+    ["", "", "", "", "10", "20", "99", "", "", "", "", ""],
+    ["Ref", "W", "H", "Qty", "Oak", "Pine", "Idle", "Cost", "Total", "Sell", "Waste", "Note"],
+    ["A", "2", "3", "2", "=B3*C3*E$1", "", "", "=E3+F3+G3", "=H3*D3", "=I3*1.1", "=K9/0", ""],
+    ["B", "1", "1", "1", "", "=B4*C4*F$1", "0", "=SUM(E4:G4)", "=H4*D4", "=I4*1.1", "=1/0", ""],
+    ["Total", "", "", "", "", "", "", "", "=SUM(I3:I4)", "=SUM(J3:J4)", "", ""],
+    ["Waste check", "=K3", "", "", "", "", "", "", "", "", "", ""]
+  ], {
+    cols: [{ key: "code" }, {}, {}, { key: "qty" }, { part: "p" }, { part: "p" }, { part: "p" }, { key: "ucost" }, { key: "cost" }, { key: "sell" }, {}, {}], lines: { from: 2, to: 3 },
+    names: { Old: { ref: "Letter!$A$1" } }, tabs: [{ name: "Letter", cols: [{}], rows: [{ cells: ["=Costing!J5"] }] }, { name: "Option", cols: [{}], rows: [{ cells: ["7"] }] }], at: 0
+  });
+}
+
+test("cleaning a sheet takes out what the price does not use and moves no figure", () => {
+  const wb = cluttered(), before = JSON.stringify(wb), r = O.trim(wb), w = r.wb, v = O.compute(w).all[0];
+  assert.equal(JSON.stringify(wb), before, "the sheet given is left alone");
+  assert.deepEqual(r.sheets, ["Letter", "Option"]);
+  assert.equal(O.sheets(w).length, 1);
+  assert.equal(r.cols, 3, "the idle rate, the waste and the empty note");
+  assert.deepEqual(w.cols.map((c) => c.key || c.part || ""), ["code", "", "", "qty", "p", "p", "ucost", "cost", "sell"]);
+  assert.equal(w.rows[2].cells[6], "=E3+F3");
+  assert.equal(w.rows[3].cells[6], "=SUM(E4:F4)");
+  assert.deepEqual([v[2][7], v[3][7], v[4][7]], [120, 20, 140]);
+  assert.equal(O.compute(w).errors.length, 0);
+  assert.deepEqual(w.names, {});
+  assert.ok(!w.rows.some((x) => x.cells[0] === "Waste check"), "a caption whose figure went goes too");
+});
+
+test("cleaning a sheet keeps the tabs asked for, and a column that is multiplied", () => {
+  const r = O.trim(cluttered(), ["Option"]);
+  assert.deepEqual(r.sheets, ["Letter"]);
+  const wb = cluttered(); wb.rows[2].cells[7] = "=E3+F3+G3*2"; const k = O.trim(wb);
+  assert.ok(k.wb.rows[2].cells[7].includes("*2"), "a factor may not leave its formula");
+  assert.equal(O.compute(k.wb).all[0][2][8], 120);
+});
+
+test("cleaning leaves a sheet alone when nothing is spare or a formula builds its own references", () => {
+  const plain = O.trim(costing()); assert.ok(!plain.sheets.length && !plain.cols);
+  const wb = cluttered(); wb.rows[2].cells[7] = '=INDIRECT("E3")'; const r = O.trim(wb);
+  assert.equal(r.wb, wb); assert.equal(r.cols, 0);
+});

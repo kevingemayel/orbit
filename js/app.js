@@ -18316,9 +18316,10 @@
         { label: "Title", get: function (a) { return '<b>' + esc(a.title) + '</b>'; } },
         { label: "Category", get: function (a) { return esc(a.category || ""); } },
         { label: "Updated", get: function (a) { return '<span class="muted">' + esc((a.updated_at || "").slice(0, 10)) + '</span>'; } },
-        { label: "Status", get: function (a) { return a.is_published ? '<span class="badge paid">Published</span>' : '<span class="badge draft">Draft</span>'; } }
+        { label: "Status", get: function (a) { return a.is_published ? '<span class="badge paid">Published</span>' : '<span class="badge draft">Draft</span>'; } },
+        { label: "Who sees it", get: function (a) { return a.limited ? '<span class="badge partial">Chosen people</span>' : '<span class="muted">Everyone</span>'; } }
       ],
-      filters: [{ label: "Published", test: function (a) { return a.is_published; } }, { label: "Draft", test: function (a) { return !a.is_published; } }],
+      filters: [{ label: "Published", test: function (a) { return a.is_published; } }, { label: "Draft", test: function (a) { return !a.is_published; } }, { label: "Limited to chosen people", test: function (a) { return a.limited; } }],
       groupBy: [{ label: "Category", get: function (a) { return a.category || "Uncategorised"; } }],
       onOpen: function (a) { renderArticleView(a.id); }, onNew: function () { renderArticleForm("new"); }
     };
@@ -18382,6 +18383,14 @@
       if (hit) { a.setAttribute("href", "#"); a.onclick = function (e) { e.preventDefault(); renderArticleView(hit.id); }; } else a.classList.add("missing");
     });
   }
+  // Who a limited article is for, by name: {users:[{id,name}], roles:[{slug,name}]} (migration 313)
+  async function articleAccess(id) {
+    var res = await Promise.all([sb.rpc("client_people", { p_company: S.company.id }), sb.from("roles").select("slug,name,org_id").or("org_id.is.null,org_id.eq." + S.company.org_id), id && id !== "new" ? sb.from("article_access").select("user_id,role").eq("article_id", id) : { data: [] }]);
+    var bad = res.filter(function (r) { return r.error; })[0]; if (bad) throw bad.error;
+    var roles = {}; (res[1].data || []).forEach(function (r) { if (!roles[r.slug] || r.org_id) roles[r.slug] = r; });
+    return { people: res[0].data || [], roles: roles, users: (res[2].data || []).map(function (x) { return x.user_id; }).filter(Boolean), on: (res[2].data || []).map(function (x) { return x.role; }).filter(Boolean) };
+  }
+  function articleAccessText(x) { return x.users.map(function (u) { var p = x.people.filter(function (y) { return y.user_id === u; })[0]; return p ? p.name : "someone who left"; }).concat(x.on.map(function (r) { return "everyone with the role " + (x.roles[r] ? x.roles[r].name : r); })).join(", "); }
   async function renderArticleView(id) {
     var parent = { action: "kb.articles", title: "Articles" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '<div class="gap"></div>' + (canManageApp(S.app) ? '<button class="o-filtbtn" id="kb-edit">Edit</button>' : "") + '<button class="o-filtbtn" id="kb-print">Print</button></div><div class="o-body kb-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
@@ -18395,11 +18404,12 @@
     var toc = kbToc(a.body);
     body.innerHTML = '<div class="kb-page' + (toc.length ? "" : " no-toc") + '">' +
       (toc.length ? '<nav class="kb-toc" aria-label="Contents"><div class="kb-toc-h">Contents</div>' + toc.map(function (h) { return '<a href="#' + h.id + '">' + esc(h.t) + '</a>'; }).join("") + "</nav>" : "") +
-      '<article class="kb-doc"><header class="kb-head">' + (a.category ? '<div class="kb-cat">' + esc(a.category) + "</div>" : "") + "<h1>" + esc(a.title || "") + '</h1><div class="kb-meta">' + esc(S.company.name) + " &middot; updated " + esc((a.updated_at || "").slice(0, 10)) + (a.is_published ? "" : ' &middot; <span class="badge draft">Draft</span>') + "</div></header>" +
+      '<article class="kb-doc"><header class="kb-head">' + (a.category ? '<div class="kb-cat">' + esc(a.category) + "</div>" : "") + "<h1>" + esc(a.title || "") + '</h1><div class="kb-meta">' + esc(S.company.name) + " &middot; updated " + esc((a.updated_at || "").slice(0, 10)) + (a.is_published ? "" : ' &middot; <span class="badge draft">Draft</span>') + (a.limited ? ' &middot; <span class="badge partial">Limited</span> <span id="kb-who">to chosen people</span>' : "") + "</div></header>" +
       '<div class="kb-rendered">' + kbRender(a.body) + "</div>" +
       (related.length ? '<footer class="kb-related"><div class="kb-toc-h">In the same category</div>' + related.map(function (x) { return '<a data-id="' + x.id + '">' + esc(x.title) + "</a>"; }).join("") + "</footer>" : "") +
       "</article></div>";
     kbResolveMedia(body); kbWireXrefs(body, all);
+    if (a.limited) articleAccess(a.id).then(function (x) { var w = document.getElementById("kb-who"); if (w && x.users.length + x.on.length) w.textContent = "to " + articleAccessText(x); }, function () {});
     body.querySelectorAll(".kb-related a").forEach(function (l) { l.onclick = function () { renderArticleView(l.dataset.id); }; });
     body.querySelectorAll(".kb-toc a").forEach(function (l) { l.onclick = function (e) { e.preventDefault(); var t = document.getElementById(l.getAttribute("href").slice(1)); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }; });
     var ed = document.getElementById("kb-edit"); if (ed) ed.onclick = function () { renderArticleForm(a.id); };
@@ -18415,7 +18425,8 @@
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="kb-save">Save</button>' + (id !== "new" ? '<button id="kb-view">Read</button>' : "") + '<button id="kb-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("articles", id, "kb.articles", "article") : "") + "</div><div></div></div>" +
       '<div class="o-sheet kb-sheet"><div class="o-title"><input id="kb-title" value="' + esc(a.title || "") + '" placeholder="Article title"></div>' +
-      '<div class="o-groups"><div>' + fld("Category", '<input id="kb-cat" value="' + esc(a.category || "") + '" placeholder="e.g. Get started, Method statements, HR, Safety">', "Articles in the same category link to each other at the bottom of the page.") + "</div><div>" + fld("Status", '<select id="kb-pub"><option value="1"' + (a.is_published !== false ? " selected" : "") + '>Published</option><option value="0"' + (a.is_published === false ? " selected" : "") + '>Draft</option></select>', "A draft is seen only by people who can edit.") + "</div></div>" +
+      '<div class="o-groups"><div>' + fld("Category", '<input id="kb-cat" value="' + esc(a.category || "") + '" placeholder="e.g. Get started, Method statements, HR, Safety">', "Articles in the same category link to each other at the bottom of the page.") + "</div><div>" + fld("Status", '<select id="kb-pub"><option value="1"' + (a.is_published !== false ? " selected" : "") + '>Published</option><option value="0"' + (a.is_published === false ? " selected" : "") + '>Draft</option></select>', "Draft is a label for you. To hide an article, choose who can see it.") + "</div></div>" +
+      '<div class="kb-acc">' + fld("Who can see it", '<select id="kb-lim"><option value="0">Everyone who opens Knowledge</option><option value="1"' + (a.limited ? " selected" : "") + '>Only the people I choose</option></select>', "Everyone else does not see that the article exists, in the list, in the search or in links, whatever their role.") + '<div id="kb-acl" aria-live="polite"></div></div>' +
       '<div class="kb-edbar"><button type="button" class="o-filtbtn" data-ins="# ">Heading</button><button type="button" class="o-filtbtn" data-ins="## ">Sub-heading</button><button type="button" class="o-filtbtn" data-ins="- ">List</button><button type="button" class="o-filtbtn" data-ins="1. ">Steps</button><button type="button" class="o-filtbtn" data-ins="> ">Callout</button><button type="button" class="o-filtbtn" data-ins=">! ">Warning</button><button type="button" class="o-filtbtn" data-ins="**bold**">Bold</button><button type="button" class="o-filtbtn" data-ins="| Column | Column |&#10;| --- | --- |&#10;| a | b |">Table</button><button type="button" class="o-filtbtn" data-ins="[[Article title]]">Link to article</button>' +
       '<label class="o-filtbtn u-ptr">Insert picture<input type="file" accept="image/*" id="kb-pic" style="display:none"></label>' +
       (shots.length ? '<select id="kb-shot" class="o-filtbtn"><option value="">Insert a screenshot...</option>' + shots.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("") + "</select>" : "") +
@@ -18435,14 +18446,28 @@
       ta.selectionStart = ta.selectionEnd = caret; __dirty = true; refresh();
     }
     document.querySelectorAll(".kb-edbar [data-ins]").forEach(function (b) { b.onclick = function () { insertAt(b.getAttribute("data-ins")); }; });
+    // the people and roles of a limited article; I am always one of them
+    var acc = null, me = S.user && S.user.id, limSel = document.getElementById("kb-lim");
+    async function drawAccess() {
+      var box = document.getElementById("kb-acl"); if (limSel.value !== "1") { box.innerHTML = ""; return; }
+      if (!acc) { box.innerHTML = '<div class="sub">Loading people...</div>'; try { acc = await articleAccess(id); } catch (e) { box.innerHTML = '<div class="o-note warn">The people could not be loaded: ' + esc(errMsg(e)) + '</div>'; return; } if (limSel.value !== "1") { box.innerHTML = ""; return; } }
+      function tick(k, v, name, on, fix) { return '<label class="kb-tick"><input type="checkbox" data-' + k + '="' + esc(v) + '"' + (on || fix ? " checked" : "") + (fix ? " disabled" : "") + '> ' + esc(name) + '</label>'; }
+      var rs = Object.keys(acc.roles).map(function (k) { return acc.roles[k]; }).sort(function (x, y) { return x.name < y.name ? -1 : 1; });
+      box.innerHTML = '<fieldset><legend>People</legend><div class="kb-ticks">' + acc.people.map(function (p) { return tick("u", p.user_id, p.name + (p.user_id === me ? " (you)" : ""), acc.users.indexOf(p.user_id) >= 0, p.user_id === me); }).join("") + '</div></fieldset>' +
+        '<details' + (acc.on.length ? " open" : "") + '><summary>Everyone with a role' + (acc.on.length ? " (" + acc.on.length + ")" : "") + '</summary><div class="kb-ticks">' + rs.map(function (r) { return tick("r", r.slug, r.name, acc.on.indexOf(r.slug) >= 0); }).join("") + '</div></details>';
+    }
+    limSel.onchange = function () { __dirty = true; drawAccess(); }; drawAccess();
+    document.getElementById("kb-acl").addEventListener("change", function () { __dirty = true; var p = function (k) { return [].map.call(document.querySelectorAll("#kb-acl [data-" + k + "]:checked"), function (x) { return x.dataset[k]; }); }; acc.users = p("u"); acc.on = p("r"); });
     async function persist() {
+      var limited = limSel.value === "1"; if (limited && !acc) { toast("Wait until the people are loaded, then save."); return null; }
       var kbTitle = gv("kb-title"), kbBody = ta.value || "";
       if (!kbTitle) { toast("Give the article a title"); return null; }
       if (document.getElementById("kb-pub").value === "1" && !kbBody.trim()) { toast("Add some content before publishing, or keep it as a draft."); return null; }
-      var row = { title: kbTitle, category: gv("kb-cat"), body: kbBody, is_published: document.getElementById("kb-pub").value === "1", updated_at: new Date().toISOString() };
+      var row = { title: kbTitle, category: gv("kb-cat"), body: kbBody, is_published: document.getElementById("kb-pub").value === "1", limited: limited, updated_at: new Date().toISOString() };
       var sid = id;
       if (id === "new") { row.company_id = S.company.id; var ins = await sb.from("articles").insert(row).select("id").single(); if (ins.error) { toast(errMsg(ins.error)); return null; } sid = ins.data.id; id = sid; }
       else { var up = await sb.from("articles").update(row).eq("id", id); if (up.error) { toast(errMsg(up.error)); return null; } }
+      if (limited) { var ac = await sb.rpc("set_article_access", { p_article: sid, p_users: acc.users, p_roles: acc.on }); if (ac.error) { toast("Saved, but only for you: " + errMsg(ac.error)); return null; } }
       __dirty = false; return sid;
     }
     async function ensureSaved() { if (id !== "new") return id; var s = await persist(); if (s) toast("Saved as a draft so the picture has a home"); return s; }
@@ -22682,21 +22707,23 @@
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Document Numbering") + '</div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
     resetSeqCache(); var cfg = await loadSeqCfg(); var yr = new Date().getFullYear();
-    function preview(p, pad, uy) { return esc((p || "DOC") + (uy ? "/" + yr : "") + "/" + ("000000000" + 1).slice(-Math.max(1, pad || 4))); }
+    function preview(p, pad, uy) { if (/\{no\}/.test(p || "")) return esc(p.replace("{no}", ("000000000" + 1).slice(-Math.max(1, pad || 4))).replace("{yyyy}", yr).replace("{yy}", String(yr).slice(-2))); return esc((p || "DOC") + (uy ? "/" + yr : "") + "/" + ("000000000" + 1).slice(-Math.max(1, pad || 4))); }
     var rows = DOC_TYPES.map(function (d) {
       var key = d[0], r = cfg[key] || {}; var p = r.prefix || d[2] || key, pad = r.padding || 4, uy = r.use_year !== false;
       return '<tr data-key="' + key + '"><td><b>' + esc(d[1]) + '</b></td>' +
-        '<td><input class="ns-prefix" aria-label="Prefix for ' + esc(d[1]) + '" value="' + esc(p) + '" style="width:96px"></td>' +
+        '<td><input class="ns-prefix" aria-label="Prefix for ' + esc(d[1]) + '" value="' + esc(p) + '" style="width:' + (key === "TND" ? 150 : 96) + 'px"></td>' +
         '<td><input class="ns-pad" type="number" min="1" max="8" aria-label="Digits for ' + esc(d[1]) + '" value="' + pad + '" style="width:64px"></td>' +
         '<td class="u-c"><input class="ns-year" type="checkbox" aria-label="Include year for ' + esc(d[1]) + '"' + (uy ? " checked" : "") + '></td>' +
         '<td class="ns-prev muted" style="font-variant-numeric:tabular-nums">' + preview(p, pad, uy) + '</td></tr>';
     }).join("");
     document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px"><h3 class="u-m0">Document Numbering</h3><button class="pri" id="ns-save" style="margin-left:auto">Save</button></div>' +
-      '<div class="sub u-m6012">Choose how each document is numbered. Changes affect new documents only, per company. Format is <b>PREFIX / year / running number</b>.</div>' +
+      '<div class="sub u-m6012">Choose how each document is numbered. Changes affect new documents only, per company. Format is <b>PREFIX / year / running number</b>. The estimate row also takes a pattern: with <b>Q.{no}.{yy}</b> the number after Q.1042.' + String(yr).slice(-2) + ' is Q.1043.' + String(yr).slice(-2) + ', and the count carries on over the years.</div>' +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Document</th><th>Prefix</th><th>Digits</th><th class="u-c">Year</th><th>Next looks like</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>';
     function upd(tr) { tr.querySelector(".ns-prev").innerHTML = preview(tr.querySelector(".ns-prefix").value, parseInt(tr.querySelector(".ns-pad").value, 10) || 4, tr.querySelector(".ns-year").checked); }
     document.querySelectorAll("#o-body tbody tr").forEach(function (tr) { tr.querySelectorAll("input").forEach(function (i) { i.addEventListener("input", function () { upd(tr); }); i.addEventListener("change", function () { upd(tr); }); }); });
     document.getElementById("ns-save").onclick = async function () {
+      var odd = [].filter.call(document.querySelectorAll("#o-body tbody tr"), function (tr) { var v = tr.querySelector(".ns-prefix").value; return /[{}]/.test(v) && (tr.dataset.key !== "TND" || !/^[^{}]*\{no\}[^{}]*(\{yy(yy)?\}[^{}]*)?$|^[^{}]*\{yy(yy)?\}[^{}]*\{no\}[^{}]*$/.test(v)); })[0];
+      if (odd) { toast(odd.dataset.key === "TND" ? "The pattern needs {no} once, and {yy} or {yyyy} if you want the year." : "Only the estimate row takes a pattern. Use a plain prefix here."); odd.querySelector(".ns-prefix").focus(); return; }
       var ups = [].map.call(document.querySelectorAll("#o-body tbody tr"), function (tr) {
         var key = tr.dataset.key, dt = DOC_TYPES.filter(function (d) { return d[0] === key; })[0] || [], lbl = dt[1] || "";
         return { company_id: S.company.id, doc_type: key, label: lbl, prefix: (tr.querySelector(".ns-prefix").value || "").trim() || dt[2] || key, padding: Math.min(8, Math.max(1, parseInt(tr.querySelector(".ns-pad").value, 10) || 4)), use_year: tr.querySelector(".ns-year").checked };
@@ -27544,7 +27571,7 @@
     var oeb = document.getElementById("ld-openevent"); if (oeb) oeb.onclick = function () { S.app = "events"; applyAppColor(); renderEventWorkspace(l.event_id, "overview"); };
     var tndb = document.getElementById("ld-tender"); if (tndb) tndb.onclick = async function () {
       if (!l.partner_id) { toast("Link or create a customer first (use Create Customer)."); return; }
-      var num = await nextTenderNumber();
+      var num = await nextTenderNumber(); if (!num) return;
       var tn = await sb.from("tenders").insert({ company_id: S.company.id, number: num, name: l.name || "Tender", partner_id: l.partner_id, status: "draft", tender_date: today(), total_sell: Number(l.expected_revenue || 0), source_lead_id: id, notes: "From opportunity: " + (l.name || "") }).select("id").single();
       if (tn.error) { toast("Could not create tender: " + errMsg(tn.error)); return; }
       toast("Tender created from lead - price it, then Mark Won to open the project"); renderTenderForm(tn.data.id);
@@ -38533,9 +38560,10 @@
   function tenderStatusBadge(st) { return st === "won" ? '<span class="badge paid">Won</span>' : st === "lost" ? '<span class="badge unpaid">Lost</span>' : st === "cancelled" ? '<span class="badge draft">Cancelled</span>' : st === "submitted" ? '<span class="badge partial">Submitted</span>' : '<span class="badge draft">Draft</span>'; }
   function tenderDaysSince(t) { var d = t.last_sent_at || t.submitted_date; return d ? Math.floor((Date.now() - new Date(d).getTime()) / 864e5) : 0; }
   async function nextTenderNumber() {
-    var cfg = await seqCfg("TND"), py = seqPrefixYear(cfg);
-    var rows = (await sb.from("tenders").select("number").eq("company_id", S.company.id).like("number", py + "%")).data || [];
-    return py + seqPad(cfg, maxSeq(rows, py) + 1);
+    // Asked of the database: it counts every bid, also the ones this person may not open.
+    var r = await sb.rpc("next_tender_number", { p_company: S.company.id });
+    if (r.error || typeof r.data !== "string" || !r.data) { toast("No number for the new estimate: " + (r.error ? errMsg(r.error) : "try again")); return null; }
+    return r.data;
   }
   // ======================= SPREADSHEETS =======================
   // The calculation is js/sheet-engine.js (window.OrbitSheet) and the screen js/sheet-ui.js
@@ -38800,6 +38828,23 @@
     }); return bad ? null : out;
   }
   function sheetColText(l) { var o = [], a = -1, b = -1; l.slice().sort(function (x, y) { return x - y; }).concat([1e9]).forEach(function (c) { if (c === b + 1) { b = c; return; } if (a >= 0) o.push(OrbitSheet.colName(a) + (b > a ? ":" + OrbitSheet.colName(b) : "")); a = b = c; }); return o.join(", "); }
+  function trimText(r) { var a = []; if (r.sheets.length) a.push(r.sheets.length + (r.sheets.length === 1 ? " sheet" : " sheets")); if (r.cols) a.push(r.cols + (r.cols === 1 ? " column" : " columns")); if (r.cells) a.push(r.cells + (r.cells === 1 ? " side figure" : " side figures")); return a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || ""; }
+  // Takes out the sheets and columns the price of the bid does not use. OrbitSheet.trim works the
+  // lines out again and changes nothing when a figure would move.
+  function openSheetTrim(grid) {
+    var O = OrbitSheet, wb = grid.getSheet(), all = O.trim(wb), res = all;
+    if (!all.sheets.length && !all.cols && !all.cells) { toast(all.moved ? "Nothing was removed: the figure in " + all.moved + " would have changed." : "Nothing to clean up. The price uses everything in this sheet."); return; }
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tr-h"><h3 id="tr-h">Clean up the sheet</h3><div class="form"><div class="sub">These parts are not used by the price. The lines, their formulas, the cost and the selling price stay exactly as they are.</div>' +
+      (all.sheets.length ? '<fieldset class="tr-f"><legend>Sheets to remove</legend><div class="kb-ticks">' + all.sheets.map(function (n, i) { return '<label class="kb-tick"><input type="checkbox" checked data-i="' + i + '"> ' + esc(n) + '</label>'; }).join("") + '</div></fieldset>' : "") +
+      '<div id="tr-sum" class="o-note" aria-live="polite"></div></div><div class="foot"><button class="btn" id="tr-no">Cancel</button><button class="btn pri u-accent" id="tr-yes">Clean up</button></div></div>';
+    document.body.appendChild(m); var yes = m.querySelector("#tr-yes");
+    function sum() { var t = trimText(res); m.querySelector("#tr-sum").textContent = t ? "Goes out: " + t + ". Undo brings it back." : "Nothing goes out."; yes.disabled = !t; }
+    m.addEventListener("change", function () { res = O.trim(wb, [].map.call(m.querySelectorAll("[data-i]:not(:checked)"), function (x) { return all.sheets[+x.dataset.i]; })); sum(); });
+    m.querySelector("#tr-no").onclick = function () { m.remove(); };
+    yes.onclick = function () { m.remove(); grid.ui.replace(O.pack(res.wb)); toast("Taken out: " + trimText(res) + ". Save to keep it."); };
+    sum(); yes.focus();
+  }
   // An Excel file becomes the bid's workbook, formulas and all. What it works out to is checked
   // against the results Excel had saved in the file before anything in the bid is replaced.
   async function openSheetImport(file, grid, parts) {
@@ -38830,8 +38875,8 @@
       '<div class="o-note' + (off.length ? " warn" : "") + '">' + (total ? off.length ? (total - off.length) + " of " + total + " formulas give the same result as in Excel. These do not:" : "All " + total + " formulas give the same result as in Excel." : "This file has no formulas, only figures.") +
       (off.length ? '<ul class="xi-off">' + off.slice(0, 8).map(function (o) { function v(x) { return x && x.e ? x.e : typeof x === "number" ? String(Math.round(x * 1e6) / 1e6) : String(x == null || x === "" ? "empty" : x); } return '<li><b>' + esc(o.s + " " + O.colName(o.c) + (o.r + 1)) + '</b> Excel ' + esc(v(o.excel)) + ', here ' + esc(v(o.orbit)) + '</li>'; }).join("") + (off.length > 8 ? '<li>and ' + (off.length - 8) + ' more</li>' : "") + '</ul>' : "") +
       (gone ? '<div>' + gone + (gone === 1 ? " column that only said #REF! was" : " columns that only said #REF! were") + ' left out.</div>' : "") + res.notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join("") + (old ? '<div>An .xls file comes in without its colours. Save it as .xlsx in Excel first to keep them.</div>' : "") + '</div>' +
-      '<div class="sub">Say what the bid reads from it. The rest of the file stays as it is.</div><div id="xi-map"></div><div id="xi-tot" class="o-tot" aria-live="polite"></div>' +
-      '</div><div class="foot"><button class="btn" id="xi-no">Cancel</button><button class="btn pri u-accent" id="xi-yes">Use this file</button></div></div>';
+      '<div class="sub">Say what the bid reads from it.</div><div id="xi-map"></div><div id="xi-tot" class="o-tot" aria-live="polite"></div>' +
+      '<label class="xi-ck u-mt12"><input type="checkbox" id="xi-trim" checked> Leave out the sheets and columns the price does not use</label></div><div class="foot"><button class="btn" id="xi-no">Cancel</button><button class="btn pri u-accent" id="xi-yes">Use this file</button></div></div>';
     document.body.appendChild(m); function q(x) { return m.querySelector(x); }
     function choose(s) { tabs.forEach(function (t) { t.cols = t.cols.map(function (c) { var o = Object.assign({}, c); delete o.key; delete o.part; delete o.pt; return o; }); delete t.lines; }); pick = s; var g = X.guessBid(wb, s); set = { cols: g ? g.cols : {}, lines: g ? g.lines : { from: 0, to: Math.max(0, s.rows.length - 1) }, parts: guessParts(s, g), head: g ? g.head : -1 }; draw(); }
     function draw() {
@@ -38861,7 +38906,7 @@
       sums();
     });
     q("#xi-no").onclick = function () { m.remove(); };
-    q("#xi-yes").onclick = function () { if (set.cols.sell == null && set.cols.cost == null && set.cols.ucost == null && set.cols.usell == null) { toast("Pick at least the column of the cost or of the selling price"); return; } if (set.lines.to < set.lines.from) { toast("The last line comes before the first"); return; } var w = result(); m.remove(); grid.ui.replace(OrbitSheet.pack(w)); toast(file.name + " is now the cost sheet of this bid. Save to keep it."); };
+    q("#xi-yes").onclick = function () { if (set.cols.sell == null && set.cols.cost == null && set.cols.ucost == null && set.cols.usell == null) { toast("Pick at least the column of the cost or of the selling price"); return; } if (set.lines.to < set.lines.from) { toast("The last line comes before the first"); return; } var w = result(), cut = q("#xi-trim").checked ? O.trim(w) : null, less = cut ? trimText(cut) : ""; m.remove(); grid.ui.replace(O.pack(cut ? cut.wb : w)); toast(file.name + " is now the cost sheet of this bid." + (less ? " Left out: " + less + "." : "") + " Save to keep it."); };
     choose(pick); q("#xi-tab").focus();
   }
   async function saveSheetFile(grid, name) {
@@ -38912,7 +38957,7 @@
     return OrbitSheet.pack(s);
   }
   function bidSheetMenu(getGrid, parts, name) {
-    return [{ label: "Start from a template...", short: "Use a template", big: true, costing: true, run: function () { openSheetTemplates(getGrid()); } }, { label: "Save as a template...", short: "Save as a template", costing: true, run: function () { openSaveTemplate(getGrid()); } }, { sep: true },
+    return [{ label: "Start from a template...", short: "Use a template", big: true, costing: true, run: function () { openSheetTemplates(getGrid()); } }, { label: "Save as a template...", short: "Save as a template", costing: true, run: function () { openSaveTemplate(getGrid()); } }, { label: "Clean up the sheet...", short: "Clean up", costing: true, run: function () { openSheetTrim(getGrid()); } }, { sep: true },
       { label: "Bring in an Excel file...", short: "Bring in Excel", costing: true, run: function () { pickSheetFile(function (f) { openSheetImport(f, getGrid(), parts); }); } }, { label: "Download as Excel", run: function () { saveSheetFile(getGrid(), name()); } }];
   }
   function cfgSheetTemplates() {
@@ -39048,7 +39093,7 @@
     function savedNote() { var bad = noCost ? 0 : grid.ui.lineErrors().length; toast(bad ? "Saved, but " + bad + (bad === 1 ? " priced line has an error and counts as 0" : " priced lines have an error and count as 0") : "Saved"); }
     async function persist() {
       var tot = grid.totals();
-      var n = gv("tn-num") || (t.number || (await nextTenderNumber()));
+      var n = gv("tn-num") || (t.number || (await nextTenderNumber())); if (!n) return null;
       var row = { number: n, name: gv("tn-name") || "Tender", partner_id: document.getElementById("tn-client").value || null, tender_date: gv("tn-date"), valid_until: gv("tn-valid") || null, contact_email: (gv("tn-contact") || "").trim().toLowerCase() || null };
       if (!noCost) row.total_sell = Number(tot.sell || 0);
       if (document.getElementById("tn-lostwhy")) row.lost_reason = gv("tn-lostwhy");

@@ -115,6 +115,10 @@
       { id: "00000000-0000-4000-8000-0000000e0092", company_id: CO_ID, code: "MAT", name: "Materials", category: "Materials", sort: 10, is_active: true },
       { id: "00000000-0000-4000-8000-0000000e0093", company_id: CO_ID, code: "LAB", name: "Labour", category: "Labour", sort: 20, is_active: true }],
     projects: [{ id: "00000000-0000-4000-8000-0000000e00c0", company_id: CO_ID, name: "Smoke tower", code: "SMT", is_active: true, contract_value: 15000 }],
+    // one article for everyone, one kept to chosen people (313)
+    articles: [{ id: "00000000-0000-4000-8000-0000000e00a1", company_id: CO_ID, title: "Smoke guide", category: "Process", body: "# First\n\nOne paragraph.", is_published: true, limited: false, updated_at: "2026-12-01T09:00:00Z" },
+      { id: "00000000-0000-4000-8000-0000000e00a2", company_id: CO_ID, title: "Smoke pricing", category: "Process", body: "# How we price\n\n- one", is_published: true, limited: true, updated_at: "2026-12-02T09:00:00Z" }],
+    article_access: [{ id: "00000000-0000-4000-8000-0000000e00a3", article_id: "00000000-0000-4000-8000-0000000e00a2", company_id: CO_ID, user_id: USER.id, role: null }],
     cost_sheet_templates: [{ id: "00000000-0000-4000-8000-0000000e00a0", company_id: CO_ID, name: "Smoke shelves, small job", category: "Shelves", size: "small", description: "Up to ten units", sort: 10, is_active: true, updated_at: "2026-12-01T09:00:00Z", sheet: { v: 2, name: "Costing", cols: [{ key: "desc", w: 200 }, { key: "qty" }, { key: "ucost" }, { key: "cost" }, { key: "sell" }], rows: [{ lvl: 0, cells: ["", "", "12", "", "0.2"] }, { lvl: 0, cells: ["Item", "Qty", "Unit cost", "Cost", "Price"] }, { lvl: 0, cells: ["", "", "=Rate", "=B3*C3", "=D3*(1+$E$1)"] }], names: { Rate: { ref: "Costing!$C$1", label: "Rate of one" } }, styles: [null], lines: { from: 2, to: 2 }, freeze: { r: 2, c: 1 } } }],
     tender_line_costs: [{ line_id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", material_cost: 500, labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: 15 }],
     tender_stages: [
@@ -194,6 +198,7 @@
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
+    next_tender_number: "TND/2026/0002",
     // the smoke tower: estimated, partly ordered, one part over (310)
     project_cost_parts: [["estimate", "0092", 7000], ["estimate", "0093", 3000], ["ordered", "0092", 7600], ["issue", "0092", 1200]].map(function (x) { return { project_id: "00000000-0000-4000-8000-0000000e00c0", kind: x[0], cost_code_id: "00000000-0000-4000-8000-0000000e" + x[1], currency_code: "USD", amount: x[2] }; }),
     // a colleague who owns the smoke tender, and one bid shared with me
