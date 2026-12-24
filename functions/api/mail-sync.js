@@ -24,9 +24,10 @@
 // Always returns JSON with status 200 (Cloudflare replaces 5xx with HTML).
 const SUPA = "https://hlkwzbkgkwywomuvilwe.supabase.co";
 const ANON = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
-const VERSION = "mail-sync-v5";
+const VERSION = "mail-sync-v6";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const PAGES_PER_SOURCE = 2;      // 2 x 50 messages per folder per run
+const LISTS_MS = 25000;         // and no new batch after this long: the caller waits 60 seconds
 const LISTS_PER_RUN = 100;      // files-only run: emails whose file list is fetched (20 per subrequest)
 const FILES_PER_RUN = 10;        // files-only run: attachment files stored (3 subrequests each)
 const BUDGET = 44;               // Cloudflare free plan allows 50 subrequests per run; keep a margin
@@ -154,17 +155,19 @@ export async function onRequestPost(context) {
 
     // File lists (315): emails saved without the list of their files.
     async function listFiles() {
-      const out = { listed: 0, files: 0, failed: 0 };
+      const out = { listed: 0, files: 0, failed: 0 }, t0 = Date.now();
       try {
         const miss = await rpc("email_files_missing", { p_secret: secret, p_limit: LISTS_PER_RUN });
         const byBox = {};
         for (const m of (Array.isArray(miss) ? miss : [])) (byBox[m.mailbox] = byBox[m.mailbox] || []).push(m);
         for (const mb of Object.keys(byBox)) {
           const token = await tokenFor(mb);
-          for (let i = 0; i < byBox[mb].length && SUBREQ < BUDGET - 3; i += 20) {
+          for (let i = 0; i < byBox[mb].length && SUBREQ < BUDGET - 3 && Date.now() - t0 < LISTS_MS; i += 20) {
             const part = byBox[mb].slice(i, i + 20);
             const lists = await fileLists(token, part);
             const rows = [];
+            const held = lists.filter(x => x.wait);
+            if (held.length) { out.waiting = (out.waiting || 0) + held.length; out.why = out.why || held[0].why; }
             // a busy mailbox (wait) is not a failure: the email is asked again next run
             part.forEach((m, k) => { if (lists[k].files) rows.push({ id: m.id, files: lists[k].files }); else if (!lists[k].wait) rows.push({ id: m.id, failed: true }); });
             const r = rows.length ? await rpc("email_files_listed", { p_secret: secret, p_rows: rows }) : null;
@@ -241,22 +244,25 @@ async function graphGet(url, token) {
   if (!r.ok) return null;
   return r.json().catch(() => null);
 }
-// The file lists of up to 20 emails in one request. Outlook reads four emails of
-// a mailbox at a time, so the requests wait for each other in four lanes.
-// Returns, in the same order, { files } or { wait: true } (busy, or a lane
-// stopped before it) or {} (the email is gone).
+// The file lists of up to 20 emails in one request. Outlook reads only a few
+// emails of a mailbox at a time, and a batch must be one chain (Microsoft refuses
+// the whole batch when several chains run side by side), so each request waits
+// for the one before it. Returns, in the same order, { files } or { wait, why }
+// (busy, or the chain stopped before it) or {} (the email is gone).
 async function fileLists(token, items) {
   const requests = items.map((m, i) => Object.assign({ id: String(i), method: "GET",
     url: "/users/" + encodeURIComponent(m.mailbox) + "/messages/" + encodeURIComponent(m.message) + "/attachments?$select=id,name,contentType,size,isInline" },
-    i > 3 ? { dependsOn: [String(i - 4)] } : {}));
+    i ? { dependsOn: [String(i - 1)] } : {}));
   const r = await tfetch(GRAPH + "/$batch", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ requests }) }, 25000);
-  const j = r.ok ? await r.json().catch(() => null) : null;
+  const j = await r.json().catch(() => null);
+  const refused = r.ok ? "" : "batch " + r.status + " " + clip((j && j.error && (j.error.code + ": " + j.error.message)) || "", 200);
   const by = {};
   ((j && j.responses) || []).forEach(x => { by[x.id] = x; });
   return items.map((m, i) => {
     const x = by[String(i)];
     if (x && x.status === 200 && x.body && Array.isArray(x.body.value)) return { files: x.body.value.map(a => ({ id: a.id, name: a.name, contentType: a.contentType, size: a.size, isInline: a.isInline })) };
-    return x && (x.status === 404 || x.status === 400) ? {} : { wait: true };
+    if (x && (x.status === 404 || x.status === 400)) return {};
+    return { wait: true, why: refused || (x ? "Graph " + x.status + " " + clip((x.body && x.body.error && x.body.error.code) || "", 80) : "no answer") };
   });
 }
 function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) : s; }
