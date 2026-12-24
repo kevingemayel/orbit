@@ -84,6 +84,9 @@
       byTag[i] = s; list.push(s);
     }
     if (!list.length) throw new Error("There is no sheet in this file");
+    // a copied tab can read a name through its tab (Costing!Rate): that is the cell this name has on that tab
+    var own = {}; all(wx, "definedName").forEach(function (d) { var t = un(d[1]), k = O.refsOf("=" + t)[0], i = d[0].localSheetId; if (/#REF!|\[/.test(t) || !k || k.t !== "ref" || k.sh == null || O.refText(k).length !== t.length) return; own[(i != null && byTag[+i] ? byTag[+i].name.toLowerCase() : "") + "!" + d[0].name.toLowerCase()] = t; });
+    list.forEach(function (s) { s.rows.forEach(function (r) { r.cells = r.cells.map(function (t) { return t.charAt(0) === "=" && t.indexOf("!") > 0 ? tabName(t, own) : t; }); }); });
     // only the names the formulas use: old files carry hundreds of dead ones
     var used = {}; list.forEach(function (s) { s.cols.forEach(function (c) { if (c.pick) used[c.pick.toLowerCase()] = 1; }); s.rows.forEach(function (r) { r.cells.forEach(function (t) { if (t.charAt(0) === "=") O.refsOf(t).forEach(function (k) { if (k.t === "name") used[k.v.toLowerCase()] = 1; }); }); }); });
     // a name can belong to one sheet only; where two sheets use the same name for different cells, the second gets its own
@@ -95,6 +98,8 @@
     if (ext) notes.push(ext + (ext === 1 ? " formula reads" : " formulas read") + " another Excel file. The last known value was kept instead.");
     var main = pickMain(list), res = list[main]; res.styles = out.styles; res.names = out.names; res.tabs = list.filter(function (s) { return s !== res; }); res.at = main; res.v = 2; O.normalize(res); return { wb: res, cached: cached, notes: notes, order: list };
   }
+  // Tab!Name turned into the cell it stands for; text in quotes and real cells stay as they are
+  function tabName(t, own) { return t.replace(/"[^"]*"|('(?:[^']|'')+'|[A-Za-z0-9_.]+)!([A-Za-z_\\][\w.]*)(?![\w.(!:$])/g, function (all, sh, n) { if (!n || /^[A-Z]{1,3}\d+$/i.test(n)) return all; n = n.toLowerCase(); return own[sh.replace(/^'|'$/g, "").replace(/''/g, "'").toLowerCase() + "!" + n] || own["!" + n] || all; }); }
   // what a named cell is about: the text under it, before it or over it
   function guess(list, k) { var s = list.filter(function (x) { return k.sh && x.name === k.sh; })[0]; if (!s || k.t !== "ref" || k.rng) return undefined; function t(r, c) { var v = s.rows[r] && s.rows[r].cells[c]; return v && v.charAt(0) !== "=" && isNaN(O.parseNum(v)) ? v.replace(/^'/, "").replace(/\s+/g, " ").trim() : ""; } var u = t(k.r + 1, k.c) || t(k.r, k.c - 1) || t(k.r - 1, k.c); return /[a-z]{2}/i.test(u) ? u.slice(0, 60) : undefined; }
   function pickMain(list) { var best = 0, score = -1; list.forEach(function (s, i) { var n = /cost/i.test(s.name) && !/fly|shutter/i.test(s.name) ? 5e4 : 0; s.rows.forEach(function (r) { r.cells.forEach(function (c) { if (c.charAt(0) === "=") n++; }); }); if (s.hidden) n -= 1e5; if (n > score) { score = n; best = i; } }); return best; }
