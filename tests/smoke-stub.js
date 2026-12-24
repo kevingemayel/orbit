@@ -115,6 +115,7 @@
       { id: "00000000-0000-4000-8000-0000000e0092", company_id: CO_ID, code: "MAT", name: "Materials", category: "Materials", sort: 10, is_active: true },
       { id: "00000000-0000-4000-8000-0000000e0093", company_id: CO_ID, code: "LAB", name: "Labour", category: "Labour", sort: 20, is_active: true }],
     projects: [{ id: "00000000-0000-4000-8000-0000000e00c0", company_id: CO_ID, name: "Smoke tower", code: "SMT", is_active: true, contract_value: 15000 }],
+    cost_sheet_templates: [{ id: "00000000-0000-4000-8000-0000000e00a0", company_id: CO_ID, name: "Smoke shelves, small job", category: "Shelves", size: "small", description: "Up to ten units", sort: 10, is_active: true, updated_at: "2026-12-01T09:00:00Z", sheet: { v: 2, name: "Costing", cols: [{ key: "desc", w: 200 }, { key: "qty" }, { key: "ucost" }, { key: "cost" }, { key: "sell" }], rows: [{ lvl: 0, cells: ["", "", "12", "", "0.2"] }, { lvl: 0, cells: ["Item", "Qty", "Unit cost", "Cost", "Price"] }, { lvl: 0, cells: ["", "", "=Rate", "=B3*C3", "=D3*(1+$E$1)"] }], names: { Rate: { ref: "Costing!$C$1", label: "Rate of one" } }, styles: [null], lines: { from: 2, to: 2 }, freeze: { r: 2, c: 1 } } }],
     tender_line_costs: [{ line_id: "00000000-0000-4000-8000-0000000e0017", company_id: CO_ID, tender_id: "00000000-0000-4000-8000-0000000e0010", material_cost: 500, labour_cost: 0, subcontract_cost: 0, other_cost: 0, margin_pct: 15 }],
     tender_stages: [
       { id: "00000000-0000-4000-8000-0000000e0013", company_id: CO_ID, name: "Being priced", sequence: 10, status: "draft" },

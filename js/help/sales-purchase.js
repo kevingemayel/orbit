@@ -1182,6 +1182,55 @@ orbitScreenHelp({
     ]
   },
 
+  "est.templates": {
+    title: "Cost sheet templates",
+    what: "The <b>ready-made cost sheets</b> a bid can start from. Each one holds your columns, rates, factors and formulas with the lines left empty, for one kind of work and one size of job. A template holds your rates, so only the people who may see costs can open this screen.",
+    when: [
+      "You price the same kind of work again and again and want every bid built the same way.",
+      "A rate changed and the next bids should start from the new one.",
+      "You finished a good cost sheet and want to keep its layout."
+    ],
+    how: [
+      "The quickest way is from a bid. Open a tender whose cost sheet you like. For this example it prices sliding windows for a small house.",
+      "In the sheet open <b>File</b> and click <span class='man-key'>Save as a template</span>.",
+      "Name it <i>Sliding windows, small job</i>, type <i>Sliding windows</i> in <b>What it prices</b> and pick <b>Small</b>.",
+      "Leave <b>Empty the typed figures of the lines and keep their formulas</b> ticked, and click <span class='man-key'>Save template</span>. You should see <i>Template saved</i>.",
+      "Open <b>Estimation &rsaquo; Configuration &rsaquo; Cost sheet templates</b>. The template is in the list. Open it and check the yellow cells: they are the rates the next bid starts with.",
+      "Now use it. On a new tender open the <b>Costing</b> tab of the sheet, click <span class='man-key'>Use a template</span> and, under Sliding windows, click <b>Small</b>. The sheet is replaced by the template and is ready to fill in."
+    ],
+    fields: [
+      ["Template name", "What you call it. It shows in the list and in the message when a bid uses it.", "required"],
+      ["What it prices", "The kind of work. Templates with the same words here stand together when a bid picks one.", "optional"],
+      ["Size of the job", "Small, Medium, Large, or Any. What each size means is yours to decide: write it in When to use it.", "optional"],
+      ["When to use it", "A short line shown under the button, for example <i>Up to 50 m2</i>.", "optional"],
+      ["Active", "Untick it to stop offering the template without losing it.", "optional"],
+      ["Cost sheet", "The sheet itself, with the same ribbon, formulas and factors as on a tender.", "required"]
+    ],
+    buttons: [
+      ["New", "Starts an empty template. Bring in an Excel file from the Costing tab to fill it."],
+      ["Save", "Keeps the template. Ctrl+S in the sheet does the same."],
+      ["Duplicate", "Makes a copy, to turn a small-job template into a medium one."],
+      ["Discard", "Goes back to the list."],
+      ["Delete", "Removes the template after you confirm. Bids made from it stay."]
+    ],
+    after: "A bid takes a copy. Changing a template changes the next bids only, never the ones already made.",
+    links: [
+      { name: "Tenders", how: "Use a template and Save as a template are in the cost sheet of a bid.", to: "est.list" },
+      { name: "Who sees costs", how: "The same people can open the templates.", to: "est.costs" },
+      { name: "Priced items", how: "Rates with their history, for lines built item by item.", to: "est.items" }
+    ],
+    mistakes: [
+      ["Give the template a name", "The name is empty. Type one and save again."],
+      ["The templates did not load: (reason)", "The connection dropped or your role cannot read them. Reload and try again."],
+      ["A bid still shows the old rate", "It was made before the template changed. Change the rate in that bid's Factors panel."],
+      ["The menu does not show this screen", "Costs are kept to named people in this company and you are not one of them."]
+    ],
+    tips: [
+      "Put rates in yellow factor cells, never inside the formulas of a line. A bid can then change them in one place.",
+      "Write a rate as <b>$K$5</b> or by its name in the formulas. A plain K5 moves when the row is copied, and the line reads an empty cell."
+    ]
+  },
+
   "est.costs": {
     title: "Who sees costs",
     what: "The <b>people who may see what a bid costs you</b> in this company: the cost sheet, the margin, the pricing notes, the costing files and the project cost budget. Until somebody is ticked, everyone whose role opens Estimation or Sales sees them. Once somebody is ticked, only the ticked people do, whatever their role.",
@@ -1205,6 +1254,7 @@ orbitScreenHelp({
     after: "It applies at once, in lists, exports, prints, files and backups. For people who are not ticked, Job Cost, Project P&L and WIP Schedule leave the menu. Purchase orders and supplier bills stay with the roles that work on them.",
     links: [
       { name: "Tenders", how: "Cost and Margin columns show only for the ticked people.", to: "est.list" },
+      { name: "Cost sheet templates", how: "They hold your rates, so they are closed the same way.", to: "est.templates" },
       { name: "Job Cost", how: "Closed to people who are not ticked.", to: "proj.jobcost" }
     ],
     mistakes: [
@@ -1321,7 +1371,7 @@ orbitScreenHelp({
 
   "est.list": {
     title: "Tenders",
-    what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a spreadsheet grid, add your margin, and Orbit shows total cost, total value and margin together. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
+    what: "A <b>tender</b> is a priced bid for a construction job. You build the cost of every item in a <b>cost sheet</b> that works like Excel: a ribbon, a formula bar, factors in yellow cells, several sheets and your own formulas. You can start it from a template or bring in the Excel file you already use, and Orbit reads the total cost, the total value and the margin out of it. Track it from draft to submitted, and when you win, <span class='man-key'>Mark Won</span> creates the project with its contract value, cost budget and schedule of values already filled in. It is also the <b>register of every quotation you send</b>: an offer emailed from your mailbox with its number at the start of the subject (for example <i>AV.3682.26 Tilal views-R2</i>) and a PDF attached becomes a tender on its own, and each send is listed under <b>Revisions sent</b>.",
     when: [
       "A client has invited you to price a job.",
       "You need a cost build-up with a margin, not a simple quotation.",
@@ -1332,31 +1382,41 @@ orbitScreenHelp({
     how: [
       "Open <b>Estimation &rsaquo; Tenders</b> and click <span class='man-key'>New</span>. For this example, a contractor prices a warehouse roof replacement.",
       "Type <i>Warehouse roof, Unit 4</i> as the tender name, pick the <b>Client</b>, set <b>Default margin %</b> to 12 and set <b>Valid until</b>.",
-      "In the grid's first row type <i>R1</i> in Code, <i>Strip existing roof</i> in Description, m2 in Unit, 1,500 in Qty and 6.00 in Unit cost. You should see Cost 9,000.00 and Sell 10,080.00.",
-      "Click <span class='man-key'>+ Row</span> and add <i>Insulated panels, supply and fix</i>: 1,500 m2 at 38.00. Cost shows 57,000.00.",
-      "To break a row down, add a row under it and click the indent arrow in its row number cell. The parent row then totals its children.",
-      "To price a line from your own rates instead, click <span class='man-key'>+ From priced items</span>. Type the code, description, quantity, width and height, then pick each item: its quantity per unit fills in from the size, and its price is copied into the bid. <b>Add line</b> puts the line in the grid with its cost and margin.",
-      "Read the totals under the grid: Total cost 66,000.00, Total value (sell) 73,920.00, Margin 7,920.00 (10.7%).",
-      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
+      "In the first row of the cost sheet type <i>R1</i> in Code, <i>Strip existing roof</i> in Description, m2 in Unit, 1,500 in Qty and 6.00 in Unit cost. You should see Cost 9,000.00 and Sell 10,080.00.",
+      "Type straight into the row under it: <i>R2</i>, <i>Insulated panels, supply and fix</i>, m2, 1,500 and 38.00. The new row takes the formulas of the one above. Cost shows 57,000.00.",
+      "Now a <b>factor</b>. Suppose 5% of the panels are cut to waste. Click an empty cell to the right, such as J1, type 5% and press Enter. Select J1 again, open the <b>Costing</b> tab, click <span class='man-key'>New factor</span>, name it <i>Waste</i> and save. The cell turns yellow and Waste shows in the Factors panel.",
+      "Click the Unit cost of R2 and type <i>=38*(1+Waste)</i>. It becomes 39.90 and Cost 59,850.00. Change Waste to 3% in the panel and every formula that uses it follows. For the rest of this example, type 38 back.",
+      "To break a row down, add rows under it, select them and click <span class='man-key'>Group</span> on the Costing tab. The row above then totals them.",
+      "To price a line from your own rates instead, open <b>Insert</b> and click <span class='man-key'>Priced items</span>. Type the code, description, quantity, width and height, then pick each item: its quantity per unit fills in from the size, and its price is copied into the bid. <b>Add line</b> puts the line in the sheet with its cost and margin.",
+      "Read the totals under the sheet: Total cost 66,000.00, Total value (sell) 73,920.00, Margin 7,920.00 (10.7%).",
+      "Click <span class='man-key'>Save</span>, or press Ctrl+S in the sheet. You should see <i>Saved</i> and a number such as <i>TND/2026/0003</i>. Click <span class='man-key'>Print</span> for the estimate to send.",
       "Once sent, click <span class='man-key'>Mark Submitted</span>, or click a stage in the bar at the top. The stage moves to <b>Submitted</b>.",
       "When the client accepts, click <span class='man-key'>Mark Won</span>. You should see <i>Tender won - project created with cost budget &amp; schedule of values</i> and the new project open.",
+      "Do you price in Excel already? On the Costing tab click <span class='man-key'>Bring in Excel</span> and pick the file. Orbit works out every formula again and tells you whether each result is the one Excel had. Check the columns it read as code, quantity, cost and selling price, check the total, then click <b>Use this file</b>. All the sheets of the file come in with their formulas.",
+      "For the next bid of the same kind, click <span class='man-key'>Use a template</span> on the Costing tab and pick the kind of work and the size of the job. Fill in the yellow cells and the lines.",
       "Offers sent by email need no typing. Say the bidding team emails <i>AV.3682.26 Tilal views-R2</i> with the PDF attached: once the mailbox is read (Mail &rsaquo; Sent), the list shows a tender <i>AV.3682.26</i>, Rev <i>R2</i>, Last sent and the client's address. Open it, type the total from the PDF (for example 127,747.11 USD) in <b>Offered amount</b> on the R2 row and press Tab. You should see <i>Saved</i>, and the list's <b>Offered</b> column shows USD 127,747.11."
     ],
     fields: [
       ["Tender name", "What the bid is for. It becomes the project name when won. Left blank, it saves as <i>Tender</i>.", "optional"],
       ["Number", "Your tender reference. Left blank, Orbit numbers it TND/ then the year and a sequence. It becomes the project code.", "auto"],
       ["Client", "The customer inviting the tender. Only customers appear. Needed before Mark Won.", "optional"],
-      ["Default margin %", "The margin put on new grid rows. It starts at 15. Save after changing it: new rows use the value the tender had when it was opened.", "optional"],
+      ["Default margin %", "The margin put on new rows of a sheet that has a Margin % column. It starts at 15. Save after changing it: new rows use the value the tender had when it was opened.", "optional"],
       ["Tender date", "When you price or submit the bid. It starts as today.", "auto"],
       ["Valid until", "How long the bid price holds. It prints on the estimate.", "optional"],
-      ["Code, Description, Unit (grid)", "The item's code, what it is and its unit.", "optional"],
-      ["Qty and Unit cost (grid)", "How many and what one costs you.", "optional"],
-      ["Cost part columns (grid)", "A new tender has one unit cost column per cost code when the company has six or fewer, such as Glass / unit. Unit cost adds them up, and the project is later compared part by part.", "optional"],
+      ["Code, Description, Unit (cost sheet)", "The item's code, what it is and its unit.", "optional"],
+      ["Qty and Unit cost (cost sheet)", "How many and what one costs you.", "optional"],
+      ["Cost part columns (cost sheet)", "A new tender has one unit cost column per cost code when the company has six or fewer, such as Glass / unit. Unit cost adds them up, and the project is later compared part by part.", "optional"],
       ["Items of a line", "Each item's quantity in one unit of the line, its cost and its sale price as used in this bid. Changing a price here changes this bid only. When the price list has moved, today's price is shown and <b>Use today's prices</b> takes it.", "optional"],
-      ["Cost (grid)", "Qty times Unit cost, as a formula you can change.", "auto"],
-      ["Margin % (grid)", "The row's margin, starting from the default.", "optional"],
-      ["Sell (grid)", "Cost plus the margin, as a formula you can change.", "auto"],
-      ["Formulas (grid)", "Type = to start one. <b>@D</b> means this row's column D, <b>A1</b> any cell; SUM, AVG, MIN, MAX, COUNT, ROUND and ABS work with ranges such as D1:D9.", "optional"],
+      ["Cost (cost sheet)", "Qty times Unit cost, as a formula you can change.", "auto"],
+      ["Margin % (cost sheet)", "The row's margin, starting from the default.", "optional"],
+      ["Sell (cost sheet)", "Cost plus the margin, as a formula you can change.", "auto"],
+      ["Formula bar", "The line over the sheet. It shows the formula of the selected cell with each reference in its own colour, and the same colours frame the cells it reads. Click in it to edit.", "optional"],
+      ["Formulas", "Type = to start one, then type or click the cells it uses. Over a hundred functions work as in Excel: SUM, IF, ROUND, SUMIF, SUMPRODUCT, VLOOKUP and more. <b>$A$1</b> stays put when you copy, F4 switches it. <b>Summary!B4</b> reads another sheet. <b>@D</b> means this row's column D.", "optional"],
+      ["Factors", "Values the whole sheet uses: waste, an exchange rate, shipping, labour per m2, overheads. They have a yellow cell and a place in the Factors panel. Use the name in a formula, such as <i>=F7*Installation</i>. Change it once and every line follows.", "optional"],
+      ["Name box", "Left of the formula bar. It shows the selected cell. Type an address or a factor's name and press Enter to go there.", "optional"],
+      ["Cells picked from a list", "Some template columns, such as System, show an arrow beside the cell. Click it, or type part of the name and press Enter.", "optional"],
+      ["Sheets", "The tabs at the bottom. The one with a green dot is the sheet the bid reads its lines from. Double-click a tab to rename it.", "optional"],
+      ["Dots over the columns", "Green: the bid reads this column as code, quantity, cost or selling price. Orange: it belongs to a cost part. The green bar beside a row number means the row is a line of the bid.", "auto"],
       ["Total cost, Total value (sell), Margin", "The money columns added up over the top-level rows.", "auto"],
       ["Pricing notes and Costing files", "Where the prices came from, and the estimator's own files. Like the costs, only the people allowed to see costs can read them.", "optional"],
       ["Sent to", "The address the offer went to: the first recipient outside your own company. Filled from the email; you can change it.", "auto"],
@@ -1372,7 +1432,7 @@ orbitScreenHelp({
     ],
     buttons: [
       ["New", "Starts a blank tender."],
-      ["Save", "Saves the tender and its grid. Not shown once a won tender has its project, which locks it."],
+      ["Save", "Saves the tender and its cost sheet. Not shown once a won tender has its project, which locks it."],
       ["Discard", "Goes back to the list."],
       ["Print", "Prints the estimate: code, description, quantity, unit, rate and amount, with the total."],
       ["Delete", "On a saved tender. Removes it for good after you confirm."],
@@ -1386,16 +1446,22 @@ orbitScreenHelp({
       ["+ Add a revision sent outside the Inbox", "Adds the next revision number dated today, for an offer sent by WhatsApp, by hand or from a mailbox Orbit does not read. Type its amount on the new row."],
       ["Remove (revision)", "Only on a revision added by hand. Deletes that row."],
       ["Email (revision)", "Opens the email the revision was sent in."],
-      ["+ From priced items", "Builds a new line from your priced items. The list button in a row number cell does the same for an existing line, and a star beside the row number marks a line built this way."],
-      ["+ Row and + Sub-item", "Add a row at the same level as the last row, or one level in under it."],
-      ["Row arrows and &times;", "In a row number cell: move the row out a level, in a level, or delete it."],
-      ["Column buttons", "In a column header: rename it, switch it between text (T), number (#) and money ($), delete it, or add a column with +."]
+      ["File", "Start from a template, save the sheet as a template, bring in an Excel file, or download the sheet as Excel with its formulas."],
+      ["Home tab", "Cut, copy and paste, fonts, fills, borders, alignment, number formats, insert and delete, sum, fill down and find. <b>Factor</b>, <b>Heading</b>, <b>Section</b> and <b>Total</b> are ready-made styles."],
+      ["Insert tab", "A line built from priced items, a row, a column, a sheet, a function, a factor or a note on a cell."],
+      ["Formulas tab", "Functions with what each one needs, the Factors panel, <b>Show formulas</b> in place of results, and <b>Next error</b>."],
+      ["Costing tab", "Priced items on the selected line, Group and Ungroup, new factors, what the bid reads, and the templates."],
+      ["Column is...", "On the Costing tab. Says what a column holds for the bid: code, quantity, cost of one, total selling price, or a cost part."],
+      ["Lines are the selected rows", "On the Costing tab. Select the rows that are priced lines and click it when a sheet has headings, rates or totals around them. <b>Every row is a line</b> undoes it."],
+      ["Full screen", "The corner button of the green bar. Esc brings the form back."],
+      ["Right click", "On a cell, a row number or a column letter: insert, delete, hide, size, group, note, make a factor, or pick a column from a list."]
     ],
-    after: "A tender posts nothing. Mark Won creates a project named after the tender, with the tender number as its code, the client, and the total sell as its contract value. It adds one cost budget line per cost part, or a single <i>Estimate cost</i> line when the bid is not split, and a schedule of values with one line per grid row that has no children, at its sell amount. The tender is then locked.",
+    after: "A tender posts nothing. Mark Won creates a project named after the tender, with the tender number as its code, the client, and the total sell as its contract value. It adds one cost budget line per cost part, or a single <i>Estimate cost</i> line when the bid is not split, and a schedule of values with one line per priced row that has no rows grouped under it, at its sell amount. The tender is then locked.",
     links: [
       { name: "Projects", how: "Mark Won creates the project there, with its budget and schedule of values.", to: "proj.list" },
       { name: "Customers", how: "The client on the tender becomes the project's customer.", to: "cust" },
       { name: "Leads", how: "Create Tender on a lead starts a tender linked back to it.", to: "crm.leads" },
+      { name: "Cost sheet templates", how: "The ready-made sheets a bid can start from.", to: "est.templates" },
       { name: "Priced items", how: "The rates a line can be built from.", to: "est.items" },
       { name: "Estimate vs real cost", how: "Every estimate beside what its project ordered and spent.", to: "est.compare" },
       { name: "Job Cost", how: "The project's cost budget from the tender is compared with actual cost there.", to: "proj.jobcost" },
@@ -1405,11 +1471,16 @@ orbitScreenHelp({
       ["Set a customer on the tender before marking it Won - the project needs a client to bill against.", "The tender has no Client. Pick one, then click Mark Won again."],
       ["Could not create project: (reason)", "The project could not be created, often because your role cannot create projects. The tender stays open."],
       ["Save failed", "Saving an existing tender did not work, often because your role cannot manage Estimation. Reload and try again."],
-      ["Totals show zero", "The Cost or Sell column was deleted or changed from money. Totals only add up money columns set up as cost and sell."],
-      ["A formula shows 0", "It refers to a cell with text, or uses something other than numbers, cell references, + - * / and the listed functions."]
+      ["Totals show zero", "The sheet no longer knows which column is the cost or the selling price. Select the column, open Costing, click Column is... and pick it. On a sheet with headings, also check that the priced rows are marked with Lines are the selected rows."],
+      ["1 priced line has an error and counts as 0", "Shown under the sheet. A formula of that line gives an error such as #REF! or #DIV/0!. Click the message to go to it."],
+      ["#NAME?", "The formula uses a function or a factor that does not exist. Check the spelling in the Factors panel."],
+      ["These do not: (when bringing in Excel)", "The results listed there are not the ones Excel had. Open the file in Excel and check those cells before you use it."]
     ],
     tips: [
-      "Use sub-items for detail: a parent row totals its children, and only the rows with no children go to the schedule of values.",
+      "Group rows for detail: the row above totals them, and only the rows with nothing under them go to the schedule of values.",
+      "Paste works both ways with Excel and Google Sheets.",
+      "Drag the small square at the corner of a cell to copy its formula down, or double-click it to fill to the end.",
+      "Undo (Ctrl+Z) also brings back the sheet you had before a template or an Excel file.",
       "The Margin column on the list is margin on sell, so 12% on cost shows as 10.7%.",
       "Costs and margins can be kept to named people in Estimation, Configuration, Who sees costs. Everyone else sees Priced items: quantities and selling prices."
     ]

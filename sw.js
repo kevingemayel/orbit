@@ -4,8 +4,8 @@
 //      one library) is kept in a cache and served when the network fails.
 // The network wins whenever it is there, so nobody ever runs a stale build.
 // Nothing from Supabase is ever cached: data, auth and files always go live.
-var CACHE = "orbit-shell-v1";
-var SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/config.js", "/manifest.json", "/portal.html", "/approve.html", "/icons/orbit-192.png", "/icons/orbit-512.png"];
+var CACHE = "orbit-shell-v2";
+var SHELL = ["/", "/index.html", "/css/app.css", "/js/app.js", "/js/sheet-engine.js", "/js/sheet-ui.js", "/config.js", "/manifest.json", "/portal.html", "/approve.html", "/icons/orbit-192.png", "/icons/orbit-512.png"];
 var LIB_HOSTS = ["cdn.jsdelivr.net", "js.hcaptcha.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 function key(req) {
