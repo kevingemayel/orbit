@@ -645,7 +645,7 @@ orbitScreenHelp({
       "Create the next customer invoice. It is numbered <i>FRT/2026/00001</i>, because a prefix that has not been used before starts counting at 1."
     ],
     fields: [
-      ["Prefix", "The letters at the start of the number, for example INV or PO. Left blank, Orbit saves the document's standard code, the one shown in the row before you changed it.", "optional"],
+      ["Prefix", "The letters at the start of the number, for example INV or PO. Left blank, Orbit saves the document's standard code, the one shown in the row before you changed it. On the <b>Tender / estimate</b> row it can also be a pattern: <i>{no}</i> is the running number and <i>{yy}</i> or <i>{yyyy}</i> the year. With <i>Q.{no}.{yy}</i> the estimate after Q.1042.26 is Q.1043.26, and in January Q.1044.27: the count does not start again. Year is not used with a pattern.", "optional"],
       ["Digits", "How many digits the running number is padded to, from 1 to 8: 4 gives 0001. A number that needs more digits keeps them all. A blank or 0 is saved as 4, and other figures are brought within 1 to 8.", "optional"],
       ["Year", "Ticked, the number includes the year, as in INV/2026/0001, and counting starts again at 1 each year. Unticked, the number reads INV/0001 and counting carries on across years.", "optional"],
       ["Next looks like", "A preview of the pattern for this year with running number 1. It changes as you type. The real running number continues from the highest one already used.", "auto"]
@@ -653,7 +653,7 @@ orbitScreenHelp({
     buttons: [
       ["Save", "Saves every row at once for this company. The first save also completes the Document numbering step in Getting started."]
     ],
-    after: "When a document is numbered, Orbit takes the prefix, the current year if Year is ticked, and the highest running number already used with that same prefix and year, plus one, padded to your digits. So a new prefix, or a new year, starts at 1, and existing documents keep their numbers. Settings are kept per company. The rows apply as follows: Customer invoice, Customer credit note, Vendor bill and Vendor refund number those documents; Sales order / quotation and Purchase order number orders; Tender / estimate numbers tenders; Submittal, RFI, Transmittal, Snag / punch item, Inspection, Install job, Signature request and Work order number those records. A running number that outgrows its digits keeps all of them, so 9999 is followed by 10000. Journal voucher numbers the journal entries you type by hand, using the year of the entry's date. Entries Orbit posts for you are numbered with their journal's code, and when a row has the same code, such as INV or BILL, its prefix, digits and year apply to those entries too.",
+    after: "When a document is numbered, Orbit takes the prefix, the current year if Year is ticked, and the highest running number already used with that same prefix and year, plus one, padded to your digits. So a new prefix, or a new year, starts at 1, and existing documents keep their numbers. Settings are kept per company. The rows apply as follows: Customer invoice, Customer credit note, Vendor bill and Vendor refund number those documents; Sales order / quotation and Purchase order number orders; Tender / estimate numbers tenders, and counts every one of them, also those the person making the new one may not open; Submittal, RFI, Transmittal, Snag / punch item, Inspection, Install job, Signature request and Work order number those records. A running number that outgrows its digits keeps all of them, so 9999 is followed by 10000. Journal voucher numbers the journal entries you type by hand, using the year of the entry's date. Entries Orbit posts for you are numbered with their journal's code, and when a row has the same code, such as INV or BILL, its prefix, digits and year apply to those entries too.",
     links: [
       { name: "Invoices", how: "Customer invoices and credit notes take their numbers from the Customer invoice and Customer credit note rows.", to: "inv.out" },
       { name: "Bills", how: "Vendor bills and refunds use the Vendor bill and Vendor refund rows.", to: "inv.in" },
@@ -669,6 +669,8 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["Save failed: You don&rsquo;t have permission to do that.", "Changing numbering needs Work in Settings on your role, with this company in scope."],
+      ["The pattern needs {no} once, and {yy} or {yyyy} if you want the year.", "The Tender / estimate prefix has curly brackets Orbit does not know. Write it like Q.{no}.{yy}, or type a plain prefix without brackets."],
+      ["Only the estimate row takes a pattern. Use a plain prefix here.", "Curly brackets only work on the Tender / estimate row. Take them out of the other row."],
       ["An existing document kept its old number after you changed the prefix", "Numbering only applies to documents numbered after you save. Numbers already given never change."],
       ["The new prefix started again at 0001", "This is expected. Counting follows the prefix and the year, so a prefix with no documents yet starts at 1."],
       ["A work order, install job or transmittal kept its old style after you changed its row", "Only documents numbered after you save follow the new row. Numbers already given never change."]
@@ -1988,18 +1990,21 @@ orbitScreenHelp({
       "Click <span class='man-key'>Insert picture</span> and choose a photo of a delivery note. On a new article Orbit saves it first, then uploads the picture and adds a line starting with ![ where your cursor was.",
       "To point readers to another guide, click <span class='man-key'>Link to article</span> and replace <i>Article title</i> with the exact title of a published article, for example <i>[[Controlled drugs register]]</i>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the article as a reader sees it, with a Draft badge and a Contents list built from your headings.",
-      "When it is ready, click <span class='man-key'>Edit</span>, change <b>Status</b> to <i>Published</i> and click <span class='man-key'>Save</span>."
+      "When it is ready, click <span class='man-key'>Edit</span>, change <b>Status</b> to <i>Published</i> and click <span class='man-key'>Save</span>.",
+      "Is the article confidential, such as a price guide? Set <b>Who can see it</b> to <i>Only the people I choose</i>, tick the names, and click <span class='man-key'>Save</span>. Everyone else no longer finds it in the list, in the search or by its link."
     ],
     fields: [
       ["Article title", "The article's name, shown in the list and at the top of the page. Other articles link to it by this exact title.", "required"],
       ["Category", "A group such as Stock, Safety or HR. The list can be grouped by it, and published articles in the same category are listed at the foot of each other's pages.", "optional"],
       ["Status", "Published or Draft. A new article starts as Published. A published article must have some text; a draft can be saved empty. A draft shows a Draft badge and is left out of the same-category list and of article links.", "optional"],
+      ["Who can see it", "Everyone who can open Knowledge, or Only the people I choose. The person who wrote the article always sees it. Nobody else is added on their own, not even a system administrator. Its pictures follow the same rule.", "optional"],
+      ["People / Everyone with a role", "Shown when you limit the article. Tick single people, or a role: whoever holds that role later sees it too.", "optional"],
       ["Writing box", "The article text in simple markup: # heading, ## sub-heading, ### smaller heading, - a list item, 1. a step, &gt; a callout, &gt;! a warning, **bold**, a table with | between cells, --- for a dividing line, [text](https://...) for a web link and [[title]] for another article. The preview on the right shows the result.", "optional"],
       ["Insert a screenshot...", "Only shown when this browser holds screenshots taken with the Me menu. Choosing one places it in the text. The last twenty are offered.", "optional"]
     ],
     buttons: [
       ["New", "Opens a blank article. Only shown if your role can manage Knowledge."],
-      ["Filters", "Shows only Published or only Draft articles."],
+      ["Filters", "Shows only Published or only Draft articles, or only the ones limited to chosen people. The Who sees it column says it for each article."],
       ["Group By", "Groups the list by Category."],
       ["Select / Export", "Downloads the list, or just the ticked articles, as a CSV file."],
       ["Heading, Sub-heading, List, Steps, Callout, Warning, Bold, Table, Link to article", "Each inserts that piece of markup at the cursor. Bold wraps the selected text."],
@@ -2012,7 +2017,7 @@ orbitScreenHelp({
       ["Print (reading view)", "Prints the article on its own, without the menus, the Contents list or the related articles."],
       ["Take a screenshot for Knowledge (Me menu)", "Shown in the other apps if your role can manage Knowledge. It captures the screen you are on, asks for a caption and keeps the picture for Insert a screenshot. It also gives you a line you can copy and paste into any article."]
     ],
-    after: "An article belongs to the company you are in, and everyone in that company who can open Knowledge can read it. Saving updates the date shown in the Updated column. Published articles appear in the same-category list at the foot of other articles and can be linked to with [[title]]. The search at the top of Orbit finds articles by words in the title or the text.",
+    after: "An article belongs to the company you are in, and everyone in that company who can open Knowledge can read it, unless <b>Who can see it</b> limits it to people you chose. Saving updates the date shown in the Updated column. Published articles appear in the same-category list at the foot of other articles and can be linked to with [[title]]. The search at the top of Orbit finds articles by words in the title or the text.",
     links: [
       { name: "Me menu, Take a screenshot for Knowledge", how: "Captures any Orbit screen as a picture ready to insert into an article." },
       { name: "Search at the top of Orbit", how: "Finds an article by a word in its title or its text, from any app." }
@@ -2026,7 +2031,7 @@ orbitScreenHelp({
       ["The Contents list does not appear", "Contents is built only from main headings, the lines that start with a single #. Use Heading rather than Sub-heading for the main sections."]
     ],
     tips: [
-      "Drafts are not hidden: anyone who can open Articles sees them in the list with a Draft badge, and the search at the top of Orbit finds them.",
+      "Drafts are not hidden: anyone who can open Articles sees them in the list with a Draft badge, and the search at the top of Orbit finds them. To keep one to yourself, set Who can see it to Only the people I choose.",
       "The screenshots offered under Insert a screenshot are remembered by this browser only. On another computer, paste the line copied when the screenshot was taken.",
       "Keep one task per article and link related articles with [[title]], so each page stays short enough to follow."
     ]

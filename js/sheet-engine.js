@@ -627,6 +627,103 @@
     return t(r + 1, c) || t(r + 2, c) || t(r, c - 1) || t(r, c - 2) || t(r - 1, c) || t(r - 2, c) || (s.cols[c] && s.cols[c].label) || "";
   }
 
-  var api = { factors: factors, heading: heading, colName: colName, colIndex: colIndex, Err: Err, isErr: isErr, clone: clone, sheets: sheets, setOrder: setOrder, normalize: normalize, pack: pack, styleId: styleId, styleAt: styleAt, tokenize: tokenize, quoteSheet: quoteSheet, refText: refText, shift: shift, check: check, parseNum: parseNum, compute: compute, format: format, general: general, isDateFormat: isDateFormat, moreDecimals: moreDecimals, typed: typed, insertRows: insertRows, deleteRows: deleteRows, insertCols: insertCols, deleteCols: deleteCols, renameSheet: renameSheet, moveCells: moveCells, removeSheet: removeSheet, reroot: reroot, refsOf: refsOf, picks: picks, validName: validName, swapName: swapName, renameName: renameName, nameFrom: nameFrom, functions: Object.keys(FN).sort(), help: HELP };
+  // The same bid without what its price does not use: tabs nothing reads, rate columns no line
+  // fills in, side calculations. It starts from the cells the bid is read from (its lines) and
+  // follows every formula back. A new workbook is returned and wb is left alone; "keep" names tabs
+  // to leave in. The figures of the lines are worked out again, and if one moved nothing is removed.
+  var ADDS = /^(sum|sumproduct)$/i, FARS = /^(indirect|offset|address|column|columns|cell)$/i;
+  function trim(wb, keep) {
+    var none = { wb: wb, sheets: [], cols: 0, cells: 0 }; if (wb.lines && !wb.cols.some(function (c) { return /^(ucost|cost|usell|sell)$/.test(c.key || ""); })) return none; // nothing says what the price is
+    var w = normalize(clone(wb)), S = sheets(w), root = S.indexOf(w), V = compute(w).all, low = S.map(function (s) { return s.name.toLowerCase(); }), names = {}, stay = (keep || []).map(function (x) { return x.toLowerCase(); });
+    Object.keys(w.names).forEach(function (n) { names[n.toLowerCase()] = refsOf("=" + String(w.names[n].ref).replace(/^=/, ""))[0]; });
+    function zero(v) { return v == null || v === "" || v === 0; }
+    function line(i, r) { var l = S[i].lines; return !!l && r >= l.from && r <= l.to; }
+    function toks(raw) { return typeof raw === "string" && raw.charAt(0) === "=" ? tokenize(raw.slice(1)).filter(function (k) { return k.t !== "ws"; }) : []; }
+    // the block of cells a token points at: [sheet, r1, c1, r2, c2]
+    function block(k, i, r) {
+      if (k.t === "name") { k = names[k.v.toLowerCase()]; if (!k || k.t === "name") return null; } else if (k.t === "at") return [i, r, k.c, r, k.c];
+      if (k.t !== "ref" && k.t !== "cols" && k.t !== "rows") return null; if (k.sh != null) { i = low.indexOf(k.sh.toLowerCase()); if (i < 0) return null; }
+      var R = S[i].rows.length - 1, C = S[i].cols.length - 1, r1 = k.t === "cols" ? 0 : k.r, c1 = k.t === "rows" ? 0 : k.c, r2 = k.t === "cols" ? R : k.rng || k.t === "rows" ? k.r2 : r1, c2 = k.t === "rows" ? C : k.rng || k.t === "cols" ? k.c2 : c1;
+      return [i, Math.min(r1, r2), Math.min(c1, c2), Math.min(R, Math.max(r1, r2)), Math.min(C, Math.max(c1, c2))];
+    }
+    // may a token that counts for nothing leave its formula? a term of a sum may, a factor may not
+    function term(tk, j, fn, z) {
+      var a = tk[j - 1], b = tk[j + 1], k = tk[j]; if (k.rng) { if (!ADDS.test(fn || "")) return false; if (/^sum$/i.test(fn)) return true; for (var c = z[2]; c <= z[4]; c++) if (!idle[z[0]] || !idle[z[0]][c]) return true; return false; } // the ranges of a SUMPRODUCT go in pairs
+      if (!(!a || (a.t === "op" && /^[-+(,]$/.test(a.v))) || !(!b || (b.t === "op" && /^[-+),]$/.test(b.v)))) return false; return !(a && a.v === "," && !ADDS.test(fn || "")) && !(b && b.v === "," && !ADDS.test(fn || ""));
+    }
+    function inside(tk) { var st = [], o = []; tk.forEach(function (k, j) { if (k.t === "op" && k.v === "(") st.push(j && tk[j - 1].t === "fn" ? tk[j - 1].v : ""); else if (k.t === "op" && k.v === ")") st.pop(); o.push(st[st.length - 1] || ""); }); return o; }
+    var far = false, idle, need;
+    function walk() {
+      need = S.map(function () { return {}; }); var q = [];
+      function want(i, r, c) { var id = r + "," + c; if (need[i][id] || !S[i].rows[r] || c >= S[i].cols.length) return; need[i][id] = 1; q.push([i, r, c]); }
+      S.forEach(function (s, i) {
+        var own = i === root || stay.indexOf(low[i]) >= 0; if (!own) return;
+        if (!s.lines) { s.rows.forEach(function (row, r) { row.cells.forEach(function (x, c) { if (x !== "") want(i, r, c); }); }); return; }
+        var last = -1; s.cols.forEach(function (c, k) { if (c.key) last = k; });
+        s.cols.forEach(function (col, c) {
+          var text = false, typed = false, sums = false, bad = false, made = false;
+          for (var r = s.lines.from; r <= s.lines.to; r++) { var x = s.rows[r].cells[c], v = V[i][r][c]; if (x === "" || x == null) continue; if (isErr(v)) bad = true; if (x.charAt(0) !== "=") { if (typeof v === "string" && v) text = true; if (!zero(v)) typed = true; } else if ((made = true) && refsOf(x).some(function (k) { return k.t === "ref" && k.sh == null && k.r === r && /^(usell|sell)$/.test((s.cols[k.c] || {}).key || ""); })) sums = true; }
+          if (col.key || (col.part && !idle[i][c]) || (text && (c < last || !made)) || (typed && c < last) || (sums && !bad && c === last + 1)) for (r = s.lines.from; r <= s.lines.to; r++) want(i, r, c); // c === last + 1: the price per m2 beside the total
+        });
+      });
+      while (q.length) {
+        var p = q.pop(), tk = toks(S[p[0]].rows[p[1]].cells[p[2]]); if (!tk.length) continue; var fn = inside(tk);
+        tk.forEach(function (k, j) {
+          if (k.t === "fn" && FARS.test(k.v)) far = true; var b = block(k, p[0], p[1]); if (!b) return; var soft = idle[b[0]] && k.t === "ref" && term(tk, j, fn[j], b);
+          if (k.t === "name") { var d = names[k.v.toLowerCase()]; if (d.sh == null) far = true; }
+          for (var c = b[2]; c <= b[4]; c++) { if (idle[b[0]] && idle[b[0]][c]) { var nil = soft; for (var r = b[1]; r <= b[3] && nil; r++) nil = zero(V[b[0]][r][c]); if (nil) continue; idle[b[0]][c] = false; again = true; } for (r = b[1]; r <= b[3]; r++) want(b[0], r, c); }
+        });
+      }
+    }
+    idle = S.map(function (s, i) { return s.lines ? s.cols.map(function (c, k) { if (c.key) return false; for (var r = s.lines.from; r <= s.lines.to; r++) if (!zero(V[i][r][k])) return false; return true; }) : null; });
+    var again = true; while (again) { again = false; walk(); } if (far) return none;
+    // what stays: a tab with a cell in use, and in a tab with lines the columns in use
+    var alive = S.map(function (s, i) { return i === root || stay.indexOf(low[i]) >= 0 || Object.keys(need[i]).length > 0; }), cols = S.map(function (s, i) {
+      if (!s.lines) return s.cols.map(function () { return true; }); var o = s.cols.map(function (c) { return !!c.key; }); Object.keys(need[i]).forEach(function (id) { o[+id.split(",")[1]] = true; });
+      (s.merges || []).forEach(function (m) { if (m[0] >= s.lines.from && m[2] <= s.lines.to && o[m[1]]) for (var c = m[1]; c <= m[3]; c++) o[c] = true; }); return o;
+    });
+    var out = { sheets: [], cols: 0, cells: 0 }, dead = S.map(function () { return {}; }), more = true;
+    function gone(i, r, c) { return !alive[i] || !cols[i][c] || dead[i][r + "," + c]; }
+    // side figures that read something that goes, or only show an error, go with it
+    while (more) {
+      more = false; S.forEach(function (s, i) {
+        if (!alive[i]) return; s.rows.forEach(function (row, r) { row.cells.forEach(function (x, c) {
+          var id = r + "," + c; if (need[i][id] || !cols[i][c] || dead[i][id] || typeof x !== "string" || x.charAt(0) !== "=") return; var tk = toks(x), fn = inside(tk);
+          if (!isErr(V[i][r][c]) && !tk.some(function (k, j) { var b = block(k, i, r); if (!b) return false; var soft = k.t === "ref" && term(tk, j, fn[j], b); for (var a = b[1]; a <= b[3]; a++) for (var e = b[2]; e <= b[4]; e++) if (gone(b[0], a, e) && !(soft && zero(V[b[0]][a][e]))) return true; return false; })) return;
+          dead[i][id] = 1; out.cells++; more = true;
+        }); });
+      });
+    }
+    S.forEach(function (s, i) {
+      if (!alive[i]) return; s.rows = s.rows.map(function (row, r) {
+        var hit = false, cells = row.cells.map(function (x, c) {
+          if (!cols[i][c]) return x; if (dead[i][r + "," + c]) { hit = true; return ""; } var tk = toks(x); if (!tk.length) return x; var fn = inside(tk), cut = {};
+          tk.forEach(function (k, j) { // a term that is always nothing leaves the sum
+            var b = block(k, i, r); if (!b || k.t !== "ref" || !term(tk, j, fn[j], b)) return; for (var a = b[1]; a <= b[3]; a++) for (var e = b[2]; e <= b[4]; e++) if (!gone(b[0], a, e)) return;
+            var p = j - 1; while (cut[p] === true) p--; var before = tk[p], after = tk[j + 1];
+            if (before && before.t === "op" && /^[-+]$/.test(before.v) && p > 0 && !(tk[p - 1].t === "op" && /^[-+(,*\/^=<>&]/.test(tk[p - 1].v))) { cut[p] = true; cut[j] = true; } else if (!k.rng && after && after.v === "+" && !(before && /^[-+]$/.test(before.v))) { cut[j] = true; cut[j + 1] = true; } else cut[j] = "0";
+          });
+          return Object.keys(cut).length ? "=" + tk.map(function (k, j) { return cut[j] === true ? "" : cut[j] || k.x; }).join("") : x;
+        });
+        if (hit && s.lines && r > s.lines.to && !cells.some(function (x, c) { return cols[i][c] && x !== "" && (x.charAt(0) === "=" || !isNaN(parseNum(x))); })) cells = cells.map(function () { return ""; }); // a caption with no figure left
+        return Object.assign({}, row, { cells: cells });
+      });
+    });
+    S.forEach(function (s, i) { if (!alive[i]) { out.sheets.push(s.name); s.rows = []; } });
+    S.forEach(function (s, i) { if (!alive[i]) removeSheet(w, s); });
+    S.forEach(function (s, i) {
+      if (!alive[i]) return; var c = s.cols.length - 1; while (c >= 0) { if (cols[i][c]) { c--; continue; } var e = c; while (c >= 0 && !cols[i][c]) c--; deleteCols(w, s, c + 1, e - c); out.cols += e - c; }
+      if (s.lines) for (var r = s.rows.length - 1; r > 0; r--) { var bare = function (x) { return s.rows[x].cells.every(function (y) { return y === ""; }) && !(s.merges || []).some(function (m) { return m[0] <= x && m[2] >= x; }); }; if (!line(i, r) && !line(i, r - 1) && bare(r) && bare(r - 1)) deleteRows(w, s, r, 1); }
+    });
+    var used = {}; S.forEach(function (s, i) { if (alive[i]) s.rows.forEach(function (row) { row.cells.forEach(function (x) { toks(x).forEach(function (k) { if (k.t === "name") used[k.v.toLowerCase()] = 1; }); }); s.cols.forEach(function (c) { if (c.pick) used[c.pick.toLowerCase()] = 1; }); }); });
+    Object.keys(w.names).forEach(function (n) { if (/#REF!/.test(w.names[n].ref) || !used[n.toLowerCase()]) delete w.names[n]; });
+    if (!out.sheets.length && !out.cols && !out.cells) return none;
+    // the proof: every figure of every line, before and after
+    var A = compute(w).all[sheets(w).indexOf(w)], B = V[root], from = S[root].lines ? S[root].lines.from : 0, to = S[root].lines ? S[root].lines.to : S[root].rows.length - 1, f0 = wb.lines ? wb.lines.from : 0, map = []; cols[root].forEach(function (y, c) { if (y) map.push(c); });
+    for (var r = from; r <= to; r++) for (var c = 0; c < map.length; c++) { var x = A[r][c], y = B[r - from + f0][map[c]], z = need[root][(r - from + f0) + "," + map[c]]; if (z && !(x === y || (isErr(x) && isErr(y)) || (zero(x) && zero(y)) || (typeof x === "number" && typeof y === "number" && Math.abs(x - y) <= 1e-7 * Math.max(1, Math.abs(y))))) return Object.assign(none, { moved: colName(map[c]) + (r - from + f0 + 1) }); }
+    out.wb = w; return out;
+  }
+
+  var api = { trim: trim, factors: factors, heading: heading, colName: colName, colIndex: colIndex, Err: Err, isErr: isErr, clone: clone, sheets: sheets, setOrder: setOrder, normalize: normalize, pack: pack, styleId: styleId, styleAt: styleAt, tokenize: tokenize, quoteSheet: quoteSheet, refText: refText, shift: shift, check: check, parseNum: parseNum, compute: compute, format: format, general: general, isDateFormat: isDateFormat, moreDecimals: moreDecimals, typed: typed, insertRows: insertRows, deleteRows: deleteRows, insertCols: insertCols, deleteCols: deleteCols, renameSheet: renameSheet, moveCells: moveCells, removeSheet: removeSheet, reroot: reroot, refsOf: refsOf, picks: picks, validName: validName, swapName: swapName, renameName: renameName, nameFrom: nameFrom, functions: Object.keys(FN).sort(), help: HELP };
   return api;
 });

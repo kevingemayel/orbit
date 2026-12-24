@@ -3031,6 +3031,7 @@ html,body{overflow-x:hidden}
 .kb-related{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .kb-related a{color:var(--accent);cursor:pointer;font-size:14px}
 /* the editor: write on the left, read on the right */
+.kb-acc{max-width:760px}.kb-acc fieldset,.tr-f{border:0;margin:10px 0 0;padding:0}.kb-acc legend,.tr-f legend{font-weight:600;padding:0;margin-bottom:6px}.kb-acc summary{cursor:pointer;margin-top:10px;font-weight:600}.kb-ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px;margin-top:6px}.kb-tick{display:flex;gap:8px;align-items:center;min-height:28px;cursor:pointer}.kb-tick input{width:auto;flex:none}.tr-f{max-height:300px;overflow:auto}.tr-f .kb-ticks{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.form .kb-tick{font-weight:400;margin:0}
 .kb-edbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px}
 .kb-edhint{font-size:12px;color:var(--ink3);flex-basis:100%}
 .kb-ed{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:60vh}
