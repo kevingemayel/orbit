@@ -24,10 +24,10 @@
 // Always returns JSON with status 200 (Cloudflare replaces 5xx with HTML).
 const SUPA = "https://hlkwzbkgkwywomuvilwe.supabase.co";
 const ANON = "sb_publishable_lp-wGR9RM2Ws-BvA-Z5XpQ_F_YZk1SW";
-const VERSION = "mail-sync-v4";
+const VERSION = "mail-sync-v5";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const PAGES_PER_SOURCE = 2;      // 2 x 50 messages per folder per run
-const ATTACH_LOOKUPS = 20;       // attachment lists fetched per run (subrequest budget)
+const LISTS_PER_RUN = 100;      // files-only run: emails whose file list is fetched (20 per subrequest)
 const FILES_PER_RUN = 10;        // files-only run: attachment files stored (3 subrequests each)
 const BUDGET = 44;               // Cloudflare free plan allows 50 subrequests per run; keep a margin
 const SELECT = "internetMessageId,conversationId,subject,from,sender,toRecipients,ccRecipients,sentDateTime,receivedDateTime,bodyPreview,body,hasAttachments,webLink";
@@ -69,7 +69,10 @@ export async function onRequestPost(context) {
       }
       return userTokens[mb];
     };
-    if (mode === "files") return json({ ok: true, version: VERSION, mode, files: await copyFiles(), subrequests: SUBREQ });
+    if (mode === "files") {
+      const lists = await listFiles();
+      return json({ ok: true, version: VERSION, mode, lists, files: await copyFiles(), subrequests: SUBREQ });
+    }
 
     // Folders (290): once a day per connected mailbox, register every folder.
     const folders = [];
@@ -98,7 +101,6 @@ export async function onRequestPost(context) {
       if (folders.some(f => f.folders)) sources = await rpc("email_sources_for_sync", { p_secret: secret });
     } catch (e) { folders.push({ error: String((e && e.message) || e) }); }
 
-    let attachBudget = ATTACH_LOOKUPS;
     const report = [];
     for (const s of sources) {
       if (SUBREQ > BUDGET - 4) { report.push({ left_for_next_run: sources.length - report.length }); break; }
@@ -122,13 +124,14 @@ export async function onRequestPost(context) {
             if (m["@removed"] || !m.internetMessageId) continue;
             const row = Object.assign({}, m, { body_text: clip((m.body && m.body.content) || "", 60000) });
             delete row.body;
-            if (m.hasAttachments && attachBudget > 0 && SUBREQ < BUDGET - 3) {
-              attachBudget--;
-              const ar = await tfetch(GRAPH + "/users/" + encodeURIComponent(s.mailbox) + "/messages/" + m.id + "/attachments?$select=id,name,contentType,size,isInline", { headers: { Authorization: "Bearer " + token } }, 15000);
-              const aj = await ar.json().catch(() => ({}));
-              if (ar.ok) row.attachments = aj.value || [];
-            }
             rows.push(row);
+          }
+          // file lists, 20 emails per request; one that is missed is asked again by the files job (315)
+          const withFiles = rows.filter(m => m.hasAttachments);
+          for (let i = 0; i < withFiles.length && SUBREQ < BUDGET - 3; i += 20) {
+            const part = withFiles.slice(i, i + 20);
+            const lists = await fileLists(token, part.map(m => ({ mailbox: s.mailbox, message: m.id })));
+            part.forEach((m, k) => { if (lists[k].files) m.attachments = lists[k].files; });
           }
           const next = j["@odata.nextLink"] || j["@odata.deltaLink"] || "";
           const res = await rpc("email_ingest", { p_secret: secret, p_source: s.id, p_rows: rows, p_delta_link: next, p_error: "" });
@@ -142,6 +145,36 @@ export async function onRequestPost(context) {
     }
     return json({ ok: true, version: VERSION, mode, folders, report, subrequests: SUBREQ });
 
+    async function tokenFor(mailbox) {
+      const src = sources.find(x => String(x.mailbox).toLowerCase() === mailbox);
+      if (src && src.refresh_token) return userToken(mailbox, src.refresh_token);
+      if (!appToken) appToken = await graphToken(env);
+      return appToken;
+    }
+
+    // File lists (315): emails saved without the list of their files.
+    async function listFiles() {
+      const out = { listed: 0, files: 0, failed: 0 };
+      try {
+        const miss = await rpc("email_files_missing", { p_secret: secret, p_limit: LISTS_PER_RUN });
+        const byBox = {};
+        for (const m of (Array.isArray(miss) ? miss : [])) (byBox[m.mailbox] = byBox[m.mailbox] || []).push(m);
+        for (const mb of Object.keys(byBox)) {
+          const token = await tokenFor(mb);
+          for (let i = 0; i < byBox[mb].length && SUBREQ < BUDGET - 3; i += 20) {
+            const part = byBox[mb].slice(i, i + 20);
+            const lists = await fileLists(token, part);
+            const rows = [];
+            // a busy mailbox (wait) is not a failure: the email is asked again next run
+            part.forEach((m, k) => { if (lists[k].files) rows.push({ id: m.id, files: lists[k].files }); else if (!lists[k].wait) rows.push({ id: m.id, failed: true }); });
+            const r = rows.length ? await rpc("email_files_listed", { p_secret: secret, p_rows: rows }) : null;
+            if (r) { out.listed += r.listed; out.files += r.files; out.failed += r.failed; }
+          }
+        }
+      } catch (e) { out.error = String((e && e.message) || e); }
+      return out;
+    }
+
     // Files (289): fetch a few attachments per run and keep them in Orbit's storage.
     // The upload URL comes from the Supabase function email-attachment-url, which
     // checks the same secret; the bytes go straight from Microsoft to Storage.
@@ -153,10 +186,7 @@ export async function onRequestPost(context) {
           if (SUBREQ > BUDGET - 4) break;   // stop before the cap so no file fails half way
           let err = "", path = "", size = 0;
           try {
-            const src = sources.find(x => String(x.mailbox).toLowerCase() === a.mailbox);
-            let token = null;
-            if (src && src.refresh_token) token = await userToken(a.mailbox, src.refresh_token);
-            if (!token) { if (!appToken) appToken = await graphToken(env); token = appToken; }
+            const token = await tokenFor(a.mailbox);
             const g = await tfetch(GRAPH + "/users/" + encodeURIComponent(a.mailbox) + "/messages/" + encodeURIComponent(a.message) + "/attachments/" + encodeURIComponent(a.att) + "/$value", { headers: { Authorization: "Bearer " + token } }, 30000);
             if (!g.ok) throw new Error("Graph " + g.status);
             const buf = await g.arrayBuffer(); size = buf.byteLength;
@@ -210,6 +240,24 @@ async function graphGet(url, token) {
   const r = await tfetch(url, { headers: { Authorization: "Bearer " + token } }, 20000);
   if (!r.ok) return null;
   return r.json().catch(() => null);
+}
+// The file lists of up to 20 emails in one request. Outlook reads four emails of
+// a mailbox at a time, so the requests wait for each other in four lanes.
+// Returns, in the same order, { files } or { wait: true } (busy, or a lane
+// stopped before it) or {} (the email is gone).
+async function fileLists(token, items) {
+  const requests = items.map((m, i) => Object.assign({ id: String(i), method: "GET",
+    url: "/users/" + encodeURIComponent(m.mailbox) + "/messages/" + encodeURIComponent(m.message) + "/attachments?$select=id,name,contentType,size,isInline" },
+    i > 3 ? { dependsOn: [String(i - 4)] } : {}));
+  const r = await tfetch(GRAPH + "/$batch", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ requests }) }, 25000);
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  const by = {};
+  ((j && j.responses) || []).forEach(x => { by[x.id] = x; });
+  return items.map((m, i) => {
+    const x = by[String(i)];
+    if (x && x.status === 200 && x.body && Array.isArray(x.body.value)) return { files: x.body.value.map(a => ({ id: a.id, name: a.name, contentType: a.contentType, size: a.size, isInline: a.isInline })) };
+    return x && (x.status === 404 || x.status === 400) ? {} : { wait: true };
+  });
 }
 function clip(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n) : s; }
 function json(o) { return new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } }); }
