@@ -130,9 +130,10 @@
     var h = out.cols, H = best.hit;
     function fits(a, q, b) { var n = 0; if (a != null && q != null && b != null) for (var r = best.r + 1; r < vals.length; r++) if (num(r, b) && Math.abs(num(r, a) * num(r, q) - num(r, b)) < 0.01) n++; return n; }
     [["ucost", "cost"], ["usell", "sell"]].forEach(function (p) { var top = 0; (H[p[0]] || []).forEach(function (a) { (H[p[1]] || []).forEach(function (b) { (H.qty || []).forEach(function (q) { var n = fits(a, q, b); if (n && n >= top) { top = n; h[p[0]] = a; h[p[1]] = b; h.qty = q; } }); }); }); });
+    // a total under a single line adds that one cell; a line that comes to nothing is still a line
     var from = -1, to = -1, blank = 0; for (var r = best.r + 1; r < vals.length && blank < 6; r++) {
-      var on = num(r, h.sell) || num(r, h.cost), sums = on && s.rows[r].cells.some(function (x, c) { return (c === h.sell || c === h.cost) && O.refsOf(x).some(function (k) { return k.rng && (k.r2 | 0) !== k.r; }); });
-      if (!on) { if (from >= 0) blank++; continue; } if (sums) { if (from >= 0) break; continue; } blank = 0; if (from < 0) from = r; to = r;
+      var on = num(r, h.sell) || num(r, h.cost), sums = on && s.rows[r].cells.some(function (x, c) { return (c === h.sell || c === h.cost) && O.refsOf(x).some(function (k) { return k.rng && ((k.r2 | 0) !== k.r || (k.c === c && k.c2 === c && k.r < r)); }); });
+      if (!on) { if (from >= 0 && !(s.rows[r].cells[h.sell] || s.rows[r].cells[h.cost])) blank++; continue; } if (sums) { if (from >= 0) break; continue; } blank = 0; if (from < 0) from = r; to = r;
     }
     if (from < 0) { from = to = best.r + 1; } out.lines = { from: from, to: Math.min(to, s.rows.length - 1) }; return out;
   }

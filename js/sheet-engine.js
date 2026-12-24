@@ -713,7 +713,8 @@
     S.forEach(function (s, i) { if (!alive[i]) removeSheet(w, s); });
     S.forEach(function (s, i) {
       if (!alive[i]) return; var c = s.cols.length - 1; while (c >= 0) { if (cols[i][c]) { c--; continue; } var e = c; while (c >= 0 && !cols[i][c]) c--; deleteCols(w, s, c + 1, e - c); out.cols += e - c; }
-      if (s.lines) for (var r = s.rows.length - 1; r > 0; r--) { var bare = function (x) { return s.rows[x].cells.every(function (y) { return y === ""; }) && !(s.merges || []).some(function (m) { return m[0] <= x && m[2] >= x; }); }; if (!line(i, r) && !line(i, r - 1) && bare(r) && bare(r - 1)) deleteRows(w, s, r, 1); }
+      var read = {}; Object.keys(need[i]).forEach(function (id) { read[id.split(",")[0]] = 1; }); // an empty cell a line reads by mistake still has to be there
+      if (s.lines) for (var r = s.rows.length - 1; r > 0; r--) { var bare = function (x) { return s.rows[x].cells.every(function (y) { return y === ""; }) && !(s.merges || []).some(function (m) { return m[0] <= x && m[2] >= x; }); }; if (!read[r] && !line(i, r) && !line(i, r - 1) && bare(r) && bare(r - 1)) deleteRows(w, s, r, 1); }
     });
     var used = {}; S.forEach(function (s, i) { if (alive[i]) s.rows.forEach(function (row) { row.cells.forEach(function (x) { toks(x).forEach(function (k) { if (k.t === "name") used[k.v.toLowerCase()] = 1; }); }); s.cols.forEach(function (c) { if (c.pick) used[c.pick.toLowerCase()] = 1; }); }); });
     Object.keys(w.names).forEach(function (n) { if (/#REF!/.test(w.names[n].ref) || !used[n.toLowerCase()]) delete w.names[n]; });

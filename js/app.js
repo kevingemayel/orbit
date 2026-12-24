@@ -38361,6 +38361,17 @@
     m.querySelector("#op-all").focus();
   }
   function pricedMarkup(cost, sale) { cost = Number(cost) || 0; sale = Number(sale) || 0; return cost > 0 && sale > 0 ? Math.round((sale / cost - 1) * 1000) / 10 : null; }
+  // [priced-size:start]
+  // The rate for a piece of this area. An item may cost more per m2 when it is small and less when
+  // it is large (migration 314); the sale price keeps the markup of the normal price.
+  function pricedAt(r, area) {
+    var cost = Number(r.cost_rate) || 0, sale = Number(r.sale_rate) || 0, size = "", c = null;
+    if (area > 0 && r.small_cost != null && area < Number(r.small_under)) { size = "small"; c = Number(r.small_cost); }
+    else if (area > 0 && r.large_cost != null && area >= Number(r.large_from)) { size = "large"; c = Number(r.large_cost); }
+    if (size) { sale = Math.round((cost > 0 ? sale * c / cost : sale) * 1e4) / 1e4; cost = c; }
+    return { cost: cost, sale: sale, size: size };
+  }
+  // [priced-size:end]
   function pricedCheckBadge(r) { return r && r.to_check ? '<span class="badge partial" title="Confirm this price before you rely on it">To check</span>' : ""; }
   function cfgPricedItems() {
     var closed = costsClosed();
@@ -38386,6 +38397,8 @@
         { label: "Measured by", get: function (p) { return esc((p.custom || {}).measured_by || ""); } }
       ].concat(closed ? [] : [
         { label: "Cost", num: true, get: rate("cost_rate") },
+        { label: "Cost, small", num: true, get: function (p) { return p._rate && p._rate.small_cost != null ? '<span title="Under ' + Number(p._rate.small_under) + ' m2">' + money(p._rate.small_cost) + '</span>' : ""; } },
+        { label: "Cost, large", num: true, get: function (p) { return p._rate && p._rate.large_cost != null ? '<span title="From ' + Number(p._rate.large_from) + ' m2">' + money(p._rate.large_cost) + '</span>' : ""; } },
         { label: "Sale price", num: true, get: function (p) { return p._rate ? '<b>' + money(p._rate.sale_rate) + '</b>' : ""; } },
         { label: "Markup", num: true, get: function (p) { var m = p._rate && pricedMarkup(p._rate.cost_rate, p._rate.sale_rate); return m == null ? "" : m + "%"; } },
         { label: "Lowest cost", num: true, get: rate("low") },
@@ -38436,6 +38449,10 @@
     function pick(fid, val, opts, ph) { return '<input id="' + fid + '" list="' + fid + '-dl" autocomplete="off" value="' + esc(val || "") + '" placeholder="' + esc(ph) + '"' + dis + '><datalist id="' + fid + '-dl">' + opts.map(function (o) { return '<option value="' + esc(o) + '"></option>'; }).join("") + '</datalist>'; }
     var dis = ro ? " disabled" : "";
     function n4(v) { return v == null || v === "" ? "" : String(Math.round(Number(v) * 1e4) / 1e4); }
+    function sized(r) { return r.small_cost != null || r.large_cost != null; }
+    function sizeRow(k, word, lim, cost) {
+      return '<span class="pi-size">' + word + ' <input id="pi-' + k + '-m2" type="number" min="0" step="any" value="' + n4(lim) + '" aria-label="' + (k === "small" ? "A piece is small under this many m2" : "A piece is large from this many m2") + '"' + dis + '> m2: cost <input id="pi-' + k + '-cost" type="number" min="0" step="any" value="' + n4(cost) + '" aria-label="Cost of a ' + k + ' piece (' + esc(cc) + ')"' + dis + '></span>';
+    }
     var units = uniq(function (x) { return x.uom; }).concat((res[3].data || []).map(function (u) { return u.name; })).filter(function (v, i, a) { return a.indexOf(v) === i; });
     form.innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + (ro ? "" : '<button class="pri" id="pi-save">Save</button>') + '<button id="pi-discard">' + (ro ? "Back" : "Discard") + '</button></div></div>' +
       '<div class="o-sheet"><div class="o-title"><input id="pi-name" aria-label="Item name" value="' + esc(p.name || "") + '" placeholder="Item name"' + dis + '></div><div class="o-groups"><div>' +
@@ -38452,6 +38469,8 @@
         fld("Cost (" + esc(cc) + ")", '<input id="pi-cost" type="number" min="0" step="any" value="' + n4(cur.cost_rate) + '"' + dis + '>', "What one unit costs you, before tax.") +
         fld("Markup %", '<input id="pi-mk" type="number" step="any" value="' + (pricedMarkup(cur.cost_rate, cur.sale_rate) == null ? "" : pricedMarkup(cur.cost_rate, cur.sale_rate)) + '"' + dis + '>', "Added on the cost. Change it and the sale price follows.") +
         fld("Sale price (" + esc(cc) + ")", '<input id="pi-sale" type="number" min="0" step="any" value="' + n4(cur.sale_rate) + '"' + dis + '>', "What you charge for one unit, before tax.") +
+        fld("Small piece", sizeRow("small", "Under", cur.small_under, cur.small_cost), "A small piece costs more per m2. Leave empty when size makes no difference.") +
+        fld("Large piece", sizeRow("large", "From", cur.large_from, cur.large_cost), "The markup above applies to both.") +
         '</div><div>' +
         fld("Lowest cost", '<input id="pi-low" type="number" min="0" step="any" value="' + n4(cur.low) + '"' + dis + '>', "The lowest cost seen in your bids.") +
         fld("Highest cost", '<input id="pi-high" type="number" min="0" step="any" value="' + n4(cur.high) + '"' + dis + '>', "The highest cost seen in your bids.") +
@@ -38459,9 +38478,9 @@
         fld("Note", '<input id="pi-note" value="' + esc(cur.note || "") + '" placeholder="Where the price came from"' + dis + '>') +
         '</div></div></div></div>' +
         '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Price history</div></div><div class="o-nb-pg">' +
-        (rates.length ? '<table class="o-lines"><thead><tr><th>From</th><th class="num">Cost</th><th class="num">Sale price</th><th class="num">Markup</th><th>Note</th></tr></thead><tbody>' + rates.map(function (r) {
+        (rates.length ? '<table class="o-lines"><thead><tr><th>From</th><th class="num">Cost</th>' + (rates.some(sized) ? '<th class="num">Small</th><th class="num">Large</th>' : "") + '<th class="num">Sale price</th><th class="num">Markup</th><th>Note</th></tr></thead><tbody>' + rates.map(function (r) {
           var m = pricedMarkup(r.cost_rate, r.sale_rate);
-          return '<tr><td>' + esc(r.valid_from) + '</td><td class="num">' + money(r.cost_rate) + '</td><td class="num">' + money(r.sale_rate) + '</td><td class="num">' + (m == null ? "" : m + "%") + '</td><td>' + esc(r.note || "") + '</td></tr>';
+          return '<tr><td>' + esc(r.valid_from) + '</td><td class="num">' + money(r.cost_rate) + '</td>' + (rates.some(sized) ? '<td class="num">' + (r.small_cost == null ? "" : money(r.small_cost)) + '</td><td class="num">' + (r.large_cost == null ? "" : money(r.large_cost)) + '</td>' : "") + '<td class="num">' + money(r.sale_rate) + '</td><td class="num">' + (m == null ? "" : m + "%") + '</td><td>' + esc(r.note || "") + '</td></tr>';
         }).join("") + '</tbody></table>' : '<div class="muted">No price yet.</div>') + '</div></div>' +
         (isNew ? "" : '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Used in bids</div></div><div class="o-nb-pg">' +
         (used.length ? '<table class="o-lines"><thead><tr><th>Date</th><th>Bid</th><th class="num">Lines</th><th class="num">Cost used</th><th class="num">Sale price used</th></tr></thead><tbody>' + used.map(function (u) {
@@ -38482,6 +38501,10 @@
       if (!name) { toast("Name is required"); return; }
       if (!gv("pi-uom")) { toast("Say what one price covers: pick a unit"); return; }
       if (cost < 0 || sale < 0) { toast("A price cannot be negative"); return; }
+      var sz = { small_under: val("pi-small-m2"), small_cost: val("pi-small-cost"), large_from: val("pi-large-m2"), large_cost: val("pi-large-cost") };
+      var half = [["small", sz.small_under, sz.small_cost], ["large", sz.large_from, sz.large_cost]].filter(function (x) { return (x[1] == null) !== (x[2] == null) || (x[1] != null && (x[1] <= 0 || x[2] < 0)); })[0];
+      if (half) { toast("Give both the m2 and the cost of a " + half[0] + " piece, or leave both empty"); el("pi-" + half[0] + (half[1] > 0 ? "-cost" : "-m2")).focus(); return; }
+      if (sz.small_under != null && sz.large_from != null && sz.large_from < sz.small_under) { toast("A large piece cannot start below the limit of a small one"); el("pi-large-m2").focus(); return; }
       if (code && others.some(function (x) { return x.id !== id && (x.default_code || "").toLowerCase() === code.toLowerCase(); })) { toast("Another priced item already has this code"); return; }
       var btn = this, pid = isNew ? null : id; btn.disabled = true;
       try {
@@ -38492,10 +38515,11 @@
           : await sb.from("products").update(row).eq("id", id).select("id").single();
         if (pr.error) throw pr.error;
         pid = pr.data.id;
-        var moved = !cur.id || r4(cost) !== r4(cur.cost_rate) || r4(sale) !== r4(cur.sale_rate);
+        var moved = !cur.id || r4(cost) !== r4(cur.cost_rate) || r4(sale) !== r4(cur.sale_rate) || ["small_cost", "large_cost"].some(function (k) { return cur[k] != null && (sz[k] == null || r4(sz[k]) !== r4(Number(cur[k]))); });
         var rt = { product_id: pid, company_id: co, cost_rate: r4(cost), sale_rate: r4(sale), low: val("pi-low"), high: val("pi-high"), to_check: el("pi-check").checked, note: gv("pi-note") || null,
           bids: cur.bids == null ? null : cur.bids, last_used: cur.last_used || null, updated_at: new Date().toISOString() };
         // a new price starts today and the old one stays in the history; anything else corrects the current row
+        Object.assign(rt, sz);
         rt.valid_from = moved ? today() : cur.valid_from;
         var rr = await sb.from("priced_item_rates").upsert(rt, { onConflict: "product_id,valid_from" });
         if (rr.error) throw rr.error;
@@ -38752,7 +38776,11 @@
     function q(x) { return m.querySelector(x); }
     function v(x) { return parseFloat(q(x).value) || 0; }
     function autoQty() { items.forEach(function (it) { if (!it.typed) { var p = byId[it.p] || {}; it.q = n4(pricedQty((p.custom || {}).measured_by, p.uom, q("#bi-unit").value, v("#bi-wd"), v("#bi-ht"))); } }); }
-    function stale(it) { var rt = rates[it.p]; return rt && (Math.abs(Number(rt.cost_rate) - it.cost) > 0.00005 || Math.abs(Number(rt.sale_rate) - it.sale) > 0.00005); }
+    // today's rate for the size of this line
+    function now(it) { return pricedAt(rates[it.p] || {}, v("#bi-wd") * v("#bi-ht")); }
+    // a price nobody typed over follows the size
+    function autoPrice() { items.forEach(function (it) { if (it.auto) { var t = now(it); it.cost = t.cost; it.sale = t.sale; } }); }
+    function stale(it) { var t = now(it); return rates[it.p] && (Math.abs(t.cost - it.cost) > 0.00005 || Math.abs(t.sale - it.sale) > 0.00005); }
     function totals() {
       var c = 0, sl = 0, by = {}, n = v("#bi-qty");
       items.forEach(function (it) { c += it.q * it.cost; sl += it.q * it.sale; var k = costCodeName(codeBy[it.c]) || "No cost part"; by[k] = (by[k] || 0) + it.q * it.cost; });
@@ -38764,25 +38792,25 @@
     }
     function paint() {
       q("#bi-list").innerHTML = items.length ? '<div class="o-rt-wrap"><table class="o-lines bi-t"><thead><tr><th>Item</th><th>Cost part</th><th class="num">Quantity per unit</th><th class="num">Cost</th><th class="num">Sale price</th><th class="num">Cost per unit</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>' + items.map(function (it, i) {
-        var p = byId[it.p] || {}, nm = p.name || it.n || "Item", rt = rates[it.p];
+        var p = byId[it.p] || {}, nm = p.name || it.n || "Item", rt = rates[it.p], t = now(it);
         function inp(f, lbl) { return '<input data-f="' + f + '" data-i="' + i + '" type="number" min="0" step="any" value="' + it[f] + '" aria-label="' + esc(lbl + " of " + nm) + '">'; }
-        return '<tr><td>' + esc(nm) + (p.uom ? ' <span class="muted">per ' + esc(p.uom) + '</span>' : "") + (rt && rt.to_check ? " " + pricedCheckBadge(rt) : "") + (rt ? '<div class="muted" data-st="' + i + '" hidden>Today: ' + money(rt.cost_rate) + ' cost, ' + money(rt.sale_rate) + ' sale</div>' : "") + '</td><td>' + (esc(costCodeName(codeBy[it.c])) || '<span class="muted">None</span>') + '</td><td class="num">' + inp("q", "Quantity") + '</td><td class="num">' + inp("cost", "Cost") + '</td><td class="num">' + inp("sale", "Sale price") + '</td><td class="num" data-amt="' + i + '"></td><td><button class="bi-x" data-x="' + i + '" aria-label="Remove ' + esc(nm) + '">&times;</button></td></tr>';
+        return '<tr><td>' + esc(nm) + (p.uom ? ' <span class="muted">per ' + esc(p.uom) + '</span>' : "") + (rt && rt.to_check ? " " + pricedCheckBadge(rt) : "") + (rt ? '<div class="muted" data-st="' + i + '" hidden>Today: ' + money(t.cost) + ' cost, ' + money(t.sale) + ' sale</div>' + (t.size ? '<div class="muted">Price of a ' + t.size + ' piece: ' + (t.size === "small" ? "under " + Number(rt.small_under) + " m2" : Number(rt.large_from) + " m2 or more") + '</div>' : "") : "") + '</td><td>' + (esc(costCodeName(codeBy[it.c])) || '<span class="muted">None</span>') + '</td><td class="num">' + inp("q", "Quantity") + '</td><td class="num">' + inp("cost", "Cost") + '</td><td class="num">' + inp("sale", "Sale price") + '</td><td class="num" data-amt="' + i + '"></td><td><button class="bi-x" data-x="' + i + '" aria-label="Remove ' + esc(nm) + '">&times;</button></td></tr>';
       }).join("") + '</tbody></table></div>' + '<button class="btn u-mt8" id="bi-today" hidden>Use today\'s prices</button>'
         : '<div class="muted">' + (had ? "This line has a cost typed in the sheet. Items you add here replace it." : "Pick the items that make up one unit of this line. Their prices are copied into this bid and stay as they are when the price list changes.") + '</div>';
       totals();
     }
     m.addEventListener("input", function (e) {
       var t = e.target;
-      if (t.dataset.f) { var it = items[+t.dataset.i]; it[t.dataset.f] = Math.max(0, parseFloat(t.value) || 0); if (t.dataset.f === "q") it.typed = true; totals(); return; }
-      if (t.id === "bi-wd" || t.id === "bi-ht" || t.id === "bi-unit") { autoQty(); paint(); } else if (t.id === "bi-qty") totals();
+      if (t.dataset.f) { var it = items[+t.dataset.i]; it[t.dataset.f] = Math.max(0, parseFloat(t.value) || 0); if (t.dataset.f === "q") it.typed = true; else it.auto = false; totals(); return; }
+      if (t.id === "bi-wd" || t.id === "bi-ht" || t.id === "bi-unit") { autoQty(); autoPrice(); paint(); } else if (t.id === "bi-qty") totals();
     });
     m.addEventListener("click", function (e) {
       var x = e.target.closest("[data-x]"); if (x) { items.splice(+x.dataset.x, 1); paint(); q("#bi-add").focus(); return; }
-      if (e.target.id === "bi-today") { items.forEach(function (it) { if (stale(it)) { it.cost = Number(rates[it.p].cost_rate); it.sale = Number(rates[it.p].sale_rate); } }); paint(); }
+      if (e.target.id === "bi-today") { items.forEach(function (it) { if (stale(it)) it.auto = true; }); autoPrice(); paint(); }
     });
     q("#bi-add").onchange = function () {
-      var p = byId[this.value]; this.value = ""; if (!p) return; var rt = rates[p.id] || {};
-      items.push({ p: p.id, n: p.name, c: p.cost_code_id || null, q: 0, cost: Number(rt.cost_rate) || 0, sale: Number(rt.sale_rate) || 0 }); autoQty(); paint();
+      var p = byId[this.value]; this.value = ""; if (!p) return;
+      items.push({ p: p.id, n: p.name, c: p.cost_code_id || null, q: 0, cost: 0, sale: 0, auto: true }); autoQty(); autoPrice(); paint();
       var f = q('[data-f="q"][data-i="' + (items.length - 1) + '"]'); if (f) { f.focus(); f.select(); }
     };
     q("#bi-cancel").onclick = function () { m.remove(); };
