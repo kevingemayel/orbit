@@ -30,7 +30,7 @@ orbitScreenHelp({
 
   "proj.list": {
     title: "Projects",
-    what: "A <b>project</b> is one piece of work you deliver for a customer: a website build for an agency, a product launch for an events team, a network upgrade, a clinic fit-out or a facade package. It is the record the rest of Orbit points at: tasks, hours, purchase orders, bills, certificates and site records all carry the project, and the cost reports read them back by project. The list shows every project in the company with its customer, deadline, billing type, hours logged and stage; opening one shows the project form.",
+    what: "A <b>project</b> is one piece of work you deliver for a customer: a website build for an agency, a product launch for an events team, a network upgrade, a clinic fit-out or a facade package. It is the record the rest of Orbit points at: tasks, hours, purchase orders, bills, certificates and site records all carry the project, and the cost reports read them back by project. This page shows the <b>ongoing</b> projects under a heading per status (Active, Planning, On hold), with their progress, open and overdue tasks and the last time somebody worked on them. Completed, closed and cancelled projects are kept out of the way under the <b>Finished</b> tab. Clicking a project opens its tasks; its form is under <b>Details</b>, <b>Edit project</b>.",
     when: [
       "You win a job, or start an internal piece of work, and need somewhere to hang its tasks, time and costs.",
       "You want to set a contract value, retention or advance before raising progress certificates.",
@@ -41,24 +41,26 @@ orbitScreenHelp({
       "Open <b>Projects &rsaquo; Projects</b> and click <span class='man-key'>New</span>. For this example, a design agency is rebuilding a retailer's website and bills its time.",
       "Type <i>Retailer website rebuild</i> in <b>Project name</b> at the top of the form. <b>Project Code</b> fills with <i>RWR</i>, the initials of the name. Type your own short abbreviation over it if you prefer, for example <i>RETWEB</i>. Suppliers see this code on RFQs and purchase orders instead of the project name.",
       "Pick the <b>Customer</b>. If the retailer is not in the list, choose <i>+ Add a new customer...</i> at the bottom, type the name and click <span class='man-key'>Create &amp; select</span>.",
-      "Set <b>Billing</b> to <i>Time &amp; material</i>, <b>Start date</b> to 1 September and <b>Deadline</b> to 30 November. Leave <b>Status</b> on Active and <b>Stage</b> on Active.",
+      "Set <b>Billing</b> to <i>Time &amp; material</i>, <b>Start date</b> to 1 September and <b>Deadline</b> to 30 November. Leave <b>Status</b> on Active.",
       "Type 18,000.00 in <b>Contract Value</b>. Leave <b>Retention %</b> and <b>Advance Payment</b> at 0; they are for contracts where the client holds money back.",
-      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the project in the list with 0.00 hours.",
-      "Open the project again. You should see four buttons across the top of the sheet: <b>Contract</b>, <b>Certified</b>, <b>Cost budget</b> and <b>Hours</b>, and a <b>Tasks</b> tab at the bottom.",
+      "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the project under the <b>Active</b> heading, with No tasks in its Progress column.",
+      "Click the project: its task page opens. Click <span class='man-key'>Details</span>, then <span class='man-key'>Edit project</span> to come back to the form. You should see four buttons across the top of the sheet: <b>Contract</b>, <b>Certified</b>, <b>Cost budget</b> and <b>Hours</b>, and a <b>Tasks</b> tab at the bottom.",
       "Click <b>Cost budget</b>, type <i>Labour</i> in <b>Category</b> and 11,000.00 in <b>Budgeted cost</b>. The totals under the table should read Estimated margin 7,000.00 (38.9%). Click <span class='man-key'>Save</span>; you should see <i>Budget saved</i> and the project form again.",
       "Click <span class='man-key'>Log time</span>, enter 6 in <b>Hours</b> with the description <i>Home page wireframes</i>, and click <span class='man-key'>Log</span>. The Hours button now reads 6.0, with 6.0 unapproved.",
-      "Once a manager has approved those hours in Timesheets, reopen the project. A <span class='man-key'>Bill 6.0h</span> button appears. Click it, enter 75.00 in <b>Rate / hour</b>, check that the invoice total reads 450.00, and click <span class='man-key'>Create draft invoice</span>. The draft invoice opens."
+      "Once a manager has approved those hours in Timesheets, reopen the project. A <span class='man-key'>Bill 6.0h</span> button appears. Click it, enter 75.00 in <b>Rate / hour</b>, check that the invoice total reads 450.00, and click <span class='man-key'>Create draft invoice</span>. The draft invoice opens.",
+      "When the work is over, click the status in the project's row and choose <b>Completed</b>. A message says it moved to Finished projects, with an <span class='man-key'>Undo</span> button, and the row leaves this page. Click the <b>Finished</b> tab to see it there."
     ],
     fields: [
       ["Project name", "The name at the top of the form, as it appears in every project picker across Orbit.", "required"],
       ["Photo (beside the name)", "An optional picture of the project. It becomes the thumbnail in the list and on kanban cards.", "optional"],
       ["Customer", "The client the project is delivered for. Only contacts marked as customers are listed; <i>+ Add a new customer...</i> creates one without leaving the form. It is needed before you can bill hours or invoice a progress certificate.", "optional"],
-      ["Billing", "How the project is billed: Non-billable, Fixed price, Time &amp; material or Milestones. It shows in the list and you can group by it.", "optional"],
+      ["Billing", "How the project is billed: Non-billable, Fixed price, Time &amp; material or Milestones. You can group the list by it, or show it as a column from Columns.", "optional"],
       ["Start date", "When work on the project begins.", "optional"],
       ["Deadline", "The target finish date. It shows in the list, can be changed straight in the list, and the bell reminds you as it approaches.", "optional"],
-      ["Status", "Active or Closed. Only active projects are offered when you log time, add tasks, raise snags, inspections, diaries and document records, and only active projects appear in Project P&amp;L and the WIP Schedule. Archiving a project from the list sets it to Closed.", "optional"],
-      ["Stage", "Planning, Active, On hold, Completed or Cancelled. It is the column the project sits in on the list's kanban board; dragging a card to another column changes it.", "optional"],
-      ["Star (list)", "Tap the star in front of a project's name to make it a favourite. Favourites sit at the top of the list for you on every device, and the Favourites filter or group shows only them. Each person has their own favourites.", "optional"],
+      ["Status", "Where the project stands, in one word. <b>Active</b>, <b>Planning</b> and <b>On hold</b> stay on this page. <b>Completed</b> means the work is finished but invoices, costs and time can still be added; it moves to Finished. <b>Closed</b> and <b>Cancelled</b> also move to Finished and take the project out of every project picker, Project P&amp;L and the WIP Schedule. Change it here on the form, or by clicking the status in the list.", "optional"],
+      ["Overdue (list)", "How many of the project's open top-level tasks are past their due date. Red when there are any.", "auto"],
+      ["Last activity (list)", "The last time somebody added, changed or commented on a task, or logged time on the project. Inside each status the projects worked on most recently come first, after your favourites.", "auto"],
+      ["Star (list)", "Tap the star in front of a project's name to make it a favourite. Favourites sit at the top of their status for you on every device, and the Favourites filter or group shows only them. Each person has their own favourites.", "optional"],
       ["Progress (list)", "The share of the project's top-level tasks that are done, as a bar and a percentage, for example 72% when 13 of 18 tasks are complete. A project with no tasks shows No tasks.", "auto"],
       ["Open tasks (list)", "How many of the project's top-level tasks are not done yet.", "auto"],
       ["Project Code", "A short abbreviation of the project, for example BTW for Beirut Tower. It is the first field on the form and fills with the initials of the name until you type your own. It is saved in capitals and no two projects in the company can share it. RFQs and purchase orders print this code, never the project name, so a supplier can follow up by code without learning the real project. The project pickers on RFQs and orders show the code before the name.", "required"],
@@ -90,8 +92,13 @@ orbitScreenHelp({
       ["Certified", "Shows the total of the project's certified and invoiced progress certificates; clicking it opens Progress Certificates."],
       ["Cost budget", "Opens the cost budget editor, with <span class='man-key'>+ Add line</span> and <span class='man-key'>Save</span>."],
       ["Hours", "Shows the hours logged, and how many still await approval; clicking it opens Timesheets."],
-      ["Filters and Group By", "Filter to Active or Closed projects; group by Stage, Customer or Billing."],
-      ["List, Thumbnails, Kanban board", "Switch how the list is shown. On the kanban board, drag a card between the stage columns to change its Stage."],
+      ["Ongoing and Finished", "The two tabs above the list, each with its number of projects. Finished opens the page of completed, closed and cancelled projects."],
+      ["The status in a row", "Click it to choose another status. The project moves under its new heading at once, and the message at the bottom has an Undo button."],
+      ["Filters", "Show only your favourites, the projects with open tasks, or the projects with overdue tasks."],
+      ["Group By", "The list is grouped by Status. Choose Favourites, Customer or Billing instead, or click the cross on the chip in the search box for one plain list. Click a heading to fold that group."],
+      ["Sort", "Pick a column to order the projects by, inside each group. Clicking a column's heading does the same."],
+      ["Columns", "Show or hide columns. Billing and Hours start hidden."],
+      ["List, Thumbnails, Kanban board", "Switch how the list is shown. On the kanban board, drag a card between the status columns to change its Status."],
       ["Select", "Tick rows, then <span class='man-key'>Export selected</span>, <span class='man-key'>Archive</span> (they become Closed) or <span class='man-key'>Delete</span>."],
       ["Export", "Downloads the list as a CSV file that opens in Excel."]
     ],
@@ -114,15 +121,59 @@ orbitScreenHelp({
       ["Name required", "The project name at the top is empty. Type a name, then Save."],
       ["Set a Customer on the project first, then Save.", "You clicked Bill on a project with no customer. Choose the Customer, Save, reopen the project and click Bill again."],
       ["Enter a rate per hour", "The Rate / hour in the Bill time dialog is zero. Enter your hourly rate."],
-      ["This project is used in other records - it can't be deleted. Archive it instead.", "Something outside the project still points at it. Set Status to Closed, or use Select and Archive on the list, instead of deleting."],
+      ["This project is used in other records - it can't be deleted. Archive it instead.", "Something outside the project still points at it. Set its Status to Closed, or use Select and Archive on the list, instead of deleting."],
       ["The Contract Value box cannot be typed in", "The project has a Schedule of Values, so the value is the schedule's total. Change the lines behind the Contract button."],
       ["An approved variation's amount has gone from the Contract Value", "Saving a project that has a Schedule of Values resets the Contract Value to the schedule total, and so does saving the schedule. Add the variation as a line on the Schedule of Values so the total includes it."],
+      ["A project is not on this page", "It is Completed, Closed or Cancelled. Look under the Finished tab, and set its status back to Active if work starts again."],
+      ["Task figures could not be read: (reason)", "The projects are shown but their progress and task counts are missing. Check your connection and reload the page."],
+      ["You do not have permission to change this project", "Changing a status needs the right to manage Projects. Ask an administrator."],
       ["There is no Bill button although hours were logged", "Only approved hours that are not yet invoiced can be billed. Approve them in Timesheets; the Hours button shows how many are still waiting."]
     ],
     tips: [
-      "Close a finished project rather than deleting it: it leaves the pickers and the P&amp;L but keeps its history, while Delete removes its tasks, certificates and variations too.",
+      "Set a project to Completed when the work ends and to Closed once the last invoice and cost are in. It leaves this page but keeps its history, while Delete removes its tasks, certificates and variations too.",
       "Build the Schedule of Values before the first progress certificate. The first certificate starts its claim breakdown from those lines.",
       "Put a cost code on each cost budget line if you use cost codes, so Job Cost can set budget against spend code by code."
+    ]
+  },
+
+  "proj.closed": {
+    title: "Finished projects",
+    what: "The projects that are over, kept apart so the Projects page shows only work that is still going on. A project comes here by itself when its status is set to <b>Completed</b>, <b>Closed</b> or <b>Cancelled</b>, and goes back when it is set to an ongoing status. Nothing is deleted: its tasks, files, hours and costs are all still there.",
+    when: [
+      "You need a drawing, a file or a figure from a job that has ended.",
+      "Work starts again on a finished job and you want it back among the ongoing ones.",
+      "The last invoice and cost of a completed job are in, and you want to close it."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Finished projects</b>, or click the <b>Finished</b> tab on the Projects page. For this example, last year's <i>Clinic fit-out</i> is done.",
+      "The projects sit under the headings Completed, Closed and Cancelled. Type <i>clinic</i> in the search box to find it.",
+      "Click its name. Its tasks open with their files and comments, exactly as when it was running.",
+      "Go back, click its status, <b>Completed</b>, and choose <b>Closed</b>. You should see a message with an <span class='man-key'>Undo</span> button, and the project under the Closed heading.",
+      "A client asks for more work: click the status again and choose <b>Active</b>. The project leaves this page and is back under Active on the Projects page."
+    ],
+    fields: [
+      ["Completed", "The work is finished. Invoices, costs and time can still be added, because the project stays in the pickers.", "auto"],
+      ["Closed", "Finished for good. The project is no longer offered when you log time, raise an order or enter a bill, and it leaves Project P&amp;L and the WIP Schedule.", "auto"],
+      ["Cancelled", "The project was stopped. It leaves the pickers in the same way as a closed one.", "auto"]
+    ],
+    buttons: [
+      ["Ongoing and Finished", "Switch between the projects still running and these ones. The number is how many each holds."],
+      ["The status in a row", "Click it to choose another status. An ongoing status sends the project back to the Projects page."],
+      ["A project's name", "Opens its tasks, files, time and details."],
+      ["Filters, Group By, Sort and Columns", "Work as on the Projects page."],
+      ["Select", "Tick rows, then export them or change them together."]
+    ],
+    after: "Changing a status posts nothing to the accounts. Closed and Cancelled only decide whether the rest of Orbit still offers the project; every record that already carries it stays as it is.",
+    links: [
+      { name: "Projects", how: "The projects still running, grouped by status.", to: "proj.list" },
+      { name: "Execution", how: "The tasks of one project.", to: "proj.board" }
+    ],
+    mistakes: [
+      ["A supplier's late bill cannot be put on the project", "The project is Closed or Cancelled, so bills no longer offer it. Set its status to Completed, enter the bill, then close it again."],
+      ["There is no New button", "New projects are started on the Projects page."]
+    ],
+    tips: [
+      "Use Completed when the work ends and Closed when the money ends. The gap between the two is a list of jobs still waiting for a last invoice or cost."
     ]
   },
 
@@ -173,7 +224,7 @@ orbitScreenHelp({
     mistakes: [
       ["Name required", "The Task name is empty. Type it, then Save."],
       ["Pick a project", "No project is selected, usually because the company has no active project. Create a project, or set a closed one back to Active."],
-      ["The task is not on anyone's My Work", "My Work lists tasks with an assignee saved on the Execution board. Open the task from Execution, choose the Assignee and Save."],
+      ["The task is not on anyone's My Work", "My Work lists tasks with an assignee saved on the Execution board. Open the task from Execution, choose the Assignee."],
       ["Finished tasks still show here", "The Tasks list shows every task, finished or not. Completion is recorded on the Execution board or in Field."]
     ],
     tips: [
@@ -184,60 +235,72 @@ orbitScreenHelp({
 
   "proj.board": {
     title: "Execution",
-    what: "<b>Execution</b> is the team's working board for one project: who is doing what, which stage it is at, and what is waiting on something else. It works on the project's tasks and adds assignees, priority, effort points, sprints, checklists, subtasks, comments with @mentions, watchers and an activity history. It is kept separate from the Programme, which is the dated timeline you show a client.",
+    what: "<b>Execution</b> is the team's working board for one project: who is doing what, what comes first, and what is waiting on something else. Tasks sit in <b>lists</b> that you name yourself, in the order they should be done, and you drag them to change that order. Each task has an assignee, priority, effort points, sprints, checklists, subtasks, comments with @mentions, watchers and an activity history. Changes show at once and are saved on their own. It is kept separate from the Programme, which is the dated timeline you show a client.",
     when: [
-      "You run a team's day-to-day work on a project and want to assign tasks and move them through stages.",
+      "You run a team's day-to-day work on a project and want to assign tasks and put them in order of priority.",
       "You plan in short timeboxes (sprints) and want to see progress in effort points.",
       "You need to know which tasks are waiting on others, and where the bottlenecks are.",
       "Someone mentioned you in a comment or assigned you a task, and the notification brought you here."
     ],
     how: [
-      "Open <b>Projects &rsaquo; Execution</b> and pick the project in the <b>Pick a project</b> box. For this example, an IT services firm is running <i>Office network upgrade</i>.",
-      "Click <span class='man-key'>List</span>, type <i>Survey existing cabling</i> in <b>+ Add a task and press Enter</b>, and press Enter. The task appears with a circle you can tick.",
-      "Click the <b>+</b> at the end of that row, type <i>Photograph each floor riser</i> and click <span class='man-key'>Add</span>. It appears indented under the survey, and the survey row shows 0/1.",
-      "Click the survey's name to open the task panel. Set <b>Assignee</b> to the engineer, <b>Priority</b> to High, <b>Points</b> to 3 and <b>Due</b> to Friday, then click <span class='man-key'>Save</span>. You should see <i>Saved</i>, and the engineer is notified that they were assigned a task.",
-      "Click <span class='man-key'>Board</span>. The survey card sits in the <b>To do</b> column showing High, 3 points and its due date.",
-      "Focus the card and press the right arrow key, or drag it to <b>In progress</b>. With the arrow key you should see <i>Moved to In progress</i>, and the column counts change.",
-      "Click <span class='man-key'>Sprints</span>, then <span class='man-key'>+ New sprint</span>. Name it <i>Sprint 1</i>, give it a start and end date, and click <span class='man-key'>Save</span>. Open the survey task, set <b>Sprint</b> to Sprint 1 and Save.",
-      "Back on Sprints, click <span class='man-key'>Start sprint</span>. The sprint card now shows Active, 1 tasks, 0 / 3 pts and the days left.",
-      "Add a task <i>Install new switches</i>, open it and set <b>Blocked by</b> to <i>Survey existing cabling</i>, then Save. In <span class='man-key'>Dependencies</span> you should see the survey under <i>Do first</i> and the switches under <i>Step 2</i>, marked as waiting on the survey.",
-      "When the survey is finished, tick its circle in List or on its card. It moves to Done and the switches are no longer shown as blocked.",
-      "Click <span class='man-key'>Gantt</span>. Every task with a Start or Due date is a bar on a day-by-day timeline, with a red line for today and a line joining the switches to the survey they wait on. Tasks with no dates are listed under the chart.",
-      "Drag the survey's bar two days to the right. You should see <i>Moved, and 1 waiting task moved with it</i>: the switches moved two days as well, so they still start after the survey ends. Drag the right edge of a bar to change only its due date. On a phone, press <span class='man-key'>Move bars</span> first, so a swipe scrolls the chart until you want to drag."
+      "Click a project on the <b>Projects</b> page, or open <b>Projects &rsaquo; Execution</b>, which comes back to the project you worked on last. The box at the top switches project. For this example, an IT services firm is running <i>Office network upgrade</i>.",
+      "You are in the <span class='man-key'>Lists</span> view. In <b>+ Add a list and press Enter</b> type <i>Preparation</i> and press Enter, then add a second list, <i>Installation</i>.",
+      "Under Preparation, type <i>Survey existing cabling</i> in <b>+ Add a task and press Enter</b> and press Enter. The cursor stays in the box, so type <i>Order the switches</i> and press Enter, then <i>Book the building access</i>.",
+      "Access has to be booked first. Take the six dots in front of <i>Book the building access</i> and drag it above the survey: a line shows where it will land. Let go and it stays there for everybody. The top of the list is what to do first.",
+      "Click the six dots without dragging. A menu opens with <i>Move to the top</i>, <i>Move up</i>, <i>Move down</i>, <i>Move to the bottom</i> and the project's other lists. Press Esc to leave it.",
+      "Move the mouse over the survey and use the small buttons at the end of its row: the flag sets the <b>priority</b> to High, <b>Due</b> offers Today, Tomorrow, Next Monday, In two weeks or a date you pick, and the circle chooses the <b>person</b>, who is notified.",
+      "Click the <b>+</b> on the same row, type <i>Photograph each floor riser</i> and press Enter. It appears indented under the survey, and the survey shows 0/1. Press Esc when you have no more subtasks to add.",
+      "Click the survey's name to open the task. Write a description and set <b>Points</b> to 3. There is nothing to save: the top of the panel says <i>All changes saved</i>. Close it with the cross or Esc and you are back at the same place in the list.",
+      "Click the circle in front of the survey. It goes to <i>1 completed</i> under the list, and the message at the bottom has an <span class='man-key'>Undo</span> button.",
+      "Click <span class='man-key'>Board</span>. Each list is a column. Drag a card to another column, or up and down inside its column.",
+      "Click <span class='man-key'>Sprints</span>, then <span class='man-key'>+ New sprint</span>. Name it <i>Sprint 1</i>, give it a start and end date, and click <span class='man-key'>Save</span>. Open <i>Order the switches</i>, set <b>Sprint</b> to Sprint 1 and <b>Points</b> to 2. Back on Sprints, click <span class='man-key'>Start sprint</span>: the card shows Active, 1 tasks, 0 / 2 pts and the days left.",
+      "Add a task <i>Install new switches</i> under Installation, open it and set <b>Blocked by</b> to <i>Order the switches</i>. In <span class='man-key'>Dependencies</span> you should see the order under <i>Do first</i> and the installation under <i>Step 2</i>, waiting on it.",
+      "Click <span class='man-key'>Gantt</span>. Every task with a Start or Due date is a bar on a day-by-day timeline, with a red line for today and a line joining a task to the one it waits on. Tasks with no dates are listed under the chart.",
+      "Drag a bar two days to the right. If another task waits on it you should see <i>Moved, and 1 waiting task moved with it</i>. Drag the right edge of a bar to change only its due date. On a phone, press <span class='man-key'>Move bars</span> first, so a swipe scrolls the chart until you want to drag."
     ],
     fields: [
       ["Task name", "The name at the top of the panel.", "required"],
       ["Description", "What needs doing, acceptance criteria and links.", "optional"],
-      ["Attachments", "The files the task was created with. On a new task they upload when you first save it. A file added here later is posted in the comments, under the name of the person who added it.", "optional"],
-      ["Status", "Backlog, To do, In progress, Review or Done: the board column. Setting Done records when the task was completed.", "optional"],
+      ["Attachments", "The files the task was created with. On a new task they upload when you create it. A file added here later is posted in the comments, under the name of the person who added it.", "optional"],
+      ["List", "Which of the project's lists the task belongs to. A subtask follows its parent and has no list of its own.", "optional"],
+      ["Status", "Backlog, To do, In progress, Review or Done: how far the task has got. Setting Done completes it, the same as ticking its circle.", "optional"],
       ["Assignee", "Who is doing it, from the company's employees. <i>+ Add a person...</i> adds a name to the employee list on the spot. The person chosen is notified.", "optional"],
       ["Priority", "Low, Medium, High or Urgent. New tasks start at Medium.", "optional"],
-      ["Points", "An effort estimate. Column headers and sprints add the points up.", "optional"],
+      ["Points", "An effort estimate. Board columns and sprints add the points up.", "optional"],
       ["Sprint", "The sprint the task belongs to, or Backlog (no sprint).", "optional"],
+      ["Estimate (hours)", "How long the task should take. Reports and Workload use it.", "optional"],
       ["Start and Due", "The dates the task runs between. A past due date is flagged as overdue until the task is Done. When you move a task's Due date, here or on the Gantt, every open task that is Blocked by it moves by the same number of days, and so on down the chain. Done tasks never move.", "optional"],
-      ["Blocked by", "Another task on this project's board that must finish first. The Dependencies view is built from it.", "optional"],
-      ["Labels", "Tags from Task Labels. Click a label to switch it on or off, or <i>+ Add</i> to create a new one.", "optional"],
-      ["Checklist and Subtasks", "Shown once the task is saved. Type an item or a subtask name and press Enter; tick checklist items as they are done.", "optional"],
+      ["Blocked by", "Another open task of this project that must finish first. The Dependencies view is built from it.", "optional"],
+      ["Labels", "Tags from Task Labels. Pick one from <i>+ Add label</i>, take it off with its cross, or choose <i>New label for this project...</i> to create one.", "optional"],
+      ["Checklist and Subtasks", "Shown once the task is created. Type an item or a subtask name and press Enter; tick checklist items as they are done.", "optional"],
       ["Watchers", "People who follow the task. Pick them from <i>+ Add watcher</i>; the cross removes one.", "optional"],
       ["Comments", "Write a comment, click an @name chip to mention someone (they are notified), add files with Attach (any type, up to 25 MB each; you can also paste or drop them in the box), then click Comment. The files show under that comment, pictures as pictures; click one to open it. Anyone who can view Projects can comment, even if their role cannot change tasks.", "optional"],
       ["Sprint Name, Goal, Start, End, Status (sprint dialog)", "Name the timebox (left blank it saves as Sprint), say what it should deliver, give its dates, and set Planned, Active or Done.", "optional"],
-      ["Name (Add sub-activity dialog)", "The name of a subtask added under a row with the + button. Left empty, the dialog closes without adding anything.", "required"]
+      ["Time tracking", "The hours logged on this task, with a timer to start and stop.", "optional"]
     ],
     buttons: [
-      ["Pick a project", "Chooses whose board you are on. Nothing shows until a project is picked."],
-      ["List", "An outline of every task and subtask. Tick a circle to complete a task, + to add a subtask, the arrow to fold a branch."],
-      ["Board", "A column per stage. Drag cards, or focus a card and use the left and right arrow keys or its small arrow buttons to move it one column."],
+      ["The box with the project's name", "Switches to another project."],
+      ["Tasks, Files, Time, Details", "The four pages of a project: its tasks, its files, the hours logged on it, and its main facts with <span class='man-key'>Edit project</span>."],
+      ["Lists", "Every task under its list, in the order of work. Click a list's name to fold it; completed tasks are folded under each list."],
+      ["Six dots in front of a task", "Drag it to change the order or to put the task in another list. Click it for a menu that does the same without dragging. With the keyboard, move onto it and press the up and down arrows. Subtasks have it too, and move inside their parent."],
+      ["Six dots in front of a list", "Drags the whole list up or down. A click opens the list's menu."],
+      ["Three dots on a list", "Rename the list, move it, or delete it when it is empty."],
+      ["Flag, Due and person on a row", "Change the priority, the due date or the assignee without opening the task. When nothing is set they appear as you point at the row."],
+      ["Circle", "Completes the task, or reopens a completed one. The message at the bottom has Undo."],
+      ["Board", "One column per list, without the completed tasks. Drag cards, or use the arrows on a card. With the keyboard, the left and right arrows change the list, and Alt with up and down changes the place in it."],
+      ["Gantt", "The tasks with dates as bars on a timeline."],
+      ["Outline", "Every task and subtask, completed ones included, with a count of what is done."],
       ["Sprints", "One card per sprint with progress by points. <span class='man-key'>Open board</span> filters the board to that sprint, <span class='man-key'>Start sprint</span> and <span class='man-key'>Complete</span> change its status, <span class='man-key'>Edit</span> opens it."],
       ["Dependencies", "Lays out the tasks that block or are blocked, left to right in the order the work must happen, counts what is blocked now, and marks a task blocking two or more others as a bottleneck."],
-      ["All members", "Board view only. Filters the cards to one person, or to Unassigned."],
-      ["+ Task", "Opens a blank task panel for the chosen project."],
-      ["+ Add task (under a column)", "Type a name and press Enter to create a task straight into that column, in the sprint and for the person you are filtered to."],
+      ["All members", "In Lists, Board and Gantt. Shows one person's tasks, or the unassigned ones."],
+      ["Find a task", "In Lists and Board. Shows the tasks whose name, label or subtask contains what you type."],
+      ["+ Task", "Opens a blank task panel for the project."],
       ["Sprint chips", "Board view, once sprints exist: All, Backlog (tasks in no sprint) or one sprint."],
-      ["Save (panel)", "Saves the task. A new task stays open afterwards so you can add its checklist and comments."],
+      ["Create task (panel)", "On a new task only. The task stays open afterwards so you can add its checklist and comments. From then on every change saves itself."],
       ["Delete (panel)", "Deletes the task after a confirmation. Its checklist and comments go with it; its subtasks are kept as tasks of their own."],
-      ["Close (the cross)", "Closes the panel without saving. Esc or a click outside the panel does the same."]
+      ["Close (the cross)", "Closes the panel. Esc or a click outside does the same. What you were typing in a field is saved first; an unsent comment and a new task that was not created are not."]
     ],
-    after: "Nothing on this screen posts to the accounts. Every change is saved on the project's tasks, so Tasks, the project's Tasks tab and each person's My Work show the same work. Creating a task, moving it, assigning it, changing its priority, adding a subtask and completing it are written to the task's Activity feed. Assigning someone or mentioning them in a comment sends them a notification.",
+    after: "Nothing on this screen posts to the accounts. Every change is saved on the project's tasks, so Tasks, the project's Tasks tab and each person's My Work show the same work. The order you give the tasks is the same for the whole team. Creating a task, changing its status, assigning it, changing its priority, adding a subtask and completing it are written to the task's Activity feed. Assigning someone or mentioning them in a comment sends them a notification.",
     links: [
       { name: "My Work", how: "Each person's open tasks from every project, sorted by due date.", to: "proj.mywork" },
       { name: "Tasks", how: "The same tasks as a plain list with planned and logged hours.", to: "task.list" },
@@ -246,17 +309,20 @@ orbitScreenHelp({
       { name: "Projects", how: "The project form's Execution board button opens this screen on that project.", to: "proj.list" }
     ],
     mistakes: [
-      ["Pick a project first", "You clicked + Task before choosing a project. Pick one in the box at the top."],
-      ["Task name required", "The panel's name box is empty. Type a name and Save."],
-      ["Save this task first to add a checklist, subtasks, comments and watchers.", "Not an error: a new task needs saving once before those sections open."],
-      ["Move failed: (reason)", "The stage change was not saved, and the board reloads to show where the task really is. Check your connection and your access to Projects, then try again."],
-      ["The member filter is missing", "It only shows in the Board view."],
-      ["A task is missing from the Blocked by list", "Blocked by lists tasks created or saved on this board. A task added in the Tasks screen appears once you open it here and Save."]
+      ["Pick a project", "No project is open yet. Pick one in the box at the top, or click one on the Projects page."],
+      ["Task name required", "The name box of a new task is empty. Type a name, then Create task."],
+      ["Create the task first to add a checklist, subtasks, comments and watchers.", "Not an error: a new task has to exist before those sections open. Click Create task."],
+      ["Not moved: (reason)", "The new place was not saved, and the task went back to where it was. Check your connection, then drag it again."],
+      ["Not saved: (reason)", "The change was not saved and the old value is back. Check your connection and try again."],
+      ["You do not have permission to change this task", "Your role can see Projects but not manage it. Ask an administrator."],
+      ["The six dots are missing in front of the lists", "You are looking at one person's tasks or at a search. Set All members and empty the search box to put lists in order."],
+      ["A list cannot be deleted", "It still holds tasks, perhaps completed ones. Move them to another list first."],
+      ["A task is missing from the Blocked by list", "Only open tasks of this project are offered. A completed task cannot hold another one up."]
     ],
     tips: [
       "Keep the board for doing the work and the Programme for the dates you promise the client. They are separate on purpose.",
-      "Filter the board to Unassigned before a team meeting to find work nobody owns.",
-      "The Delete confirmation mentions subtasks, but subtasks are kept: move or delete them yourself."
+      "Filter the lists to Unassigned before a team meeting to find work nobody owns.",
+      "The order of a list is its priority. Keep what matters most at the top, and use the High and Urgent flags only for what cannot wait."
     ]
   },
 
@@ -271,20 +337,22 @@ orbitScreenHelp({
     how: [
       "Open <b>Projects &rsaquo; My Work</b>. Your name is already chosen in the picker at the top.",
       "Read the summary line, for example <i>9 open &middot; 2 overdue</i>. The red Overdue group sits at the top, the green Today group under it.",
-      "Tap the circle in front of <i>Replace floor 2 switch</i>. It turns green, the task is marked done and it moves to Recently completed at the bottom.",
+      "Tap the circle in front of <i>Replace floor 2 switch</i>. It turns green, the task is marked done and it moves to Recently completed at the bottom. The message has an <span class='man-key'>Undo</span> button if you tapped the wrong one.",
+      "Tap the date at the end of a row to give the task another one: Today, Tomorrow, Next Monday, In two weeks, or a date you pick. The task moves to its new group.",
       "Tap the row of another task to open its panel: description, assignee, dates, checklist, files and the comments.",
-      "Press <span class='man-key'>+ Task</span>, pick the project and Continue. The task panel opens with you already chosen as assignee; type a name, set Due and Save.",
+      "Press <span class='man-key'>+ Task</span>, pick the project and Continue. The task panel opens with you already chosen as assignee; type a name, set Due and click Create task.",
       "Switch to <b>Following</b> to see the tasks you watch but do not own.",
       "Tap a group's heading to fold it away. Tap again to open it."
     ],
     fields: [
       ["Team member", "Whose tasks to show. It starts on your own employee record; if none matches you, on the person last filtered on the Execution board, or the first employee.", "auto"],
       ["Assigned / Following", "Assigned lists tasks where this person is the Assignee. Following lists tasks where they are a Watcher.", "auto"],
-      ["Due chip", "Today, Tomorrow, a weekday for this week, or the date. A red chip means overdue.", "auto"]
+      ["Due chip", "Today, Tomorrow, a weekday for this week, or the date. A red chip means overdue, and Set date shows on a task without one. Tap it to change the date.", "auto"]
     ],
     buttons: [
       ["+ Task", "Asks for the project, then opens a new task already assigned to the person shown."],
       ["Circle", "Marks the task done (or reopens it from Recently completed). The change is logged in the task's activity."],
+      ["The date on a row", "Opens the choice of due dates without opening the task."],
       ["A task row", "Opens the task panel. Closing the panel refreshes My Work."]
     ],
     after: "Anything you change here is the same change as on the project's board and in Tasks. Completing a task raises the project's progress on the Projects page.",
@@ -604,7 +672,7 @@ orbitScreenHelp({
       "Click <span class='man-key'>+ Add a label</span> and type <i>Urgent fix</i>. It gets the next colour in the set; change it if you like.",
       "Add a third label, <i>Needs design</i>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Labels saved</i>.",
-      "Open a task on the Execution board. Under <b>Labels</b> you should see the three labels; click <i>Client waiting</i> to switch it on, then Save the task. The card now shows the label."
+      "Open a task on the Execution board. Your three labels are offered under <b>Labels</b>: pick <i>Client waiting</i> from <i>+ Add label</i>. The task now shows the label."
     ],
     fields: [
       ["Label", "The tag's name as people will see it. A row left blank is ignored when you save.", "required"],
@@ -621,7 +689,7 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["Save failed: (reason)", "The labels could not be written. Check your connection and that you can manage Projects, then Save again."],
-      ["A removed label still shows on some tasks", "Tasks keep the label names they were given. Open each task, click the label to switch it off, and Save."],
+      ["A removed label still shows on some tasks", "Tasks keep the label names they were given. Open each task and take the label off with its cross."],
       ["Changes are lost on leaving the page", "Nothing is stored until you click Save."]
     ],
     tips: [

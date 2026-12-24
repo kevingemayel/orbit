@@ -1338,12 +1338,12 @@
     ] },
     { key: "projects", title: "Doing the work (projects)", articles: [
       { t: "What a project is here", h: "<p>A <b>project</b> is one job you are delivering for a customer - a building, a facade package, a fit-out, a contract. It is the folder that <b>everything</b> about that job hangs off: its contract value and budget, the tasks and the team doing them, the hours people log, the materials you buy and install, the amounts you certify and bill, and - at the end of it all - whether the job made or lost money.</p><p>The golden rule: <b>tag things to the project as you go</b>. Point purchase orders, material take-offs, bills, timesheets and certificates at the project, and Orbit adds it all up for you. Do that, and the reports in this app tell you the truth about the job instead of a guess. Skip it, and they can't.</p><p>Orbit keeps two sides of a project apart on purpose: the <b>Delivery</b> side (the tidy, client-facing contract - BOQ, certificates, programme) and the <b>Execution</b> side (your team's private workspace - tasks, board, sprints). Same project, two lenses.</p>" },
-      { t: "A tour of the Projects app", h: "<p>The left menu groups everything by what you are doing. Here is the map, top to bottom:</p><ul><li><b>Projects</b> - the list of jobs. Open one to set its contract, budget, BOQ and settings.</li><li><b>Tasks</b> - every task across all projects in one list.</li><li><b>Materials &amp; Remnants</b> - the physical items a job needs or has left over (offcuts).</li><li><b>Execution</b> - the team board: List / Board / Sprints / Dependencies. This is where the work actually gets done.</li><li><b>My Work</b> - one person's tasks across every project.</li><li><b>Programme</b> - the Gantt chart of activities with dates.</li><li><b>Timesheets</b> - hours logged against projects and tasks.</li><li><b>Billing</b> - Progress Certificates, Variations, WIP Schedule.</li><li><b>Costs</b> - Job Cost, Cost Codes, Subcontracts, Project P&amp;L, Retention.</li></ul><p>You will not use all of it every day. As an engineer you mostly live in <b>Execution</b>, <b>Timesheets</b>, <b>Materials</b> and <b>Programme</b>; the Billing and Costs screens are there when you need to claim progress or check the money.</p>" },
+      { t: "A tour of the Projects app", h: "<p>The left menu groups everything by what you are doing. Here is the map, top to bottom:</p><ul><li><b>Projects</b> - the jobs that are going on, grouped by status. Click one for its tasks; its contract, budget and BOQ are under Details, Edit project.</li><li><b>Finished projects</b> - the completed, closed and cancelled ones.</li><li><b>Tasks</b> - every task across all projects in one list.</li><li><b>Materials &amp; Remnants</b> - the physical items a job needs or has left over (offcuts).</li><li><b>Execution</b> - the team board: Lists / Board / Gantt / Outline / Sprints / Dependencies. This is where the work actually gets done.</li><li><b>My Work</b> - one person's tasks across every project.</li><li><b>Programme</b> - the Gantt chart of activities with dates.</li><li><b>Timesheets</b> - hours logged against projects and tasks.</li><li><b>Billing</b> - Progress Certificates, Variations, WIP Schedule.</li><li><b>Costs</b> - Job Cost, Cost Codes, Subcontracts, Project P&amp;L, Retention.</li></ul><p>You will not use all of it every day. As an engineer you mostly live in <b>Execution</b>, <b>Timesheets</b>, <b>Materials</b> and <b>Programme</b>; the Billing and Costs screens are there when you need to claim progress or check the money.</p>" },
       { t: "Starting a project (step by step)", h: "<ol><li>Open the <b>Projects</b> app and click <b>New</b>.</li><li>Give it a name and pick the <b>customer</b>.</li><li>Choose how it is <b>billed</b>: Non-billable (internal), Fixed price (a set sum), Time &amp; material (bill the hours and costs), or Milestones (bill on certificates). This changes which billing tools appear.</li><li>Enter the <b>contract value</b> (the agreed price), and if your contract has them, the <b>retention</b> percent and any <b>advance</b> payment. These drive the certificate maths later.</li><li>Save. Now build a <b>cost budget</b> (Costs &rsaquo; Job Cost / budget) and a <b>BOQ</b>, add <b>tasks</b> for the work, and let people <b>log time</b>.</li></ol><p>You do not have to fill everything in on day one. A name and a customer are enough to start; add the contract, budget and BOQ as the job firms up.</p>" },
       { t: "Bill of Quantities (BOQ)", h: "<p>A <b>Bill of Quantities</b> (BOQ) is a priced shopping-list of the whole job - every item, how much of it, and the price. Building one sets the project's contract value from real numbers instead of a guess.</p><p>Why it matters to you: the BOQ is also the backbone of <b>progress certificates</b>. When you certify progress, you go line by line down the BOQ and say how far each item has got. So a good BOQ up front makes every monthly claim quick. It grows automatically as you approve <b>variations</b> (change orders).</p>" },
       { t: "Progress certificates, step by step", h: "<p>A <b>progress certificate</b> (or IPC) is a claim for the work done so far. Instead of billing everything at the end, you certify progress each period and bill that.</p><ol><li>Open <b>Billing &rsaquo; Progress Certificates &rsaquo; New</b> and pick the project.</li><li>You will see the <b>BOQ</b>, line by line, with the percentage certified on the <b>previous</b> certificate already filled in. For each line, set the new <b>cumulative %</b> complete (e.g. from 30% to 45%).</li><li>Orbit works out <b>this certificate</b> = the new gross-to-date minus what was certified before, then automatically <b>holds back the retention</b> percentage and <b>recovers a slice of the advance</b>.</li><li>Pick the VAT, then <b>Certify</b> it. A certified certificate is locked.</li><li>Click <b>Create Invoice</b> to turn the certified amount into a customer invoice.</li></ol><p><b>Retention</b> is money the customer keeps back until the job is fully finished, as a guarantee; you get it released later (see the Retention report). <b>Advance</b> is money paid up front that is recovered gradually across certificates.</p>" },
       { t: "Variations (change orders)", h: "<p>A <b>variation</b> is a change to the scope after the contract is signed - extra work, a deletion, or a substitution. Recording it keeps the contract value honest and gives you a paper trail.</p><ol><li>Open <b>Billing &rsaquo; Variations &rsaquo; New</b>.</li><li>Pick the project, give it a number and description, and enter the <b>amount</b> (positive for added work, negative for removed).</li><li>Save it as a draft while it is being agreed.</li><li>When it is agreed, open it and click <b>Approve</b>. Approving <b>adds the amount to the project's contract value</b> automatically, so your certificates and P&amp;L stay correct.</li></ol>" },
-      { t: "Tasks and the Execution board", h: "<p>Open <b>Projects &rsaquo; Execution</b> - your team's private workspace for getting the work done, separate from the client-facing side. Pick a project at the top, then switch between four views:</p><ul><li><b>List</b> - a simple checklist of tasks.</li><li><b>Board</b> - cards you drag between columns (Backlog, To do, In progress, Review, Done). Best for seeing the flow of work at a glance.</li><li><b>Sprints</b> - if you work in short bursts (say two weeks), a sprint is one burst, with a progress bar and points.</li><li><b>Dependencies</b> - lays tasks out in the order they must happen and flags any task stuck waiting on another (a &ldquo;bottleneck&rdquo;).</li></ul><p>Use the <b>assignee</b> filter (top right) to see just one person's work. Click any task to open it. Inside you can set the <b>assignee</b>, <b>planned hours</b> and <b>deadline</b>, add a <b>checklist</b>, write <b>comments</b> (type @ to tag a teammate so they get notified), <b>follow</b> it to get updates (watchers), and mark it <b>blocked by</b> another task. A task also carries the hours logged against it, so plan versus actual is always visible.</p>" },
+      { t: "Tasks and the Execution board", h: "<p>Open <b>Projects &rsaquo; Execution</b> - your team's private workspace for getting the work done, separate from the client-facing side. Pick a project at the top, then switch between its views:</p><ul><li><b>Lists</b> - the tasks under the lists you name, in the order they should be done. Drag a task by the six dots in front of it to change its place or its list, or click the dots for a menu.</li><li><b>Board</b> - the same lists as columns of cards you drag.</li><li><b>Gantt</b> - the tasks with dates, as bars on a timeline.</li><li><b>Outline</b> - every task and subtask with a count of what is done.</li><li><b>Sprints</b> - if you work in short bursts (say two weeks), a sprint is one burst, with a progress bar and points.</li><li><b>Dependencies</b> - lays tasks out in the order they must happen and flags any task stuck waiting on another (a &ldquo;bottleneck&rdquo;).</li></ul><p>Use the <b>assignee</b> filter (top right) to see just one person's work. Click any task to open it; what you change there is saved on its own. Inside you can set the <b>assignee</b>, <b>planned hours</b> and <b>deadline</b>, add a <b>checklist</b>, write <b>comments</b> (type @ to tag a teammate so they get notified), <b>follow</b> it to get updates (watchers), and mark it <b>blocked by</b> another task. A task also carries the hours logged against it, so plan versus actual is always visible.</p>" },
       { t: "My Work: your own task list", h: "<p><b>Projects &rsaquo; My Work</b> pulls together every task assigned to one person across <b>all</b> projects, sorted by when it is due (Overdue, Today, Tomorrow, the rest of the week, later), with a circle in front of each task to complete it. Pick your name at the top and it becomes your personal to-do list - no need to open each project's board one by one.</p>" },
       { t: "The programme (Gantt)", h: "<p><b>Projects &rsaquo; Programme</b> is the timeline of the job - a Gantt chart of <b>activities</b>, each with a start and end date, drawn as bars so you can see what overlaps and what is critical.</p><ol><li>Pick the project at the top.</li><li>Click <b>+ Activity</b> and give it a name with start and end dates.</li><li>The bars draw themselves along a calendar. Use <b>Print</b> for a copy to take to a site meeting.</li></ol><p>Set each activity's <b>Depends on</b> to say what must finish before it can start, and Orbit works out the <b>critical path</b> - the chain of activities with no spare time, drawn in <b>red</b>. Those are the ones to protect: if any red activity slips, the whole job finishes late. Activities off the red path have <b>float</b> (spare days), shown in their tooltip.</p><p>The programme is about <b>dates and sequence</b> (when things happen); the Execution board is about <b>doing</b> (who is on what right now). They complement each other.</p>" },
       { t: "Recording hours (timesheets)", h: "<p>A <b>timesheet</b> is a note of how long someone spent, on which project and task. It matters because hours turn into both <b>cost</b> and, on the right contracts, <b>billable revenue</b>.</p><ol><li>Open <b>Timesheets</b> (or a project) and click <b>Log time</b>.</li><li>Pick the <b>date</b>, <b>project</b>, optional <b>task</b>, the <b>hours</b>, and a short note.</li><li>Save.</li></ol><p>Hours add up on the task and the project. On a Time &amp; material project, hours you have not billed yet show under the <b>To invoice</b> filter and can be turned into an invoice. Encourage the team to log time daily - it is the single biggest source of truth for how a job is really going.</p><p>Hours are logged against <b>you</b>, so <b>My Desk</b> shows your week as a bar per day and a working day with no bar is a gap you can see rather than remember.</p>" },
@@ -2187,6 +2187,7 @@
       // and cost live in the Contracting app.
       menus: [
         { label: "Projects", action: "proj.list" },
+        { label: "Finished projects", action: "proj.closed" },
         { label: "Tasks", action: "task.list" },
         { label: "Execution", action: "proj.board" },
         { label: "My Work", action: "proj.mywork" },
@@ -2440,7 +2441,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2529,7 +2530,7 @@
   var FEATURE_ACTIONS = {};
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
-    ["proj.list", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
+    ["proj.list", "proj.closed", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
@@ -4015,6 +4016,42 @@
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
       m.remove(); toast("Profile saved");
     };
+  }
+  // A small menu under whatever was clicked: a status, a person, a due date. Arrow keys move,
+  // Enter picks, Escape closes and returns to the button. items: [{ v, label, html, on, sec }].
+  function quickMenu(anchor, items, onPick, opts) {
+    closeDropdowns(); opts = opts || {};
+    var dd = document.createElement("div"); dd.className = "o-dd o-qm"; dd.dataset.dd = "1"; dd.setAttribute("role", "menu"); dd.setAttribute("aria-label", opts.label || "Choose");
+    dd.innerHTML = (opts.search ? '<input type="search" class="o-qm-q" placeholder="Search..." aria-label="Search">' : "") + '<div class="o-qm-l">' + items.map(function (it, i) {
+      return it.sec ? '<div class="sec">' + esc(it.sec) + '</div>' : '<button type="button" class="it' + (it.on ? " on" : "") + '" role="menuitem" data-i="' + i + '">' + (it.html || esc(it.label)) + '</button>';
+    }).join("") + '</div>' + (opts.date ? '<label class="o-qm-d">Pick a date<input type="date" value="' + esc(opts.dateValue || "") + '"></label>' : "");
+    document.body.appendChild(dd);
+    var r = anchor.getBoundingClientRect(), w = dd.offsetWidth, h = dd.offsetHeight;
+    dd.style.position = "fixed"; dd.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+    dd.style.top = (r.bottom + 4 + h > innerHeight - 8 && r.top - h - 4 > 8 ? r.top - h - 4 : Math.min(r.bottom + 4, Math.max(8, innerHeight - h - 8))) + "px";
+    function done(v) { closeDropdowns(); onPick(v); }
+    function vis() { return [].filter.call(dd.querySelectorAll(".it"), function (b) { return !b.hidden; }); }
+    dd.querySelectorAll(".it").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); done(items[+b.dataset.i].v); }; });
+    dd.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDropdowns(); if (anchor.isConnected) anchor.focus(); return; }
+      var l = vis(), at = l.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (e.target.type === "date") return; e.preventDefault(); if (l.length) l[(at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + l.length) % l.length].focus(); }
+      else if (e.key === "Enter" && e.target.classList.contains("o-qm-q")) { e.preventDefault(); if (l[0]) l[0].click(); }
+      else if (e.key === "Tab") closeDropdowns();
+    });
+    var q = dd.querySelector(".o-qm-q"); if (q) q.oninput = function () { var v = q.value.trim().toLowerCase(); dd.querySelectorAll(".it").forEach(function (b) { b.hidden = !!v && b.textContent.toLowerCase().indexOf(v) < 0; }); };
+    var d = dd.querySelector("input[type=date]"); if (d) d.onchange = function () { if (/^[12]\d{3}-/.test(d.value)) done(d.value); };
+    var f = q || dd.querySelector(".it.on") || dd.querySelector(".it"); if (f) f.focus();
+    return dd;
+  }
+  // "Completed. Undo": the change is already made, and one press takes it back.
+  function toastUndo(msg, undo) {
+    document.querySelectorAll(".toast-u").forEach(function (x) { x.remove(); });
+    var t = document.createElement("div"); t.className = "toast toast-u"; t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
+    t.innerHTML = '<span>' + esc(msg) + '</span><button type="button">Undo</button>';
+    document.body.appendChild(t); requestAnimationFrame(function () { t.classList.add("on"); });
+    var to = setTimeout(function () { t.remove(); }, 6000);
+    t.querySelector("button").onclick = function () { clearTimeout(to); t.remove(); undo(); };
   }
   function closeDropdowns() { document.querySelectorAll("[data-dd]").forEach(function (d) { d.remove(); }); }
   document.addEventListener("click", function (e) {
@@ -5669,6 +5706,7 @@
       case "pur.sccert": return renderList(cfgSubcontractCerts());
       case "pur.match": return renderMatch();
       case "proj.list": return renderList(cfgProjects());
+      case "proj.closed": return renderList(cfgProjects(true));
       case "task.list": return renderList(cfgTasks());
       case "ts.list": return renderList(cfgTimesheets());
       case "ts.week": return renderTimesheetWeek();
@@ -6017,6 +6055,18 @@
   // instead, the guest list inside an event for one, with the same toolbar, the
   // same click-to-edit cells, the same sort, filters, column chooser and widths.
   // cfg.key names the saved preferences when there is no screen action to key on.
+  // Two lists that are halves of one subject (ongoing and finished projects) show as tabs
+  // in front of the toolbar. cfg.tabs: [{ label, action, count() }].
+  function listTabsHTML(cfg) {
+    return '<div class="mw-seg o-tabs" id="o-tabs" role="group" aria-label="Show">' + cfg.tabs.map(function (t) {
+      var on = t.action === S.action;
+      return '<button type="button" class="mw-sg' + (on ? " on" : "") + '" data-go="' + esc(t.action) + '"' + (on ? ' aria-current="page"' : "") + '>' + esc(t.label) + ' <span class="o-tabs-n" data-n="' + esc(t.action) + '"></span></button>';
+    }).join("") + '</div>';
+  }
+  function listTabsCount() {
+    if (!L || !L.cfg || !L.cfg.tabs) return;
+    L.cfg.tabs.forEach(function (t) { var el = document.querySelector('#o-tabs [data-n="' + t.action + '"]'), n = t.count ? t.count() : null; if (el) el.textContent = n == null ? "" : String(n); });
+  }
   function renderList(cfg) {
     // a role that sees only its own records in this app is given only those rows
     if (ownOnlyApp(S.app) && typeof cfg.fetch === "function" && !cfg._ownOnly) {
@@ -6025,7 +6075,7 @@
       cfg._ownOnly = true;
     }
     var host = cfg.host || null, key = cfg.key || S.action;
-    var bar =
+    var bar = (cfg.tabs ? listTabsHTML(cfg) : "") +
       (cfg.onNew && listCanNew() ? '<button class="o-new" id="o-new">New</button>' : '') +
       (cfg.action && canManageApp(S.app) ? '<button class="o-filtbtn" id="o-action">' + esc(cfg.action.label) + '</button>' : '') +
       '<div class="o-search"><span style="display:flex">' + SEARCH_SVG + '</span><span id="o-facets"></span><input id="o-q" placeholder="Search..."></div>' +
@@ -6067,6 +6117,7 @@
         b.onclick = function () { L.view = b.dataset.v; saveListView(); _vs.querySelectorAll("[data-v]").forEach(function (x) { x.classList.toggle("on", x === b); }); paintBody(); };
       });
     }
+    document.querySelectorAll("#o-tabs [data-go]").forEach(function (b) { b.onclick = function () { if (b.dataset.go !== S.action) go(b.dataset.go); }; });
     if (cfg.filters) document.getElementById("o-fbtn").onclick = function () { openListDropdown(this, "filters"); };
     if (cfg.groupBy) document.getElementById("o-gbtn").onclick = function () { openListDropdown(this, "group"); };
     document.getElementById("o-sortbtn").onclick = function () { openSortDropdown(this); };
@@ -6209,6 +6260,8 @@
   function activeGroupPath(cfg) {
     if (L.colGroup != null && cfg.columns[L.colGroup]) { var gc = cfg.columns[L.colGroup]; return { tree: false, fn: function (r) { return [colText(gc, r) || "None"]; } }; }
     var g = cfg.groupBy && cfg.groupBy[L.group]; if (!g) return null;
+    // order: the headings in the order they are worked, not A to Z. tone: a class for each heading's dot.
+    if (g.order) return { tree: false, order: g.order, tone: g.tone, fn: function (r) { var v = g.get(r); return [v == null || v === "" ? "None" : String(v)]; } };
     if (g.path) return { tree: true, fn: function (r) { var p = (g.path(r) || []).filter(function (x) { return x != null && String(x) !== ""; }).map(String); return p.length ? p : [g.none || "Unclassified"]; } };
     return { tree: false, fn: function (r) { var v = g.get(r); return [v == null || v === "" ? "None" : String(v)]; } };
   }
@@ -6225,17 +6278,18 @@
     function isOpen(key) { return key in L.gopen ? L.gopen[key] : openDefault; }
     function walk(node, depth, prefix) {
       var out = node.rows.length && depth ? leaves(node.rows) : "";
-      Object.keys(node.kids).sort(grpCmp).forEach(function (k) {
+      Object.keys(node.kids).sort(gp.order ? function (a, b) { var x = gp.order.indexOf(a), y = gp.order.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y) || grpCmp(a, b); } : grpCmp).forEach(function (k) {
         var kid = node.kids[k], key = prefix + "\u0001" + k, open = isOpen(key), hasKids = Object.keys(kid.kids).length > 0;
         if (depth > depthMax) depthMax = depth;
         out += head({ depth: depth, attrs: ' data-gk="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + open + '"',
-          inner: '<span class="o-gcaret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + '</span>' + esc(k) + ' <span class="cnt">(' + kid.n + ')</span>' + (hasKids ? '<span class="o-gsub">' + Object.keys(kid.kids).length + ' sub</span>' : '') });
+          inner: '<span class="o-gcaret" aria-hidden="true">' + (open ? "&#9662;" : "&#9656;") + '</span>' + (gp.tone ? '<i class="o-gdot ' + esc(gp.tone(k)) + '" aria-hidden="true"></i>' : "") + esc(k) + ' <span class="cnt">(' + kid.n + ')</span>' + (hasKids ? '<span class="o-gsub">' + Object.keys(kid.kids).length + ' sub</span>' : '') });
         if (open) out += walk(kid, depth + 1, key);
       });
       return out;
     }
     var body = walk(root, 0, String(L.group != null ? "g" + L.group : "c" + L.colGroup));
     var top = Object.keys(root.kids).length;
+    if (gp.order) return body;   // a handful of fixed headings needs no Expand all
     var t = '<button type="button" class="btn sm" data-gall="1">Expand all</button><button type="button" class="btn sm" data-gall="0">Collapse all</button><span class="muted">' + top + (top === 1 ? " group" : " groups") + '</span>';
     return tools(t) + body;
   }
@@ -6348,12 +6402,16 @@
     if (f.length) st.f = f;
     if (L.group != null && L.cfg.groupBy && L.cfg.groupBy[L.group]) st.g = L.cfg.groupBy[L.group].label;
     if (L.colGroup != null && cols[L.colGroup]) st.cg = colKey(cols[L.colGroup], L.colGroup);
+    if (L.cfg.defaultGroup && !st.g && !st.cg) st.g = "-";   // grouping switched off on purpose
     var was = JSON.stringify(L.cols.state || {}), now = JSON.stringify(st);
     if (was !== now) { L.cols.state = st; saveColPrefs(); }
   }
   function restoreListState() {
     if (!L || L._restored) return; L._restored = true;
-    var st = L.cols && L.cols.state; if (!st) return;
+    var st = L.cols && L.cols.state;
+    // a list that opens grouped does so until the person groups it another way, or not at all
+    if (L.cfg.defaultGroup && !(st && (st.g || st.cg))) (L.cfg.groupBy || []).forEach(function (g, i) { if (g.label === L.cfg.defaultGroup) L.group = i; });
+    if (!st) return;
     var cols = L.cfg.columns, at = {}; cols.forEach(function (c, i) { at[colKey(c, i)] = i; });
     if (st.sort && at[st.sort.k] != null) L.sort = { i: at[st.sort.k], dir: st.sort.dir > 0 ? 1 : -1 };
     Object.keys(st.cf || {}).forEach(function (k) { if (at[k] == null) return; var sel = {}; (st.cf[k] || []).forEach(function (v) { sel[v] = true; }); L.colFilters[at[k]] = sel; });
@@ -6375,7 +6433,7 @@
     // pager
     var pager = document.getElementById("o-pager");
     if (!body || !pager) return; // navigated away before an async list fetch resolved
-    refreshFacets();
+    refreshFacets(); listTabsCount();
     if (L.group != null || L.colGroup != null || L.view === "kanban" || L.view === "tree" || L.view === "org" || L.view === "grid") { pager.innerHTML = total + (total === 1 ? " record" : " records"); }
     else {
       var from = punits ? L.page * L.size + 1 : 0, to = Math.min((L.page + 1) * L.size, punits);
@@ -19365,6 +19423,10 @@
   async function renderBoard(projectId) {
     if (projectId !== undefined) AGS.proj = projectId;
     if (!AGS.wsTab) AGS.wsTab = "tasks";
+    // the same project is already on screen: redraw from memory and catch up quietly,
+    // so a change never blanks the page or loses the place in it
+    var pb = document.getElementById("pws-body");
+    if (pb && AGS.wsTab === "tasks" && pb.dataset.ws === AGS.proj + ":tasks" && WST && WST.proj === AGS.proj) { wsSyncBar(); wsPaint(); return wsRefresh(); }
     return renderProjectWS();
   }
   var WS_TABS = [["tasks", "Tasks"], ["files", "Files"], ["time", "Time"], ["details", "Details"]];
@@ -19375,6 +19437,9 @@
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var cp = document.getElementById("pws-cp");
     var body = document.getElementById("pws-body");
+    if (!cp || !body) return;   // moved on while the projects were loading
+    // a reload, or Execution in the menu, comes back to the project worked on last
+    if (!AGS.proj) { try { var lp = localStorage.getItem("orbit_lastproj_" + S.company.id); if (lp && projs.some(function (p) { return p.id === lp; })) AGS.proj = lp; } catch (e) { } }
     if (!AGS.proj) {
       cp.innerHTML = bcHTML("Projects", { action: "proj.list", title: "Projects" }) + '<div class="gap"></div><select id="pws-proj" class="o-filtbtn"></select>';
       wireBc();
@@ -19386,6 +19451,10 @@
     }
     var proj = projs.filter(function (p) { return p.id === AGS.proj; })[0];
     if (!proj) proj = (await sb.from("projects").select("id,name").eq("id", AGS.proj).maybeSingle()).data || { id: AGS.proj, name: "Project" };
+    try { localStorage.setItem("orbit_lastproj_" + S.company.id, AGS.proj); } catch (e) { }
+    body.dataset.ws = AGS.proj + ":" + AGS.wsTab;
+    // a finished project is not in the switcher's list, but the one on screen must be
+    if (!projs.some(function (p) { return p.id === proj.id; })) projs = [proj].concat(projs);
     var psel = '<select id="pws-proj" class="pws-proj" title="Switch project">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === AGS.proj ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>';
     var tabbar = WS_TABS.map(function (t) { return '<button class="pws-tab' + (AGS.wsTab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join("");
     cp.innerHTML = '<button class="o-filtbtn pws-back" id="pws-back" title="All projects">&#8249; Projects</button>' + psel + '<div class="gap"></div><div class="pws-tabs">' + tabbar + '</div>';
@@ -19398,45 +19467,359 @@
     if (AGS.wsTab === "details") { return wsRenderDetails(body, proj); }
     return wsRenderTasks(body, proj);
   }
-  async function wsRenderTasks(body, proj) {
-    var vt = [["lists", "Lists"], ["board", "Board"], ["gantt", "Gantt"], ["list", "Outline"], ["sprints", "Sprints"], ["deps", "Dependencies"]];
-    var vtH = vt.map(function (v) { return '<button class="o-filtbtn ag-vt' + (AGS.view === v[0] ? " on" : "") + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("");
-    body.innerHTML = '<div class="pws-toolbar">' + vtH + '<select id="ab-member" class="o-filtbtn" title="Filter by assignee"></select><div class="gap"></div><button class="o-filtbtn pri" id="ab-new">+ Task</button></div>' +
-      '<div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div>';
-    document.querySelectorAll(".ag-vt").forEach(function (b) { b.onclick = function () { AGS.view = b.dataset.v; wsRenderTasks(document.getElementById("pws-body"), proj); }; });
-    document.getElementById("ab-new").onclick = function () { openTaskPanel("new", AGS.proj); };
-    var tbody = document.getElementById("o-body");
+  // ---- the project's tasks, held in memory while the project is open ----
+  // Every change shows at once and is saved behind it: a tick, a new task, a drag, a new
+  // due date. If the save fails the change is taken back and the reason is shown. The page
+  // is redrawn from memory, so it keeps its scroll, its folded lists and the box being typed in.
+  var WST = null, WSAVE = { n: 0, chain: Promise.resolve() }, WS_TOK = 0;
+  var TASK_COLS = "id,company_id,project_id,name,stage_id,parent_task_id,planned_hours,date_start,date_deadline,priority,created_at,assignee_id,board_stage,points,sprint_id,blocked_by,sort_order,labels,is_agile,completed_at";
+  var WS_VIEWS = [["lists", "Lists"], ["board", "Board"], ["gantt", "Gantt"], ["list", "Outline"], ["sprints", "Sprints"], ["deps", "Dependencies"]];
+  function taskDone(t) { return t.board_stage === "done"; }
+  function taskCmp(a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || String(a.created_at || "").localeCompare(String(b.created_at || "")); }
+  function taskById(id) { return WST ? WST.tasks.filter(function (t) { return t.id === id; })[0] : null; }
+  function taskCanEdit() { return canManageApp("project"); }
+  // saves run one after another, in the order the changes were made
+  function wsSave(fn) {
+    WSAVE.n++;
+    var p = WSAVE.chain.then(fn).then(function (r) { WSAVE.n--; return r; }, function (e) { WSAVE.n--; return { error: e }; });
+    WSAVE.chain = p; return p;
+  }
+  async function wsLoad(pid) {
     var res = await Promise.all([
-      sb.from("project_tasks").select("*").eq("project_id", AGS.proj).order("sort_order").order("created_at"),
+      // a long-running project holds more tasks than the 1,000 rows one request returns
+      allRows(function () { return sb.from("project_tasks").select(TASK_COLS).eq("project_id", pid).order("created_at").order("id"); }),
       sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
-      sb.from("sprints").select("*").eq("project_id", AGS.proj).order("sort_order"),
-      sb.from("task_checklists").select("task_id,is_done").eq("company_id", S.company.id),
-      sb.from("task_comments").select("task_id").eq("company_id", S.company.id),
-      sb.from("task_stages").select("*").eq("project_id", AGS.proj).order("sequence"),
+      sb.from("sprints").select("*").eq("project_id", pid).order("sort_order"),
+      allRows(function () { return sb.from("task_checklists").select("id,task_id,is_done,project_tasks!inner(project_id)").eq("project_tasks.project_id", pid).order("id"); }),
+      allRows(function () { return sb.from("task_comments").select("id,task_id").eq("project_id", pid).order("id"); }),
+      sb.from("task_stages").select("*").eq("project_id", pid).order("sequence").order("id"),
       sb.from("task_labels").select("name,color").eq("company_id", S.company.id)
     ]);
-    var tasks = res[0].data || [], emps = res[1].data || [], sprints = res[2].data || [], stages = res[5].data || [];
-    var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
-    var clByTask = {}; (res[3].data || []).forEach(function (c) { var o = clByTask[c.task_id] || (clByTask[c.task_id] = { d: 0, t: 0 }); o.t++; if (c.is_done) o.d++; });
-    var cmByTask = {}; (res[4].data || []).forEach(function (c) { cmByTask[c.task_id] = (cmByTask[c.task_id] || 0) + 1; });
-    var subByParent = {}; tasks.forEach(function (t) { if (t.parent_task_id) subByParent[t.parent_task_id] = (subByParent[t.parent_task_id] || 0) + 1; });
-    var labelColors = {}; (res[6].data || []).forEach(function (l) { labelColors[l.name] = l.color || "#64748b"; });
-    var ctx = { empById: empById, emps: emps, clByTask: clByTask, cmByTask: cmByTask, subByParent: subByParent, sprints: sprints, stages: stages, labelColors: labelColors };
-    var msel = document.getElementById("ab-member");
-    msel.style.display = (AGS.view === "board" || AGS.view === "lists" || AGS.view === "gantt") ? "" : "none";
-    msel.innerHTML = '<option value="">All members</option><option value="__none">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
-    msel.onchange = function () { AGS.member = msel.value; wsRenderTasks(document.getElementById("pws-body"), proj); };
-    if (AGS.view === "sprints") { renderSprintsView(tbody, tasks, sprints, ctx); return; }
-    if (AGS.view === "deps") { renderDepsView(tbody, tasks, ctx); return; }
-    if (AGS.view === "gantt") { renderTaskGantt(tbody, tasks, ctx); return; }
-    if (AGS.view === "list") { renderBoardList(tbody, tasks, ctx); return; }
-    if (AGS.view === "lists") { renderBoardLists(tbody, tasks, ctx); return; }
-    var shown = tasks.filter(function (t) { return !t.parent_task_id; });
-    if (AGS.member === "__none") shown = shown.filter(function (t) { return !t.assignee_id; });
-    else if (AGS.member) shown = shown.filter(function (t) { return t.assignee_id === AGS.member; });
-    if (AGS.sprint === "__backlog") shown = shown.filter(function (t) { return !t.sprint_id; });
-    else if (AGS.sprint) shown = shown.filter(function (t) { return t.sprint_id === AGS.sprint; });
-    renderBoardKanban(tbody, shown, ctx);
+    var d = { proj: pid, tasks: (res[0] || []).sort(taskCmp), emps: res[1].data || [], sprints: res[2].data || [], stages: res[5].data || [], empById: {}, clByTask: {}, cmByTask: {}, labelColors: {} };
+    d.emps.forEach(function (e) { d.empById[e.id] = e; });
+    (res[3] || []).forEach(function (c) { var o = d.clByTask[c.task_id] || (d.clByTask[c.task_id] = { d: 0, t: 0 }); o.t++; if (c.is_done) o.d++; });
+    (res[4] || []).forEach(function (c) { d.cmByTask[c.task_id] = (d.cmByTask[c.task_id] || 0) + 1; });
+    (res[6].data || []).forEach(function (l) { d.labelColors[l.name] = l.color || "#64748b"; });
+    d.sig = JSON.stringify([d.tasks, d.emps, d.sprints, d.stages, d.clByTask, d.cmByTask, d.labelColors]);
+    return d;
+  }
+  // which lists are folded, kept on this device per project
+  function wsUi(pid) { try { return Object.assign({ sec: {} }, JSON.parse(localStorage.getItem("orbit_pws_" + pid) || "{}"), { done: {}, kids: {} }); } catch (e) { return { sec: {}, done: {}, kids: {} }; } }
+  function wsUiSave() { try { localStorage.setItem("orbit_pws_" + WST.proj, JSON.stringify({ sec: WST.ui.sec })); } catch (e) { } }
+  async function wsRefresh() {
+    var tok = ++WS_TOK, pid = AGS.proj, d = null;
+    await WSAVE.chain;
+    try { d = await wsLoad(pid); } catch (e) { if (tok === WS_TOK) toast(errMsg(e)); return; }
+    if (tok !== WS_TOK || pid !== AGS.proj) return;
+    if (WSAVE.n || DRAGS) { if (!WST || WST.proj !== pid) { d.ui = wsUi(pid); WST = d; wsPaint(); } else setTimeout(function () { if (tok === WS_TOK && AGS.proj === pid) wsRefresh(); }, 600); return; }
+    var same = WST && WST.proj === pid && WST.sig === d.sig && !WST.touched;
+    d.ui = WST && WST.proj === pid ? WST.ui : wsUi(pid); WST = d;
+    if (!same || !document.querySelector("#o-body.pws-tasks[data-drawn]")) wsPaint();
+  }
+  function wsSyncBar() {
+    document.querySelectorAll(".pws-toolbar .ag-vt").forEach(function (b) { var on = b.dataset.v === AGS.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    var flt = AGS.view === "board" || AGS.view === "lists" || AGS.view === "gantt", m = document.getElementById("ab-member"), q = document.getElementById("ab-q");
+    if (q) q.style.display = AGS.view === "board" || AGS.view === "lists" ? "" : "none";
+    if (!m) return;
+    m.style.display = flt ? "" : "none";
+    if (WST && WST.proj === AGS.proj && document.activeElement !== m) m.innerHTML = '<option value="">All members</option><option value="__none"' + (AGS.member === "__none" ? " selected" : "") + '>Unassigned</option>' + WST.emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
+  }
+  async function wsRenderTasks(body, proj) {
+    body.innerHTML = '<div class="pws-toolbar">' + WS_VIEWS.map(function (v) { return '<button type="button" class="o-filtbtn ag-vt" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("") +
+      '<select id="ab-member" class="o-filtbtn" title="Filter by assignee" aria-label="Filter by assignee"></select><input id="ab-q" type="search" class="pws-q" placeholder="Find a task..." aria-label="Find a task" value="' + esc(AGS.q || "") + '"><div class="gap"></div>' +
+      (taskCanEdit() ? '<button type="button" class="o-filtbtn pri" id="ab-new">+ Task</button>' : '') + '</div>' +
+      '<div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div><div class="sr-only" id="pws-live" aria-live="assertive"></div>';
+    document.querySelectorAll(".pws-toolbar .ag-vt").forEach(function (b) { b.onclick = function () { AGS.view = b.dataset.v; wsSyncBar(); wsPaint(true); }; });
+    var nb = document.getElementById("ab-new"); if (nb) nb.onclick = function () { openTaskPanel("new", AGS.proj); };
+    document.getElementById("ab-member").onchange = function () { AGS.member = this.value; wsPaint(true); };
+    var qt = null; document.getElementById("ab-q").oninput = function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { AGS.q = v; wsPaint(true); }, 120); };
+    wsWire(document.getElementById("o-body"));
+    wsSyncBar();
+    if (WST && WST.proj === proj.id) wsPaint();   // seen a moment ago: show it now, then catch up
+    await wsRefresh();
+  }
+  function wsPaint(top) {
+    var tb = document.getElementById("o-body"), outer = document.getElementById("pws-body");
+    if (!tb || !outer || !tb.classList.contains("pws-tasks") || !WST || WST.proj !== AGS.proj || DRAGS) return;
+    wsSyncBar();
+    // remember the place on the page, the boxes with text in them and where the cursor was
+    var pos = [tb, outer].concat([].slice.call(tb.querySelectorAll("[data-sk]"))).map(function (el) { return [el.dataset.sk || (el === tb ? "#tb" : "#outer"), el.scrollTop, el.scrollLeft]; });
+    var typed = {}; tb.querySelectorAll("input[data-fk]").forEach(function (i) { if (i.value) typed[i.dataset.fk] = i.value; });
+    var ae = document.activeElement, fk = ae && tb.contains(ae) ? (ae.closest("[data-fk]") || {}).dataset : null, ss = fk && ae.tagName === "INPUT" ? ae.selectionStart : null; fk = fk && fk.fk;
+    var tasks = WST.tasks, ctx = WST;
+    ctx.subByParent = {}; tasks.forEach(function (t) { if (t.parent_task_id) ctx.subByParent[t.parent_task_id] = (ctx.subByParent[t.parent_task_id] || 0) + 1; });
+    if (AGS.view === "sprints") renderSprintsView(tb, tasks, WST.sprints, ctx);
+    else if (AGS.view === "deps") renderDepsView(tb, tasks, ctx);
+    else if (AGS.view === "gantt") renderTaskGantt(tb, tasks, ctx);
+    else if (AGS.view === "list") renderBoardList(tb, tasks, ctx);
+    else if (AGS.view === "board") renderBoardKanban(tb, tasks, ctx);
+    else renderBoardLists(tb, tasks, ctx);
+    tb.dataset.drawn = "1";
+    tb.querySelectorAll("input[data-fk]").forEach(function (i) { if (typed[i.dataset.fk]) i.value = typed[i.dataset.fk]; });
+    if (!top) pos.forEach(function (x) { var el = x[0] === "#tb" ? tb : x[0] === "#outer" ? outer : tb.querySelector('[data-sk="' + x[0] + '"]'); if (el) { el.scrollTop = x[1]; el.scrollLeft = x[2]; } });
+    if (fk) { var f = tb.querySelector('[data-fk="' + fk + '"]'); if (f) { f.focus({ preventScroll: true }); if (ss != null && f.setSelectionRange) try { f.setSelectionRange(ss, ss); } catch (e) { } } }
+  }
+  function wsSay(t) { var l = document.getElementById("pws-live"); if (l) l.textContent = t; }
+  // tasks a filter leaves on the page; a parent stays when one of its subtasks matches
+  function taskShown(t, kids) {
+    if (AGS.member === "__none" && t.assignee_id) return false;
+    if (AGS.member && AGS.member !== "__none" && t.assignee_id !== AGS.member) return false;
+    var q = String(AGS.q || "").trim().toLowerCase(); if (!q) return true;
+    return String(t.name || "").toLowerCase().indexOf(q) >= 0 || (t.labels || []).some(function (l) { return String(l).toLowerCase().indexOf(q) >= 0; }) ||
+      ((kids || {})[t.id] || []).some(function (k) { return String(k.name || "").toLowerCase().indexOf(q) >= 0; });
+  }
+
+  // ---- changes to a task ----
+  async function taskPatch(id, patch) {
+    var t = taskById(id), old = {}; if (!t) return false;
+    Object.keys(patch).forEach(function (k) { old[k] = t[k] === undefined ? null : t[k]; }); Object.assign(t, patch); WST.touched = true; wsPaint();
+    var r = await wsSave(function () { return sb.from("project_tasks").update(patch).eq("id", id).select("id"); });
+    if (r.error || !(r.data || []).length) { Object.assign(t, old); wsPaint(); toast(r.error ? "Not saved: " + errMsg(r.error) : "You do not have permission to change this task"); return false; }
+    if (patch.assignee_id && patch.assignee_id !== old.assignee_id) notify({ kind: "assignment", employee_id: patch.assignee_id, title: "You were assigned a task", body: t.name, link_action: "task", link_id: id });
+    // a new due date also moves the tasks waiting on this one (the database does it)
+    if ("date_deadline" in patch && WST.tasks.some(function (x) { return x.blocked_by === id; })) wsRefresh();
+    return true;
+  }
+  function taskDonePatch(done) { return { board_stage: done ? "done" : "todo", completed_at: done ? new Date().toISOString() : null, is_agile: true }; }
+  async function agToggleDone(id, done) {
+    var t = taskById(id); if (!t) return;
+    var old = { board_stage: t.board_stage, completed_at: t.completed_at || null };
+    // let the tick be seen before the row leaves the list
+    document.querySelectorAll('.pws-tasks [data-done="' + id + '"]').forEach(function (c) { c.classList.toggle("on", done); var row = c.closest(".ol-row,.ag-card"); if (row) row.classList.add("leaving"); });
+    await new Promise(function (go2) { setTimeout(go2, 220); });
+    if (await taskPatch(id, taskDonePatch(done))) toastUndo((done ? "Completed: " : "Reopened: ") + t.name, function () { taskPatch(id, old); });
+  }
+  function taskSiblings(t, stageKey) {
+    return WST.tasks.filter(function (x) {
+      if (x.id === t.id) return false;
+      if (t.parent_task_id) return x.parent_task_id === t.parent_task_id;
+      return !x.parent_task_id && !taskDone(x) && (x.stage_id || "__none") === stageKey;
+    }).sort(taskCmp);
+  }
+  function taskNextOrder(stageKey, parent) {
+    var l = taskSiblings({ id: "", parent_task_id: parent || null }, stageKey || "__none");
+    return l.length ? (l[l.length - 1].sort_order || 0) + 1024 : 1024;
+  }
+  // Add a task at the end of its list. It shows straight away; the box stays ready for the next one.
+  async function taskAdd(name, stageKey, parent) {
+    var row = { id: uuid4(), company_id: S.company.id, project_id: AGS.proj, name: name, board_stage: "todo", is_agile: true, priority: "medium", sort_order: taskNextOrder(stageKey, parent) };
+    if (parent) row.parent_task_id = parent; else if (stageKey && stageKey !== "__none") row.stage_id = stageKey;
+    if (!parent && AGS.member && AGS.member !== "__none") row.assignee_id = AGS.member;
+    if (!parent && AGS.view === "board" && AGS.sprint && AGS.sprint !== "__backlog") row.sprint_id = AGS.sprint;
+    var shown = Object.assign({ created_at: new Date().toISOString(), labels: [] }, row);
+    WST.tasks.push(shown); WST.touched = true; wsPaint();
+    var r = await wsSave(function () { return sb.from("project_tasks").insert(row).select("id").single(); });
+    if (r.error) { WST.tasks = WST.tasks.filter(function (x) { return x !== shown; }); wsPaint(); toast('"' + name + '" was not added: ' + errMsg(r.error)); return; }
+    if (row.assignee_id) notify({ kind: "assignment", employee_id: row.assignee_id, title: "You were assigned a task", body: name, link_action: "task", link_id: row.id });
+  }
+  // Put a task before or after another one, in this list or another. The order in the list
+  // is the order of work, so dragging a task up is how it gets priority. Tasks keep gaps
+  // between their numbers; only when a gap is used up is the whole list numbered again.
+  async function taskPlace(id, stageKey, beforeId, afterId) {
+    var t = taskById(id); if (!t) return false;
+    if (stageKey == null) stageKey = t.stage_id || "__none";
+    var list = taskSiblings(t, stageKey), at = -1;
+    if (beforeId) at = list.map(function (x) { return x.id; }).indexOf(beforeId);
+    if (at < 0 && afterId) { at = list.map(function (x) { return x.id; }).indexOf(afterId); if (at >= 0) at++; }
+    if (at < 0) at = list.length;
+    var a = list[at - 1], b = list[at], ch = [], lo = a ? a.sort_order || 0 : null, hi = b ? b.sort_order || 0 : null;
+    if (a && b && hi - lo > 1) ch.push([t, Math.floor((lo + hi) / 2)]);
+    else if (a && !b) ch.push([t, lo + 1024]);
+    else if (b && !a) ch.push([t, hi - 1024]);
+    else { var seq = list.slice(); seq.splice(at, 0, t); seq.forEach(function (x, i) { if (x === t || x.sort_order !== (i + 1) * 1024) ch.push([x, (i + 1) * 1024]); }); }
+    var toStage = t.parent_task_id ? t.stage_id || null : stageKey === "__none" ? null : stageKey, moved = (t.stage_id || null) !== toStage;
+    var old = ch.map(function (c) { return [c[0], c[0].sort_order]; }), oldStage = t.stage_id || null;
+    ch.forEach(function (c) { c[0].sort_order = c[1]; }); t.stage_id = toStage; WST.tasks.sort(taskCmp); WST.touched = true; wsPaint();
+    var r = await wsSave(function () { return sb.rpc("task_reorder", { p_ids: ch.map(function (c) { return c[0].id; }), p_orders: ch.map(function (c) { return c[1]; }), p_moved: moved ? id : null, p_stage: moved ? toStage : null }); });
+    if (r.error) { old.forEach(function (o) { o[0].sort_order = o[1]; }); t.stage_id = oldStage; WST.tasks.sort(taskCmp); wsPaint(); toast("Not moved: " + errMsg(r.error)); return false; }
+    return true;
+  }
+  // one step up or down among the tasks on screen, or into the list next door
+  function taskNudge(id, dir) {
+    var item = document.querySelector('.pws-tasks .ol-item[data-id="' + id + '"], .pws-tasks .ag-card[data-id="' + id + '"]'); if (!item) return;
+    var sib = dir < 0 ? item.previousElementSibling : item.nextElementSibling; if (!sib || !sib.dataset.id) { wsSay(dir < 0 ? "Already first" : "Already last"); return; }
+    var t = taskById(id), nm = (taskById(sib.dataset.id) || {}).name || "";
+    taskPlace(id, null, dir < 0 ? sib.dataset.id : null, dir > 0 ? sib.dataset.id : null); wsSay((t ? t.name : "Task") + (dir < 0 ? " moved above " : " moved below ") + nm);
+  }
+  function wsStageKeys() { var k = WST.stages.map(function (x) { return x.id; }); if (!k.length || WST.tasks.some(function (t) { return !t.parent_task_id && !t.stage_id && !taskDone(t); })) k.push("__none"); return k; }
+  function wsStageName(k) { var x = WST.stages.filter(function (y) { return y.id === k; })[0]; return x ? x.name : WST.stages.length ? "Unsorted" : "Tasks"; }
+  async function agMoveCard(id, dir) {
+    var t = taskById(id); if (!t) return;
+    var keys = wsStageKeys(), ni = keys.indexOf(t.stage_id || "__none") + dir; if (ni < 0 || ni >= keys.length) return;
+    wsSay(t.name + " moved to " + wsStageName(keys[ni]));
+    taskPlace(id, keys[ni]);
+  }
+  function taskMoveMenu(btn, id) {
+    var t = taskById(id); if (!t) return;
+    var here = t.stage_id || "__none", list = taskSiblings(t, here), items = [{ v: "top", label: "Move to the top" }, { v: "up", label: "Move up" }, { v: "down", label: "Move down" }, { v: "end", label: "Move to the bottom" }];
+    if (!t.parent_task_id && WST.stages.length) items = items.concat([{ sec: "Move to list" }]).concat(wsStageKeys().map(function (k) { return { v: "s:" + k, label: wsStageName(k), on: k === here }; }));
+    quickMenu(btn, items, function (v) {
+      if (v === "up" || v === "down") taskNudge(id, v === "up" ? -1 : 1);
+      else if (v === "top") { if (list.length) taskPlace(id, here, list[0].id); }
+      else if (v === "end") taskPlace(id, here);
+      else if (v.slice(2) !== here) { taskPlace(id, v.slice(2)); toast("Moved to " + wsStageName(v.slice(2))); }
+    }, { label: "Move " + t.name });
+  }
+  function taskPrioMenu(btn, id) {
+    var t = taskById(id); if (!t) return; var cur = TASK_PRIO[t.priority] ? t.priority : "medium";
+    quickMenu(btn, ["urgent", "high", "medium", "low"].map(function (k) { return { v: k, on: k === cur, html: '<span class="ol-flag f-' + k + '" aria-hidden="true">&#9873;</span> ' + TASK_PRIO[k].label }; }), function (k) { if (k !== cur) taskPatch(id, { priority: k }); }, { label: "Priority" });
+  }
+  function dueItems(cur) {
+    var d = new Date(), dow = (d.getDay() + 6) % 7;
+    var l = [[0, "Today"], [1, "Tomorrow"], [7 - dow, "Next Monday"], [14 - dow, "In two weeks"]].map(function (x) { var iso = isoShift(x[0]); return { v: iso, on: iso === cur, html: esc(x[1]) + '<small>' + agDate(iso) + '</small>' }; });
+    if (cur) l.push({ v: "", label: "No due date" });
+    return l;
+  }
+  function taskDueMenu(btn, id) { var t = taskById(id); if (t) quickMenu(btn, dueItems(t.date_deadline), function (v) { if ((v || null) !== (t.date_deadline || null)) taskPatch(id, { date_deadline: v || null }); }, { label: "Due date", date: true, dateValue: t.date_deadline }); }
+  function taskWhoMenu(btn, id) {
+    var t = taskById(id); if (!t) return;
+    quickMenu(btn, [{ v: "", label: "Unassigned", on: !t.assignee_id }].concat(WST.emps.map(function (e) { return { v: e.id, on: e.id === t.assignee_id, html: agAvatar(e, true) + ' <span>' + esc(e.name) + '</span>' }; })), function (v) { if ((v || null) !== (t.assignee_id || null)) taskPatch(id, { assignee_id: v || null }); }, { label: "Assign to", search: WST.emps.length > 8 });
+  }
+
+  // ---- task lists: order, name, add, remove ----
+  async function stageOrder(ids) {
+    var old = WST.stages.slice(), by = {}, ch = []; old.forEach(function (x) { by[x.id] = x; });
+    WST.stages = ids.map(function (i) { return by[i]; });
+    WST.stages.forEach(function (x, i) { if (x.sequence !== i) ch.push([x, x.sequence, i]); x.sequence = i; }); WST.touched = true; wsPaint();
+    if (!ch.length) return;
+    var rs = await wsSave(function () { return Promise.all(ch.map(function (c) { return sb.from("task_stages").update({ sequence: c[2] }).eq("id", c[0].id).select("id"); })); });
+    var bad = Array.isArray(rs) ? rs.filter(function (r) { return r.error || !(r.data || []).length; })[0] : rs;
+    if (bad) { toast(bad.error ? "Not moved: " + errMsg(bad.error) : "You do not have permission to move this list"); wsRefresh(); }
+  }
+  function stageMove(id, dir) { var ids = WST.stages.map(function (x) { return x.id; }), i = ids.indexOf(id), j = dir === "top" ? 0 : dir === "end" ? ids.length - 1 : i + dir; if (i < 0 || j < 0 || j >= ids.length || i === j) return; ids.splice(i, 1); ids.splice(j, 0, id); stageOrder(ids); wsSay(wsStageName(id) + " is now list " + (j + 1) + " of " + ids.length); }
+  async function stageAdd(name) {
+    var r = await wsSave(function () { return sb.from("task_stages").insert({ company_id: S.company.id, project_id: AGS.proj, name: name, sequence: WST.stages.reduce(function (m, x) { return Math.max(m, (x.sequence || 0) + 1); }, 0) }).select("*").single(); });
+    if (r.error) { toast(errMsg(r.error)); return; } WST.stages.push(r.data); WST.ui.sec[r.data.id] = false; WST.touched = true; wsPaint();
+  }
+  function stageRename(id) {
+    var h = document.querySelector('.pws-tasks [data-stname="' + id + '"]'), st = WST.stages.filter(function (x) { return x.id === id; })[0]; if (!h || !st) return;
+    var inp = document.createElement("input"); inp.className = "pws-ren"; inp.value = st.name; inp.setAttribute("aria-label", "List name"); h.replaceWith(inp); inp.focus(); inp.select();
+    var over = false; async function end(keep) {
+      if (over) return; over = true; var v = inp.value.trim(), was = st.name; if (keep && v && v !== was) st.name = v; wsPaint(); if (st.name === was) return;
+      var r = await wsSave(function () { return sb.from("task_stages").update({ name: v }).eq("id", id).select("id"); });
+      if (r.error || !(r.data || []).length) { st.name = was; wsPaint(); toast(r.error ? errMsg(r.error) : "You do not have permission to rename this list"); }
+    }
+    inp.onclick = function (e) { e.stopPropagation(); }; inp.onblur = function () { end(true); };
+    inp.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); end(true); } else if (e.key === "Escape") end(false); };
+  }
+  function stageMenu(btn, id) {
+    var n = WST.tasks.filter(function (t) { return t.stage_id === id; }).length;
+    var items = [{ v: "ren", label: "Rename" }, { v: "top", label: "Move to the top" }, { v: "up", label: "Move up" }, { v: "down", label: "Move down" }, { v: "end", label: "Move to the bottom" }];
+    if (!n) items.push({ v: "del", label: "Delete this empty list" });
+    quickMenu(btn, items, async function (v) {
+      if (v === "ren") return stageRename(id);
+      if (v !== "del") return stageMove(id, v === "up" ? -1 : v === "down" ? 1 : v);
+      if (!confirm('Delete the empty list "' + wsStageName(id) + '"?')) return;
+      var r = await wsSave(function () { return sb.from("task_stages").delete().eq("id", id).select("id"); });
+      if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to delete this list"); return; }
+      WST.stages = WST.stages.filter(function (x) { return x.id !== id; }); WST.touched = true; wsPaint();
+    }, { label: "List " + wsStageName(id) });
+  }
+
+  // ---- drag to put things in order: mouse, finger or pen ----
+  // The thing dragged stays where it is, dimmed, a copy follows the pointer and a line shows
+  // where it will land. o: { handle, item, whole (a mouse may grab the item itself),
+  // list(el, item) -> the list under the pointer, drop(item, list, beforeId, afterId) }.
+  var DRAGS = null;
+  function dragSort(root, o) {
+    root.addEventListener("pointerdown", function (e) {
+      if (e.button || DRAGS || !e.isPrimary) return;
+      var h = e.target.closest(o.handle), item = h && h.closest(o.item);
+      if (!h && o.whole && e.pointerType === "mouse" && !e.target.closest("button,input,select,textarea,a")) item = e.target.closest(o.item);
+      if (!item || !root.contains(item)) return;
+      var sx = e.clientX, sy = e.clientY, x = sx, y = sy, pid = e.pointerId, on = false, ghost, line, list = null, before = null, raf = 0, r0 = item.getBoundingClientRect();
+      function begin() {
+        on = true; DRAGS = item; closeDropdowns();
+        ghost = item.cloneNode(true); ghost.classList.add("ds-ghost"); ghost.removeAttribute("id"); ghost.style.width = r0.width + "px"; ghost.setAttribute("aria-hidden", "true");
+        document.body.appendChild(ghost); line = document.createElement("div"); line.className = "ds-line";
+        item.classList.add("ds-src"); document.body.classList.add("ds-on"); raf = requestAnimationFrame(tick);
+      }
+      function aim() {
+        ghost.style.transform = "translate(" + (r0.left + x - sx + 14) + "px," + (r0.top + y - sy + 12) + "px)";
+        var el = document.elementFromPoint(x, y), l = el && root.contains(el) ? o.list(el, item) : null;
+        document.querySelectorAll(".ds-into").forEach(function (z) { if (!l || !z.contains(l)) z.classList.remove("ds-into"); });
+        if (!l) return;   // off the lists: keep the last place
+        list = l; before = null; var box = l.closest("[data-dropbox]"); if (box) box.classList.add("ds-into");
+        var kids = [].filter.call(l.children, function (k) { return k !== item && k.matches(o.item); });
+        for (var i = 0; i < kids.length; i++) { var r = kids[i].getBoundingClientRect(); if (y < r.top + Math.min(r.height, 60) / 2) { before = kids[i]; break; } }
+        if (before) l.insertBefore(line, before); else { var last = kids[kids.length - 1]; if (last) last.after(line); else l.prepend(line); }
+      }
+      // near an edge the page scrolls, faster the closer the pointer is
+      function tick() {
+        if (!on) return;
+        [["Y", "overflowY", "scrollHeight", "clientHeight", "scrollTop", "top", "bottom", y], ["X", "overflowX", "scrollWidth", "clientWidth", "scrollLeft", "left", "right", x]].forEach(function (a) {
+          for (var n = list || item; n && n !== document.body; n = n.parentElement) {
+            if (n[a[2]] <= n[a[3]] + 1 || !/auto|scroll/.test(getComputedStyle(n)[a[1]])) continue;
+            var r = n.getBoundingClientRect(), lo = Math.max(0, r[a[5]]), hi = Math.min(a[0] === "Y" ? innerHeight : innerWidth, r[a[6]]), p = a[7], d = p < lo + 56 ? -(lo + 56 - p) : p > hi - 56 ? p - hi + 56 : 0;
+            if (!d) break; var was = n[a[4]]; n[a[4]] += Math.max(-18, Math.min(18, d / 3)); if (n[a[4]] !== was) { aim(); break; }
+          }
+        });
+        raf = requestAnimationFrame(tick);
+      }
+      function move(ev) { if (ev.pointerId !== pid) return; x = ev.clientX; y = ev.clientY; if (!on) { if (Math.abs(x - sx) + Math.abs(y - sy) < 6) return; begin(); } ev.preventDefault(); aim(); }
+      function end(ev, cancel) {
+        if (ev && ev.pointerId !== undefined && ev.pointerId !== pid) return;
+        window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", stop); window.removeEventListener("keydown", key, true); window.removeEventListener("blur", stop);
+        if (!on) return; on = false; cancelAnimationFrame(raf);
+        ghost.remove(); line.remove(); item.classList.remove("ds-src"); document.body.classList.remove("ds-on"); document.querySelectorAll(".ds-into").forEach(function (z) { z.classList.remove("ds-into"); });
+        DRAGS = null;
+        // the click that ends a drag must not open the task
+        var eat = function (c) { c.stopPropagation(); c.preventDefault(); }; window.addEventListener("click", eat, true); setTimeout(function () { window.removeEventListener("click", eat, true); }, 0);
+        if (cancel || !list) return;
+        var kids = [].filter.call(list.children, function (k) { return k !== item && k.matches(o.item); }), i = before ? kids.indexOf(before) : kids.length, prev = kids[i - 1];
+        // dropped back where it was
+        if (item.parentElement === list) { var all = [].filter.call(list.children, function (k) { return k.matches(o.item); }), was = all.indexOf(item); if (was === i) return; }
+        o.drop(item, list, before ? before.dataset.id : null, prev ? prev.dataset.id : null);
+      }
+      function up(ev) { end(ev, false); } function stop(ev) { end(ev && ev.type === "pointercancel" ? ev : null, true); }
+      function key(ev) { if (ev.key === "Escape" && on) { ev.preventDefault(); ev.stopPropagation(); end(null, true); } }
+      window.addEventListener("pointermove", move, { passive: false }); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", stop); window.addEventListener("keydown", key, true); window.addEventListener("blur", stop);
+    });
+  }
+  // every click, key and drag in the task views, wired once for the life of the page
+  function wsWire(tb) {
+    dragSort(tb, { handle: ".ol-grip", item: ".ol-item",
+      list: function (el, item) { var par = item.parentElement.dataset.parent; if (par) return item.parentElement.contains(el) ? item.parentElement : null; var sec = el.closest(".pws-sec"); return sec ? sec.querySelector(".pws-open") : null; },
+      drop: function (item, list, b, a) { if (list.dataset.stage && list.closest(".collapsed")) toast("Moved to " + wsStageName(list.dataset.stage)); taskPlace(item.dataset.id, list.dataset.stage || null, b, a); } });
+    dragSort(tb, { handle: ".pws-sec-grip", item: ".pws-sec[data-id]",
+      list: function (el) { return el.closest(".pws-lists"); },
+      drop: function (item, list, b, a) { var ids = WST.stages.map(function (x) { return x.id; }).filter(function (x) { return x !== item.dataset.id; }), i = b ? ids.indexOf(b) : a ? ids.indexOf(a) + 1 : ids.length; ids.splice(i < 0 ? ids.length : i, 0, item.dataset.id); stageOrder(ids); } });
+    dragSort(tb, { handle: ".ag-grip", item: ".ag-card", whole: taskCanEdit(),
+      list: function (el) { var c = el.closest(".ag-col[data-stage]"); return c ? c.querySelector(".ag-col-b") : null; },
+      drop: function (item, list, b, a) { taskPlace(item.dataset.id, list.dataset.stage, b, a); } });
+    tb.addEventListener("click", function (e) {
+      var x = function (q) { var el = e.target.closest(q); return el && tb.contains(el) ? el : null; }, b;
+      if ((b = x(".ol-grip,.ol-prio,.ol-due,.ol-who,.pws-sec-more,.pws-sec-grip,.ag-grip"))) {
+        e.stopPropagation();
+        if (b.matches(".ol-grip,.ag-grip")) taskMoveMenu(b, b.dataset.id); else if (b.matches(".ol-prio")) taskPrioMenu(b, b.dataset.id); else if (b.matches(".ol-due")) taskDueMenu(b, b.dataset.id);
+        else if (b.matches(".ol-who")) taskWhoMenu(b, b.dataset.id); else stageMenu(b, b.dataset.id);
+      }
+      else if ((b = x("[data-done]"))) agToggleDone(b.dataset.done, !b.classList.contains("on"));
+      else if ((b = x(".ol-caret[data-t]"))) { WST.ui.kids[b.dataset.t] = !WST.ui.kids[b.dataset.t]; wsPaint(); }
+      else if ((b = x(".ol-add"))) { WST.ui.sub = b.dataset.parent; WST.ui.kids[b.dataset.parent] = false; wsPaint(); var i = tb.querySelector(".ol-subadd input"); if (i) i.focus(); }
+      else if ((b = x(".ag-mv"))) agMoveCard(b.closest(".ag-card").dataset.id, Number(b.dataset.dir));
+      else if ((b = x(".pws-done-h"))) { WST.ui.done[b.dataset.sec] = !WST.ui.done[b.dataset.sec]; wsPaint(); }
+      else if ((b = x(".pws-sec-t"))) { var sec = b.closest(".pws-sec"); WST.ui.sec[sec.dataset.sec] = !sec.classList.contains("collapsed"); wsUiSave(); wsPaint(); }
+      else if ((b = x(".ag-schip"))) { AGS.sprint = b.dataset.s; wsPaint(true); }
+      else if (x("input")) return;
+      else if ((b = x(".ol-row,.ag-card"))) openTaskPanel(b.dataset.id, AGS.proj);
+    });
+    tb.addEventListener("keydown", function (e) {
+      var g = e.target.closest(".ol-grip,.pws-sec-grip,.ag-grip"), up = e.key === "ArrowUp", dn = e.key === "ArrowDown";
+      if (g && (up || dn)) { e.preventDefault(); if (g.matches(".pws-sec-grip")) stageMove(g.dataset.id, up ? -1 : 1); else taskNudge(g.dataset.id, up ? -1 : 1); return; }
+      if (e.target.classList.contains("ag-card")) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTaskPanel(e.target.dataset.id, AGS.proj); }
+        else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); if (taskCanEdit()) agMoveCard(e.target.dataset.id, e.key === "ArrowRight" ? 1 : -1); }
+        else if ((up || dn) && e.altKey && taskCanEdit()) { e.preventDefault(); taskNudge(e.target.dataset.id, up ? -1 : 1); }
+        return;
+      }
+      var i = e.target; if (i.tagName !== "INPUT") return;
+      if (e.key === "Escape" && i.dataset.sub) { e.stopPropagation(); WST.ui.sub = null; i.value = ""; wsPaint(); return; }
+      if (e.key !== "Enter" || e.isComposing || !(i.dataset.add || i.dataset.sub || i.dataset.addlist)) return;
+      var n = i.value.trim(); e.preventDefault(); if (!n) return; i.value = "";
+      if (i.dataset.addlist) stageAdd(n); else if (i.dataset.sub) taskAdd(n, null, i.dataset.sub); else taskAdd(n, i.dataset.add);
+    });
+    tb.addEventListener("focusout", function (e) { var i = e.target; if (i.dataset && i.dataset.sub && !i.value.trim()) setTimeout(function () { if (WST && WST.ui.sub === i.dataset.sub && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.sub)) { WST.ui.sub = null; wsPaint(); } }, 150); });
   }
   // ---- Gantt: the project's tasks on a timeline ----
   // A bar runs from a task's Start to its Due date. Drag a bar to move the task,
@@ -19886,61 +20269,56 @@
     }
     document.getElementById("prp-csv").onclick = function () { if (!csv || !csv[2].length) { toast("Nothing to export"); return; } evExportCsv(csv[0], csv[1], csv[2]); };
   }
-  // Tasks grouped under their Task List (collapsible sections), like ActiveCollab's default.
+  // One task as a row: grip, tick, flag, name, then what can be changed in place.
+  var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>';
+  function taskKids(tasks) { var by = {}; tasks.forEach(function (t) { if (t.parent_task_id) (by[t.parent_task_id] = by[t.parent_task_id] || []).push(t); }); Object.keys(by).forEach(function (k) { by[k].sort(taskCmp); }); return by; }
+  function taskRowHTML(t, depth, ctx, kidsOf, grip) {
+    var kids = kidsOf[t.id] || [], d = taskDone(t), ed = taskCanEdit(), id = t.id, folded = !!ctx.ui.kids[id], adding = ctx.ui.sub === id;
+    var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, due = t.date_deadline, over = due && due < today() && !d, cl = ctx.clByTask[id], cm = ctx.cmByTask[id];
+    var prio = TASK_PRIO[t.priority] ? t.priority : "medium", hot = prio === "high" || prio === "urgent", kd = kids.filter(taskDone).length;
+    function act(cls, html, title, faint) { return ed ? '<button type="button" class="' + cls + (faint ? " faint" : "") + '" data-id="' + id + '" data-fk="' + cls.split(" ")[0] + ":" + id + '" title="' + esc(title) + '" aria-label="' + esc(title + ", " + t.name) + '" aria-haspopup="menu">' + html + '</button>' : faint ? "" : '<span class="' + cls + '" title="' + esc(title) + '">' + html + '</span>'; }
+    return '<div class="ol-item" data-id="' + id + '"><div class="ol-row' + (d ? " done" : "") + '" data-id="' + id + '" style="padding-left:' + (depth * 24 + 6) + 'px">' +
+      (grip && ed && !d ? '<button type="button" class="ol-grip" data-id="' + id + '" data-fk="grip:' + id + '" title="Drag to move or put in order. Click for more." aria-label="Move ' + esc(t.name) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : grip ? '<span class="ol-grip none"></span>' : '') +
+      (kids.length ? '<button type="button" class="ol-caret" data-t="' + id + '" data-fk="kids:' + id + '" aria-expanded="' + !folded + '" aria-label="Subtasks of ' + esc(t.name) + '">' + (folded ? "&#9656;" : "&#9662;") + '</button>' : '<span class="ol-caret empty"></span>') +
+      '<button type="button" class="ol-check' + (d ? " on" : "") + '" ' + (ed ? 'data-done="' + id + '"' : "disabled") + ' aria-pressed="' + d + '" aria-label="' + (d ? "Reopen " : "Complete ") + esc(t.name) + '"></button>' +
+      '<button type="button" class="ol-name" data-fk="name:' + id + '">' + esc(t.name) + '</button>' +
+      (kids.length ? '<span class="ol-count" title="Subtasks done">' + kd + '/' + kids.length + '</span>' : '') +
+      (cl ? '<span class="ol-ic" title="Checklist">&#10003; ' + cl.d + '/' + cl.t + '</span>' : '') + (cm ? '<span class="ol-ic" title="Comments">&#9993; ' + cm + '</span>' : '') +
+      ((t.labels && t.labels.length) ? '<span class="ol-lbls">' + t.labels.slice(0, 3).map(function (l) { var col = ctx.labelColors[l] || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("") + '</span>' : '') +
+      '<span class="ol-meta">' + (ed && !d ? '<button type="button" class="ol-add" data-parent="' + id + '" title="Add a subtask" aria-label="Add a subtask to ' + esc(t.name) + '">+</button>' : '') +
+      act("ol-prio", '<span class="ol-flag f-' + prio + '" aria-hidden="true">&#9873;</span>', "Priority: " + TASK_PRIO[prio].label, !hot) +
+      act("ol-due" + (over ? " over" : ""), due ? agDate(due) : "Due", due ? (over ? "Overdue: " : "Due ") + agDate(due) : "Set a due date", !due) +
+      act("ol-who", agAvatar(emp, true), emp ? "Assigned to " + emp.name : "Assign", !emp) + '</span></div>' +
+      ((kids.length && !folded) || adding ? '<div class="ol-children" data-parent="' + id + '">' + (folded ? "" : kids.map(function (k) { return taskRowHTML(k, depth + 1, ctx, kidsOf, grip); }).join("")) +
+        (adding ? '<div class="ol-subadd" style="padding-left:' + ((depth + 1) * 24 + 52) + 'px"><input data-sub="' + id + '" data-fk="sub:' + id + '" placeholder="Subtask name, then Enter" aria-label="New subtask of ' + esc(t.name) + '"></div>' : '') + '</div>' : '') + '</div>';
+  }
+  // Tasks under their task list, in the order they should be done.
   function renderBoardLists(body, tasks, ctx) {
-    var stages = ctx.stages || [];
-    var childrenOf = {}; tasks.forEach(function (t) { var p = t.parent_task_id || "__root"; (childrenOf[p] = childrenOf[p] || []).push(t); });
-    Object.keys(childrenOf).forEach(function (k) { childrenOf[k].sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || ((a.created_at || "") < (b.created_at || "") ? -1 : 1); }); });
-    var roots = (childrenOf["__root"] || []).filter(function (t) {
-      if (AGS.member === "__none") return !t.assignee_id;
-      if (AGS.member) return t.assignee_id === AGS.member;
-      return true;
+    var kidsOf = taskKids(tasks), ids = {}, by = {}, ed = taskCanEdit(), filtered = !!(AGS.member || String(AGS.q || "").trim());
+    tasks.forEach(function (t) { ids[t.id] = 1; });
+    // a subtask whose parent is gone still has to be seen
+    var roots = tasks.filter(function (t) { return !t.parent_task_id || !ids[t.parent_task_id]; });
+    var known = {}; ctx.stages.forEach(function (x) { known[x.id] = 1; });
+    roots.forEach(function (t) { if (!taskShown(t, kidsOf)) return; var k = known[t.stage_id] ? t.stage_id : "__none"; (by[k] = by[k] || []).push(t); });
+    var secs = ctx.stages.map(function (x) { return [x.id, x.name, by[x.id] || [], true]; });
+    if (by.__none || !secs.length) secs.push(["__none", secs.length ? "Unsorted" : "Tasks", by.__none || [], false]);
+    if (filtered) secs = secs.filter(function (x) { return x[2].length; });
+    var html = '<div class="ol-wrap pws-lists">' + (filtered && !secs.length ? '<div class="o-empty2"><div class="o-empty2-t">No task matches</div><div class="o-empty2-h">Clear the search or the person filter to see every task.</div></div>' : '');
+    secs.forEach(function (x) {
+      var k = x[0], open = x[2].filter(function (t) { return !taskDone(t); }), dn = x[2].filter(taskDone);
+      // a list with nothing left to do starts folded, unless it was opened
+      var fold = filtered ? !open.length && !dn.length : k in ctx.ui.sec ? ctx.ui.sec[k] : (!open.length && dn.length > 0), showDn = ctx.ui.done[k];
+      dn.sort(function (a, b) { return String(b.completed_at || "").localeCompare(String(a.completed_at || "")) || taskCmp(a, b); });
+      html += '<section class="pws-sec' + (fold ? " collapsed" : "") + '" data-dropbox data-sec="' + esc(k) + '"' + (x[3] ? ' data-id="' + k + '"' : '') + '><div class="pws-sec-h">' +
+        (x[3] && ed && !filtered ? '<button type="button" class="pws-sec-grip" data-id="' + k + '" data-fk="secgrip:' + k + '" title="Drag to move this list. Click for more." aria-label="Move the list ' + esc(x[1]) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : '') +
+        '<button type="button" class="pws-sec-t" data-fk="sec:' + k + '" aria-expanded="' + !fold + '"><span class="pws-sec-caret" aria-hidden="true">&#9662;</span><b' + (x[3] ? ' data-stname="' + k + '"' : '') + '>' + esc(x[1]) + '</b><span class="pws-sec-count">' + open.length + ' open</span></button>' +
+        (x[3] && ed ? '<button type="button" class="pws-sec-more" data-id="' + k + '" aria-haspopup="menu" title="Rename, move or delete this list" aria-label="More for the list ' + esc(x[1]) + '">&#8943;</button>' : '') + '</div>' +
+        '<div class="pws-sec-body"><div class="pws-open" data-stage="' + esc(k) + '">' + (fold ? "" : open.map(function (t) { return taskRowHTML(t, 0, ctx, kidsOf, !t.parent_task_id); }).join("")) + '</div>' +
+        (ed && !fold ? '<div class="ag-addwrap pws-sec-add"><input data-add="' + esc(k) + '" data-fk="add:' + esc(k) + '" aria-label="Add a task to ' + esc(x[1]) + '" placeholder="+ Add a task and press Enter"></div>' : '') +
+        (dn.length && !fold ? '<div class="pws-done' + (showDn ? " open" : "") + '"><button type="button" class="pws-done-h" data-sec="' + esc(k) + '" data-fk="done:' + esc(k) + '" aria-expanded="' + !!showDn + '"><span class="pws-done-caret" aria-hidden="true">&#9656;</span>&#10003; ' + dn.length + ' completed</button>' + (showDn ? '<div class="pws-done-body">' + dn.map(function (t) { return taskRowHTML(t, 0, ctx, kidsOf, false); }).join("") + '</div>' : '') + '</div>' : '') +
+        '</div></section>';
     });
-    var byStage = {}; roots.forEach(function (t) { var k = t.stage_id || "__none"; (byStage[k] = byStage[k] || []).push(t); });
-    function done(t) { return t.board_stage === "done"; }
-    function rowHtml(t, depth) {
-      var kids = childrenOf[t.id] || [], has = kids.length > 0, d = done(t);
-      var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, due = t.date_deadline, over = due && due < today() && !d;
-      return '<div class="ol-row' + (d ? " done" : "") + '" data-id="' + t.id + '" style="padding-left:' + (depth * 22 + 10) + 'px">' +
-        (has ? '<span class="ol-caret" data-t="' + t.id + '">&#9662;</span>' : '<span class="ol-caret empty"></span>') +
-        '<span class="ol-check' + (d ? " on" : "") + '" data-id="' + t.id + '" title="Mark complete"></span>' +
-        '<span class="ol-name">' + esc(t.name) + '</span>' +
-        ((t.labels && t.labels.length) ? '<span class="ol-lbls">' + t.labels.slice(0, 3).map(function (l) { var col = (ctx.labelColors && ctx.labelColors[l]) || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("") + '</span>' : '') +
-        '<span class="ol-meta">' + (t.priority && t.priority !== "medium" ? agPrio(t.priority) : '') + (due ? '<span class="ol-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + (emp ? agAvatar(emp, true) : '') + '</span>' +
-        '<button class="ol-add" data-parent="' + t.id + '" title="Add a sub-task">+</button></div>' +
-        (has ? '<div class="ol-children" data-parent="' + t.id + '">' + kids.map(function (k) { return rowHtml(k, depth + 1); }).join("") + '</div>' : '');
-    }
-    var sections = [];
-    stages.forEach(function (s) { if (byStage[s.id]) sections.push([s.id, s.name, byStage[s.id]]); });
-    Object.keys(byStage).forEach(function (k) { if (k !== "__none" && !stages.some(function (s) { return s.id === k; })) sections.push([k, "List", byStage[k]]); });
-    if (byStage["__none"]) sections.push(["__none", "Unsorted", byStage["__none"]]);
-    if (!sections.length) { body.innerHTML = '<div class="ol-wrap"><div class="o-empty2"><div class="o-empty2-t">No tasks yet</div><div class="o-empty2-h">Add your first task below.</div></div><div class="ag-addwrap" style="max-width:520px;margin:6px auto 0"><input class="ag-add-root" placeholder="+ Add a task and press Enter"></div></div>'; wireOutlineAdd(); return; }
-    var html = '<div class="ol-wrap pws-lists">';
-    sections.forEach(function (sec) {
-      var list = sec[2], active = list.filter(function (t) { return !done(t); }), dn = list.filter(done), doneN = dn.length;
-      html += '<div class="pws-sec" data-sec="' + esc(sec[0]) + '"><div class="pws-sec-h"><span class="pws-sec-caret">&#9662;</span><b>' + esc(sec[1]) + '</b><span class="pws-sec-count">' + (list.length - doneN) + ' open</span></div>' +
-        '<div class="pws-sec-body">' + active.map(function (t) { return rowHtml(t, 0); }).join("") +
-        (doneN ? '<div class="pws-done"><div class="pws-done-h"><span class="pws-done-caret">&#9656;</span>&#10003; ' + doneN + ' completed</div><div class="pws-done-body" hidden>' + dn.map(function (t) { return rowHtml(t, 0); }).join("") + '</div></div>' : '') +
-        '<div class="ag-addwrap pws-sec-add"><input class="ag-add-list" data-stage="' + esc(sec[0]) + '" placeholder="+ Add task to ' + esc(sec[1]) + '"></div></div></div>';
-    });
-    html += '</div>';
-    body.innerHTML = html;
-    body.querySelectorAll(".pws-sec-h").forEach(function (h) { h.onclick = function () { h.parentElement.classList.toggle("collapsed"); }; });
-    body.querySelectorAll(".pws-done-h").forEach(function (h) { h.onclick = function () { var bd = h.nextElementSibling; if (bd) { bd.hidden = !bd.hidden; h.parentElement.classList.toggle("open", !bd.hidden); } }; });
-    body.querySelectorAll(".ol-caret[data-t]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var kids = body.querySelector('.ol-children[data-parent="' + c.dataset.t + '"]'); if (kids) { var open = kids.style.display !== "none"; kids.style.display = open ? "none" : ""; c.innerHTML = open ? "&#9656;" : "&#9662;"; } }; });
-    body.querySelectorAll(".ol-check").forEach(function (cb) { cb.onclick = function (e) { e.stopPropagation(); agToggleDone(cb.dataset.id, !cb.classList.contains("on")); }; });
-    body.querySelectorAll(".ol-add").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openSubQuickAdd(b.dataset.parent); }; });
-    body.querySelectorAll(".ol-row").forEach(function (r) { r.onclick = function (e) { if (e.target.closest(".ol-check") || e.target.closest(".ol-caret[data-t]") || e.target.closest(".ol-add")) return; openTaskPanel(r.dataset.id, AGS.proj); }; });
-    body.querySelectorAll(".ag-add-list").forEach(function (inp) {
-      inp.onkeydown = async function (e) {
-        if (e.key !== "Enter") return; var n = inp.value.trim(); if (!n) return; inp.value = ""; inp.disabled = true;
-        var stage = inp.dataset.stage;
-        var row = { company_id: S.company.id, project_id: AGS.proj, name: n, board_stage: "todo", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
-        if (stage && stage !== "__none") row.stage_id = stage;
-        var r = await sb.from("project_tasks").insert(row).select("id").single(); inp.disabled = false;
-        if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
-      };
-    });
+    body.innerHTML = html + (ed && !filtered ? '<div class="pws-addlist"><input data-addlist="1" data-fk="addlist" aria-label="Add a task list" placeholder="+ Add a list and press Enter"></div>' : '') + '</div>';
   }
   async function wsRenderTime(body, proj) {
     body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>Time on this project</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-logtime">+ Log time</button></div><div id="pws-time-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i></div></div></div>';
@@ -19964,14 +20342,12 @@
     var p = (await sb.from("projects").select("*, partners(name)").eq("id", AGS.proj).maybeSingle()).data || {};
     var cc = S.company.currency_code;
     function drow(k, v) { return '<div class="pws-drow"><span class="pws-dk">' + k + '</span><span class="pws-dv">' + (v || '<span class="muted">&ndash;</span>') + '</span></div>'; }
-    var sm = {}; PROJECT_STATUS.forEach(function (s) { sm[s[0]] = s[1]; });
     body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>' + esc(p.name || "") + '</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-edit">Edit project</button></div>' +
       '<div class="pws-details">' +
       drow("Code", p.code ? '<b>' + esc(p.code) + '</b>' : '') +
       drow("Customer", esc(p.partners ? p.partners.name : "")) +
       drow("Billing", esc(BILLING[p.billing_type] || p.billing_type || "")) +
-      drow("Stage", esc(sm[p.status] || p.status || "")) +
-      drow("Status", p.is_active ? '<span class="badge paid">Active</span>' : '<span class="badge unpaid">Closed</span>') +
+      drow("Status", '<span class="prj-st">' + '<i class="o-gdot st-' + esc(prjState(p)) + '" aria-hidden="true"></i>' + esc(prjStateLabel(prjState(p))) + '</span>') +
       drow("Start", esc(p.date_start || "")) +
       drow("Deadline", esc(p.date_deadline || "")) +
       drow("Contract", cc + " " + money(p.contract_value || 0)) +
@@ -19995,169 +20371,43 @@
     if (sub) meta.push('<span class="ag-m" title="Subtasks">&#9776; ' + sub + '</span>');
     if (cm) meta.push('<span class="ag-m" title="Comments">&#9993; ' + cm + '</span>');
     if (t.blocked_by) meta.push('<span class="ag-m block" title="Blocked by another task">&#9888;</span>');
-    var stg = t.board_stage || "backlog", stLbl = agStageLabel(stg);
     // move buttons = the keyboard/click alternative to dragging (ORB-07). aria-hidden because the
     // card's own aria-label already tells screen-reader users to use the arrow keys.
-    var mv = '<div class="ag-move" aria-hidden="true"><button type="button" class="ag-mv" data-dir="-1" tabindex="-1" title="Move to previous column">‹</button><button type="button" class="ag-mv" data-dir="1" tabindex="-1" title="Move to next column">›</button></div>';
-    return '<div class="ag-card" draggable="true" tabindex="0" role="group" aria-roledescription="Task card" aria-keyshortcuts="Enter ArrowLeft ArrowRight" aria-label="' + esc(t.name) + ', in ' + esc(stLbl) + '. Press Enter to open, or use the left and right arrow keys to move it between columns." data-id="' + t.id + '" data-stage="' + stg + '" data-pts="' + (Number(t.points) || 0) + '">' +
+    var mv = !taskCanEdit() ? "" : '<div class="ag-move" aria-hidden="true"><button type="button" class="ag-grip" data-id="' + t.id + '" tabindex="-1" title="Drag to move or put in order. Click for more.">' + GRIP + '</button><button type="button" class="ag-mv" data-dir="-1" tabindex="-1" title="Move to previous column">‹</button><button type="button" class="ag-mv" data-dir="1" tabindex="-1" title="Move to next column">›</button></div>';
+    return '<div class="ag-card" tabindex="0" role="group" aria-roledescription="Task card" aria-keyshortcuts="Enter ArrowLeft ArrowRight Alt+ArrowUp Alt+ArrowDown" aria-label="' + esc(t.name) + ', in ' + esc(wsStageName(t.stage_id || "__none")) + '. Press Enter to open, the left and right arrow keys to move it between lists, or Alt with up and down to change its place." data-id="' + t.id + '" data-fk="card:' + t.id + '" data-pts="' + (Number(t.points) || 0) + '">' +
       (labels ? '<div class="ag-labels">' + labels + '</div>' : '') +
-      '<div class="ag-card-th"><span class="ag-check' + (t.board_stage === "done" ? " on" : "") + '" data-id="' + t.id + '" title="Mark complete"></span><span class="ag-card-t' + (t.board_stage === "done" ? " done" : "") + '">' + esc(t.name) + '</span></div>' +
+      '<div class="ag-card-th"><button type="button" class="ag-check' + (t.board_stage === "done" ? " on" : "") + '" ' + (taskCanEdit() ? 'data-done="' + t.id + '"' : "disabled") + ' aria-label="Complete ' + esc(t.name) + '"></button><span class="ag-card-t' + (t.board_stage === "done" ? " done" : "") + '">' + esc(t.name) + '</span></div>' +
       '<div class="ag-card-f"><div class="ag-card-l">' + agPrio(t.priority) + (Number(t.points) ? '<span class="ag-pts" title="Effort points">' + Number(t.points) + '</span>' : '') + (due ? '<span class="ag-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + '</div>' + agAvatar(emp) + '</div>' +
       (meta.length ? '<div class="ag-card-m">' + meta.join("") + '</div>' : '') + mv + '</div>';
   }
-  var _boardStageNames = {};
-  // The board's columns are the project's task lists (stages, like ActiveCollab);
-  // drag a card between them to change its list. Completed tasks are hidden here
-  // (they live in the Lists view's "completed" group); the circle marks done.
-  function renderBoardKanban(body, shown, ctx) {
-    shown = shown.filter(function (t) { return t.board_stage !== "done"; });
-    var stages = (ctx.stages || []).map(function (s) { return [s.id, s.name]; });
-    if (shown.some(function (t) { return !t.stage_id; }) || !stages.length) stages.push(["__none", stages.length ? "Unsorted" : "Tasks"]);
-    _boardStageNames = {}; stages.forEach(function (s) { _boardStageNames[s[0]] = s[1]; });
-    var byStage = {}; shown.forEach(function (t) { var k = t.stage_id || "__none"; (byStage[k] = byStage[k] || []).push(t); });
-    var cols = stages.map(function (st) {
-      var sid = st[0], ct = byStage[sid] || [];
-      return '<div class="ag-col" data-stage="' + esc(sid) + '"><div class="ag-col-h"><span class="ag-col-t">' + esc(st[1]) + '</span><span class="ag-col-n">' + ct.length + '</span></div>' +
-        '<div class="ag-col-b" data-stage="' + esc(sid) + '">' + ct.map(function (t) { return boardCardHtml(t, ctx); }).join("") + '</div>' +
-        '<div class="ag-quick"><input class="ag-quick-in" data-stage="' + esc(sid) + '" placeholder="+ Add task"></div></div>';
-    }).join("");
-    cols += '<div class="ag-col ag-col-add"><button class="o-filtbtn ag-addlist" id="ag-addlist">+ Add list</button></div>';
-    body.innerHTML = agSprintBar(ctx.sprints) + '<div class="ag-board">' + cols + '</div>';
-    // cards carry their stage_id so drag / keyboard move changes the list
-    var stById = {}; shown.forEach(function (t) { stById[t.id] = t.stage_id || "__none"; });
-    body.querySelectorAll(".ag-card").forEach(function (c) { c.dataset.stage = stById[c.dataset.id] || "__none"; });
-    var al = document.getElementById("ag-addlist"); if (al) al.onclick = async function () {
-      var nm = (window.prompt("New list name:") || "").trim(); if (!nm) return;
-      var r = await sb.from("task_stages").insert({ company_id: S.company.id, project_id: AGS.proj, name: nm, sequence: (ctx.stages || []).length }).select("id").single();
-      if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
-    };
-    document.querySelectorAll(".ag-schip").forEach(function (b) { b.onclick = function () { AGS.sprint = b.dataset.s; renderBoard(); }; });
-    document.querySelectorAll(".ag-card").forEach(function (c) {
-      c.addEventListener("click", function (e) { if (e.target.closest(".ag-check") || e.target.closest(".ag-mv")) return; openTaskPanel(c.dataset.id, AGS.proj); });
-      c.addEventListener("keydown", function (e) {
-        if (e.target !== c) return;                        // only when the card itself is focused
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTaskPanel(c.dataset.id, AGS.proj); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); agMoveCard(c.dataset.id, 1); }
-        else if (e.key === "ArrowLeft") { e.preventDefault(); agMoveCard(c.dataset.id, -1); }
-      });
+  // The board's columns are the project's task lists. Drag a card to another list, or up and
+  // down to put it in order. Completed tasks are not here: they are under each list in Lists.
+  function renderBoardKanban(body, tasks, ctx) {
+    var kidsOf = taskKids(tasks), by = {}, ed = taskCanEdit();
+    tasks.forEach(function (t) {
+      if (t.parent_task_id || taskDone(t) || !taskShown(t, kidsOf)) return;
+      if (AGS.sprint === "__backlog" ? t.sprint_id : AGS.sprint && t.sprint_id !== AGS.sprint) return;
+      var k = t.stage_id || "__none"; (by[k] = by[k] || []).push(t);
     });
-    document.querySelectorAll(".ag-mv").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); var card = b.closest(".ag-card"); if (card) agMoveCard(card.dataset.id, Number(b.dataset.dir)); }); });
-    document.querySelectorAll(".ag-check").forEach(function (cb) { cb.addEventListener("click", function (e) { e.stopPropagation(); agToggleDone(cb.dataset.id, !cb.classList.contains("on")); }); });
-    wireBoardDnD();
-    wireQuickAdd();
-  }
-  function agRecount() {
-    document.querySelectorAll(".ag-col").forEach(function (col) {
-      var cards = col.querySelectorAll(".ag-card"), pts = 0;
-      cards.forEach(function (c) { pts += Number(c.dataset.pts || 0); });
-      var el = col.querySelector(".ag-col-n"); if (el) el.innerHTML = cards.length + (pts ? ' &middot; ' + pts + ' pts' : '');
-    });
-  }
-  // shared stage-change persistence for drag, keyboard arrows and the move buttons (ORB-07)
-  async function agPersistStage(id, newStage) {
-    var upd = { stage_id: newStage === "__none" ? null : newStage, is_agile: true };
-    var r = await sb.from("project_tasks").update(upd).eq("id", id);
-    if (r.error) { toast("Move failed: " + errMsg(r.error)); renderBoard(); return false; }
-    return true;
-  }
-  function agRelabelCard(card, newStage) {
-    card.setAttribute("aria-label", (card.getAttribute("aria-label") || "").replace(/, in .*?\./, ", in " + (_boardStageNames[newStage] || "list") + "."));
-  }
-  // keyboard/button move: shift a focused card to the adjacent list column (the drag alternative)
-  async function agMoveCard(id, dir) {
-    var card = document.querySelector('.ag-card[data-id="' + id + '"]'); if (!card) return;
-    var cols = [].map.call(document.querySelectorAll(".ag-col-b[data-stage]"), function (c) { return c.dataset.stage; });
-    var cur = card.dataset.stage || "__none", idx = cols.indexOf(cur);
-    var ni = idx + dir; if (idx < 0 || ni < 0 || ni >= cols.length) return;
-    var newStage = cols[ni];
-    var col = document.querySelector('.ag-col-b[data-stage="' + newStage + '"]'); if (!col) return;
-    col.appendChild(card); card.dataset.stage = newStage; agRelabelCard(card, newStage); agRecount(); card.focus();
-    toast("Moved to " + (_boardStageNames[newStage] || "list"));
-    await agPersistStage(id, newStage);
-  }
-  function wireBoardDnD() {
-    var dragId = null;
-    document.querySelectorAll(".ag-card").forEach(function (c) {
-      c.addEventListener("dragstart", function (e) { dragId = c.dataset.id; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", c.dataset.id); } catch (x) {} });
-      c.addEventListener("dragend", function () { c.classList.remove("dragging"); document.querySelectorAll(".ag-col-b").forEach(function (b) { b.classList.remove("ag-over"); }); });
-    });
-    document.querySelectorAll(".ag-col-b").forEach(function (col) {
-      col.addEventListener("dragover", function (e) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("ag-over"); });
-      col.addEventListener("dragleave", function () { col.classList.remove("ag-over"); });
-      col.addEventListener("drop", async function (e) {
-        e.preventDefault(); col.classList.remove("ag-over");
-        var id = dragId || (e.dataTransfer && e.dataTransfer.getData("text/plain")); if (!id) return;
-        var card = document.querySelector('.ag-card[data-id="' + id + '"]'); if (!card) return;
-        var newStage = col.dataset.stage; if (card.dataset.stage === newStage && card.parentNode === col) return;
-        col.appendChild(card); card.dataset.stage = newStage; agRelabelCard(card, newStage); agRecount();
-        await agPersistStage(id, newStage);
-      });
-    });
-  }
-  function wireQuickAdd() {
-    document.querySelectorAll(".ag-quick-in").forEach(function (inp) {
-      inp.addEventListener("keydown", async function (e) {
-        if (e.key !== "Enter") return;
-        var name = inp.value.trim(); if (!name) return;
-        inp.value = ""; inp.disabled = true;
-        var row = { company_id: S.company.id, project_id: AGS.proj, name: name, board_stage: "todo", stage_id: inp.dataset.stage === "__none" ? null : inp.dataset.stage, is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
-        if (AGS.sprint && AGS.sprint !== "__backlog") row.sprint_id = AGS.sprint;
-        if (AGS.member && AGS.member !== "__none") row.assignee_id = AGS.member;
-        var r = await sb.from("project_tasks").insert(row).select("id").single();
-        inp.disabled = false;
-        if (r.error) { toast(errMsg(r.error)); return; }
-        renderBoard();
-      });
-    });
+    body.innerHTML = agSprintBar(ctx.sprints) + '<div class="ag-board" data-sk="board">' + wsStageKeys().map(function (k) {
+      var ct = by[k] || [], pts = ct.reduce(function (a, t) { return a + (Number(t.points) || 0); }, 0);
+      return '<div class="ag-col" data-dropbox data-stage="' + esc(k) + '"><div class="ag-col-h"><span class="ag-col-t" data-stname="' + esc(k) + '">' + esc(wsStageName(k)) + '</span><span class="ag-col-n">' + ct.length + (pts ? ' &middot; ' + pts + ' pts' : '') + '</span>' + (ed && k !== "__none" ? '<button type="button" class="pws-sec-more" data-id="' + k + '" aria-haspopup="menu" title="Rename, move or delete this list" aria-label="More for the list ' + esc(wsStageName(k)) + '">&#8943;</button>' : '') + '</div>' +
+        '<div class="ag-col-b" data-sk="col:' + esc(k) + '" data-stage="' + esc(k) + '">' + ct.map(function (t) { return boardCardHtml(t, ctx); }).join("") + '</div>' +
+        (ed ? '<div class="ag-quick"><input class="ag-quick-in" data-add="' + esc(k) + '" data-fk="qadd:' + esc(k) + '" aria-label="Add a task to ' + esc(wsStageName(k)) + '" placeholder="+ Add task"></div>' : '') + '</div>';
+    }).join("") + (ed ? '<div class="ag-col ag-col-add"><input class="ag-quick-in" data-addlist="1" data-fk="addlist" aria-label="Add a task list" placeholder="+ Add a list"></div>' : '') + '</div>';
   }
   // LIST = a checkable, nestable outline. This is also the work breakdown: use + on
   // any row to break a task into sub-tasks; tick the circle to complete it.
   function renderBoardList(body, tasks, ctx) {
-    if (!tasks.length) { body.innerHTML = '<div class="ol-wrap"><div class="o-empty2"><div class="o-empty2-t">No tasks yet</div><div class="o-empty2-h">Add your first task below. Then use the + on any row to break it into sub-tasks.</div></div><div class="ag-addwrap" style="max-width:520px;margin:6px auto 0"><input class="ag-add-root" placeholder="+ Add a task and press Enter"></div></div>'; wireOutlineAdd(); return; }
-    var childrenOf = {};
-    tasks.forEach(function (t) { var p = t.parent_task_id || "__root"; (childrenOf[p] = childrenOf[p] || []).push(t); });
-    Object.keys(childrenOf).forEach(function (k) { childrenOf[k].sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || ((a.created_at || "") < (b.created_at || "") ? -1 : 1); }); });
-    var roots = childrenOf["__root"] || [];
-    function counts(t) { var kids = childrenOf[t.id]; if (!kids || !kids.length) return { d: t.board_stage === "done" ? 1 : 0, tt: 1 }; var d = 0, tt = 0; kids.forEach(function (k) { var c = counts(k); d += c.d; tt += c.tt; }); return { d: d, tt: tt }; }
-    function rowHtml(t, depth) {
-      var kids = childrenOf[t.id] || [], has = kids.length > 0, done = t.board_stage === "done";
-      var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, due = t.date_deadline, over = due && due < today() && !done;
-      var cc = has ? counts(t) : null;
-      var row = '<div class="ol-row' + (done ? " done" : "") + '" data-id="' + t.id + '" style="padding-left:' + (depth * 24 + 10) + 'px">' +
-        (has ? '<span class="ol-caret" data-t="' + t.id + '">&#9662;</span>' : '<span class="ol-caret empty"></span>') +
-        '<span class="ol-check' + (done ? " on" : "") + '" data-id="' + t.id + '" title="Mark complete"></span>' +
-        '<span class="ol-name">' + esc(t.name) + '</span>' +
-        (cc ? '<span class="ol-count" title="Sub-tasks done">' + cc.d + '/' + cc.tt + '</span>' : '') +
-        '<span class="ol-meta">' + (t.priority && t.priority !== "medium" ? agPrio(t.priority) : '') + (due ? '<span class="ol-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + (emp ? agAvatar(emp, true) : '') + '</span>' +
-        '<button class="ol-add" data-parent="' + t.id + '" title="Add a sub-task">+</button></div>';
-      return row + (has ? '<div class="ol-children" data-parent="' + t.id + '">' + kids.map(function (k) { return rowHtml(k, depth + 1); }).join("") + '</div>' : '');
-    }
-    var top = roots.reduce(function (a, t) { var c = counts(t); a.d += c.d; a.tt += c.tt; return a; }, { d: 0, tt: 0 });
+    var add = taskCanEdit() ? '<div class="ag-addwrap"><input data-add="__none" data-fk="add:__none" aria-label="Add a task" placeholder="+ Add a task and press Enter"></div>' : '';
+    if (!tasks.length) { body.innerHTML = '<div class="ol-wrap"><div class="o-empty2"><div class="o-empty2-t">No tasks yet</div><div class="o-empty2-h">Add your first task below. Then use the + on any row to break it into subtasks.</div></div>' + add + '</div>'; return; }
+    var kidsOf = taskKids(tasks), ids = {}; tasks.forEach(function (t) { ids[t.id] = 1; });
+    var roots = tasks.filter(function (t) { return !t.parent_task_id || !ids[t.parent_task_id]; });
+    function counts(t) { var k = kidsOf[t.id]; if (!k) return [taskDone(t) ? 1 : 0, 1]; return k.reduce(function (a, x) { var c = counts(x); return [a[0] + c[0], a[1] + c[1]]; }, [0, 0]); }
+    var top = roots.reduce(function (a, t) { var c = counts(t); return [a[0] + c[0], a[1] + c[1]]; }, [0, 0]);
     body.innerHTML = '<div class="ol-wrap">' +
-      '<div class="ol-top"><b>' + top.d + ' of ' + top.tt + ' done</b><span class="muted"> &middot; tick the circle to complete a task &middot; use + to break work into sub-tasks</span></div>' +
-      '<div class="ol-body">' + roots.map(function (r) { return rowHtml(r, 0); }).join("") + '</div>' +
-      '<div class="ag-addwrap"><input class="ag-add-root" placeholder="+ Add a task and press Enter"></div></div>';
-    body.querySelectorAll(".ol-caret[data-t]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var kids = body.querySelector('.ol-children[data-parent="' + c.dataset.t + '"]'); if (kids) { var open = kids.style.display !== "none"; kids.style.display = open ? "none" : ""; c.innerHTML = open ? "&#9656;" : "&#9662;"; } }; });
-    body.querySelectorAll(".ol-check").forEach(function (cb) { cb.onclick = function (e) { e.stopPropagation(); agToggleDone(cb.dataset.id, !cb.classList.contains("on")); }; });
-    body.querySelectorAll(".ol-add").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openSubQuickAdd(b.dataset.parent); }; });
-    body.querySelectorAll(".ol-row").forEach(function (r) { r.onclick = function (e) { if (e.target.closest(".ol-check") || e.target.closest(".ol-caret[data-t]") || e.target.closest(".ol-add")) return; openTaskPanel(r.dataset.id, AGS.proj); }; });
-    wireOutlineAdd();
-  }
-  function wireOutlineAdd() {
-    document.querySelectorAll(".ag-add-root").forEach(function (inp) {
-      inp.onkeydown = async function (e) {
-        if (e.key !== "Enter") return; var n = inp.value.trim(); if (!n) return; inp.value = ""; inp.disabled = true;
-        var row = { company_id: S.company.id, project_id: AGS.proj, name: n, board_stage: "todo", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 };
-        var r = await sb.from("project_tasks").insert(row).select("id").single(); inp.disabled = false;
-        if (r.error) { toast(errMsg(r.error)); return; } renderBoard();
-      };
-    });
-  }
-  async function agToggleDone(id, done) {
-    var upd = { board_stage: done ? "done" : "todo", completed_at: done ? new Date().toISOString() : null, is_agile: true };
-    var r = await sb.from("project_tasks").update(upd).eq("id", id);
-    if (r.error) { toast(errMsg(r.error)); return; }
-    renderBoard();
+      '<div class="ol-top"><b>' + top[0] + ' of ' + top[1] + ' done</b><span class="muted"> &middot; tick the circle to complete a task &middot; use + to break work into subtasks</span></div>' +
+      '<div class="ol-body">' + roots.map(function (r) { return taskRowHTML(r, 0, ctx, kidsOf, false); }).join("") + '</div>' + add + '</div>';
   }
   function renderSprintsView(body, tasks, sprints, ctx) {
     var cards = sprints.map(function (s) {
@@ -20253,78 +20503,78 @@
     };
   }
 
-  function stageProgress(stage) { return ({ done: 100, review: 70, in_progress: 40, todo: 10, backlog: 0 })[stage || "backlog"] || 0; }
-  function renderBoardTree(body, tasks, ctx) {
-    var childrenOf = {};
-    tasks.forEach(function (t) { var p = t.parent_task_id || "__root"; (childrenOf[p] = childrenOf[p] || []).push(t); });
-    Object.keys(childrenOf).forEach(function (k) { childrenOf[k].sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || ((a.created_at || "") < (b.created_at || "") ? -1 : 1); }); });
-    var roots = childrenOf["__root"] || [];
-    function prog(t) { var kids = childrenOf[t.id]; if (!kids || !kids.length) return stageProgress(t.board_stage); var s = 0; kids.forEach(function (k) { s += prog(k); }); return Math.round(s / kids.length); }
-    var totalLeaves = 0, doneLeaves = 0;
-    tasks.forEach(function (t) { if (!(childrenOf[t.id] && childrenOf[t.id].length)) { totalLeaves++; if (t.board_stage === "done") doneLeaves++; } });
-    var overall = totalLeaves ? Math.round(doneLeaves / totalLeaves * 100) : 0;
-    function nodeHtml(t, wbs, depth) {
-      var kids = childrenOf[t.id] || [], has = kids.length > 0;
-      var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, p = prog(t);
-      var row = '<div class="wbs-row" data-id="' + t.id + '" style="padding-left:' + (depth * 22 + 10) + 'px">' +
-        (has ? '<span class="wbs-caret" data-t="' + t.id + '">&#9662;</span>' : '<span class="wbs-caret empty"></span>') +
-        '<span class="wbs-no">' + wbs + '</span>' +
-        '<span class="wbs-name">' + esc(t.name) + '</span>' +
-        '<span class="wbs-mid">' + agPrio(t.priority) + (Number(t.points) ? '<span class="ag-pts">' + Number(t.points) + '</span>' : '') + '</span>' +
-        '<span class="wbs-stage">' + esc(agStageLabel(t.board_stage || "backlog")) + '</span>' +
-        '<span class="wbs-bar"><span class="wbs-fill" style="width:' + p + '%"></span></span><span class="wbs-pct">' + p + '%</span>' +
-        (emp ? agAvatar(emp, true) : '<span class="wbs-un">&ndash;</span>') +
-        '<button class="wbs-add" data-parent="' + t.id + '" title="Add sub-activity">+</button></div>';
-      var childHtml = has ? '<div class="wbs-children" data-parent="' + t.id + '">' + kids.map(function (k, i) { return nodeHtml(k, wbs + "." + (i + 1), depth + 1); }).join("") + '</div>' : '';
-      return row + childHtml;
-    }
-    var tree = roots.length ? roots.map(function (r, i) { return nodeHtml(r, String(i + 1), 0); }).join("") : '<div class="o-empty2"><div class="o-empty2-t">No activities yet</div><div class="o-empty2-h">Break the work down into activities and sub-activities. Add the first with + Task above, then + on any row to nest work under it.</div></div>';
-    body.innerHTML = '<div class="wbs-wrap">' +
-      '<div class="wbs-top"><div><b>Work breakdown</b> <span class="muted">' + tasks.length + ' activities &middot; ' + overall + '% complete</span></div>' +
-      '<div class="muted" style="font-size:11.5px">Numbered by structure &middot; percent rolls up from the lowest level</div></div>' +
-      '<div class="wbs-body">' + tree + '</div></div>';
-    body.querySelectorAll(".wbs-caret[data-t]").forEach(function (c) { c.onclick = function (e) { e.stopPropagation(); var kids = body.querySelector('.wbs-children[data-parent="' + c.dataset.t + '"]'); if (kids) { var open = kids.style.display !== "none"; kids.style.display = open ? "none" : ""; c.innerHTML = open ? "&#9656;" : "&#9662;"; } }; });
-    body.querySelectorAll(".wbs-row").forEach(function (r) { r.onclick = function (e) { if (e.target.closest(".wbs-add") || e.target.closest(".wbs-caret[data-t]")) return; openTaskPanel(r.dataset.id, AGS.proj, function () { renderBoard(); }); }; });
-    body.querySelectorAll(".wbs-add").forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); openSubQuickAdd(b.dataset.parent); }; });
-  }
-  function openSubQuickAdd(parentId) {
-    var m = document.createElement("div"); m.className = "modal on";
-    m.innerHTML = '<div class="sheet"><h3>Add sub-activity</h3><div class="form"><div><label>Name</label><input id="wq-name" placeholder="Sub-activity name"></div></div><div class="foot"><button class="btn" id="wq-c">Cancel</button><button class="btn pri u-accent" id="wq-s">Add</button></div></div>';
-    document.body.appendChild(m); var inp = document.getElementById("wq-name"); inp.focus();
-    document.getElementById("wq-c").onclick = function () { m.remove(); };
-    async function save() { var n = inp.value.trim(); if (!n) { m.remove(); return; } var r = await sb.from("project_tasks").insert({ company_id: S.company.id, project_id: AGS.proj, name: n, parent_task_id: parentId, board_stage: "backlog", is_agile: true, priority: "medium", sort_order: Math.round(Date.now() / 1000) % 1000000 }); m.remove(); if (r.error) { toast(errMsg(r.error)); } else { toast("Added"); renderBoard(); } }
-    document.getElementById("wq-s").onclick = save; inp.onkeydown = function (e) { if (e.key === "Enter") save(); };
-  }
+  // The task page. It opens at once and fills in; a saved task has no Save button, each
+  // field is saved as it is changed. A new task is saved once, with Create task.
   async function openTaskPanel(taskId, projectId, onClose, seed) {
-    var isNew = taskId === "new";
-    var t = isNew ? Object.assign({ priority: "medium", board_stage: "backlog", points: 0 }, seed || {}) : ((await sb.from("project_tasks").select("*").eq("id", taskId).maybeSingle()).data || {});
-    projectId = projectId || t.project_id;
+    var isNew = taskId === "new", closed = false, saving = Promise.resolve();
+    var openNow = document.querySelector(".ag-panel-bg"); if (openNow && openNow.dataset.task === taskId) return;   // a double click opens it once
+    var bg = document.createElement("div"); bg.className = "ag-panel-bg"; bg.dataset.task = taskId;
+    var known = !isNew && WST ? taskById(taskId) : null;
+    bg.innerHTML = '<div class="ag-panel" role="dialog" aria-modal="true" aria-label="Task"><div class="ag-panel-top"><span class="ag-panel-eyebrow">' + (isNew ? "New task" : "Task") + '</span><div class="ag-panel-topbtns"><button class="ag-panel-x ag-tp-close" aria-label="Close">&times;</button></div></div>' +
+      (known ? '<div class="ag-panel-title"><span class="tp-name-load">' + esc(known.name) + '</span></div>' : '') + '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div>';
+    async function close() {
+      if (closed) return; closed = true;
+      if (document.activeElement && bg.contains(document.activeElement)) document.activeElement.blur();   // a field still being typed in is saved first
+      bg.remove(); document.removeEventListener("keydown", onKey, true);
+      if (WST && WST.proj === projectId && document.querySelector("#o-body.pws-tasks")) wsPaint();
+      await saving; if (onClose) onClose(); else renderBoard();
+    }
+    // capture phase, so an open dialog is still there to be seen: Escape closes that first
+    function onKey(e) { if (e.key === "Escape" && !document.querySelector(".modal.on") && !document.querySelector("[data-dd]")) close(); }
+    document.addEventListener("keydown", onKey, true);
+    bg.addEventListener("mousedown", function (e) { if (e.target === bg) close(); });
+    document.body.appendChild(bg); bg.querySelector(".ag-tp-close").onclick = close;
+
+    var tq = isNew ? Promise.resolve({ data: Object.assign({ priority: "medium", board_stage: "todo", points: 0 }, seed || {}) }) : Promise.resolve(sb.from("project_tasks").select("*").eq("id", taskId).maybeSingle());
+    if (!projectId) projectId = ((await tq).data || {}).project_id;
     if (!isNew) notifSeen(taskId);
+    var cq = isNew ? Promise.resolve([[], []]) : Promise.resolve(sb.from("task_comments").select("*").eq("task_id", taskId).order("created_at")).then(async function (r) {
+      var c = r.data || []; return [c, c.length ? (await sb.from("media").select("*").eq("entity", "taskcmt").in("entity_id", c.map(function (x) { return x.id; }))).data || [] : []];
+    });
     var pre = await Promise.all([
       sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name"),
       sb.from("sprints").select("id,name,status").eq("project_id", projectId).order("sort_order"),
-      sb.from("project_tasks").select("id,name").eq("project_id", projectId).eq("is_agile", true),
+      allRows(function () { return sb.from("project_tasks").select("id,name").eq("project_id", projectId).or("board_stage.is.null,board_stage.neq.done").order("name").order("id"); }),
       isNew ? Promise.resolve({ data: [] }) : sb.from("task_checklists").select("*").eq("task_id", taskId).order("sort_order"),
-      isNew ? Promise.resolve({ data: [] }) : sb.from("project_tasks").select("id,name,board_stage,assignee_id").eq("parent_task_id", taskId).order("created_at"),
-      isNew ? Promise.resolve({ data: [] }) : sb.from("task_comments").select("*").eq("task_id", taskId).order("created_at"),
+      isNew ? Promise.resolve({ data: [] }) : sb.from("project_tasks").select("id,name,board_stage,assignee_id,sort_order,created_at").eq("parent_task_id", taskId).order("sort_order").order("created_at"),
+      cq,
       isNew ? Promise.resolve({ data: [] }) : sb.from("task_watchers").select("employee_id").eq("task_id", taskId),
-      isNew ? Promise.resolve({ data: [] }) : sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500)
+      isNew ? Promise.resolve({ data: [] }) : sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500),
+      loadTaskLabels(projectId), tq,
+      sb.from("task_stages").select("id,name").eq("project_id", projectId).order("sequence")
     ]);
-    var emps = pre[0].data || [], sprints = pre[1].data || [], siblings = (pre[2].data || []).filter(function (x) { return x.id !== taskId; });
-    var checklist = pre[3].data || [], subtasks = pre[4].data || [], comments = pre[5].data || [], watchers = pre[6].data || [], activity = pre[7].data || [];
+    if (closed) return;
+    var t = pre[9].data; if (!t) { toast("This task no longer exists"); close(); return; }
+    var emps = pre[0].data || [], sprints = pre[1].data || [], siblings = (pre[2] || []).filter(function (x) { return x.id !== taskId; });
+    var checklist = pre[3].data || [], subtasks = pre[4].data || [], comments = pre[5][0], watchers = pre[6].data || [], activity = pre[7].data || [], lists = pre[10].data || [];
+    // the task it waits for stays named even once that one is done
+    if (t.blocked_by && !siblings.some(function (x) { return x.id === t.blocked_by; })) { var bt = (await sb.from("project_tasks").select("id,name").eq("id", t.blocked_by).maybeSingle()).data; if (bt) siblings.unshift(bt); if (closed) return; }
+    if (isNew && !t.stage_id && !t.parent_task_id && lists.length) t.stage_id = lists[0].id;
     var empById = {}; emps.forEach(function (e) { empById[e.id] = e; });
     // attachments on individual comments (entity "taskcmt")
     var CMT_FILES_ONLY = "(attachment)", cmtMedia = {}, cmtUrl = {}, cmtStage = [], actFilter = "all", actAll = false;
-    if (comments.length) { var _cm = (await sb.from("media").select("*").eq("entity", "taskcmt").in("entity_id", comments.map(function (c) { return c.id; }))).data || []; _cm.forEach(function (m) { (cmtMedia[m.entity_id] = cmtMedia[m.entity_id] || []).push(m); }); }
-    var taskLabels = await loadTaskLabels(projectId);
+    pre[5][1].forEach(function (m) { (cmtMedia[m.entity_id] = cmtMedia[m.entity_id] || []).push(m); });
+    var taskLabels = pre[8];
     var selLabels = (t.labels || []).slice();
 
-    var bg = document.createElement("div"); bg.className = "ag-panel-bg";
-    function close() { bg.remove(); document.removeEventListener("keydown", onKey, true); if (onClose) onClose(); else renderBoard(); }
-    // capture phase, so an open dialog is still there to be seen: Escape closes that first
-    function onKey(e) { if (e.key === "Escape" && !document.querySelector(".modal.on")) close(); }
-    document.addEventListener("keydown", onKey, true);
-    bg.addEventListener("mousedown", function (e) { if (e.target === bg) close(); });
+    // save what changed, and only that, so two people in one task do not undo each other
+    function saveState(txt, bad) { var el = bg.querySelector(".tp-saved"); if (el) { el.textContent = txt; el.classList.toggle("bad", !!bad); } }
+    function saveField(patch) {
+      if (isNew) return Promise.resolve(true);
+      Object.keys(patch).forEach(function (k) { if (JSON.stringify(patch[k] == null || patch[k] === "" ? null : patch[k]) === JSON.stringify(t[k] == null || t[k] === "" ? null : t[k])) delete patch[k]; });
+      if (!Object.keys(patch).length) return Promise.resolve(true);
+      var old = {}, mem = WST ? taskById(taskId) : null, memOld = {};
+      Object.keys(patch).forEach(function (k) { old[k] = t[k] === undefined ? null : t[k]; if (mem && k !== "description") { memOld[k] = mem[k]; mem[k] = patch[k]; WST.touched = true; } });
+      Object.assign(t, patch); saveState("Saving...");
+      var one = wsSave(function () { return sb.from("project_tasks").update(Object.assign({ is_agile: true }, patch)).eq("id", taskId).select("id"); }).then(function (r) {
+        if (r.error || !(r.data || []).length) { Object.assign(t, old); if (mem) Object.assign(mem, memOld); saveState("Not saved", true); toast(r.error ? "Not saved: " + errMsg(r.error) : "You do not have permission to change this task"); return false; }
+        saveState("All changes saved");
+        if (patch.assignee_id) notify({ kind: "assignment", employee_id: patch.assignee_id, title: "You were assigned a task", body: t.name, link_action: "task", link_id: taskId });
+        if (!closed) reloadActivity();
+        return true;
+      });
+      saving = saving.then(function () { return one; }); return one;
+    }
 
     var empOpts = function (sel) { return '<option value="">Unassigned</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === sel ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("") + '<option value="__addp">+ Add a person...</option>'; };
     // add a new person (hr employee) on the fly, defaulting to the signed-in user
@@ -20339,16 +20589,18 @@
     var stageOpts = BOARD_STAGES.map(function (st) { return '<option value="' + st.key + '"' + ((t.board_stage || "backlog") === st.key ? " selected" : "") + '>' + st.label + '</option>'; }).join("");
     var prioOpts = Object.keys(TASK_PRIO).map(function (k) { return '<option value="' + k + '"' + ((t.priority || "medium") === k ? " selected" : "") + '>' + TASK_PRIO[k].label + '</option>'; }).join("");
     var sprintOpts = '<option value="">Backlog (no sprint)</option>' + sprints.map(function (s) { return '<option value="' + s.id + '"' + (t.sprint_id === s.id ? " selected" : "") + '>' + esc(s.name) + (s.status === "active" ? " (active)" : "") + '</option>'; }).join("");
+    var listOpts = '<option value="">' + (lists.length ? "No list" : "This project has no lists") + '</option>' + lists.map(function (x) { return '<option value="' + x.id + '"' + (t.stage_id === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join("");
     var blockOpts = '<option value="">Not blocked</option>' + siblings.map(function (s) { return '<option value="' + s.id + '"' + (t.blocked_by === s.id ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("");
 
-    bg.innerHTML = '<div class="ag-panel"><div class="ag-panel-top"><span class="ag-panel-eyebrow">Execution task</span><div class="ag-panel-topbtns">' +
-      (isNew ? "" : '<button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="o-filtbtn pri ag-tp-save">Save</button><button class="ag-panel-x ag-tp-close">&times;</button></div></div>' +
+    bg.innerHTML = '<div class="ag-panel" role="dialog" aria-modal="true" aria-label="' + (isNew ? "New task" : "Task") + '"><div class="ag-panel-top"><span class="ag-panel-eyebrow">' + (isNew ? "New task" : "Task") + '</span><div class="ag-panel-topbtns">' +
+      (isNew ? '<button class="o-filtbtn pri ag-tp-save">Create task</button>' : '<span class="tp-saved" role="status" aria-live="polite">Changes save on their own</span><button class="o-filtbtn ag-tp-del">Delete</button>') + '<button class="ag-panel-x ag-tp-close" aria-label="Close">&times;</button></div></div>' +
       '<div class="ag-panel-title">' + (isNew ? "" : '<button class="tp-circle" id="tp-circle" title="Mark complete" aria-label="Mark this task complete"></button>') + '<input id="tp-name" value="' + esc(t.name || "") + '" placeholder="Task name"></div>' +
       '<div class="ag-panel-body"><div class="ag-panel-main">' +
       '<div class="ag-fieldlabel">Description</div><textarea id="tp-desc" class="ag-desc" placeholder="What needs to be done, acceptance criteria, links...">' + esc(t.description || "") + '</textarea>' +
       '<div class="ag-att-wrap">' + attachBlockHTML("task", isNew ? "" : taskId, { label: "Attachments", accept: "*/*", note: isNew ? "" : "Files added now are posted in the comments below, under your name." }) + '</div>' +
       '<div id="tp-collab"></div></div>' +
       '<div class="ag-panel-side">' +
+      (t.parent_task_id ? '' : '<div class="ag-sf"><label for="tp-list">List</label><select id="tp-list">' + listOpts + '</select></div>') +
       '<div class="ag-sf"><label>Status</label><select id="tp-stage">' + stageOpts + '</select></div>' +
       '<div class="ag-sf"><label>Assignee</label><select id="tp-assignee">' + empOpts(t.assignee_id) + '</select></div>' +
       '<div class="ag-sf-2"><div class="ag-sf"><label>Priority</label><select id="tp-prio">' + prioOpts + '</select></div><div class="ag-sf"><label>Points</label><input id="tp-points" type="number" step="0.5" min="0" value="' + (Number(t.points) || 0) + '"></div></div>' +
@@ -20359,8 +20611,8 @@
       '<div class="ag-sf"><label>Labels</label><div id="tp-labels" class="ag-labels"></div></div>' +
       (isNew ? "" : '<div class="ag-sf"><label>Time tracking</label><div class="tp-time" id="tp-time"></div></div>') +
       '</div></div></div>';
-    document.body.appendChild(bg);
     wireAttach("task");
+    if (isNew) document.getElementById("tp-name").focus();
     // The block at the top holds what the task was created with. A file added later is part
     // of the conversation, so it is posted as a comment by whoever adds it.
     if (!isNew) (function () {
@@ -20381,7 +20633,7 @@
       var avail = taskLabels.filter(function (l) { return selLabels.indexOf(l.name) < 0; });
       var opts = '<option value="">+ Add label</option>' + avail.map(function (l) { return '<option value="' + esc(l.name) + '">' + esc(l.name) + (l.project_id ? "" : "  (general)") + '</option>'; }).join("") + '<option value="__new">New label for this project...</option>';
       host.innerHTML = '<div class="ag-lbls-sel">' + (chips || '<span class="muted" style="font-size:12px">No labels</span>') + '</div><select class="ag-lbl-dd o-filtbtn" id="tp-lbl-dd">' + opts + '</select>';
-      host.querySelectorAll(".ag-lbl-x").forEach(function (b) { b.onclick = function () { var i = selLabels.indexOf(b.dataset.rm); if (i >= 0) selLabels.splice(i, 1); paintLabels(); }; });
+      host.querySelectorAll(".ag-lbl-x").forEach(function (b) { b.onclick = function () { var i = selLabels.indexOf(b.dataset.rm); if (i >= 0) selLabels.splice(i, 1); paintLabels(); saveField({ labels: selLabels.slice() }); }; });
       var dd = document.getElementById("tp-lbl-dd");
       dd.onchange = async function () {
         var v = dd.value; if (!v) return;
@@ -20391,7 +20643,7 @@
           if (!byName[nm]) { var ins = await sb.from("task_labels").insert({ company_id: S.company.id, project_id: projectId || null, name: nm, color: LABEL_COLORS[taskLabels.length % LABEL_COLORS.length], sort: (taskLabels.length + 1) * 10 }).select("id,name,color,project_id").single(); if (ins.error) { toast(errMsg(ins.error)); return; } taskLabels.push(ins.data); }
           if (selLabels.indexOf(nm) < 0) selLabels.push(nm);
         } else { if (selLabels.indexOf(v) < 0) selLabels.push(v); }
-        paintLabels();
+        paintLabels(); saveField({ labels: selLabels.slice() });
       };
     }
     paintLabels();
@@ -20399,10 +20651,10 @@
       var asel = document.getElementById("tp-assignee"); if (!asel) return;
       var prevA = t.assignee_id || "";
       asel.addEventListener("change", async function () {
-        if (asel.value !== "__addp") { prevA = asel.value; return; }
+        if (asel.value !== "__addp") { prevA = asel.value; saveField({ assignee_id: asel.value || null }); return; }
         asel.value = prevA;
         var np = await addPersonInline(); if (!np) return;
-        var o = document.createElement("option"); o.value = np.id; o.textContent = np.name; asel.insertBefore(o, asel.querySelector('option[value="__addp"]')); asel.value = np.id; prevA = np.id;
+        var o = document.createElement("option"); o.value = np.id; o.textContent = np.name; asel.insertBefore(o, asel.querySelector('option[value="__addp"]')); asel.value = np.id; prevA = np.id; saveField({ assignee_id: np.id });
       });
     })();
 
@@ -20452,8 +20704,8 @@
 
     function paintCollab() {
       var host = document.getElementById("tp-collab"); if (!host) return;
-      var draft = (document.getElementById("tp-comment") || {}).value || "";
-      if (isNew) { host.innerHTML = '<div class="ag-sec ag-hint">Save this task first to add a checklist, subtasks, comments and watchers.</div>'; return; }
+      var draft = (document.getElementById("tp-comment") || {}).value || "", ae = document.activeElement, fid = ae && ae.id && host.contains(ae) ? ae.id : "", fv = fid && ae.tagName !== "SELECT" ? ae.value : null, fs = fv != null && ae.selectionStart != null ? ae.selectionStart : null;
+      if (isNew) { host.innerHTML = '<div class="ag-sec ag-hint">Create the task first to add a checklist, subtasks, comments and watchers.</div>'; return; }
       var doneN = checklist.filter(function (c) { return c.is_done; }).length;
       var clHtml = '<div class="ag-sec"><div class="ag-sec-h">Checklist' + (checklist.length ? ' <span class="muted">' + doneN + '/' + checklist.length + '</span>' : '') + '</div>' +
         (checklist.length ? '<div class="ag-cl-bar"><div class="ag-cl-fill" style="width:' + (checklist.length ? Math.round(doneN / checklist.length * 100) : 0) + '%"></div></div>' : '') +
@@ -20488,6 +20740,7 @@
       host.innerHTML = clHtml + subHtml + wHtml + cHtml + aHtml;
       if (draft) document.getElementById("tp-comment").value = draft;
       wireCollab(); paintStaged(); paintCmtThumbs();
+      if (fid) { var fe = document.getElementById(fid); if (fe) { if (fv != null) fe.value = fv; fe.focus({ preventScroll: true }); if (fs != null && fe.setSelectionRange) try { fe.setSelectionRange(fs, fs); } catch (e) { } } }
     }
     // re-read the history after a change made from this page (the database writes it)
     async function reloadActivity() { var r = await sb.from("task_activity").select("*").eq("task_id", taskId).order("created_at").limit(500); if (r.error || !document.getElementById("tp-collab")) return; activity = r.data || []; var draft = (document.getElementById("tp-comment") || {}).value || ""; paintCollab(); var ta = document.getElementById("tp-comment"); if (ta) ta.value = draft; }
@@ -20498,7 +20751,7 @@
       document.querySelectorAll(".tp-cl-tog").forEach(function (x) { x.onclick = async function () { var it = checklist.filter(function (c) { return c.id === x.dataset.id; })[0]; it.is_done = x.checked; await sb.from("task_checklists").update({ is_done: x.checked }).eq("id", x.dataset.id); paintCollab(); }; });
       document.querySelectorAll(".tp-cl-del").forEach(function (x) { x.onclick = async function () { if (!confirm("Delete this checklist item? This cannot be undone.")) return; await sb.from("task_checklists").delete().eq("id", x.dataset.id); checklist = checklist.filter(function (c) { return c.id !== x.dataset.id; }); paintCollab(); }; });
       var cln = document.getElementById("tp-cl-new"); if (cln) cln.onkeydown = async function (e) { if (e.key !== "Enter") return; var v = cln.value.trim(); if (!v) return; cln.value = ""; var ins = await sb.from("task_checklists").insert({ company_id: S.company.id, task_id: taskId, title: v, sort_order: (checklist.length + 1) * 10 }).select("*").single(); if (ins.error) { toast(errMsg(ins.error)); return; } checklist.push(ins.data); paintCollab(); document.getElementById("tp-cl-new").focus(); };
-      var subn = document.getElementById("tp-sub-new"); if (subn) subn.onkeydown = async function (e) { if (e.key !== "Enter") return; var v = subn.value.trim(); if (!v) return; subn.value = ""; var ins = await sb.from("project_tasks").insert({ company_id: S.company.id, project_id: projectId, name: v, parent_task_id: taskId, is_agile: true, board_stage: "backlog", priority: "medium" }).select("id,name,board_stage,assignee_id").single(); if (ins.error) { toast(errMsg(ins.error)); return; } subtasks.push(ins.data); logTaskActivity(taskId, projectId, "added subtask", v); paintCollab(); document.getElementById("tp-sub-new").focus(); };
+      var subn = document.getElementById("tp-sub-new"); if (subn) subn.onkeydown = async function (e) { if (e.key !== "Enter") return; var v = subn.value.trim(); if (!v) return; subn.value = ""; var ins = await sb.from("project_tasks").insert({ company_id: S.company.id, project_id: projectId, name: v, parent_task_id: taskId, is_agile: true, board_stage: "todo", priority: "medium", sort_order: subtasks.reduce(function (m, x) { return Math.max(m, x.sort_order || 0); }, 0) + 1024 }).select("id,name,board_stage,assignee_id,sort_order").single(); if (ins.error) { toast(errMsg(ins.error)); return; } subtasks.push(ins.data); logTaskActivity(taskId, projectId, "added subtask", v); paintCollab(); document.getElementById("tp-sub-new").focus(); };
       document.querySelectorAll(".tp-sub-open").forEach(function (r) { r.onclick = function () { close(); setTimeout(function () { openTaskPanel(r.dataset.id, projectId); }, 60); }; });
       document.querySelectorAll(".tp-w-del").forEach(function (x) { x.onclick = async function () { if (!confirm("Stop this person watching the task? They will no longer be told about changes to it.")) return; await sb.from("task_watchers").delete().eq("task_id", taskId).eq("employee_id", x.dataset.id); watchers = watchers.filter(function (w) { return w.employee_id !== x.dataset.id; }); paintCollab(); }; });
       var wadd = document.getElementById("tp-w-add"); if (wadd) wadd.onchange = async function () { if (!wadd.value) return; var eid = wadd.value; if (eid === "__addp") { var np = await addPersonInline(); if (!np) { wadd.value = ""; return; } eid = np.id; } var ins = await sb.from("task_watchers").insert({ company_id: S.company.id, task_id: taskId, employee_id: eid }); if (ins.error) { toast(errMsg(ins.error)); return; } watchers.push({ employee_id: eid }); paintCollab(); };
@@ -20528,14 +20781,12 @@
       function paint() { var d = isDone(); cir.classList.toggle("on", d); cir.innerHTML = d ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>' : ''; var nm = document.getElementById("tp-name"); if (nm) nm.classList.toggle("tp-name-done", d); }
       paint();
       cir.onclick = async function () {
-        var sel = document.getElementById("tp-stage"); var nowDone = !isDone();
-        if (sel) sel.value = nowDone ? "done" : "todo";
-        var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null, is_agile: true }).eq("id", taskId);
-        if (r.error) { toast(errMsg(r.error)); return; }
-        t.board_stage = nowDone ? "done" : "todo"; t.completed_at = nowDone ? new Date().toISOString() : null;
-        reloadActivity();
-        toast(nowDone ? "Completed" : "Reopened"); paint();
+        var sel = document.getElementById("tp-stage"), nowDone = !isDone(), was = sel ? sel.value : t.board_stage;
+        if (sel) sel.value = nowDone ? "done" : "todo"; paint();
+        var good = await saveField({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null });
+        if (good) toast(nowDone ? "Completed" : "Reopened"); else { if (sel) sel.value = was; paint(); }
       };
+      document.getElementById("tp-stage").addEventListener("change", function () { paint(); saveField({ board_stage: this.value, completed_at: this.value === "done" ? (t.completed_at || new Date().toISOString()) : null }); });
     })();
     // ActiveCollab-style Time Tracking card (total + manual + play/stop stopwatch)
     (function () {
@@ -20561,25 +20812,49 @@
       }
       render();
     })();
-    document.querySelector(".ag-tp-close").onclick = close;
-    var delb = document.querySelector(".ag-tp-del"); if (delb) delb.onclick = async function () { if (!confirm("Delete this task and its checklist, subtasks and comments?")) return; await sb.from("project_tasks").delete().eq("id", taskId); toast("Task deleted"); close(); };
-    document.querySelector(".ag-tp-save").onclick = async function () {
-      var name = gv("tp-name"); if (!name) { toast("Task name required"); return; }
-      var newStage = document.getElementById("tp-stage").value, newAssignee = document.getElementById("tp-assignee").value || null, newPrio = document.getElementById("tp-prio").value;
-      var row = { name: name, description: document.getElementById("tp-desc").value, board_stage: newStage, assignee_id: newAssignee, priority: newPrio, points: parseFloat(gv("tp-points")) || 0, sprint_id: document.getElementById("tp-sprint").value || null, date_start: gv("tp-start") || null, date_deadline: gv("tp-due") || null, blocked_by: document.getElementById("tp-block").value || null, planned_hours: parseFloat(gv("tp-est")) || null, labels: selLabels, is_agile: true, completed_at: newStage === "done" ? (t.completed_at || new Date().toISOString()) : null };
-      if (isNew) {
-        row.company_id = S.company.id; row.project_id = projectId;
-        var ins = await sb.from("project_tasks").insert(row).select("id").single();
-        if (ins.error) { toast(errMsg(ins.error)); return; }
-        await mediaFlush("task", ins.data.id);
-        if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: ins.data.id });
-        toast("Task created"); bg.remove(); document.removeEventListener("keydown", onKey, true); openTaskPanel(ins.data.id, projectId, onClose); return;
-      }
-      var r = await sb.from("project_tasks").update(row).eq("id", taskId);
-      if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
-      if ((newAssignee || null) !== (t.assignee_id || null)) { if (newAssignee) notify({ kind: "assignment", employee_id: newAssignee, title: "You were assigned a task", body: name, link_action: "task", link_id: taskId }); }
-      toast("Saved"); close();
+    bg.querySelector(".ag-tp-close").onclick = close;
+    var delb = bg.querySelector(".ag-tp-del"); if (delb) delb.onclick = async function () {
+      if (!confirm("Delete this task with its checklist and comments? Its subtasks are kept as tasks of their own.")) return;
+      var r = await sb.from("project_tasks").delete().eq("id", taskId).select("id");
+      if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to delete this task"); return; }
+      if (WST) { WST.tasks = WST.tasks.filter(function (x) { return x.id !== taskId; }); WST.touched = true; }
+      toast("Task deleted"); close();
     };
+    if (!isNew) {
+      var nmi = document.getElementById("tp-name");
+      nmi.addEventListener("change", function () { var v = nmi.value.trim(); if (!v) { nmi.value = t.name || ""; toast("Task name required"); return; } saveField({ name: v }); });
+      nmi.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); nmi.blur(); } });
+      [["tp-desc", "description", function (v) { return v; }], ["tp-list", "stage_id", null], ["tp-prio", "priority", null], ["tp-points", "points", function (v) { return parseFloat(v) || 0; }], ["tp-sprint", "sprint_id", null],
+        ["tp-est", "planned_hours", function (v) { return parseFloat(v) || null; }], ["tp-start", "date_start", null], ["tp-due", "date_deadline", null], ["tp-block", "blocked_by", null]].forEach(function (f) {
+        var el = document.getElementById(f[0]); if (!el) return;
+        el.addEventListener("change", function () {
+          if (el.type === "date" && el.value && !/^[12]\d{3}-/.test(el.value)) return;   // a year still being typed
+          var p = {}; p[f[1]] = f[2] ? f[2](el.value) : el.value || null;
+          // a task sent to another list goes to its end, like one dropped there
+          if (f[1] === "stage_id" && WST && WST.proj === projectId) p.sort_order = taskNextOrder(el.value || "__none");
+          saveField(p);
+        });
+      });
+      return;
+    }
+    async function create() {
+      var name = gv("tp-name"), btn = bg.querySelector(".ag-tp-save"); if (!name) { toast("Task name required"); document.getElementById("tp-name").focus(); return; }
+      if (btn.disabled) return; btn.disabled = true;
+      var st = document.getElementById("tp-stage").value, who = document.getElementById("tp-assignee").value || null, ls = document.getElementById("tp-list"), list = ls ? ls.value || null : null;
+      var row = { name: name, description: document.getElementById("tp-desc").value, board_stage: st, assignee_id: who, priority: document.getElementById("tp-prio").value, points: parseFloat(gv("tp-points")) || 0, sprint_id: document.getElementById("tp-sprint").value || null, date_start: gv("tp-start") || null, date_deadline: gv("tp-due") || null, blocked_by: document.getElementById("tp-block").value || null, planned_hours: parseFloat(gv("tp-est")) || null, labels: selLabels, is_agile: true, completed_at: st === "done" ? new Date().toISOString() : null, company_id: S.company.id, project_id: projectId, stage_id: list };
+      if (t.parent_task_id) row.parent_task_id = t.parent_task_id;
+      var lastQ = sb.from("project_tasks").select("sort_order").eq("project_id", projectId).is("parent_task_id", null); lastQ = list ? lastQ.eq("stage_id", list) : lastQ.is("stage_id", null);
+      var last = (await lastQ.order("sort_order", { ascending: false }).limit(1)).data || []; row.sort_order = (last[0] ? last[0].sort_order || 0 : 0) + 1024;
+      var ins = await sb.from("project_tasks").insert(row).select("id").single();
+      if (ins.error) { btn.disabled = false; toast(errMsg(ins.error)); return; }
+      await mediaFlush("task", ins.data.id);
+      if (who) notify({ kind: "assignment", employee_id: who, title: "You were assigned a task", body: name, link_action: "task", link_id: ins.data.id });
+      toast("Task created"); closed = true; bg.remove(); document.removeEventListener("keydown", onKey, true);
+      if (WST && WST.proj === projectId && document.querySelector("#o-body.pws-tasks")) wsRefresh();
+      openTaskPanel(ins.data.id, projectId, onClose);
+    }
+    bg.querySelector(".ag-tp-save").onclick = create;
+    document.getElementById("tp-name").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); create(); } });
   }
 
   // ---- My Work: one person's open tasks across every project, by when they are due ----
@@ -20613,12 +20888,14 @@
     return '<span class="mw-due' + (d < b.today ? " over" : "") + '">' + lbl + '</span>';
   }
   async function renderMyWork(empId) {
-    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("My Work") +
+    // the same person's list is already drawn: refresh it in place, without blanking the page
+    var on = document.getElementById("o-body"), same = empId !== undefined && on && on.dataset.mw === empId + ":" + MW.mode && !!document.getElementById("mw-emp");
+    if (!same) document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("My Work") +
       '<div class="gap"></div><select id="mw-emp" class="o-filtbtn" aria-label="Whose work"></select><button class="o-new" id="mw-new">+ Task</button></div>' +
       '<div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div>';
-    wireBc();
+    if (!same) wireBc();
     var emps = (await sb.from("hr_employees").select("id,name,user_id,work_email").eq("company_id", S.company.id).order("name")).data || [];
-    var sel = document.getElementById("mw-emp");
+    var sel = document.getElementById("mw-emp"); if (!sel) return;
     // the signed-in person's own work first; the picker is for managers
     if (empId === undefined) {
       var myEmail = ((S.user && S.user.email) || "").toLowerCase();
@@ -20655,7 +20932,7 @@
       return '<div class="mw-row' + (done ? " done" : "") + '" data-id="' + t.id + '" data-proj="' + t.project_id + '">' +
         '<button type="button" class="mw-check' + (done ? " on" : "") + '" data-id="' + t.id + '" aria-label="' + (done ? "Reopen " : "Complete ") + esc(t.name) + '"></button>' +
         '<div class="mw-main"><div class="mw-t">' + flag + esc(t.name) + '</div><div class="mw-s">' + esc(t.projects ? t.projects.name : "") + meta + '</div></div>' +
-        (done ? "" : mwDueChip(t.date_deadline, b)) + '</div>';
+        (done ? "" : '<button type="button" class="mw-duebtn" data-id="' + t.id + '" data-due="' + (t.date_deadline || "") + '" aria-haspopup="menu" title="Change the due date" aria-label="Change the due date of ' + esc(t.name) + '">' + (mwDueChip(t.date_deadline, b) || '<span class="mw-due none">Set date</span>') + '</button>') + '</div>';
     }
     var html = '<div class="mw-wrap"><div class="mw-seg" role="tablist">' +
       '<button role="tab" class="mw-sg' + (MW.mode === "assigned" ? " on" : "") + '" data-m="assigned" aria-selected="' + (MW.mode === "assigned") + '">Assigned</button>' +
@@ -20670,16 +20947,27 @@
     });
     if (doneRecent.length) html += '<section class="mw-sec mw-donesec' + (MW.open.done ? "" : " collapsed") + '" data-g="done"><button type="button" class="mw-sec-h" aria-expanded="' + !!MW.open.done + '"><span>Recently completed</span><span class="mw-n">' + doneRecent.length + '</span><span class="gap"></span><span class="mw-caret" aria-hidden="true">&#9662;</span></button><div class="mw-sec-b">' + doneRecent.map(function (t) { return row(t, true); }).join("") + '</div></section>';
     html += '</div>';
-    body.innerHTML = html;
+    if (!document.body.contains(body)) return;
+    var keepTop = same ? body.scrollTop : 0; body.innerHTML = html; body.dataset.mw = empId + ":" + MW.mode; body.scrollTop = keepTop;
+    body.querySelectorAll(".mw-duebtn").forEach(function (x) {
+      x.onclick = function (e) {
+        e.stopPropagation();
+        quickMenu(x, dueItems(x.dataset.due), async function (v) {
+          var r = await sb.from("project_tasks").update({ date_deadline: v || null }).eq("id", x.dataset.id).select("id");
+          if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to change this task"); return; }
+          renderMyWork(empId);
+        }, { label: "Due date", date: true, dateValue: x.dataset.due });
+      };
+    });
     body.querySelectorAll(".mw-sg").forEach(function (x) { x.onclick = function () { MW.mode = x.dataset.m; renderMyWork(empId); }; });
     body.querySelectorAll(".mw-sec-h").forEach(function (h) { h.onclick = function () { var s = h.parentElement, g = s.dataset.g, c = !s.classList.contains("collapsed"); s.classList.toggle("collapsed", c); h.setAttribute("aria-expanded", String(!c)); MW.open[g] = !c; }; });
     body.querySelectorAll(".mw-check").forEach(function (cb) {
       cb.onclick = async function (e) {
-        e.stopPropagation(); var nowDone = !cb.classList.contains("on"); cb.disabled = true;
-        var r = await sb.from("project_tasks").update({ board_stage: nowDone ? "done" : "todo", completed_at: nowDone ? new Date().toISOString() : null }).eq("id", cb.dataset.id);
-        if (r.error) { cb.disabled = false; toast(errMsg(r.error)); return; }
-        var rw = cb.closest(".mw-row");
-        toast(nowDone ? "Completed" : "Reopened"); renderMyWork(empId);
+        e.stopPropagation(); var nowDone = !cb.classList.contains("on"), rw = cb.closest(".mw-row"), id = cb.dataset.id; cb.disabled = true;
+        cb.classList.toggle("on", nowDone); rw.classList.add("leaving");
+        async function put(d) { var r = await sb.from("project_tasks").update({ board_stage: d ? "done" : "todo", completed_at: d ? new Date().toISOString() : null }).eq("id", id).select("id"); if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to change this task"); return false; } return true; }
+        if (!(await put(nowDone))) { cb.disabled = false; cb.classList.toggle("on", !nowDone); rw.classList.remove("leaving"); return; }
+        toastUndo(nowDone ? "Completed" : "Reopened", async function () { await put(!nowDone); if (document.getElementById("mw-emp")) renderMyWork(empId); }); renderMyWork(empId);
       };
     });
     body.querySelectorAll(".mw-row").forEach(function (r) { r.onclick = function () { AGS.proj = r.dataset.proj; openTaskPanel(r.dataset.id, r.dataset.proj, function () { renderMyWork(empId); }); }; });
@@ -27202,23 +27490,71 @@
 
   // ============================ PROJECTS & TIMESHEETS ============================
   var BILLING = { none: "Non-billable", fixed: "Fixed price", tm: "Time & material", milestone: "Milestones" };
-  function cfgProjects() {
+  // Where a project stands, in one word. The table keeps two facts: status, and is_active,
+  // which decides whether the pickers on bills, time and orders still offer the project.
+  // Completed = the work is finished but invoices and costs can still be added; Closed =
+  // finished and out of the pickers.
+  var PRJ_STATES = [["active", "Active"], ["planning", "Planning"], ["on_hold", "On hold"], ["completed", "Completed"], ["closed", "Closed"], ["cancelled", "Cancelled"]];
+  function prjState(p) { return p.status === "cancelled" ? "cancelled" : p.is_active === false ? "closed" : (p.status || "active"); }
+  function prjStateLabel(k) { var f = PRJ_STATES.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : tcap(String(k || "").replace(/_/g, " ")); }
+  function prjFinished(p) { var k = prjState(p); return k === "completed" || k === "closed" || k === "cancelled"; }
+  function prjStatePatch(k) { return k === "closed" ? { status: "completed", is_active: false } : k === "cancelled" ? { status: "cancelled", is_active: false } : { status: k, is_active: true }; }
+  function prjTone(label) { var f = PRJ_STATES.filter(function (x) { return x[1] === label; })[0]; return "st-" + (f ? f[0] : "none"); }
+  function prjPill(p) {
+    var k = prjState(p), inner = '<i class="o-gdot st-' + esc(k) + '" aria-hidden="true"></i>' + esc(prjStateLabel(k));
+    if (!canManageApp("project")) return '<span class="prj-st">' + inner + '</span>';
+    return '<button type="button" class="prj-st" data-pid="' + p.id + '" aria-haspopup="menu" title="Change the status">' + inner + '</button>';
+  }
+  function agoText(iso) {
+    if (!iso) return "";
+    var d = Math.round((parseD(today()) - parseD(fmtD(new Date(iso)))) / 86400000);
+    return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 14 ? d + " days ago" : agDate(fmtD(new Date(iso))) + (new Date(iso).getFullYear() === new Date().getFullYear() ? "" : " " + new Date(iso).getFullYear());
+  }
+  // the open list drops a project that no longer belongs on this page, and the tab counts follow
+  function prjAfterState(p, was) {
+    if (!L || !L.cfg || !L.cfg.prjCounts) return;
+    var c = L.cfg.prjCounts, fin = prjFinished(p);
+    if (fin !== was) { c.open += fin ? -1 : 1; c.done += fin ? 1 : -1; }
+    var here = L.all.filter(function (x) { return x.id === p.id; })[0];
+    if (fin !== L.cfg.prjClosed) L.all = L.all.filter(function (x) { return x.id !== p.id; }); else if (!here) L.all.unshift(p);
+    paintBody();
+  }
+  async function prjSetState(p, key) {
+    var old = { status: p.status, is_active: p.is_active }, was = prjFinished(p);
+    if (prjState(p) === key) return true;
+    async function put(patch) {
+      var r = await sb.from("projects").update(patch).eq("id", p.id).select("id");
+      if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to change this project"); return false; }
+      var w = prjFinished(p); Object.assign(p, patch); prjAfterState(p, w); return true;
+    }
+    if (!(await put(prjStatePatch(key)))) return null;
+    toastUndo(p.name + ": " + prjStateLabel(key) + (prjFinished(p) !== was ? (was ? ". Moved to Ongoing" : ". Moved to Finished projects") : ""), function () { put(old); });
+    return null;   // it has already said so
+  }
+  function cfgProjects(closed) {
+    var counts = { open: null, done: null };
     return {
-      title: "Projects", pageSize: 80, table: "projects", archiveField: "is_active",
-      kanban: { groups: [{ label: "Stage", field: "status", options: PROJECT_STATUS }] },
+      title: closed ? "Finished projects" : "Projects", pageSize: 80, table: "projects", archiveField: "is_active",
+      prjClosed: !!closed, prjCounts: counts,
+      tabs: [{ label: "Ongoing", action: "proj.list", count: function () { return counts.open; } }, { label: "Finished", action: "proj.closed", count: function () { return counts.done; } }],
+      defaultGroup: "Status",
+      emptyHint: closed ? "A project moves here when its status is set to Completed, Closed or Cancelled." : "Create a project to hang its tasks, time and costs on.",
+      kanban: { groups: [{ label: "Status", get: prjState, options: closed ? PRJ_STATES.slice(3).concat([PRJ_STATES[0]]) : PRJ_STATES.slice(0, 4), onSet: prjSetState }] },
       fetch: function () {
-        // hours and task counts page past the 1,000-row cap: a busy company has thousands
         return Promise.all([
-          sb.from("projects").select("*, partners(name)").eq("company_id", S.company.id).order("created_at", { ascending: false }),
-          allRows(function () { return sb.from("timesheets").select("project_id,hours").eq("company_id", S.company.id).order("id"); }),
-          allRows(function () { return sb.from("project_tasks").select("project_id,board_stage,completed_at").eq("company_id", S.company.id).is("parent_task_id", null).order("id"); }),
+          sb.from("projects").select("*, partners(name)").eq("company_id", S.company.id).order("name"),
+          sb.rpc("proj_overview", { p_company: S.company.id }),
           sb.from("project_favorites").select("project_id").eq("company_id", S.company.id)
         ]).then(async function (res) {
-          var h = {}; (res[1] || []).forEach(function (t) { h[t.project_id] = (h[t.project_id] || 0) + Number(t.hours || 0); });
-          var tc = {}; (res[2] || []).forEach(function (t) { var o = tc[t.project_id] || (tc[t.project_id] = { n: 0, d: 0 }); o.n++; if (t.board_stage === "done" || t.completed_at) o.d++; });
-          var fav = {}; ((res[3] && res[3].data) || []).forEach(function (f) { fav[f.project_id] = 1; });
-          var rows = (res[0].data || []).map(function (p) { var c = tc[p.id] || { n: 0, d: 0 }; p._hours = h[p.id] || 0; p._tasks = c.n; p._open = c.n - c.d; p._pct = c.n ? Math.round(c.d / c.n * 100) : null; p._fav = !!fav[p.id]; return p; });
-          rows.sort(function (a, b) { return (b._fav ? 1 : 0) - (a._fav ? 1 : 0); });
+          if (res[0].error) toast(errMsg(res[0].error)); else if (res[1].error) toast("Task figures could not be read: " + errMsg(res[1].error));
+          var ov = {}; (Array.isArray(res[1].data) ? res[1].data : []).forEach(function (o) { ov[o.project_id] = o; });
+          var fav = {}; ((res[2] && res[2].data) || []).forEach(function (f) { fav[f.project_id] = 1; });
+          var rows = res[0].data || [];
+          counts.done = rows.filter(prjFinished).length; counts.open = rows.length - counts.done;
+          rows = rows.filter(function (p) { return prjFinished(p) === !!closed; });
+          rows.forEach(function (p) { var o = ov[p.id] || {}; p._hours = Number(o.hours || 0); p._tasks = o.tasks || 0; p._open = p._tasks - (o.done || 0); p._late = o.late || 0; p._last = o.last_at || null; p._pct = p._tasks ? Math.round((o.done || 0) / p._tasks * 100) : null; p._fav = !!fav[p.id]; });
+          // favourites first, then the projects somebody worked on most recently
+          rows.sort(function (a, b) { return (b._fav ? 1 : 0) - (a._fav ? 1 : 0) || String(b._last || "").localeCompare(String(a._last || "")) || keyCmp(a.name || "", b.name || ""); });
           await attachThumbs(rows, "project"); return rows;
         });
       },
@@ -27227,22 +27563,30 @@
         { label: "", cls: "thumbcol", get: function (p) { return thumbCell(p); } },
         { label: "Project", get: function (p) { return prjStar(p) + '<b>' + esc(p.name) + '</b>'; } },
         { label: "Customer", get: function (p) { return esc(p.partners ? p.partners.name : ""); } },
+        { label: "Status", get: function (p) { return prjPill(p); } },
         { label: "Progress", get: function (p) { return prjProgress(p); } },
         { label: "Open tasks", num: true, get: function (p) { return p._tasks ? String(p._open) : '<span class="muted">0</span>'; } },
-        { label: "Code", get: function (p) { return p.code ? '<b>' + esc(p.code) + '</b>' : '<span class="muted">none</span>'; } },
+        { label: "Overdue", num: true, get: function (p) { return p._late ? '<b class="prp-bad">' + p._late + '</b>' : '<span class="muted">0</span>'; } },
+        { label: "Last activity", get: function (p) { return p._last ? '<span class="muted" title="' + esc(agWhen(p._last)) + '">' + esc(agoText(p._last)) + '</span>' : ""; } },
         { label: "Deadline", edit: { field: "date_deadline", type: "date" }, get: function (p) { return '<span class="muted">' + esc(p.date_deadline || "") + '</span>'; } },
-        { label: "Billing", get: function (p) { return '<span class="muted">' + esc(BILLING[p.billing_type] || p.billing_type) + '</span>'; } },
-        { label: "Hours", num: true, get: function (p) { return Number(p._hours).toFixed(2); } },
-        { label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return '<span class="muted">' + esc(m[p.status] || p.status || "") + '</span>'; } },
-        { label: "Status", get: function (p) { return p.is_active ? '<span class="badge paid">Active</span>' : '<span class="badge unpaid">Closed</span>'; } }
+        { label: "Code", get: function (p) { return p.code ? '<b>' + esc(p.code) + '</b>' : '<span class="muted">none</span>'; } },
+        { label: "Billing", hide: true, get: function (p) { return '<span class="muted">' + esc(BILLING[p.billing_type] || p.billing_type) + '</span>'; } },
+        { label: "Hours", num: true, hide: true, get: function (p) { return Number(p._hours).toFixed(2); } }
       ],
-      filters: [{ label: "Favourites", test: function (p) { return p._fav; } }, { label: "Active", test: function (p) { return p.is_active; } }, { label: "Closed", test: function (p) { return !p.is_active; } }],
-      groupBy: [{ label: "Favourites", get: function (p) { return p._fav ? "Favourites" : "Other projects"; } }, { label: "Stage", get: function (p) { var m = {}; PROJECT_STATUS.forEach(function (s) { m[s[0]] = s[1]; }); return m[p.status] || p.status || "None"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
-      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + esc(p.date_deadline || "") + '</span><b>' + Number(p._hours).toFixed(1) + ' h</b></div>'; },
+      filters: [{ label: "Favourites", test: function (p) { return p._fav; } }, { label: "With open tasks", test: function (p) { return p._open > 0; } }, { label: "With overdue tasks", test: function (p) { return p._late > 0; } }],
+      groupBy: [{ label: "Status", order: PRJ_STATES.map(function (x) { return x[1]; }), tone: prjTone, get: function (p) { return prjStateLabel(prjState(p)); } }, { label: "Favourites", get: function (p) { return p._fav ? "Favourites" : "Other projects"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
+      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + prjProgress(p) + '</span><b>' + p._open + ' open</b></div>'; },
       onOpen: function (p) { if (canGo("proj.board")) { AGS.proj = p.id; AGS.wsTab = "tasks"; AGS.view = "lists"; AGS.sprint = ""; go("proj.board"); } else { renderProjectForm(p.id); } },
-      onNew: function () { renderProjectForm("new"); }
+      onNew: closed ? null : function () { renderProjectForm("new"); }
     };
   }
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("button.prj-st") : null; if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var p = L && L.all ? L.all.filter(function (x) { return x.id === b.dataset.pid; })[0] : null; if (!p) return;
+    var cur = prjState(p);
+    quickMenu(b, PRJ_STATES.map(function (x) { return { v: x[0], on: x[0] === cur, html: '<i class="o-gdot st-' + x[0] + '" aria-hidden="true"></i>' + x[1] + (x[0] === "completed" ? '<small>Work finished, costs still open</small>' : x[0] === "closed" ? '<small>Finished, hidden from pickers</small>' : "") }; }), function (k) { prjSetState(p, k); }, { label: "Project status" });
+  }, true);
   // Star a project to keep it at the top of Projects (per login, every device).
   function prjStar(p) { return '<button type="button" class="prj-star' + (p._fav ? " on" : "") + '" data-pid="' + p.id + '" aria-pressed="' + !!p._fav + '" aria-label="' + (p._fav ? "Remove from favourites" : "Add to favourites") + '" title="' + (p._fav ? "Favourite" : "Add to favourites") + '">' + (p._fav ? "&#9733;" : "&#9734;") + '</button>'; }
   // % of the project's top-level tasks that are done, as a bar and a number
@@ -27263,7 +27607,6 @@
     b.classList.toggle("on", !on); b.innerHTML = on ? "&#9734;" : "&#9733;"; b.setAttribute("aria-pressed", String(!on)); b.setAttribute("aria-label", on ? "Add to favourites" : "Remove from favourites");
     toast(on ? "Removed from favourites" : "Added to favourites");
   }, true);
-  var PROJECT_STATUS = [["planning", "Planning"], ["active", "Active"], ["on_hold", "On hold"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
   async function renderProjectForm(id) {
     mediaClearStage();
     var parent = { action: "proj.list", title: "Projects" };
@@ -27309,8 +27652,7 @@
       '</div><div>' +
       fld("Start date", '<input id="pf-start" type="date" value="' + (p.date_start || "") + '">', "When work on the project begins.") +
       fld("Deadline", '<input id="pf-deadline" type="date" value="' + (p.date_deadline || "") + '">', "Target completion date.") +
-      fld("Status", '<select id="pf-active"><option value="1"' + (p.is_active ? " selected" : "") + '>Active</option><option value="0"' + (!p.is_active ? " selected" : "") + '>Closed</option></select>', "Active projects accept time entries; closed ones are archived.") +
-      fld("Stage", '<select id="pf-status">' + PROJECT_STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (((p.status || "active") === s[0]) ? " selected" : "") + '>' + s[1] + '</option>'; }).join("") + '</select>', "The lifecycle stage, used for the drag-and-drop board view.") +
+      fld("Status", '<select id="pf-status">' + PRJ_STATES.map(function (s) { return '<option value="' + s[0] + '"' + (prjState(p) === s[0] ? " selected" : "") + '>' + s[1] + '</option>'; }).join("") + '</select>', "Active, Planning and On hold projects are on the Projects page. Completed, Closed and Cancelled ones are under Finished projects. Completed still accepts invoices, costs and time; Closed and Cancelled leave every project picker.") +
       '</div></div>' +
       '<div class="o-groups"><div>' +
       fld("Contract Value", '<input id="pf-cval" type="number" step="0.01" value="' + (boqTot > 0 ? boqTot : (p.contract_value || 0)) + '"' + (boqTot > 0 ? ' readonly' : '') + '>', boqTot > 0 ? "Set automatically from the Bill of Quantities. Edit the BOQ to change it." : "The awarded contract sum (grows with approved variations).") +
@@ -27344,13 +27686,14 @@
       var pcode = normProjCode(gv("pf-code"));
       if (!pcode) { toast("Enter a project code: a short abbreviation printed on RFQs and purchase orders instead of the project name."); document.getElementById("pf-code").focus(); return; }
       var pcTaken = await projCodeTaken(pcode, id === "new" ? null : id); if (pcTaken) { toast(pcTaken); document.getElementById("pf-code").focus(); return; }
-      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, is_active: document.getElementById("pf-active").value === "1", status: document.getElementById("pf-status").value, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0, unit_billing: document.getElementById("pf-unit").value === "1",
+      var row = { name: name, partner_id: document.getElementById("pf-cust").value || null, billing_type: document.getElementById("pf-bill").value, date_start: gv("pf-start") || null, date_deadline: gv("pf-deadline") || null, code: pcode, contract_value: (boqTot > 0 ? boqTot : (parseFloat(gv("pf-cval")) || 0)), retention_pct: parseFloat(gv("pf-ret")) || 0, advance_amount: parseFloat(gv("pf-adv")) || 0, unit_billing: document.getElementById("pf-unit").value === "1",
         client_contract_ref: gv("pf-cref") || null, original_value: numOrNull(gv("pf-orig")), addenda_value: numOrNull(gv("pf-addn")), advance_pct: numOrNull(gv("pf-advpct")), lc_amount: numOrNull(gv("pf-lc")) };
       var cerrPj = customError("project"); if (cerrPj) { toast(cerrPj); return; }
       row.custom = collectCustom("project");
+      Object.assign(row, prjStatePatch(document.getElementById("pf-status").value));
       if (id === "new") { row.company_id = S.company.id; var r = await sb.from("projects").insert(row).select("id").single(); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } await mediaFlush("project", r.data.id); }
       else { var gu = await guardedUpdate("projects", row, id, p && p.updated_at); if (gu.conflict) { conflictToast("project"); return; } if (gu.error) { toast("Could not save: " + errMsg(gu.error)); return; } }
-      toast("Saved"); go("proj.list");
+      toast("Saved"); go(prjFinished(row) ? "proj.closed" : "proj.list");
     };
     if (id !== "new") {
       var _sb1 = document.getElementById("pf-sm-boq"); if (_sb1) _sb1.onclick = function () { renderBOQ(p.id); };
@@ -40617,7 +40960,7 @@
     { id: "bill", cat: "Money going out", apps: ["purchase", "accounting"], title: "Enter a vendor bill", teaser: "Record what you owe.", html: "<p>Vendors &rsaquo; <b>Bills</b> &rsaquo; <b>New</b>. Pick the supplier, add the lines and <b>Post</b>. It appears in Aged Payable and the supplier's ledger so you always know what's due.</p>" },
     { id: "project", cat: "Projects & delivery", apps: ["project"], title: "Start a project", teaser: "Track work, time and cost.", html: "<ol><li>Projects &rsaquo; <b>New</b>.</li><li>Set the customer, contract value and how it's billed.</li><li>Add <b>tasks</b>, then <b>log time</b> against them.</li><li>Use <b>Job Cost</b> to compare budget vs committed vs actual.</li></ol><p>Tag POs, bills, timesheets and certificates to the project and the reports fill themselves in.</p>" },
     { id: "proj-time", cat: "Projects & delivery", apps: ["project"], title: "Log your time", teaser: "Charge hours to a project and task.", html: "<ol><li>Open <b>Timesheets</b> (or a project) and click <b>Log time</b>.</li><li>Pick the date, project, optional task, and hours; add a short note.</li><li>Save.</li></ol><p>Hours roll up on the task and the project. On Time &amp; material jobs, unbilled hours show under <b>To invoice</b>.</p>" },
-    { id: "proj-board", cat: "Projects & delivery", apps: ["project"], title: "Use the Execution board", teaser: "Plan and move the team's work.", html: "<p><b>Projects &rsaquo; Execution</b>, pick a project, then switch views: <b>List</b>, <b>Board</b> (drag cards across stages), <b>Sprints</b>, <b>Dependencies</b> (spot bottlenecks).</p><p>Open a task to set its assignee, deadline and planned hours, add a checklist, @mention teammates in comments, follow it, or mark it blocked by another task. Use the assignee filter to see one person's work.</p>" },
+    { id: "proj-board", cat: "Projects & delivery", apps: ["project"], title: "Use the Execution board", teaser: "Plan and move the team's work.", html: "<p><b>Projects &rsaquo; Execution</b>, pick a project, then switch views: <b>Lists</b>, <b>Board</b>, <b>Gantt</b>, <b>Outline</b>, <b>Sprints</b>, <b>Dependencies</b> (spot bottlenecks). Drag a task by the six dots in front of it to put it in order or in another list.</p><p>Open a task to set its assignee, deadline and planned hours, add a checklist, @mention teammates in comments, follow it, or mark it blocked by another task. Use the assignee filter to see one person's work.</p>" },
     { id: "proj-cert", cat: "Projects & delivery", apps: ["project"], title: "Raise a progress certificate", teaser: "Claim the work done this period.", html: "<ol><li><b>Billing &rsaquo; Progress Certificates &rsaquo; New</b>; pick the project.</li><li>Go down the BOQ and set each line's new cumulative % complete.</li><li>Orbit works out this claim, holds the retention and recovers the advance.</li><li><b>Certify</b>, then <b>Create Invoice</b>.</li></ol>" },
     { id: "proj-cost", cat: "Projects & delivery", apps: ["project"], title: "Is the job on budget?", teaser: "Budget vs committed vs actual.", html: "<p><b>Costs &rsaquo; Job Cost</b>, pick the project. It shows, per <b>cost code</b>, what you planned (budget), what you have ordered (committed), and what has been spent (actual). Red means over. Put the same cost code on the budget, POs and bills to line them up.</p><p>For procurement progress on a job (needed vs ordered vs received), see <b>Purchase &rsaquo; Procurement Status</b>.</p>" },
     { id: "proj-mywork", cat: "Projects & delivery", apps: ["project"], title: "See your own tasks", teaser: "Everything assigned to you.", html: "<p><b>Projects &rsaquo; My Work</b> gathers every task assigned to one person across all projects, sorted by due date (Overdue, Today, Tomorrow, this week, later), with a circle to complete each one. Pick your name - it is your personal to-do list.</p>" },
