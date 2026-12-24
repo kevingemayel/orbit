@@ -692,7 +692,7 @@ orbitScreenHelp({
       "Click a row to open the product. Add or remove prices there, under <b>Suppliers &amp; prices</b>."
     ],
     fields: [
-      ["Origin", "The country the goods come from. When it is left empty on the product, it takes the supplier's country.", "optional"],
+      ["Origin", "The country the goods come from, which can differ from the supplier's own country. Empty when nobody typed it.", "optional"],
       ["Price and Currency", "What the supplier asked, in the supplier's currency.", "auto"],
       ["In your company currency", "The same price at the latest exchange rate. It says <i>no rate</i> when that currency has no exchange rate.", "auto"],
       ["Per", "What the price is for: each, sheet, m2, kg and so on.", "auto"],

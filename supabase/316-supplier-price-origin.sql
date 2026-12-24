@@ -3,8 +3,8 @@
 --
 --  The same item can come from several countries, and one supplier can quote it
 --  at the factory door and again with freight. Both facts now sit on the price:
---    origin_country   where the goods come from (filled from the supplier's
---                     country when left empty)
+--    origin_country   where the goods come from. Left empty when not known: a
+--                     trader's own country is not the origin of what it sells.
 --    price_term       what the price includes, e.g. EXW, FOB, CIF, Delivered
 --  A price with other terms no longer closes the previous one: the terms are
 --  part of the group a price belongs to. Prices without terms group as before.
@@ -30,9 +30,6 @@ returns trigger language plpgsql set search_path to 'public' as $$
 begin
   new.origin_country := nullif(btrim(new.origin_country), '');
   new.price_term := nullif(btrim(new.price_term), '');
-  if tg_op = 'INSERT' and new.origin_country is null and new.partner_id is not null then
-    select nullif(btrim(p.country), '') into new.origin_country from public.partners p where p.id = new.partner_id;
-  end if;
   return new;
 end $$;
 

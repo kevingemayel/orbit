@@ -12217,7 +12217,7 @@
       '<input id="psp-price" type="number" step="any" placeholder="price" aria-label="Price" ' + inS.replace('style="', 'style="width:88px;') + '>' +
       '<select id="psp-basis" aria-label="Price basis" ' + inS + '>' + PSP_BASIS.map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join("") + '</select>' +
       '<input id="psp-uom" placeholder="uom" aria-label="Unit" ' + inS.replace('style="', 'style="width:58px;') + '>' +
-      '<input id="psp-origin" placeholder="origin" aria-label="Country of origin" title="Country of origin (empty = the supplier\'s country)" ' + inS.replace('style="', 'style="width:88px;') + '>' +
+      '<input id="psp-origin" placeholder="origin" aria-label="Country of origin" title="Country the goods come from" ' + inS.replace('style="', 'style="width:88px;') + '>' +
       '<input id="psp-term" placeholder="terms" list="psp-terms" aria-label="Price terms" title="What the price includes" ' + inS.replace('style="', 'style="width:88px;') + '><datalist id="psp-terms">' + PSP_TERMS.map(function (t) { return '<option value="' + t + '">'; }).join("") + '</datalist>' +
       '<input id="psp-moq" type="number" step="any" placeholder="MOQ" aria-label="Minimum order quantity" ' + inS.replace('style="', 'style="width:62px;') + '>' +
       '<input id="psp-lead" type="number" placeholder="lead d" aria-label="Lead time in days" ' + inS.replace('style="', 'style="width:66px;') + '>' +
