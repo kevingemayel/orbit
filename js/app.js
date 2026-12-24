@@ -4518,8 +4518,10 @@
       return false;
     } catch (e) { if (!quiet) toast("Could not send the approval email: " + (e && e.message)); return false; }
   }
+  var APPR_SORTS = [["", "Newest first"], ["old", "Oldest first", function (r) { return r.created_at; }], ["high", "Amount, highest first", function (r) { return r.doc_amount; }, -1, true], ["low", "Amount, lowest first", function (r) { return r.doc_amount; }, 1, true],
+    ["num", "Document number", function (r) { return r.doc_number; }], ["type", "Document type", function (r) { return APPR_DOC_LABEL[r.doc_type] || r.doc_type; }], ["by", "Requested by", function (r) { return r.requested_by; }]];
   async function renderApprovalsInbox() {
-    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Approvals") + '<div class="gap"></div><button class="o-filtbtn" id="ap-rules">Approval rules</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Approvals") + '<div class="gap"></div>' + pickHTML("approvals", APPR_SORTS) + '<button class="o-filtbtn" id="ap-rules">Approval rules</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
     document.getElementById("ap-rules").onclick = function () { go("approvals.rules"); };
     var rows = (await sb.from("approvals").select("*, approval_rules(approver_employee_id, hr_employees(name, user_id))").eq("company_id", S.company.id).order("created_at", { ascending: false }).limit(120)).data || [];
@@ -4550,23 +4552,27 @@
             '</div>'
           : '<div class="ap-badge ' + esc(r.status) + '">' + (r.status === "approved" ? "Approved" : "Rejected") + '</div>') + '</div>';
     }
-    body.innerHTML = '<div style="padding:14px 16px">' +
-      (mine.length ? '<div class="ap-sec-h">Awaiting you (' + mine.length + ')</div>' + mine.map(function (r) { return card(r, true); }).join("")
-                   : '<div class="ap-sec-h">Nothing is waiting on you</div>') +
-      (theirs.length ? '<div class="ap-sec-h" style="margin-top:24px">Waiting on someone else (' + theirs.length + ')</div>' +
-        '<div class="sub" style="margin:-6px 0 8px">Here so you can see where a document is stuck. The person the rule names, or someone whose role\'s approval limit covers the amount, signs these off, and never the person who raised it.</div>' +
-        theirs.map(function (r) { return card(r, true); }).join("") : "") +
-      (decided.length ? '<div class="ap-sec-h" style="margin-top:24px">History</div>' + decided.map(function (r) { return card(r, false); }).join("") : "") + '</div>';
-    document.querySelectorAll(".ap-approve").forEach(function (b) { b.onclick = function () { decideApproval(b.dataset.id, "approved"); }; });
-    document.querySelectorAll(".ap-reject").forEach(function (b) { b.onclick = function () { decideApproval(b.dataset.id, "rejected"); }; });
-    document.querySelectorAll(".ap-open").forEach(function (b) { b.onclick = function () { if (b.dataset.act) go(b.dataset.act); }; });
-    document.querySelectorAll(".ap-mail").forEach(function (b) {
-      b.onclick = async function () {
-        b.disabled = true; var was = b.textContent; b.textContent = "Sending...";
-        var ok = await sendApprovalEmail(b.dataset.id);
-        if (ok) renderApprovalsInbox(); else { b.disabled = false; b.textContent = was; }
-      };
-    });
+    function draw() {
+      body.innerHTML = '<div style="padding:14px 16px">' +
+        (mine.length ? '<div class="ap-sec-h">Awaiting you (' + mine.length + ')</div>' + pickRows("approvals", APPR_SORTS, mine).map(function (r) { return card(r, true); }).join("")
+                     : '<div class="ap-sec-h">Nothing is waiting on you</div>') +
+        (theirs.length ? '<div class="ap-sec-h" style="margin-top:24px">Waiting on someone else (' + theirs.length + ')</div>' +
+          '<div class="sub" style="margin:-6px 0 8px">Here so you can see where a document is stuck. The person the rule names, or someone whose role\'s approval limit covers the amount, signs these off, and never the person who raised it.</div>' +
+          pickRows("approvals", APPR_SORTS, theirs).map(function (r) { return card(r, true); }).join("") : "") +
+        (decided.length ? '<div class="ap-sec-h" style="margin-top:24px">History</div>' + pickRows("approvals", APPR_SORTS, decided).map(function (r) { return card(r, false); }).join("") : "") + '</div>';
+      document.querySelectorAll(".ap-approve").forEach(function (b) { b.onclick = function () { decideApproval(b.dataset.id, "approved"); }; });
+      document.querySelectorAll(".ap-reject").forEach(function (b) { b.onclick = function () { decideApproval(b.dataset.id, "rejected"); }; });
+      document.querySelectorAll(".ap-open").forEach(function (b) { b.onclick = function () { if (b.dataset.act) go(b.dataset.act); }; });
+      document.querySelectorAll(".ap-mail").forEach(function (b) {
+        b.onclick = async function () {
+          b.disabled = true; var was = b.textContent; b.textContent = "Sending...";
+          var ok = await sendApprovalEmail(b.dataset.id);
+          if (ok) renderApprovalsInbox(); else { b.disabled = false; b.textContent = was; }
+        };
+      });
+    }
+    draw();
+    wirePick(document.querySelector("#o-main .o-cp"), "approvals", draw);
   }
   async function decideApproval(id, decision) {
     var appr = (await sb.from("approvals").select("*").eq("id", id).maybeSingle()).data; if (!appr) return;
@@ -4754,6 +4760,7 @@
     var t = document.getElementById("askn-t"); if (t && window.innerWidth > 760) t.focus();
   }
   function askBackToList() { ASK.sel = null; var w = document.getElementById("ask-wrap"); if (w) w.classList.remove("has-sel"); askPaintList(); }
+  var ASK_SORTS = [["", "Latest message"], ["old", "Oldest message", function (r) { return r.last_message_at; }], ["new", "Newest request", function (r) { return r.created_at; }, -1], ["subj", "Subject", function (r) { return r.subject; }], ["who", "Person", function (r) { return r.requester_name; }], ["st", "Status", function (r) { return r.status; }]];
   function askPaintList() {
     var mgr = ASK.mgr, f = ASK.filter;
     var opts = (mgr ? [["open", "Needs reply"]] : []).concat([["active", "Active"], ["done", "Done"], ["all", "All"]]);
@@ -4766,10 +4773,12 @@
       var n = ASK.rows.filter(function (r) { return askMatch(r, o[0]) && (!ASK.person || r.requester_id === ASK.person); }).length;
       return '<button type="button" class="ask-segb' + (f === o[0] ? " on" : "") + '" aria-pressed="' + (f === o[0]) + '" data-f="' + o[0] + '">' + o[1] + (o[0] !== "all" && n ? ' <span class="ask-n">' + n + '</span>' : "") + '</button>';
     }).join("") + '</div>' +
-      (mgr ? '<label class="ask-person"><span>Inbox of</span><select id="ask-person"><option value="">Everyone</option>' + pids.map(function (id) { return '<option value="' + id + '"' + (ASK.person === id ? " selected" : "") + '>' + esc(people[id]) + '</option>'; }).join("") + '</select></label>' : "");
+      (mgr ? '<label class="ask-person"><span>Inbox of</span><select id="ask-person"><option value="">Everyone</option>' + pids.map(function (id) { return '<option value="' + id + '"' + (ASK.person === id ? " selected" : "") + '>' + esc(people[id]) + '</option>'; }).join("") + '</select></label>' : "") + pickHTML("ask", ASK_SORTS);
+    wirePick(fEl, "ask", askPaintList);
     fEl.querySelectorAll("[data-f]").forEach(function (b) { b.onclick = function () { ASK.filter = b.dataset.f; askPaintList(); }; });
     var ps = document.getElementById("ask-person"); if (ps) ps.onchange = function () { ASK.person = ps.value; askPaintList(); };
     var list = ASK.rows.filter(function (r) { return askMatch(r, f) && (!ASK.person || r.requester_id === ASK.person); });
+    list = pickRows("ask", ASK_SORTS, list);
     var it = document.getElementById("ask-items");
     it.innerHTML = list.length ? list.map(function (r) {
       return '<button type="button" role="listitem" class="ask-item' + (r.id === ASK.sel ? " on" : "") + (mgr && r.status === "open" ? " ask-due" : "") + '" data-id="' + r.id + '">' +
@@ -6022,6 +6031,7 @@
       '<div class="o-search"><span style="display:flex">' + SEARCH_SVG + '</span><span id="o-facets"></span><input id="o-q" placeholder="Search..."></div>' +
       (cfg.filters ? '<button class="o-filtbtn" id="o-fbtn">Filters &#9660;</button>' : '') +
       (cfg.groupBy ? '<button class="o-filtbtn" id="o-gbtn">Group By &#9660;</button>' : '') +
+      '<button class="o-filtbtn" id="o-sortbtn" title="Choose what this list is sorted by">Sort &#9660;</button>' +
       '<button class="o-filtbtn" id="o-colbtn" title="Choose which columns show; drag a column edge to resize">Columns &#9660;</button>' +
       '<select class="o-filtbtn o-psize" id="o-psize" title="How many rows to show per page"><option value="25">25 / page</option><option value="50">50 / page</option><option value="100">100 / page</option><option value="200">200 / page</option><option value="500">500 / page</option><option value="1000000">Show all</option></select>' +
       '<div class="gap"></div>' +
@@ -6059,6 +6069,7 @@
     }
     if (cfg.filters) document.getElementById("o-fbtn").onclick = function () { openListDropdown(this, "filters"); };
     if (cfg.groupBy) document.getElementById("o-gbtn").onclick = function () { openListDropdown(this, "group"); };
+    document.getElementById("o-sortbtn").onclick = function () { openSortDropdown(this); };
     document.getElementById("o-colbtn").onclick = function () { openColsDropdown(this); };
     var _ps = document.getElementById("o-psize"); if (_ps) { _ps.value = String(L.size); _ps.onchange = function () { L.size = +this.value || 100; L.page = 0; _cp.size = L.size; saveColPrefs(); paintBody(); }; }
     document.getElementById("o-export").onclick = function () { exportListCsv(); };
@@ -6067,7 +6078,7 @@
     var myL = L; // guard: if the user navigated to another list before this resolves, don't paint stale rows over it
     cfg.fetch().then(function (rows) { if (L !== myL) return; L.all = rows || []; restoreListState(); paintBody(); });
   }
-  function htmlToText(h) { var d = document.createElement("div"); d.innerHTML = (h == null ? "" : String(h)); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+  function htmlToText(h) { h = h == null ? "" : String(h); if (h.indexOf("<") < 0 && h.indexOf("&") < 0) return h.replace(/\s+/g, " ").trim(); var d = document.createElement("div"); d.innerHTML = h; return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   function csvCell(s) { s = (s == null ? "" : String(s)); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function exportListCsv(selectedOnly) {
     var cfg = L.cfg, rows = applyRows(), cols = cfg.columns;
@@ -6086,7 +6097,7 @@
   function openListDropdown(btn, kind) {
     closeDropdowns();
     var r = btn.getBoundingClientRect();
-    var dd = document.createElement("div"); dd.className = "o-dd"; dd.dataset.dd = "1"; dd.style.left = r.left + "px";
+    var dd = document.createElement("div"); dd.className = "o-dd"; dd.dataset.dd = "1"; dd.style.left = r.left + "px"; dd.style.top = (r.bottom + 6) + "px";
     if (kind === "filters") {
       dd.innerHTML = '<div class="sec">Filters</div>' + L.cfg.filters.map(function (f, i) {
         return '<button class="it" data-i="' + i + '">' + (L.filters[i] ? "&#10003; " : "") + esc(f.label) + '</button>';
@@ -6100,13 +6111,37 @@
     }
     document.body.appendChild(dd);
   }
+  // ---- sorting a list ----
+  // Three ways in, all setting L.sort: a click on a heading, the column menu, and
+  // this Sort button, which is the one that also works where there are no headings
+  // (cards on a phone, thumbnails, a board).
+  function setSort(i, dir) { L.sort = dir ? { i: i, dir: dir } : null; L.page = 0; paintBody(); }
+  // a heading: ascending, then descending, then back to the list's own order
+  function headSort(i) { var on = L.sort && L.sort.i === i; setSort(i, !on ? 1 : L.sort.dir > 0 ? -1 : 0); }
+  function openSortDropdown(btn) {
+    closeDropdowns();
+    var cfg = L.cfg, r = btn.getBoundingClientRect(), dd = document.createElement("div");
+    dd.className = "o-dd o-sortdd"; dd.dataset.dd = "1"; dd.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 260)) + "px"; dd.style.top = (r.bottom + 6) + "px";
+    dd.innerHTML = '<div class="sec">Sort by</div>' +
+      visibleCols(cfg).filter(function (o) { return o.c.cls !== "thumbcol" && colLabel(o.c, o.i); }).map(function (o) {
+        var on = L.sort && L.sort.i === o.i;
+        return '<button class="it' + (on ? " on" : "") + '" data-si="' + o.i + '">' + esc(colLabel(o.c, o.i)) + (on ? '<span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "") + '</button>';
+      }).join("") +
+      (L.sort ? '<div class="sep"></div><button class="it" data-a="flip">' + (L.sort.dir > 0 ? "&#8595; Descending" : "&#8593; Ascending") + '</button><button class="it" data-a="nosort">Original order</button>' : "");
+    // a new column sorts ascending; the one already sorting turns around
+    dd.querySelectorAll("[data-si]").forEach(function (b) { b.onclick = function () { var i = +b.dataset.si; closeDropdowns(); setSort(i, L.sort && L.sort.i === i ? -L.sort.dir : 1); }; });
+    var fl = dd.querySelector('[data-a="flip"]'); if (fl) fl.onclick = function () { closeDropdowns(); setSort(L.sort.i, -L.sort.dir); };
+    var no = dd.querySelector('[data-a="nosort"]'); if (no) no.onclick = function () { closeDropdowns(); setSort(0, 0); };
+    document.body.appendChild(dd);
+  }
   function refreshFacets() {
+    var _sb = document.getElementById("o-sortbtn"); if (_sb) _sb.classList.toggle("on", !!(L.sort && L.cfg.columns[L.sort.i]));
     var f = document.getElementById("o-facets"); if (!f) return;
     var chips = "";
     Object.keys(L.filters).forEach(function (i) { if (L.filters[i]) chips += '<span class="o-facet">' + esc(L.cfg.filters[i].label) + ' <span class="x" data-fx="' + i + '">&times;</span></span>'; });
     if (L.group != null) chips += '<span class="o-facet">' + esc(L.cfg.groupBy[L.group].label) + ' <span class="x" data-gx="1">&times;</span></span>';
     if (L.colGroup != null && L.cfg.columns[L.colGroup]) chips += '<span class="o-facet">Grouped: ' + esc(L.cfg.columns[L.colGroup].label) + ' <span class="x" data-cgx="1">&times;</span></span>';
-    if (L.sort && L.cfg.columns[L.sort.i]) chips += '<span class="o-facet">Sorted: ' + esc(L.cfg.columns[L.sort.i].label) + ' ' + (L.sort.dir > 0 ? "↑" : "↓") + ' <span class="x" data-sx="1">&times;</span></span>';
+    if (L.sort && L.cfg.columns[L.sort.i]) chips += '<span class="o-facet">Sorted: ' + esc(colLabel(L.cfg.columns[L.sort.i], L.sort.i)) + ' ' + (L.sort.dir > 0 ? "↑" : "↓") + ' <span class="x" data-sx="1">&times;</span></span>';
     Object.keys(L.colFilters).forEach(function (ci) { if (L.cfg.columns[ci]) chips += '<span class="o-facet">' + esc(L.cfg.columns[ci].label) + ': ' + Object.keys(L.colFilters[ci]).length + ' <span class="x" data-cfx="' + ci + '">&times;</span></span>'; });
     Object.keys(L.colConds || {}).forEach(function (ci) { if (L.cfg.columns[ci] && L.colConds[ci]) chips += '<span class="o-facet">' + esc(colLabel(L.cfg.columns[ci], +ci)) + ': ' + esc(condText(L.colConds[ci])) + ' <span class="x" data-ccx="' + ci + '" role="button" aria-label="Remove this filter">&times;</span></span>'; });
     f.innerHTML = chips;
@@ -6221,11 +6256,64 @@
     });
   }
   function keyCmp(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }
-  function colCompare(c, a, b) {
-    var va = colText(c, a), vb = colText(c, b), na = numify(va), nb = numify(vb);
-    if (na != null && nb != null && na !== nb) return na - nb;
-    return va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" });
+  // [sort:start]
+  // ---- one way to order things, for every list, table and board ----
+  // A column is read as a whole before it is sorted. Mostly dates: it sorts by
+  // date. Mostly amounts or quantities ("USD 1,250.00", "12 pcs", "(300)"): by
+  // number. A priority or severity: low to high. Anything else: as text, with
+  // the numbers inside it in order, so "SHS 20" comes before "SHS 100".
+  // Empty cells stay at the bottom whichever way the column is sorted.
+  var SRT_MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  var SRT_LEVEL = { none: 0, lowest: 0, low: 1, minor: 1, normal: 2, medium: 2, moderate: 2, high: 3, major: 3, urgent: 4, critical: 5, highest: 5 };
+  var SRT_CCY = "(?:(?:USD|EUR|GBP|LBP|AED|SAR|QAR|KWD|BHD|OMR|JOD|EGP|SYP|IQD|TRY|XOF|XAF|CHF|CNY|JPY|INR|CAD|AUD|NGN|GHS|MAD|TND|DZD|ZAR)\\s*|[$\u20ac\u00a3]\\s*)?";
+  var SRT_NUM = new RegExp("^\\(?\\s*" + SRT_CCY + "[-+\u2212]?\\s*(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?\\s*(?:%|[$\u20ac\u00a3]|[A-Za-z][A-Za-z\u00b2\u00b3\\/]{0,11})?\\s*\\)?$");
+  function srtBlank(t) { return t === "" || /^(?:[\p{P}\s]+|n\/a|\(none\))$/iu.test(t); }
+  function srtMonth(w) { var k = String(w).toLowerCase(), m = SRT_MON[k.slice(0, 3)]; return m != null && /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december)$/.test(k) ? m : null; }
+  // a date in any of the shapes Orbit writes one, as minutes, or null
+  function srtDate(t) {
+    var m, y, mo, d, h = 0, mi = 0;
+    if ((m = /^(\d{4})-(0?[1-9]|1[0-2])(?:-(\d{1,2})(?:[T ,]+(\d{1,2}):(\d{2}))?)?(?![\d-])/.exec(t))) { y = +m[1]; mo = m[2] - 1; d = +(m[3] || 1); h = +(m[4] || 0); mi = +(m[5] || 0); }
+    else if ((m = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/.exec(t))) { d = +m[1]; mo = m[2] - 1; y = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0); if (mo > 11) { var x = d - 1; d = mo + 1; mo = x; } }
+    else if ((m = /^(?:[A-Za-z]{3,9},?\s+)?(\d{1,2})\s+([A-Za-z]{3,9})\.?,?(?:\s+(\d{4}))?(?:,?\s+(\d{1,2}):(\d{2}))?/.exec(t)) && srtMonth(m[2]) != null) { d = +m[1]; mo = srtMonth(m[2]); y = m[3] ? +m[3] : null; h = +(m[4] || 0); mi = +(m[5] || 0); }
+    else if ((m = /^([A-Za-z]{3,9})\.?\s+(\d{4})$/.exec(t)) && srtMonth(m[1]) != null) { d = 1; mo = srtMonth(m[1]); y = +m[2]; }
+    else if ((m = /^(?:[A-Za-z]{3,9},?\s+)?([A-Za-z]{3,9})\.?\s+(\d{1,2})(?!\d)(?:,?\s+(\d{4}))?(?:,?\s+(\d{1,2}):(\d{2}))?/.exec(t)) && srtMonth(m[1]) != null) { d = +m[2]; mo = srtMonth(m[1]); y = m[3] ? +m[3] : null; h = +(m[4] || 0); mi = +(m[5] || 0); }
+    else return null;
+    if (d < 1 || d > 31 || mo < 0 || mo > 11) return null;
+    // written without its year ("24 Dec"): the year that puts it nearest to today
+    if (y == null) { var now = Date.now(), y0 = new Date(now).getFullYear(); y = [y0 - 1, y0, y0 + 1].sort(function (a, b) { return Math.abs(Date.UTC(a, mo, d) - now) - Math.abs(Date.UTC(b, mo, d) - now); })[0]; }
+    return Date.UTC(y, mo, d, h, mi) / 6e4;
   }
+  // loose: a number column whose cell says more than the number ("1,200 (3 late)") still sorts by its number
+  function srtNum(t, loose) {
+    var body = t;
+    if (!SRT_NUM.test(t)) { if (!loose) return null; var m = /[-\u2212(]?\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/.exec(t); if (!m) return null; body = m[0]; }
+    var n = parseFloat((/(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/.exec(body) || ["0"])[0].replace(/,/g, ""));
+    return /^\(/.test(body) || /^[^\d]*[-\u2212]\s*\d/.test(body) ? -n : n;
+  }
+  var _srtColl = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  // the texts of one column -> one key per text: r says real value, odd one out or empty; v is what it sorts by
+  function srtKeys(texts, numeric) {
+    var ts = texts.map(function (t) { return String(t == null ? "" : t).replace(/\s+/g, " ").trim(); });
+    var full = ts.filter(function (t) { return !srtBlank(t); }), n = full.length;
+    function most(fn) { var hit = 0; full.forEach(function (t) { if (fn(t) != null) hit++; }); return n > 0 && hit >= n * 0.8; }
+    function level(t) { var v = SRT_LEVEL[t.toLowerCase()]; return v == null ? null : v; }
+    var read = most(srtDate) ? srtDate
+      : full.length && full.every(function (t) { return level(t) != null; }) ? level
+      : numeric ? function (t) { return srtNum(t, true); }
+      : most(srtNum) ? function (t) { return srtNum(t); } : null;
+    return ts.map(function (t) {
+      if (srtBlank(t)) return { r: 2, v: 0, t: "" };
+      if (!read) return { r: 0, v: 0, t: t };
+      var v = read(t); return v == null ? { r: 1, v: 0, t: t } : { r: 0, v: v, t: t };
+    });
+  }
+  function srtCmp(a, b, dir) { return a.r !== b.r ? a.r - b.r : dir * ((a.v - b.v) || _srtColl.compare(a.t, b.t)); }
+  // rows in the order of a text per row; rows that tie keep the order they came in
+  function srtRows(rows, textOf, dir, numeric) {
+    var ks = srtKeys(rows.map(textOf), numeric);
+    return rows.map(function (r, i) { return { r: r, k: ks[i], i: i }; }).sort(function (a, b) { return srtCmp(a.k, b.k, dir) || a.i - b.i; }).map(function (x) { return x.r; });
+  }
+  // [sort:end]
   function applyRows() {
     var cfg = L.cfg, rows = L.all.slice();
     var active = Object.keys(L.filters).filter(function (i) { return L.filters[i]; });
@@ -6235,7 +6323,7 @@
     var ccKeys = Object.keys(L.colConds || {}).filter(function (ci) { return L.colConds[ci] && cfg.columns[ci]; });
     if (ccKeys.length) rows = rows.filter(function (r) { return ccKeys.every(function (ci) { return condTest(L.colConds[ci], colText(cfg.columns[ci], r)); }); });
     if (L.query) rows = rows.filter(function (r) { return cfg.searchText(r).toLowerCase().indexOf(L.query) >= 0; });
-    if (L.sort && cfg.columns[L.sort.i]) { var sc = cfg.columns[L.sort.i], dir = L.sort.dir; rows.sort(function (a, b) { return dir * colCompare(sc, a, b); }); }
+    if (L.sort && cfg.columns[L.sort.i]) { var sc = cfg.columns[L.sort.i]; rows = srtRows(rows, function (r) { return colText(sc, r); }, L.sort.dir, !!sc.num); }
     return rows;
   }
   // ---- a list remembers how you left it ----
@@ -6741,7 +6829,8 @@
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "↑" : "↓") + '</span>' : "";
       var on = (L.sort && L.sort.i === i) || (L.colGroup === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length) || (L.colConds && L.colConds[i]);
       var hc = (L.cols.hc || {})[colKey(c, i)];
-      return '<th class="' + (c.num ? "num" : "") + (hc ? " o-sv-hc" : "") + '" data-ck="' + esc(colKey(c, i)) + '"' + (hc ? ' style="--hc:' + hc + '"' : "") + '><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
+      var way = L.sort && L.sort.i === i ? (L.sort.dir > 0 ? "ascending" : "descending") : "none";
+      return '<th class="o-ts' + (c.num ? " num" : "") + (hc ? " o-sv-hc" : "") + '" scope="col" tabindex="0" aria-sort="' + way + '" title="Sort by ' + esc(colLabel(c, i)) + '" data-hs="' + i + '" data-ck="' + esc(colKey(c, i)) + '"' + (hc ? ' style="--hc:' + hc + '"' : "") + '><span class="o-th-wrap"><span class="o-th-l">' + esc(colLabel(c, i)) + srt + '</span><button class="o-th-menu' + (on ? " on" : "") + '" data-ci="' + i + '" title="Sort, group or filter by ' + esc(colLabel(c, i)) + '" aria-label="Column options for ' + esc(colLabel(c, i)) + '">⋯</button></span><span class="o-th-rs" data-ci="' + i + '" title="Drag to resize"></span></th>';
     }).join("") + '</tr>';
   }
   var _colStyled = false;
@@ -6749,7 +6838,7 @@
   function openColsDropdown(btn) {
     closeDropdowns();
     var cfg = L.cfg, r = btn.getBoundingClientRect();
-    var dd = document.createElement("div"); dd.className = "o-dd"; dd.dataset.dd = "1"; dd.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 260)) + "px";
+    var dd = document.createElement("div"); dd.className = "o-dd"; dd.dataset.dd = "1"; dd.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 260)) + "px"; dd.style.top = (r.bottom + 6) + "px";
     var extras = cfg.columns.filter(function (c) { return c.extra; });
     var cands = fieldCandidates(cfg);
     dd.innerHTML = '<div class="sec">Show columns</div>' +
@@ -6783,7 +6872,7 @@
         var startX = e.clientX, startW = th.getBoundingClientRect().width, w = startW;
         gr.classList.add("drag"); document.body.style.cursor = "col-resize";
         function mm(ev) { w = Math.max(48, startW + (ev.clientX - startX)); if (colEl) colEl.style.width = w + "px"; th.style.width = w + "px"; }
-        function mu() { document.removeEventListener("pointermove", mm); document.removeEventListener("pointerup", mu); document.body.style.cursor = ""; gr.classList.remove("drag"); L.cols.width[colKey(cfg.columns[ci], ci)] = Math.round(w); saveColPrefs(); }
+        function mu() { document.removeEventListener("pointermove", mm); document.removeEventListener("pointerup", mu); document.body.style.cursor = ""; gr.classList.remove("drag"); _tsHold = Date.now(); L.cols.width[colKey(cfg.columns[ci], ci)] = Math.round(w); saveColPrefs(); }
         document.addEventListener("pointermove", mm); document.addEventListener("pointerup", mu);
       };
     });
@@ -6946,6 +7035,137 @@
     return '<div class="o-th-tile" data-id="' + r.id + '">' + img + '<div class="o-th-cap"><div class="o-th-t">' + esc(title) + '</div>' + (sub ? '<div class="o-th-s">' + esc(sub) + '</div>' : "") + '</div></div>';
   }
 
+  // ---- sorting every other table ----
+  // Reports, registers inside a record and the older screens draw their own
+  // tables, without the list engine. This gives every one of them the same
+  // headings: click to sort, click again to turn it around, a third click for the
+  // order it came in. Nothing has to be added to a screen for it to work: a table
+  // with a heading row and two or more plain rows gets it as it is drawn.
+  // Left alone: printed documents, calendars, and tables being typed into, because
+  // there the order of the lines is part of what gets saved. A table whose cells
+  // hold a control but whose order means nothing opts in with data-sort="on";
+  // data-sort="off" opts out.
+  // Section headings, totals and carried-forward lines stay where they are, and the
+  // rows between them are sorted among themselves.
+  var TS_SKIP = "[data-sort=off],[contenteditable],.pstmt,.ptab,.pframe,.pinv,.pletter,.kb-doc,.help-wrap,.o-sv-t,.je-grid,.sh-t,.kb-table,.cal-grid,.sc-cal,.o-roster,.pmile,.prmeta,.pcs,.st-tbl";
+  var TS_FIXED = /(?:^|\s)(?:tot|jc-tot|sec|bf|cf|none|o-grp|o-qa|opr-floor|pcs-bar)(?:\s|$)/;
+  var _tsHold = 0, _ts = null;
+  function tsStore() { if (!_ts) { try { _ts = JSON.parse(localStorage.getItem("orbit_tsort") || "{}") || {}; } catch (e) { _ts = {}; } } return _ts; }
+  // what a table or a board is sorted by is remembered on this device, per screen
+  function tsRemember(key, val) {
+    var st = tsStore(); delete st[key]; if (val) st[key] = val;
+    var ks = Object.keys(st); while (ks.length > 200) delete st[ks.shift()];
+    try { localStorage.setItem("orbit_tsort", JSON.stringify(st)); } catch (e) { }
+  }
+  function tsHeads(t) { return t.tHead && t.tHead.rows.length === 1 ? [].slice.call(t.tHead.rows[0].cells) : []; }
+  function tsLabel(h) { return (h.textContent || "").replace(/\s+/g, " ").trim(); }
+  function tsKey(heads) { return (S.action || "") + "|" + heads.map(tsLabel).join("|"); }
+  function tsMovable(tr, n) {
+    if (tr.cells.length !== n || TS_FIXED.test(tr.className)) return false;
+    for (var i = 0; i < n; i++) if (tr.cells[i].colSpan > 1 || tr.cells[i].rowSpan > 1) return false;
+    var first = ""; for (var j = 0; j < n && !first; j++) first = (tr.cells[j].textContent || "").trim();
+    return !/^(?:(?:grand |sub-?)?totals?\b|opening balance|closing balance|balance (?:brought|carried)|brought forward|carried forward)/i.test(first);
+  }
+  // runs of movable rows: a fixed row ends one run and starts the next
+  function tsRuns(t, n, max) {
+    var runs = [], found = 0;
+    for (var b = 0; b < t.tBodies.length; b++) {
+      var run = null, rows = t.tBodies[b].rows;
+      for (var i = 0; i < rows.length; i++) {
+        if (tsMovable(rows[i], n)) { if (!run) runs.push(run = []); run.push(rows[i]); if (max && run.length >= max) return runs; found++; }
+        else run = null;
+      }
+    }
+    return found ? runs : [];
+  }
+  function tsCell(td) {
+    if (td.dataset.sv != null) return td.dataset.sv;
+    var f = td.querySelector("select,input,textarea");
+    if (!f) return td.textContent;
+    if (f.type === "checkbox" || f.type === "radio") return f.checked ? "1" : "0";
+    return f.tagName === "SELECT" ? (f.selectedIndex >= 0 ? f.options[f.selectedIndex].text : "") : f.value;
+  }
+  function tsApply(t, heads, col, dir) {
+    var num = /(?:^|\s)(?:num|u-r)(?:\s|$)/.test(heads[col].className);
+    // one table, one reading of the column, even when sections split its rows
+    var runs = tsRuns(t, heads.length), flat = [].concat.apply([], runs), at = new Map();
+    flat.forEach(function (tr, i) { if (tr._ts0 == null) tr._ts0 = (t._tsN = (t._tsN || 0) + 1); });
+    if (dir) srtKeys(flat.map(function (tr) { return tsCell(tr.cells[col]); }), num).forEach(function (k, i) { at.set(flat[i], k); });
+    runs.forEach(function (run) {
+      var want = run.slice().sort(function (a, b) { return (dir ? srtCmp(at.get(a), at.get(b), dir) : 0) || a._ts0 - b._ts0; });
+      if (want.every(function (tr, i) { return tr === run[i]; })) return;
+      var body = run[0].parentNode, stop = run[run.length - 1].nextSibling, had = document.activeElement;
+      want.forEach(function (tr) { body.insertBefore(tr, stop); });
+      if (had && body.contains(had) && had !== document.activeElement) had.focus({ preventScroll: true });
+    });
+    heads.forEach(function (h, i) { if (h.classList.contains("o-ts")) h.setAttribute("aria-sort", dir && i === col ? (dir > 0 ? "ascending" : "descending") : "none"); });
+  }
+  function tsEquip(t) {
+    var heads = tsHeads(t); if (heads.length < 2) return;
+    if (heads[0].dataset.ck != null || heads.some(function (h) { return h.dataset.ck != null; })) return;   // the list engine's own
+    if (!t.closest("#o-main,.modal") || t.closest(TS_SKIP)) return;
+    var on = t.dataset.sort === "on";
+    var plain = heads.every(function (h) { return h.colSpan === 1; }) && (on || ![].some.call(t.tBodies, function (b) { return !!b.querySelector("input,select,textarea,[contenteditable]"); })) &&
+      tsRuns(t, heads.length, 2).some(function (r) { return r.length > 1; });
+    heads.forEach(function (h) {
+      var ok = plain && !h.onclick && tsLabel(h) !== "" && !h.querySelector("input,select,button,a");
+      if (h.classList.contains("o-ts") === ok) return;
+      h.classList.toggle("o-ts", ok);
+      if (ok) { h.tabIndex = 0; h.setAttribute("aria-sort", "none"); if (!h.title) h.title = "Sort by " + tsLabel(h); }
+      else { h.removeAttribute("tabindex"); h.removeAttribute("aria-sort"); }
+    });
+    if (!plain) return;
+    var was = tsStore()[tsKey(heads)];
+    if (was && heads[was.c] && heads[was.c].classList.contains("o-ts")) tsApply(t, heads, was.c, was.d);
+  }
+  function tsClick(th, byKey) {
+    if (Date.now() - _tsHold < 300) return;
+    if (th.dataset.hs != null) {
+      var ck = th.dataset.ck; headSort(+th.dataset.hs);
+      if (byKey) { var again = [].filter.call(document.querySelectorAll("#o-body th[data-hs]"), function (h) { return h.dataset.ck === ck; })[0]; if (again) again.focus(); }
+      return;
+    }
+    var t = th.closest("table"), heads = tsHeads(t), col = heads.indexOf(th); if (col < 0) return;
+    var way = th.getAttribute("aria-sort"), dir = way === "ascending" ? -1 : way === "descending" ? 0 : 1;
+    tsRemember(tsKey(heads), dir ? { c: col, d: dir } : null);
+    tsApply(t, heads, col, dir);
+    if (_tsWatch) _tsWatch.takeRecords();   // our own moves are not news
+  }
+  document.addEventListener("click", function (e) {
+    var th = e.target.closest && e.target.closest("th.o-ts,thead td.o-ts"); if (!th || e.target.closest("button,a,input,select,.o-th-rs")) return;
+    tsClick(th);
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.classList || !e.target.classList.contains("o-ts")) return;
+    e.preventDefault(); tsClick(e.target, true);
+  });
+  // A table is equipped as it is drawn, before it is painted, so a remembered
+  // sort does not flash the unsorted rows first.
+  var _tsWatch = window.MutationObserver ? new MutationObserver(function (list) {
+    var seen = new Set();
+    list.forEach(function (m) {
+      var own = m.target.closest && m.target.closest("table"); if (own) seen.add(own);
+      [].forEach.call(m.addedNodes, function (n) { if (n.nodeType !== 1) return; if (n.tagName === "TABLE") seen.add(n); else if (n.firstElementChild) n.querySelectorAll("table").forEach(function (t) { seen.add(t); }); });
+    });
+    if (!seen.size) return;
+    seen.forEach(function (t) { if (t.isConnected) tsEquip(t); });
+    _tsWatch.takeRecords();
+  }) : null;
+  if (_tsWatch) _tsWatch.observe(document.documentElement, { childList: true, subtree: true });
+  // ---- sorting a screen that draws cards ----
+  // opts: [[id, label, text of a row, 1 or -1, numeric]], the first being the
+  // order the rows already come in (no text). Remembered like a table's sort.
+  function pickSort(key, opts) { var v = tsStore()["pick|" + key], o = opts.filter(function (x) { return x[0] === v; })[0]; return o || opts[0]; }
+  function pickHTML(key, opts) {
+    var cur = pickSort(key, opts);
+    return '<label class="o-pick"><span>Sort</span><select data-pick="' + esc(key) + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o === cur ? " selected" : "") + '>' + esc(o[1]) + '</option>'; }).join("") + '</select></label>';
+  }
+  function pickRows(key, opts, rows) { var o = pickSort(key, opts); return o[2] ? srtRows(rows, o[2], o[3] || 1, !!o[4]) : rows.slice(); }
+  function wirePick(root, key, redraw) {
+    var s = root && root.querySelector('[data-pick="' + key + '"]');
+    if (s) s.onchange = function () { tsRemember("pick|" + key, s.selectedIndex ? s.value : null); redraw(); };
+  }
+
   // ---- spreadsheet view ----
   // The fourth view button. Every row of the list in one scrolling grid, the
   // way a spreadsheet shows it: row numbers, gridlines, a header row and the
@@ -6998,6 +7218,7 @@
       document.removeEventListener("pointermove", mm); document.removeEventListener("pointerup", mu);
       document.body.style.cursor = ""; th.classList.remove("o-sv-dragging"); if (mark) mark.classList.remove("o-sv-drop-l", "o-sv-drop-r");
       if (moving && drop && drop.o !== from) moveCol(L.cfg, colKey(from.c, from.i), colKey(drop.o.c, drop.o.i), drop.after);
+      else if (!moving) headSort(from.i);   // a plain click sorts, a drag moves
     }
     document.addEventListener("pointermove", mm); document.addEventListener("pointerup", mu);
   }
@@ -7012,7 +7233,7 @@
       var c = o.c, i = o.i, on = (L.sort && L.sort.i === i) || (L.colFilters[i] && Object.keys(L.colFilters[i]).length) || (L.colConds && L.colConds[i]);
       var srt = (L.sort && L.sort.i === i) ? ' <span class="o-th-sort">' + (L.sort.dir > 0 ? "&#8593;" : "&#8595;") + '</span>' : "";
       var hc = svHeadColor(o), sty = (k < fz ? "left:" + lefts[k] + "px;" : "") + (hc ? "--hc:" + hc + ";" : "");
-      return '<th scope="col" class="' + (c.num ? "num " : "") + (hc ? "o-sv-hc " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (sty ? ' style="' + sty + '"' : "") + ' title="' + esc(colLabel(c, i)) + '. Drag to move">' +
+      return '<th scope="col" class="' + (c.num ? "num " : "") + (hc ? "o-sv-hc " : "") + (k < fz ? "o-sv-fz" + (k === fz - 1 ? " o-sv-fzl" : "") : "") + '" data-k="' + k + '"' + (sty ? ' style="' + sty + '"' : "") + ' title="' + esc(colLabel(c, i)) + '. Click to sort, drag to move">' +
         '<span class="o-sv-letter" aria-hidden="true">' + svColName(k) + '</span><span class="o-sv-hl">' + esc(colLabel(c, i)) + srt + '</span>' +
         '<button type="button" class="o-sv-menu' + (on ? " on" : "") + '" data-ci="' + i + '" aria-label="Sort or filter ' + esc(colLabel(c, i)) + '" title="Sort or filter ' + esc(colLabel(c, i)) + '">&#9662;</button>' +
         '<span class="o-sv-rs" data-k="' + k + '" title="Drag to resize"></span></th>';
@@ -16600,7 +16821,7 @@
     function rowH(c) { return '<tr data-id="' + c.id + '" data-name="' + esc(c.name) + '"><td><input class="cap-name" value="' + esc(c.name) + '" style="width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit"></td><td class="num muted">' + (count[c.name] || 0) + '</td><td style="white-space:nowrap"><button class="btn sm cap-ren">Rename</button> <button class="btn sm cap-del u-bad">&times;</button></td></tr>'; }
     body.innerHTML = '<div style="padding:16px;max-width:640px"><div class="card"><h3 class="u-mb4">Services &amp; Products a supplier can offer</h3><div class="sub" style="margin-bottom:10px">This is the master list ticked under &ldquo;What they can supply&rdquo; on each supplier. Rename or delete cascades to every supplier using it.</div>' +
       '<div style="display:flex;gap:6px;margin-bottom:10px"><input id="cap-add" placeholder="Add a service or product..." style="flex:1;padding:8px 11px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);color:var(--ink);font:inherit"><button class="btn pri u-app" id="cap-addb">Add</button></div>' +
-      '<div class="o-rt-wrap"><table class="o-list"><thead><tr><th>Name</th><th class="num">Used by</th><th></th></tr></thead><tbody id="cap-body">' + (caps.length ? caps.map(rowH).join("") : '<tr><td colspan="3" class="muted u-p10">No services yet - add some, or they appear here as you tick them on suppliers.</td></tr>') + '</tbody></table></div></div></div>';
+      '<div class="o-rt-wrap"><table data-sort="on" class="o-list"><thead><tr><th>Name</th><th class="num">Used by</th><th></th></tr></thead><tbody id="cap-body">' + (caps.length ? caps.map(rowH).join("") : '<tr><td colspan="3" class="muted u-p10">No services yet - add some, or they appear here as you tick them on suppliers.</td></tr>') + '</tbody></table></div></div></div>';
     document.getElementById("cap-addb").onclick = async function () { var v = (gv("cap-add") || "").trim(); if (!v) return; if (caps.some(function (c) { return c.name.toLowerCase() === v.toLowerCase(); })) { toast("Already in the list"); return; } var r = await sb.from("capabilities").insert({ org_id: org, name: v }); if (r.error) { toast(errMsg(r.error)); return; } toast("Added"); renderCapabilities(); };
     body.querySelectorAll(".cap-ren").forEach(function (b) { b.onclick = async function () { var tr = b.closest("tr"); var id = tr.dataset.id, oldN = tr.dataset.name, newN = (tr.querySelector(".cap-name").value || "").trim(); if (!newN || newN === oldN) { toast("No change"); return; } var r = await sb.from("capabilities").update({ name: newN }).eq("id", id); if (r.error) { toast(errMsg(r.error)); return; } var ps = (await sb.from("partners").select("id,capabilities").eq("company_id", S.company.id).contains("capabilities", [oldN])).data || []; for (var i = 0; i < ps.length; i++) { var arr = (ps[i].capabilities || []).map(function (x) { return x === oldN ? newN : x; }); await sb.from("partners").update({ capabilities: arr }).eq("id", ps[i].id); } toast("Renamed on " + ps.length + " supplier(s)"); renderCapabilities(); }; });
     body.querySelectorAll(".cap-del").forEach(function (b) { b.onclick = async function () { var tr = b.closest("tr"); var id = tr.dataset.id, nm = tr.dataset.name, used = count[nm] || 0; if (!confirm('Delete "' + nm + '"' + (used ? " and remove it from " + used + " supplier(s)" : "") + "?")) return; var r = await sb.from("capabilities").delete().eq("id", id); if (r.error) { toast(errMsg(r.error)); return; } if (used) { var ps = (await sb.from("partners").select("id,capabilities").eq("company_id", S.company.id).contains("capabilities", [nm])).data || []; for (var i = 0; i < ps.length; i++) { var arr = (ps[i].capabilities || []).filter(function (x) { return x !== nm; }); await sb.from("partners").update({ capabilities: arr.length ? arr : null }).eq("id", ps[i].id); } } toast("Deleted"); renderCapabilities(); }; });
@@ -21986,9 +22207,11 @@
     };
   }
   function shipModeLabel(m) { var x = SHIP_MODES.filter(function (o) { return o[0] === m; })[0]; return x ? x[1] : "Sea"; }
+  var SHB_SORTS = [["", "ETA, soonest first"], ["late", "ETA, latest first", function (s) { return s.eta; }, -1], ["high", "Value, highest first", function (s) { return shipLanded(s, null).total; }, -1, true], ["low", "Value, lowest first", function (s) { return shipLanded(s, null).total; }, 1, true],
+    ["sup", "Supplier", function (s) { return s.supplier ? s.supplier.name : ""; }], ["num", "Shipment ref", function (s) { return s.number; }]];
   async function renderShipmentBoard() {
     var main = document.getElementById("o-main");
-    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Shipments board") + '<button class="o-new" id="shb-new">New shipment</button><div class="gap"></div><button class="o-filtbtn" id="shb-list">List view</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Shipments board") + '<button class="o-new" id="shb-new">New shipment</button><div class="gap"></div>' + pickHTML("shipboard", SHB_SORTS) + '<button class="o-filtbtn" id="shb-list">List view</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
     document.getElementById("shb-new").onclick = function () { renderShipmentForm("new"); };
     document.getElementById("shb-list").onclick = function () { go("shp.list"); };
@@ -21996,15 +22219,19 @@
     var cols = SHIP_STATUS.filter(function (s) { return s[0] !== "cancelled"; });
     var byStatus = {}; cols.forEach(function (c) { byStatus[c[0]] = []; });
     ships.forEach(function (s) { if (byStatus[s.status]) byStatus[s.status].push(s); });
-    var html = '<div class="shb-board">' + cols.map(function (c) {
-      var list = byStatus[c[0]] || [];
-      var val = list.reduce(function (sum, s) { return sum + shipLanded(s, null).total; }, 0);
-      return '<div class="shb-col"><div class="shb-col-h">' + esc(c[1]) + ' <span class="shb-col-n">' + list.length + '</span><div class="shb-col-v">' + S.company.currency_code + " " + money(val) + '</div></div><div class="shb-col-b">' + (list.length ? list.map(function (s) {
-        return '<div class="shb-card" data-id="' + s.id + '"><div class="shb-card-r">' + esc(s.number || "(no ref)") + '</div><div class="shb-card-s">' + esc(s.supplier ? s.supplier.name : "") + '</div><div class="shb-card-m"><span>' + esc(shipModeLabel(s.mode)) + (s.container_no ? " &middot; " + esc(s.container_no) : "") + '</span></div><div class="shb-card-f"><span>ETA ' + esc(s.eta || "-") + '</span><span>' + money(shipLanded(s, null).total) + '</span></div></div>';
-      }).join("") : '<div class="shb-empty">-</div>') + '</div></div>';
-    }).join("") + '</div>';
-    document.getElementById("o-body").innerHTML = html;
-    document.querySelectorAll(".shb-card").forEach(function (c) { c.onclick = function () { renderShipmentForm(c.dataset.id); }; });
+    function draw() {
+      var html = '<div class="shb-board">' + cols.map(function (c) {
+        var list = pickRows("shipboard", SHB_SORTS, byStatus[c[0]] || []);
+        var val = list.reduce(function (sum, s) { return sum + shipLanded(s, null).total; }, 0);
+        return '<div class="shb-col"><div class="shb-col-h">' + esc(c[1]) + ' <span class="shb-col-n">' + list.length + '</span><div class="shb-col-v">' + S.company.currency_code + " " + money(val) + '</div></div><div class="shb-col-b">' + (list.length ? list.map(function (s) {
+          return '<div class="shb-card" data-id="' + s.id + '"><div class="shb-card-r">' + esc(s.number || "(no ref)") + '</div><div class="shb-card-s">' + esc(s.supplier ? s.supplier.name : "") + '</div><div class="shb-card-m"><span>' + esc(shipModeLabel(s.mode)) + (s.container_no ? " &middot; " + esc(s.container_no) : "") + '</span></div><div class="shb-card-f"><span>ETA ' + esc(s.eta || "-") + '</span><span>' + money(shipLanded(s, null).total) + '</span></div></div>';
+        }).join("") : '<div class="shb-empty">-</div>') + '</div></div>';
+      }).join("") + '</div>';
+      document.getElementById("o-body").innerHTML = html;
+      document.querySelectorAll(".shb-card").forEach(function (c) { c.onclick = function () { renderShipmentForm(c.dataset.id); }; });
+    }
+    draw();
+    wirePick(main, "shipboard", draw);
   }
   async function renderShipmentForm(id) {
     var parent = { action: "shp.list", title: "Shipments" };
@@ -22668,7 +22895,7 @@
       '<div class="card u-mt14"><div style="display:flex;align-items:center;gap:10px"><h3 class="u-m0">People</h3>' +
       (mayEdit ? '<button class="pri" id="ipp-save" style="margin-left:auto">Save</button>' : '') + '</div>' +
       '<div class="sub u-m6012">Set one person apart from the company rule, so a colleague who works from home keeps working while everyone else is office-only. <b>Their own addresses</b> takes an address, optionally a name after a space, several separated by commas: <code>198.51.100.7 Home, 2001:db8:abcd::/64 Site office</code>.</div>' +
-      '<div class="o-rt-wrap"><table class="o-list"><thead><tr><th style="width:30%">Person</th><th style="width:26%">Rule</th><th>Their own addresses</th></tr></thead><tbody id="ipp-body">' + (team.map(personRow).join("") || '<tr><td colspan="3" class="muted" style="padding:12px">Nobody else on the team yet.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="o-rt-wrap"><table data-sort="on" class="o-list"><thead><tr><th style="width:30%">Person</th><th style="width:26%">Rule</th><th>Their own addresses</th></tr></thead><tbody id="ipp-body">' + (team.map(personRow).join("") || '<tr><td colspan="3" class="muted" style="padding:12px">Nobody else on the team yet.</td></tr>') + '</tbody></table></div></div>' +
       '<div class="card u-mt14"><h3 class="u-mb4">Refused recently</h3><div class="sub u-mb8">The last 25 times somebody was refused, or in Watch only would have been. Kept for 90 days.</div>' +
       '<div class="o-rt-wrap"><table class="o-list"><thead><tr><th style="width:150px">When</th><th>Who</th><th style="width:180px">From</th><th style="width:150px">What happened</th></tr></thead><tbody>' + (evRows || '<tr><td colspan="4" class="muted" style="padding:12px">Nobody has been refused.</td></tr>') + '</tbody></table></div></div>' +
       '<div class="card u-mt14"><h3 class="u-mb4">What this does not stop</h3><div class="sub">A rule on an address says where the connection comes from, not who is sitting at the keyboard. Somebody on a VPN into the office, on an office machine reached by remote desktop, or tethering a laptop at home through a phone on an allowed connection still gets in. A photograph of the screen is not stopped by anything here. It stops the ordinary case: opening the company on home broadband. A company API key is not a person and is not covered by this rule.</div></div>' +
@@ -23510,6 +23737,7 @@
   // ---- Document Search & OCR. Full-text search across document records (drawings,
   // RFIs, submittals, transmittals) and file captions, plus in-browser OCR (tesseract.js)
   // that pulls the text out of a scanned image so it can be searched or copied.
+  var DOCS_SORTS = [["", "Type of document"], ["name", "Number and title", function (o) { return o.n; }], ["st", "Status", function (o) { return htmlToText(o.sub); }]];
   async function renderDocSearch() {
     var main = document.getElementById("o-main");
     main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Search & OCR") + '</div><div class="o-body" id="o-body"></div></div>';
@@ -23543,10 +23771,13 @@
       var md = (await sb.from("media").select("caption,entity,kind").eq("company_id", cid).not("caption", "is", null)).data || [];
       md.filter(function (m) { return hit(m.caption); }).slice(0, 30).forEach(function (m) { out.push({ t: "File", n: m.caption, sub: (m.kind || "file") + " on " + (m.entity || ""), go: null }); });
       if (!out.length) { res.innerHTML = '<div class="o-empty">No documents match &ldquo;' + esc(term) + '&rdquo;.</div>'; return; }
-      res.innerHTML = '<div class="sub" style="margin-bottom:6px">' + out.length + ' match' + (out.length === 1 ? "" : "es") + '</div>' + out.map(function (o, i) {
-        return '<div class="ds-hit" data-go="' + (o.go || "") + '" style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px' + (o.go ? ';cursor:pointer' : '') + '"><span class="badge">' + o.t + '</span><span class="u-flex1"><b>' + esc(o.n) + '</b>' + (o.sub ? ' <span class="muted u-fs12">' + o.sub + '</span>' : "") + '</span>' + (o.go ? '<span class="muted">open &rsaquo;</span>' : "") + '</div>';
-      }).join("");
-      res.querySelectorAll(".ds-hit[data-go]").forEach(function (el) { if (el.dataset.go) el.onclick = function () { go(el.dataset.go); }; });
+      (function draw() {
+        res.innerHTML = '<div class="ds-top"><span class="sub">' + out.length + ' match' + (out.length === 1 ? "" : "es") + '</span>' + pickHTML("docsearch", DOCS_SORTS) + '</div>' + pickRows("docsearch", DOCS_SORTS, out).map(function (o, i) {
+          return '<div class="ds-hit" data-go="' + (o.go || "") + '" style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px' + (o.go ? ';cursor:pointer' : '') + '"><span class="badge">' + o.t + '</span><span class="u-flex1"><b>' + esc(o.n) + '</b>' + (o.sub ? ' <span class="muted u-fs12">' + o.sub + '</span>' : "") + '</span>' + (o.go ? '<span class="muted">open &rsaquo;</span>' : "") + '</div>';
+        }).join("");
+        res.querySelectorAll(".ds-hit[data-go]").forEach(function (el) { if (el.dataset.go) el.onclick = function () { go(el.dataset.go); }; });
+        wirePick(res, "docsearch", draw);
+      })();
     }
     var deb; q.oninput = function () { clearTimeout(deb); var v = this.value; deb = setTimeout(function () { runSearch(v); }, 250); };
     var fileRef = { f: null };
@@ -27306,38 +27537,44 @@
     }
     return st;
   }
+  var PIPE_SORTS = [["", "Newest first"], ["high", "Value, highest first", function (l) { return l.expected_revenue; }, -1, true], ["low", "Value, lowest first", function (l) { return l.expected_revenue; }, 1, true], ["prob", "Most likely first", function (l) { return l.probability; }, -1, true],
+    ["name", "Name", function (l) { return l.name; }], ["client", "Client", function (l) { return l.partners ? l.partners.name : l.contact_name; }], ["old", "Oldest first", function (l) { return l.created_at; }]];
   async function renderPipeline() {
     var main = document.getElementById("o-main");
-    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Pipeline") + '<button class="o-new" id="crm-new">New</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Pipeline") + '<button class="o-new" id="crm-new">New</button><div class="gap"></div>' + pickHTML("pipeline", PIPE_SORTS) + '</div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
     document.getElementById("crm-new").onclick = function () { renderLeadForm("new"); };
     var stages = await ensureCrmStages();
     var leads = (await sb.from("crm_leads").select("*, partners(name)").eq("company_id", S.company.id).eq("is_active", true).order("created_at", { ascending: false })).data || [];
     await attachThumbs(leads, "lead");
-    var byStage = {}; leads.forEach(function (l) { (byStage[l.stage_id] = byStage[l.stage_id] || []).push(l); });
-    // columns are the company's pipeline stages: a role that manages CRM adds and renames them right here
-    var canStg = canAdminApp("crm");
-    var cols = stages.map(function (s) {
-      var ls = byStage[s.id] || [], amt = ls.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
-      var cards = ls.map(function (l) { return '<div class="o-lead" data-id="' + l.id + '">' + (l._thumb ? '<div class="o-card-img"><img alt="" src="' + l._thumb + '"></div>' : "") + '<div class="t">' + esc(l.name) + '</div><div class="m">' + esc(l.partners ? l.partners.name : (l.contact_name || "")) + '</div><div class="rev">' + S.company.currency_code + ' ' + money(l.expected_revenue) + ' &middot; ' + Number(l.probability || 0) + '%</div></div>'; }).join("");
-      var nm = canStg ? '<button type="button" class="o-pcol-nm" data-stg="' + s.id + '" title="Rename or move this column" aria-label="Rename column ' + esc(s.name) + '">' + esc(s.name) + '</button>' : '<span>' + esc(s.name) + '</span>';
-      return '<div class="o-pcol"><div class="hd">' + nm + '<span class="amt">' + ls.length + ' &middot; ' + S.company.currency_code + ' ' + money(amt) + '</span></div><div class="cards">' + (cards || '<div class="muted" style="font-size:12px;padding:6px">Empty</div>') + '</div></div>';
-    }).join("");
-    // a lead in a stage flagged won is won business, not pipeline: it leaves the open figures and counts under Won
-    var wonStage = {}; stages.forEach(function (s) { if (s.is_won) wonStage[s.id] = 1; });
-    var openLeads = leads.filter(function (l) { return !wonStage[l.stage_id]; }), wonLeads = leads.filter(function (l) { return !!wonStage[l.stage_id]; });
-    var totalPipe = openLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
-    var weighted = openLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0) * (Math.max(0, Math.min(100, Number(l.probability || 0))) / 100); }, 0);
-    var wonTot = wonLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
-    var fc = '<div class="o-hd" style="margin-bottom:12px"><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(totalPipe) + '</div><div class="o-hd-l">Open pipeline (' + openLeads.length + ')</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(weighted) + '</div><div class="o-hd-l">Weighted forecast</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(wonTot) + '</div><div class="o-hd-l">Won (' + wonLeads.length + ')</div></button></div>';
-    var addCol = canStg ? '<button type="button" class="o-pcol o-pcol-add" id="crm-addcol">+ New column</button>' : "";
-    document.getElementById("o-body").innerHTML = fc + '<div class="o-pipe">' + cols + addCol + '</div>';
-    document.querySelectorAll(".o-lead[data-id]").forEach(function (el) { el.onclick = function () { renderLeadForm(el.dataset.id); }; });
-    if (canStg) {
-      var maxSeq = stages.reduce(function (a, s) { return Math.max(a, Number(s.sequence) || 0); }, 0);
-      document.getElementById("crm-addcol").onclick = function () { openStageModal(null, maxSeq + 10); };
-      document.querySelectorAll(".o-pcol-nm[data-stg]").forEach(function (el) { el.onclick = function () { openStageModal(stages.filter(function (s) { return s.id === el.dataset.stg; })[0]); }; });
+    function draw() {
+      var byStage = {}; leads.forEach(function (l) { (byStage[l.stage_id] = byStage[l.stage_id] || []).push(l); });
+      // columns are the company's pipeline stages: a role that manages CRM adds and renames them right here
+      var canStg = canAdminApp("crm");
+      var cols = stages.map(function (s) {
+        var ls = pickRows("pipeline", PIPE_SORTS, byStage[s.id] || []), amt = ls.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
+        var cards = ls.map(function (l) { return '<div class="o-lead" data-id="' + l.id + '">' + (l._thumb ? '<div class="o-card-img"><img alt="" src="' + l._thumb + '"></div>' : "") + '<div class="t">' + esc(l.name) + '</div><div class="m">' + esc(l.partners ? l.partners.name : (l.contact_name || "")) + '</div><div class="rev">' + S.company.currency_code + ' ' + money(l.expected_revenue) + ' &middot; ' + Number(l.probability || 0) + '%</div></div>'; }).join("");
+        var nm = canStg ? '<button type="button" class="o-pcol-nm" data-stg="' + s.id + '" title="Rename or move this column" aria-label="Rename column ' + esc(s.name) + '">' + esc(s.name) + '</button>' : '<span>' + esc(s.name) + '</span>';
+        return '<div class="o-pcol"><div class="hd">' + nm + '<span class="amt">' + ls.length + ' &middot; ' + S.company.currency_code + ' ' + money(amt) + '</span></div><div class="cards">' + (cards || '<div class="muted" style="font-size:12px;padding:6px">Empty</div>') + '</div></div>';
+      }).join("");
+      // a lead in a stage flagged won is won business, not pipeline: it leaves the open figures and counts under Won
+      var wonStage = {}; stages.forEach(function (s) { if (s.is_won) wonStage[s.id] = 1; });
+      var openLeads = leads.filter(function (l) { return !wonStage[l.stage_id]; }), wonLeads = leads.filter(function (l) { return !!wonStage[l.stage_id]; });
+      var totalPipe = openLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
+      var weighted = openLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0) * (Math.max(0, Math.min(100, Number(l.probability || 0))) / 100); }, 0);
+      var wonTot = wonLeads.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
+      var fc = '<div class="o-hd" style="margin-bottom:12px"><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(totalPipe) + '</div><div class="o-hd-l">Open pipeline (' + openLeads.length + ')</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(weighted) + '</div><div class="o-hd-l">Weighted forecast</div></button><button class="o-hd-k" style="cursor:default"><div class="o-hd-v">' + S.company.currency_code + ' ' + money(wonTot) + '</div><div class="o-hd-l">Won (' + wonLeads.length + ')</div></button></div>';
+      var addCol = canStg ? '<button type="button" class="o-pcol o-pcol-add" id="crm-addcol">+ New column</button>' : "";
+      document.getElementById("o-body").innerHTML = fc + '<div class="o-pipe">' + cols + addCol + '</div>';
+      document.querySelectorAll(".o-lead[data-id]").forEach(function (el) { el.onclick = function () { renderLeadForm(el.dataset.id); }; });
+      if (canStg) {
+        var maxSeq = stages.reduce(function (a, s) { return Math.max(a, Number(s.sequence) || 0); }, 0);
+        document.getElementById("crm-addcol").onclick = function () { openStageModal(null, maxSeq + 10); };
+        document.querySelectorAll(".o-pcol-nm[data-stg]").forEach(function (el) { el.onclick = function () { openStageModal(stages.filter(function (s) { return s.id === el.dataset.stg; })[0]); }; });
+      }
     }
+    draw();
+    wirePick(main, "pipeline", draw);
   }
   var ACT_TYPES = [["call", "Call"], ["email", "Email"], ["meeting", "Meeting"], ["note", "Note"], ["task", "Task"]];
   function actTypeLabel(t) { return (ACT_TYPES.filter(function (x) { return x[0] === t; })[0] || [null, t])[1] || "Note"; }
@@ -28867,7 +29104,7 @@
       var ask = p.names.filter(function (n) { return !n.sure; }).length;
       out.innerHTML = '<div class="o-note">' + p.rows.length + " days for " + names.length + " people." + (p.outside ? " " + p.outside + " row(s) for other dates are left out." : "") +
         (ask ? " <b>" + ask + " name(s) need you to say who they are.</b> Orbit remembers your answer." : " Every name is recognised.") + '</div>' +
-        '<div class="o-rt-wrap u-mt8"><table class="o-rt"><thead><tr><th>Name in the clock file</th><th class="num">Days</th><th>Employee in Orbit</th></tr></thead><tbody>' + p.names.map(function (n, i) {
+        '<div class="o-rt-wrap u-mt8"><table data-sort="on" class="o-rt"><thead><tr><th>Name in the clock file</th><th class="num">Days</th><th>Employee in Orbit</th></tr></thead><tbody>' + p.names.map(function (n, i) {
           return '<tr><td>' + esc(n.name) + (n.sure ? "" : ' <span class="badge draft">Check</span>') + '</td><td class="num">' + n.days + '</td><td><select data-who="' + i + '" aria-label="Employee for ' + esc(n.name) + '"><option value="">Leave out</option>' + emps.map(function (e) { return '<option value="' + e.id + '"' + (e.id === n.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("") + '</select></td></tr>';
         }).join("") + '</tbody></table></div>';
     }
@@ -29228,7 +29465,7 @@
           '<p class="muted">For ' + esc(c.company_ids.map(function (x) { return cn[x] || "another company"; }).join(", ")) + '. Last good check: ' + esc(when(c.last_ok_at)) + (c.last_ok_at ? ", " + (c.last_count || 0) + " new punches" : "") + '.</p>' +
           (c.last_error ? '<div class="o-note" role="alert">' + esc(c.last_error) + '</div>' : "") +
           '<div class="o-inline"><button type="button" class="btn" data-now="' + i + '"' + (c.is_active ? "" : " disabled") + '>Check now</button><button type="button" class="btn" data-ed="' + i + '">Edit</button></div>' +
-          (c.unmatched.length ? '<div class="o-rt-wrap u-mt8"><table class="o-rt"><thead><tr><th>Name on the clock</th><th>Last punch</th><th>Employee</th></tr></thead><tbody>' + c.unmatched.map(function (u, j) {
+          (c.unmatched.length ? '<div class="o-rt-wrap u-mt8"><table data-sort="on" class="o-rt"><thead><tr><th>Name on the clock</th><th>Last punch</th><th>Employee</th></tr></thead><tbody>' + c.unmatched.map(function (u, j) {
             return '<tr><td>' + esc(u.name) + '</td><td>' + esc(String(u.last || "").replace("T", " ").slice(0, 16)) + '</td><td><select data-un="' + i + "|" + j + '" aria-label="Employee for ' + esc(u.name) + '"><option value="">Not matched</option>' + emps.filter(function (e) { return c.company_ids.indexOf(e.company_id) >= 0; }).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name + (c.company_ids.length > 1 ? " (" + (cn[e.company_id] || "") + ")" : "")) + '</option>'; }).join("") + '</select></td></tr>';
           }).join("") + '</tbody></table></div>' : "") + '</div>';
       }).join("") + '<div class="u-mt8"><button type="button" class="btn' + (list.length ? "" : " pri u-app") + '" id="tc-new">Connect a time clock</button></div>';
@@ -35325,7 +35562,7 @@
       '<button class="o-filtbtn" id="rb-prev" aria-label="Previous day">&lsaquo;</button>' +
       '<input id="rb-day" type="date" class="o-filtbtn" value="' + esc(day) + '" style="width:150px">' +
       '<button class="o-filtbtn" id="rb-next" aria-label="Next day">&rsaquo;</button>' +
-      '<span id="rb-store"></span><button class="o-new" id="rb-add">New booking</button></div>' +
+      '<span id="rb-store"></span>' + pickHTML("resbook", BOOK_SORTS) + '<button class="o-new" id="rb-add">New booking</button></div>' +
       '<div class="o-body" id="o-body"><div class="o-empty">Opening the book...</div></div></div>';
     wireBc();
     var stores = (await fnbCo("stores", "id,name").eq("is_active", true).order("name")).data || [];
@@ -35339,6 +35576,7 @@
     document.getElementById("rb-next").onclick = function () { shift(1); };
     document.getElementById("rb-day").onchange = function () { S._resDay = this.value || today(); renderResBook(); };
     document.getElementById("rb-add").onclick = function () { openResModal(null, day); };
+    wirePick(main, "resbook", function () { paintResBook(S._resDay || today()); });
     await paintResBook(day);
     // the book re-reads itself, because a host is looking at it all evening
     SERVICE.timer = setInterval(function () {
@@ -35346,6 +35584,7 @@
       paintResBook(S._resDay || today());
     }, 30000);
   }
+  var BOOK_SORTS = [["", "Time"], ["guest", "Guest", function (r) { return r.guest_name; }], ["big", "Largest party first", function (r) { return r.party_size; }, -1, true], ["table", "Table", function (r) { return r.store_tables ? r.store_tables.name : ""; }], ["st", "Status", function (r) { return RES_STATUS[r.status] || r.status; }]];
   async function paintResBook(day) {
     var body = document.getElementById("o-body"); if (!body) return;
     var from = day + "T00:00:00", to = day + "T23:59:59";
@@ -35395,8 +35634,8 @@
       (waits.length ? '<div class="rb-stat"><b>' + waits.length + '</b><span>waiting</span></div>' : "") +
       '</div>' +
       '<div class="rb-tbl-h"><span>Time</span><span>Guest</span><span>Party</span><span>Table</span><span>Status</span><span></span></div>' +
-      booked.map(card).join("") +
-      (waits.length ? '<div class="rb-sec">Waitlist</div>' + waits.map(card).join("") : "") +
+      pickRows("resbook", BOOK_SORTS, booked).map(card).join("") +
+      (waits.length ? '<div class="rb-sec">Waitlist</div>' + pickRows("resbook", BOOK_SORTS, waits).map(card).join("") : "") +
       '</div>';
     body.querySelectorAll(".rb-edit").forEach(function (b) {
       b.onclick = function () { openResModal(rows.filter(function (r) { return r.id === b.dataset.r; })[0], day); };
@@ -38372,7 +38611,7 @@
     sheet.innerHTML = '<div class="o-title">Who sees costs</div>' +
       '<div class="sub">Estimate costs, margins, costing files and project cost budgets of ' + esc(S.company.name) + '. Everyone else whose role opens Estimation still sees each bid, its client and its selling prices.</div>' +
       '<div class="o-note u-mt12">' + (n ? "Limited to the people ticked below, whatever their role." : "Nobody is ticked, so everyone whose role opens Estimation or Sales sees costs. Tick yourself first to limit them.") + (mayEdit ? "" : " Only the owner can change this.") + '</div>' +
-      '<table class="o-lines u-mt12"><thead><tr><th>Person</th><th>Sees costs</th></tr></thead><tbody>' + (res[0].data || []).map(function (p) {
+      '<table data-sort="on" class="o-lines u-mt12"><thead><tr><th>Person</th><th>Sees costs</th></tr></thead><tbody>' + (res[0].data || []).map(function (p) {
         return '<tr><td><label for="cv-' + p.user_id + '">' + esc(p.name) + '</label></td><td><input type="checkbox" class="cv-on" id="cv-' + p.user_id + '" data-u="' + p.user_id + '"' + (on[p.user_id] ? " checked" : "") + (mayEdit ? "" : " disabled") + '></td></tr>';
       }).join("") + '</tbody></table>';
     sheet.querySelectorAll(".cv-on").forEach(function (c) {
@@ -39739,7 +39978,7 @@
             '<td>' + panelStateBadge(p.state) + '</td></tr>';
         }).join("");
       }).join("");
-      body.innerHTML = head + '<div class="o-rt-wrap"><table class="o-list o-dense opr-tbl"><thead><tr><th>Apartment</th><th>Mark</th><th class="num">W x H (mm)</th><th>Fabrication list</th><th>Glass cutting list</th><th>State</th></tr></thead><tbody>' +
+      body.innerHTML = head + '<div class="o-rt-wrap"><table data-sort="on" class="o-list o-dense opr-tbl"><thead><tr><th>Apartment</th><th>Mark</th><th class="num">W x H (mm)</th><th>Fabrication list</th><th>Glass cutting list</th><th>State</th></tr></thead><tbody>' +
         (html || '<tr><td colspan="6" class="muted u-p10">Nothing matches the search.</td></tr>') + '</tbody></table></div>';
       body.querySelectorAll(".opr-open").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); go("mfg.panels"); var pid = a.dataset.id; setTimeout(function () { renderPanelForm(pid); }, 60); }; });
       body.querySelectorAll(".opr-sel").forEach(function (s) { s.onchange = async function () {
@@ -40361,6 +40600,7 @@
     { id: "drilldown", cat: "Insights", apps: ["insights"], title: "Click a number to see what is in it", teaser: "Numbers, bars and table rows open the records behind them.", html: "<p>On the <b>Dashboard</b>, click any KPI number, bar or table row. Orbit lists the actual invoices, orders, projects or tasks that make up that figure, and clicking one opens it in full.</p><p>It is the quickest way to check a total you do not trust: drill in and look at what is actually inside it.</p>" },
     { id: "sched-reports", cat: "Insights", apps: ["insights"], title: "Email a report automatically", teaser: "Daily, weekly or monthly, to whoever needs it.", html: "<p>Build the tile on the Dashboard first, then open <b>Scheduled reports</b>, pick the report, choose daily / weekly / monthly and the hour, and type the email addresses separated by commas.</p><p>Orbit then builds and sends it on its own. You can pause a schedule any time. Times are UTC.</p>" },
     { id: "forecast", cat: "Insights", apps: ["insights"], title: "What the forecast is doing", teaser: "A trend line through your last 12 months.", html: "<p><b>Forecast</b> takes the last 12 months of posted invoices, fits a trend, and projects the next three months of sales and purchases plus the net between them.</p><p>Solid bars are real, striped bars are the projection. Treat it as a planning guide - a short or seasonal history will swing the line.</p>" },
+    { id: "sort-lists", cat: "Getting started", apps: [], title: "Sort any list or table", teaser: "Click a heading, or use the Sort button.", html: "<p><b>Click a column heading</b> to sort by it: the first click sorts ascending (A to Z, smallest, oldest), the second turns it around, the third goes back to the order the list came in. It works in the lists, in the reports and in the tables inside a record.</p><p>The <b>Sort</b> button above a list does the same from a menu. Use it on a phone, where rows are cards and there are no headings, and in the thumbnail and board views. Boards and card screens such as Pipeline and Approvals have a Sort picker at the top.</p><p>Dates sort as dates, amounts as amounts, and priorities from low to high. Empty cells stay at the bottom. In a report, totals and section headings stay where they are and the rows between them are sorted.</p><p>Orbit remembers how you left each one. A table you are typing into, such as the lines of an invoice, keeps its own order, because that order is what gets saved and printed.</p>" },
     { id: "delete-archive", cat: "Getting started", apps: [], title: "Delete vs archive", teaser: "Which one to use, and why Orbit sometimes refuses.", html: "<p><b>Delete</b> removes a record for good - use it for duplicates and mistakes. <b>Archive</b> hides it but keeps the history - use it for things you have finished with.</p><p>Select rows in a list and use <b>Delete</b> or <b>Archive</b>, or open a record and use <b>Delete</b> in the top bar.</p><p>If something is already used on an invoice or an order, Orbit refuses to delete it and asks you to archive instead - deleting would tear a hole in your history.</p>" },
     { id: "pos-prices-zero", cat: "Point of Sale", apps: ["pos"], title: "Why do items ring up as 0.00?", teaser: "They have no sale price yet.", html: "<p>The register shows each product's sale price. If it is 0.00, that product has no price set.</p><p>Fix one item on the product itself, or price the whole catalogue at once: <b>Settings &rsaquo; Company Profile &rsaquo; Default sales markup %</b>, then <b>Apply to product prices</b> - that sets every price from its cost.</p>" },
     { id: "approve-by-email", cat: "Settings", apps: ["settings", "purchase", "accounting"], title: "Approving without logging in", teaser: "Approvers get Approve / Reject in their inbox.", html: "<p>When a document trips an approval rule, Orbit emails the approver named on that rule with <b>Approve</b> and <b>Reject</b> buttons.</p><p>Either button opens a confirmation page where they can add a note, so nothing is decided by a stray click or by a mail scanner following links. The link works once and expires after 14 days; sending again replaces the earlier one.</p><p>To chase someone, open <b>Settings &rsaquo; Approvals</b> and press <b>Email approver</b> on the waiting item.</p><p>Approving <b>releases</b> the document - the requester then posts it as normal. If the rule names nobody, Orbit emails whoever runs the company, an owner first. If the email bounces, the request still waits safely in the inbox.</p>" },

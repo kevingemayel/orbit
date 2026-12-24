@@ -950,6 +950,19 @@
         return ok("Log out is this device only; all devices is its own menu entry");
       } },
 
+    { name: "every list and table can be sorted",
+      why: "Sorting sat behind a menu that showed on hover only, so a phone had none, and about 80 hand-drawn tables had none at all.",
+      run: function (src) {
+        if (!/id="o-sortbtn"/.test(src) || !/getElementById\("o-sortbtn"\)\.onclick/.test(src)) return bad("the list toolbar lost its Sort button, the only way to sort cards on a phone");
+        if (!/data-hs="' \+ i \+ '"/.test(src)) return bad("a list heading no longer sorts when clicked");
+        if (!/_tsWatch\.observe\(document\.documentElement/.test(src)) return bad("tables outside the list engine are no longer given sortable headings");
+        // tables being typed into are saved in the order of their rows, so they must stay out
+        if (fnBody(src, "tsEquip").indexOf('querySelector("input,select,textarea,[contenteditable]")') < 0) return bad("a table being edited could be re-ordered, and saved in that order");
+        var keys = uniq(all(src, /pickHTML\("(\w+)"/g)), lost = keys.filter(function (k) { return src.indexOf('"' + k + '", ') < 0 || !new RegExp('wirePick\\([^;]*"' + k + '"').test(src) || !new RegExp('pickRows\\("' + k + '"').test(src); });
+        if (lost.length) return bad("a Sort picker that sorts nothing: " + lost.join(", "));
+        return ok(keys.length + " card screens with a Sort picker, and every table by its headings");
+      } },
+
     { name: "no em dash",
       why: "A standing house rule for all Orbit copy.",
       run: function (src, css, help) {

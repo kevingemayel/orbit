@@ -1015,6 +1015,28 @@ select.gce{cursor:pointer;appearance:auto}
 .o-th-menu.on{color:var(--accent)}
 .o-th-menu:hover{background:var(--panel2);color:var(--ink)}
 .o-th-sort{color:var(--accent);font-weight:700}
+/* every sortable heading, in the list engine and in plain tables: a faint pair of arrows, one solid arrow once sorted */
+.o-ts{cursor:pointer;-webkit-user-select:none;user-select:none}
+.o-ts:hover{color:var(--ink)}
+.o-ts:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* a number column carries its arrows on the left, so the heading stays in line with the figures under it */
+.o-ts:not([data-ck]):not(.num):not(.u-r)::after,.o-ts[data-ck][aria-sort=none]:not(.num) .o-th-l::after,
+.o-ts:not([data-ck]).num::before,.o-ts:not([data-ck]).u-r::before,.o-ts[data-ck][aria-sort=none].num .o-th-l::before{content:"\2195";display:inline-block;margin:0 3px;font-family:Arial,sans-serif;font-size:14px;line-height:1;opacity:.5;font-weight:400}
+.o-ts:hover::after,.o-ts:hover::before,.o-ts[data-ck]:hover .o-th-l::after,.o-ts[data-ck]:hover .o-th-l::before{opacity:.9!important}
+.o-ts[aria-sort=ascending]:not([data-ck])::after,.o-ts[aria-sort=ascending]:not([data-ck])::before,
+.o-ts[aria-sort=descending]:not([data-ck])::after,.o-ts[aria-sort=descending]:not([data-ck])::before{font-size:13px!important;opacity:1!important;color:var(--accent);font-weight:700!important}
+.o-ts[aria-sort=ascending]:not([data-ck]):not(.num):not(.u-r)::after,.o-ts[aria-sort=ascending]:not([data-ck]).num::before,.o-ts[aria-sort=ascending]:not([data-ck]).u-r::before{content:"\2191"}
+.o-ts[aria-sort=descending]:not([data-ck]):not(.num):not(.u-r)::after,.o-ts[aria-sort=descending]:not([data-ck]).num::before,.o-ts[aria-sort=descending]:not([data-ck]).u-r::before{content:"\2193"}
+@media(hover:none){.o-list .o-th-menu{opacity:.7}}
+@media print{.o-ts::after,.o-ts::before,.o-ts .o-th-l::after,.o-ts .o-th-l::before{content:none!important}}
+.o-sortdd{max-height:min(70vh,520px);overflow:auto}
+.o-sortdd .it.on{color:var(--accent);font-weight:600}
+.o-sortdd .o-th-sort{margin-left:6px}
+/* the Sort picker on screens that draw cards */
+.o-pick{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2)}
+.o-pick select{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:var(--r);padding:6px 8px;font:inherit;font-size:12.5px;min-width:0;max-width:100%}
+.ask-filters .o-pick select{flex:1}
+.ds-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .o-colmenu{min-width:230px;max-width:280px;max-height:74vh;overflow:auto;z-index:90}
 .o-colmenu .it{white-space:nowrap}
 .o-colf-tools{display:flex;gap:5px;padding:5px 8px}
