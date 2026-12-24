@@ -1173,6 +1173,7 @@ orbitScreenHelp({
       ["Period From", "The first day of the pay period. Attendance and approved time off are counted from this date. Starts as the first of this month.", "optional"],
       ["Period To", "The last day of the pay period. It is also the date of the journal entries. Starts as the last day of this month.", "optional"],
       ["Payslips tab", "Shown once the run is saved: the register, by department with totals. Salary, Overtime, Deductions and Other add up to Total; Total less Advance and Paid is Net to pay.", "auto"],
+      ["Shift", "The name of the shift the pay was worked out against, for people paid from a time sheet. It comes from the contract and is kept on the payslip. To use the names people know from the time clock, rename the shift in <b>Attendances &rsaquo; Shifts</b>; a draft shows the new name after <b>Generate payslips</b>. Empty for a salary structure payslip.", "auto"],
       ["Advance", "Money already given against this pay. Saved as you leave the box. It posts nothing: record the money itself in Counter or a journal voucher.", "optional"],
       ["Paid", "Part of this pay already handed over. Saved and treated the same way as Advance.", "optional"],
       ["Check", "What to look at before posting: no times this period, a day with only one punch, here for part of the period, pay below zero, or advance and paid above the pay.", "auto"],

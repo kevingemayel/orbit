@@ -28622,7 +28622,7 @@
     var shift = cx.shifts[ct.shift_id], res = ptPayslip(ct, shift, cx.days[ct.employee_id] || {}, from, to, inputs, today()), m = res.measures;
     function sum(codes) { return ptR2(res.lines.filter(function (l) { return codes.indexOf(l.code) >= 0; }).reduce(function (s, l) { return s + l.amount; }, 0)); }
     m.sums = { salary: sum(["BASIC", "EXTRA"]), overtime: sum(["OT"]), deduction: sum(["ABSENT", "LATE"]), other: sum(["OTHER", "ROUND"]) };
-    m.terms = contractTerms(ct, shift);   // kept on the payslip, so it still explains itself after a pay rise
+    m.shift = shift ? shift.name : ""; m.terms = contractTerms(ct, shift);   // kept on the payslip, so it still explains itself after a pay rise
     return { res: res, row: { company_id: S.company.id, employee_id: ct.employee_id, contract_id: ct.id, date_from: from, date_to: to, pay_by: "time", inputs: inputs || {}, measures: m,
       worked_days: m.days_used, worked_hours: 0, ot_hours: Math.max(0, m.ot_hours), ut_hours: m.short_hours, leave_days: m.leave, gross: res.net, total_deductions: 0, net: res.net, currency_code: ct.currency_code || S.company.currency_code, state: "draft" } };
   }
@@ -28679,17 +28679,18 @@
   var REG_COLS = [["salary", "Salary"], ["overtime", "Overtime"], ["deduction", "Deductions"], ["other", "Other"], ["total", "Total"], ["advance", "Advance"], ["paid", "Paid"], ["due", "Net to pay"]];
   function regVals(s) { var m = slipSums(s); return { salary: m.salary, overtime: m.overtime, deduction: m.deduction, other: m.other, total: Number(s.net) || 0, advance: Number(s.advance) || 0, paid: Number(s.paid) || 0, due: slipDue(s) }; }
   function regTotals(rows) { var t = {}; REG_COLS.forEach(function (c) { t[c[0]] = ptR2(rows.reduce(function (a, r) { return a + regVals(r.s)[c[0]]; }, 0)); }); return t; }
+  function regShift(s) { return (s.measures && s.measures.shift) || ""; }
   // the payroll register: everyone in the run by department, down to what is left to pay
   function registerHTML(rows) {
     if (!rows.length) return '<div class="muted u-p10">No payslips yet. Click <b>Generate payslips</b>.</div>';
     var depts = []; rows.forEach(function (r) { if (depts.indexOf(r.dept) < 0) depts.push(r.dept); });
-    function tot(k, label, list) { var t = regTotals(list); return '<tr class="tot"><td>' + esc(label) + '</td><td></td>' + REG_COLS.map(function (c) { return '<td class="num" data-tot="' + k + "|" + c[0] + '">' + money(t[c[0]]) + '</td>'; }).join("") + '<td></td></tr>'; }
-    return '<div class="o-rt-wrap"><table class="o-rt o-paysheet"><thead><tr><th>Employee</th><th class="num">Days</th>' + REG_COLS.map(function (c) { return '<th class="num">' + c[1] + '</th>'; }).join("") + '<th>Check</th></tr></thead><tbody>' +
+    function tot(k, label, list) { var t = regTotals(list); return '<tr class="tot"><td>' + esc(label) + '</td><td></td><td></td>' + REG_COLS.map(function (c) { return '<td class="num" data-tot="' + k + "|" + c[0] + '">' + money(t[c[0]]) + '</td>'; }).join("") + '<td></td></tr>'; }
+    return '<div class="o-rt-wrap"><table class="o-rt o-paysheet"><thead><tr><th>Employee</th><th>Shift</th><th class="num">Days</th>' + REG_COLS.map(function (c) { return '<th class="num">' + c[1] + '</th>'; }).join("") + '<th>Check</th></tr></thead><tbody>' +
       depts.map(function (d, i) {
         var list = rows.filter(function (r) { return r.dept === d; });
-        return '<tr class="sec"><td colspan="' + (REG_COLS.length + 3) + '">' + esc(d) + '</td></tr>' + list.map(function (r) {
+        return '<tr class="sec"><td colspan="' + (REG_COLS.length + 4) + '">' + esc(d) + '</td></tr>' + list.map(function (r) {
           var s = r.s, v = regVals(s), w = slipWarnings(s);
-          return '<tr><td><button type="button" class="o-lnk" data-slip="' + s.id + '">' + esc(r.name) + '</button></td><td class="num">' + Number(s.worked_days || 0) + '</td>' + REG_COLS.map(function (c) {
+          return '<tr><td><button type="button" class="o-lnk" data-slip="' + s.id + '">' + esc(r.name) + '</button></td><td>' + esc(regShift(s)) + '</td><td class="num">' + Number(s.worked_days || 0) + '</td>' + REG_COLS.map(function (c) {
             if (c[0] === "advance" || c[0] === "paid") return '<td class="num"><input type="number" step="0.01" min="0" data-cash="' + s.id + "|" + c[0] + '" aria-label="' + c[1] + " for " + esc(r.name) + '" value="' + (v[c[0]] || "") + '"' + (s.state === "paid" ? " disabled" : "") + '></td>';
             return '<td class="num"' + (c[0] === "due" ? ' data-due="' + s.id + '"><b>' + money(v.due) + '</b>' : ">" + (v[c[0]] || c[0] === "total" ? money(v[c[0]]) : "")) + '</td>';
           }).join("") + '<td class="o-paychk" data-warn="' + s.id + '">' + esc(w.join(". ")) + '</td></tr>';
@@ -28720,17 +28721,17 @@
   async function exportRegister(run, rows) {
     var XLSX;
     try { XLSX = await loadPvLib("xlsx", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX"); } catch (e) { toast("Could not load the Excel writer. Check the connection and try again."); return; }
-    var head = ["Employee", "Department", "Currency", "Days", "Overtime h", "Late or early h", "Absent days"].concat(REG_COLS.map(function (c) { return c[1]; })).concat(["Check", "Terms"]);
+    var head = ["Employee", "Department", "Shift", "Currency", "Days", "Overtime h", "Late or early h", "Absent days"].concat(REG_COLS.map(function (c) { return c[1]; })).concat(["Check", "Terms"]);
     var aoa = [head].concat(rows.map(function (r) {
       var s = r.s, m = s.measures || {}, v = regVals(s);
-      return [r.name, r.dept, s.currency_code || S.company.currency_code, Number(s.worked_days || 0), ptR2(Number(m.ot_hours != null ? m.ot_hours : s.ot_hours) || 0), ptR2(Number(s.ut_hours) || 0), Number(m.absent_used || 0)].concat(REG_COLS.map(function (c) { return v[c[0]]; })).concat([slipWarnings(s).join(". "), m.terms || ""]);
+      return [r.name, r.dept, regShift(s), s.currency_code || S.company.currency_code, Number(s.worked_days || 0), ptR2(Number(m.ot_hours != null ? m.ot_hours : s.ot_hours) || 0), ptR2(Number(s.ut_hours) || 0), Number(m.absent_used || 0)].concat(REG_COLS.map(function (c) { return v[c[0]]; })).concat([slipWarnings(s).join(". "), m.terms || ""]);
     }));
-    var t = regTotals(rows); aoa.push(["Total", "", "", "", "", "", ""].concat(REG_COLS.map(function (c) { return t[c[0]]; })));
+    var t = regTotals(rows); aoa.push(["Total", "", "", "", "", "", "", ""].concat(REG_COLS.map(function (c) { return t[c[0]]; })));
     var days = await allRows(function () { return sb.from("hr_time_days").select("*").eq("company_id", S.company.id).gte("work_date", run.date_from).lte("work_date", run.date_to).order("work_date").order("id"); });
     var nm = {}; rows.forEach(function (r) { nm[r.s.employee_id] = r.name; });
     var d2 = [["Employee", "Date", "In", "Out", "Day type", "Excused", "Clock in", "Clock out", "Note"]].concat(days.filter(function (d) { return nm[d.employee_id]; }).sort(function (a, b) { return nm[a.employee_id].localeCompare(nm[b.employee_id]) || a.work_date.localeCompare(b.work_date); })
       .map(function (d) { function h(x) { return x ? String(x).slice(0, 5) : ""; } return [nm[d.employee_id], d.work_date, h(d.time_in), h(d.time_out), d.kind, d.excused ? "Yes" : "", h(d.clock_in), h(d.clock_out), d.note || ""]; }));
-    var wb = XLSX.utils.book_new(), w1 = XLSX.utils.aoa_to_sheet(aoa); w1["!cols"] = head.map(function (h, i) { return { wch: i === 0 ? 28 : i === head.length - 1 ? 60 : 13 }; });
+    var wb = XLSX.utils.book_new(), w1 = XLSX.utils.aoa_to_sheet(aoa); w1["!cols"] = head.map(function (h, i) { return { wch: i === 0 || i === 2 ? 28 : i === head.length - 1 ? 60 : 13 }; });
     XLSX.utils.book_append_sheet(wb, w1, "Payroll");
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(d2), "Days");
     XLSX.writeFile(wb, "payroll_" + String(run.name || "run").replace(/[^\w]+/g, "_").toLowerCase() + ".xlsx");
