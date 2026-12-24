@@ -172,7 +172,7 @@
     product_supplier_prices: [
       { id: "00000000-0000-4000-8000-0000000e0081", company_id: CO_ID, product_id: "00000000-0000-4000-8000-0000000e0080", supplier_name: "Profile supplier GmbH", price: 41.5, currency_code: "USD", price_basis: "pack", uom: "pack", valid_from: "2026-12-08", valid_to: null, source: "po", purchase_order_id: "00000000-0000-4000-8000-0000000e0072", purchase_orders: { number: "PO/2026/0010" }, created_at: "2026-12-08T10:00:00Z" },
       { id: "00000000-0000-4000-8000-0000000e0082", company_id: CO_ID, product_id: "00000000-0000-4000-8000-0000000e0080", supplier_name: "Profile supplier GmbH", price: 38.0, currency_code: "USD", price_basis: "pack", uom: "pack", valid_from: "2026-03-01", valid_to: "2026-12-08", source: "quote", quote_ref: "Q-2026-031", created_at: "2026-03-01T10:00:00Z" },
-      { id: "00000000-0000-4000-8000-0000000e0083", company_id: CO_ID, product_id: "00000000-0000-4000-8000-0000000e0080", supplier_name: "Second source FZE", price: 44.0, currency_code: "USD", price_basis: "pack", uom: "pack", valid_from: "2026-11-02", valid_to: null, source: "manual", created_at: "2026-11-02T10:00:00Z" }
+      { id: "00000000-0000-4000-8000-0000000e0083", company_id: CO_ID, product_id: "00000000-0000-4000-8000-0000000e0080", supplier_name: "Second source FZE", price: 44.0, currency_code: "USD", price_basis: "pack", uom: "pack", origin_country: "UAE", price_term: "EXW", valid_from: "2026-11-02", valid_to: null, source: "manual", created_at: "2026-11-02T10:00:00Z" }
     ],
     // a supplier advance sent by SWIFT and a receipt from a sister company
     purchase_orders: [

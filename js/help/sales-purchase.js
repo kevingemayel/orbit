@@ -676,6 +676,48 @@ orbitScreenHelp({
     ]
   },
 
+  "pur.prices": {
+    title: "Supplier Prices",
+    what: "Every price a supplier gave you, in one list: the item, who sells it, where it comes from, the price in its own currency and in your company currency, and what the price includes. Use it to compare the same goods from several suppliers and countries.",
+    when: [
+      "You are pricing a job and want the latest price of a material.",
+      "The same item is sold by suppliers in different countries and you want to see them side by side.",
+      "You want to check how old a price is before you rely on it."
+    ],
+    how: [
+      "Open <b>Purchase &rsaquo; Procurement &rsaquo; Supplier Prices</b>. For this example, a cafe chain compares takeaway cups.",
+      "Search for the item, or group by <b>Type</b> to open one kind of goods.",
+      "Turn on the filter <b>Current prices</b>, so prices that were replaced are left out.",
+      "Group by <b>Item</b>, then compare <b>Origin</b>, <b>Terms</b> and the price in your company currency. You should see one row for each supplier's price.",
+      "Click a row to open the product. Add or remove prices there, under <b>Suppliers &amp; prices</b>."
+    ],
+    fields: [
+      ["Origin", "The country the goods come from, which can differ from the supplier's own country. Empty when nobody typed it.", "optional"],
+      ["Price and Currency", "What the supplier asked, in the supplier's currency.", "auto"],
+      ["In your company currency", "The same price at the latest exchange rate. It says <i>no rate</i> when that currency has no exchange rate.", "auto"],
+      ["Per", "What the price is for: each, sheet, m2, kg and so on.", "auto"],
+      ["Terms", "What the price includes, for example EXW for the factory door or CIF with sea freight. Compare prices with the same terms.", "optional"],
+      ["Valid from and Replaced on", "The day the price started, and the day a newer price from the same supplier took its place.", "auto"],
+      ["Reference", "The purchase order, or the supplier's quote number.", "auto"]
+    ],
+    buttons: [
+      ["A row", "Opens the product."]
+    ],
+    after: "This screen only reads. Prices change on the product, or when a purchase order is confirmed.",
+    links: [
+      { name: "Purchase Orders", how: "Confirming an order records its prices here.", to: "po.list" },
+      { name: "RFQ / Compare Quotes", how: "Asks several suppliers for the same list.", to: "rfq.list" },
+      { name: "Vendor Scorecards", how: "Shows how often a supplier was the cheapest.", to: "pur.scorecards" }
+    ],
+    mistakes: [
+      ["A supplier abroad looks cheaper", "Look at Terms. A price at the factory door leaves out freight, customs and insurance."],
+      ["The price in your company currency says no rate", "Add an exchange rate for that currency in Accounting."]
+    ],
+    tips: [
+      "Put the supplier's quote number on each price, so you can find the offer again."
+    ]
+  },
+
   "pur.scorecards": {
     title: "Vendor Scorecards",
     what: "Vendor Scorecards grade every supplier from A to D on the records you already have: how much of what you ordered they delivered, whether they delivered on time, how often their RFQ price was the cheapest, and how many returns you made to them. There is nothing to type; it reads your purchase orders, receipts and RFQ prices.",
