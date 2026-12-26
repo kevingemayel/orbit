@@ -1344,7 +1344,7 @@
       { t: "Bill of Quantities (BOQ)", h: "<p>A <b>Bill of Quantities</b> (BOQ) is a priced shopping-list of the whole job - every item, how much of it, and the price. Building one sets the project's contract value from real numbers instead of a guess.</p><p>Why it matters to you: the BOQ is also the backbone of <b>progress certificates</b>. When you certify progress, you go line by line down the BOQ and say how far each item has got. So a good BOQ up front makes every monthly claim quick. It grows automatically as you approve <b>variations</b> (change orders).</p>" },
       { t: "Progress certificates, step by step", h: "<p>A <b>progress certificate</b> (or IPC) is a claim for the work done so far. Instead of billing everything at the end, you certify progress each period and bill that.</p><ol><li>Open <b>Billing &rsaquo; Progress Certificates &rsaquo; New</b> and pick the project.</li><li>You will see the <b>BOQ</b>, line by line, with the percentage certified on the <b>previous</b> certificate already filled in. For each line, set the new <b>cumulative %</b> complete (e.g. from 30% to 45%).</li><li>Orbit works out <b>this certificate</b> = the new gross-to-date minus what was certified before, then automatically <b>holds back the retention</b> percentage and <b>recovers a slice of the advance</b>.</li><li>Pick the VAT, then <b>Certify</b> it. A certified certificate is locked.</li><li>Click <b>Create Invoice</b> to turn the certified amount into a customer invoice.</li></ol><p><b>Retention</b> is money the customer keeps back until the job is fully finished, as a guarantee; you get it released later (see the Retention report). <b>Advance</b> is money paid up front that is recovered gradually across certificates.</p>" },
       { t: "Variations (change orders)", h: "<p>A <b>variation</b> is a change to the scope after the contract is signed - extra work, a deletion, or a substitution. Recording it keeps the contract value honest and gives you a paper trail.</p><ol><li>Open <b>Billing &rsaquo; Variations &rsaquo; New</b>.</li><li>Pick the project, give it a number and description, and enter the <b>amount</b> (positive for added work, negative for removed).</li><li>Save it as a draft while it is being agreed.</li><li>When it is agreed, open it and click <b>Approve</b>. Approving <b>adds the amount to the project's contract value</b> automatically, so your certificates and P&amp;L stay correct.</li></ol>" },
-      { t: "Tasks and the Execution board", h: "<p>Open <b>Projects &rsaquo; Execution</b> - your team's private workspace for getting the work done, separate from the client-facing side. Pick a project at the top, then switch between its views:</p><ul><li><b>Lists</b> - the tasks under the lists you name, in the order they should be done. Drag a task by the six dots in front of it to change its place or its list, or click the dots for a menu.</li><li><b>Board</b> - the same lists as columns of cards you drag.</li><li><b>Gantt</b> - the tasks with dates, as bars on a timeline.</li><li><b>Outline</b> - every task and subtask with a count of what is done.</li><li><b>Sprints</b> - if you work in short bursts (say two weeks), a sprint is one burst, with a progress bar and points.</li><li><b>Dependencies</b> - lays tasks out in the order they must happen and flags any task stuck waiting on another (a &ldquo;bottleneck&rdquo;).</li></ul><p>Use the <b>assignee</b> filter (top right) to see just one person's work. Click any task to open it; what you change there is saved on its own. Inside you can set the <b>assignee</b>, <b>planned hours</b> and <b>deadline</b>, add a <b>checklist</b>, write <b>comments</b> (type @ to tag a teammate so they get notified), <b>follow</b> it to get updates (watchers), and mark it <b>blocked by</b> another task. A task also carries the hours logged against it, so plan versus actual is always visible.</p>" },
+      { t: "Tasks and the Execution board", h: "<p>Open <b>Projects &rsaquo; Execution</b> - your team's private workspace for getting the work done, separate from the client-facing side. Pick a project at the top, then switch between its views:</p><ul><li><b>Lists</b> - the tasks under the lists you name, in the order they should be done. Drag a task by the handle in front of it to change its place or its list, or click the handle for a menu.</li><li><b>Board</b> - the same lists as columns of cards you drag.</li><li><b>Gantt</b> - the tasks with dates, as bars on a timeline.</li><li><b>Outline</b> - every task and subtask with a count of what is done.</li><li><b>Sprints</b> - if you work in short bursts (say two weeks), a sprint is one burst, with a progress bar and points.</li><li><b>Dependencies</b> - lays tasks out in the order they must happen and flags any task stuck waiting on another (a &ldquo;bottleneck&rdquo;).</li></ul><p>Use the <b>Filter</b> panel to see one person's work, one list, a label or what is overdue, and <b>Select</b> to change several tasks at once. Click any task to open it; what you change there is saved on its own. Inside you can set the <b>assignee</b>, <b>planned hours</b> and <b>deadline</b>, add a <b>checklist</b>, write <b>comments</b> (type @ to tag a teammate so they get notified), <b>follow</b> it to get updates (watchers), and mark it <b>blocked by</b> another task. A task also carries the hours logged against it, so plan versus actual is always visible.</p>" },
       { t: "My Work: your own task list", h: "<p><b>Projects &rsaquo; My Work</b> pulls together every task assigned to one person across <b>all</b> projects, sorted by when it is due (Overdue, Today, Tomorrow, the rest of the week, later), with a circle in front of each task to complete it. Pick your name at the top and it becomes your personal to-do list - no need to open each project's board one by one.</p>" },
       { t: "The programme (Gantt)", h: "<p><b>Projects &rsaquo; Programme</b> is the timeline of the job - a Gantt chart of <b>activities</b>, each with a start and end date, drawn as bars so you can see what overlaps and what is critical.</p><ol><li>Pick the project at the top.</li><li>Click <b>+ Activity</b> and give it a name with start and end dates.</li><li>The bars draw themselves along a calendar. Use <b>Print</b> for a copy to take to a site meeting.</li></ol><p>Set each activity's <b>Depends on</b> to say what must finish before it can start, and Orbit works out the <b>critical path</b> - the chain of activities with no spare time, drawn in <b>red</b>. Those are the ones to protect: if any red activity slips, the whole job finishes late. Activities off the red path have <b>float</b> (spare days), shown in their tooltip.</p><p>The programme is about <b>dates and sequence</b> (when things happen); the Execution board is about <b>doing</b> (who is on what right now). They complement each other.</p>" },
       { t: "Recording hours (timesheets)", h: "<p>A <b>timesheet</b> is a note of how long someone spent, on which project and task. It matters because hours turn into both <b>cost</b> and, on the right contracts, <b>billable revenue</b>.</p><ol><li>Open <b>Timesheets</b> (or a project) and click <b>Log time</b>.</li><li>Pick the <b>date</b>, <b>project</b>, optional <b>task</b>, the <b>hours</b>, and a short note.</li><li>Save.</li></ol><p>Hours add up on the task and the project. On a Time &amp; material project, hours you have not billed yet show under the <b>To invoice</b> filter and can be turned into an invoice. Encourage the team to log time daily - it is the single biggest source of truth for how a job is really going.</p><p>Hours are logged against <b>you</b>, so <b>My Desk</b> shows your week as a bar per day and a working day with no bar is a gap you can see rather than remember.</p>" },
@@ -19338,7 +19338,7 @@
     { key: "done", label: "Done" }
   ];
   var TASK_PRIO = { low: { label: "Low", cls: "pr-low" }, medium: { label: "Medium", cls: "pr-med" }, high: { label: "High", cls: "pr-high" }, urgent: { label: "Urgent", cls: "pr-urg" } };
-  var AGS = { proj: "", view: "lists", sprint: "", member: "", wsTab: "tasks" };
+  var AGS = { proj: "", view: "lists", sprint: "", member: "", wsTab: "tasks", list: "", due: "", label: "", prio: "" };
   var _agActor = null;
   // ---- one-click task stopwatch (ActiveCollab-style). State lives in localStorage
   // so it survives navigation; stopping writes a timesheet entry. ----
@@ -19458,6 +19458,7 @@
     var proj = projs.filter(function (p) { return p.id === AGS.proj; })[0];
     if (!proj) proj = (await sb.from("projects").select("id,name").eq("id", AGS.proj).maybeSingle()).data || { id: AGS.proj, name: "Project" };
     try { localStorage.setItem("orbit_lastproj_" + S.company.id, AGS.proj); } catch (e) { }
+    if (AGS.fproj !== AGS.proj) { if (AGS.fproj) { AGS.list = AGS.due = AGS.label = AGS.prio = AGS.q = ""; } AGS.fproj = AGS.proj; }   // the last project's filters mean nothing here
     body.dataset.ws = AGS.proj + ":" + AGS.wsTab;
     // a finished project is not in the switcher's list, but the one on screen must be
     if (!projs.some(function (p) { return p.id === proj.id; })) projs = [proj].concat(projs);
@@ -19499,13 +19500,13 @@
       allRows(function () { return sb.from("task_checklists").select("id,task_id,is_done,project_tasks!inner(project_id)").eq("project_tasks.project_id", pid).order("id"); }),
       allRows(function () { return sb.from("task_comments").select("id,task_id").eq("project_id", pid).order("id"); }),
       sb.from("task_stages").select("*").eq("project_id", pid).order("sequence").order("id"),
-      sb.from("task_labels").select("name,color").eq("company_id", S.company.id)
+      loadTaskLabels(pid)
     ]);
-    var d = { proj: pid, tasks: (res[0] || []).sort(taskCmp), emps: res[1].data || [], sprints: res[2].data || [], stages: res[5].data || [], empById: {}, clByTask: {}, cmByTask: {}, labelColors: {} };
+    var d = { proj: pid, tasks: (res[0] || []).sort(taskCmp), emps: res[1].data || [], sprints: res[2].data || [], stages: res[5].data || [], labels: res[6] || [], empById: {}, clByTask: {}, cmByTask: {}, labelColors: {} };
     d.emps.forEach(function (e) { d.empById[e.id] = e; });
     (res[3] || []).forEach(function (c) { var o = d.clByTask[c.task_id] || (d.clByTask[c.task_id] = { d: 0, t: 0 }); o.t++; if (c.is_done) o.d++; });
     (res[4] || []).forEach(function (c) { d.cmByTask[c.task_id] = (d.cmByTask[c.task_id] || 0) + 1; });
-    (res[6].data || []).forEach(function (l) { d.labelColors[l.name] = l.color || "#64748b"; });
+    d.labels.forEach(function (l) { d.labelColors[l.name] = l.color || "#64748b"; });
     d.sig = JSON.stringify([d.tasks, d.emps, d.sprints, d.stages, d.clByTask, d.cmByTask, d.labelColors]);
     return d;
   }
@@ -19519,27 +19520,38 @@
     if (tok !== WS_TOK || pid !== AGS.proj) return;
     if (WSAVE.n || DRAGS) { if (!WST || WST.proj !== pid) { d.ui = wsUi(pid); WST = d; wsPaint(); } else setTimeout(function () { if (tok === WS_TOK && AGS.proj === pid) wsRefresh(); }, 600); return; }
     var same = WST && WST.proj === pid && WST.sig === d.sig && !WST.touched;
-    d.ui = WST && WST.proj === pid ? WST.ui : wsUi(pid); WST = d;
+    d.ui = WST && WST.proj === pid ? WST.ui : wsUi(pid); d.sel = WST && WST.proj === pid ? WST.sel : null; WST = d;
     if (!same || !document.querySelector("#o-body.pws-tasks[data-drawn]")) wsPaint();
   }
   function wsSyncBar() {
     document.querySelectorAll(".pws-toolbar .ag-vt").forEach(function (b) { var on = b.dataset.v === AGS.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-    var flt = AGS.view === "board" || AGS.view === "lists" || AGS.view === "gantt", m = document.getElementById("ab-member"), q = document.getElementById("ab-q");
-    if (q) q.style.display = AGS.view === "board" || AGS.view === "lists" ? "" : "none";
+    var two = AGS.view === "board" || AGS.view === "lists", m = document.getElementById("ab-member"), q = document.getElementById("ab-q"), fb = document.getElementById("ab-filter"), sl = document.getElementById("ab-sel"), n = wsFilters();
+    if (q) q.style.display = two ? "" : "none";
+    if (fb) { fb.style.display = two ? "" : "none"; fb.classList.toggle("on", !!n); fb.setAttribute("aria-expanded", String(wsSideOn())); fb.innerHTML = "Filter" + (n ? ' <b class="pws-fn">' + n + '</b>' : ""); }
+    if (sl) { sl.style.display = AGS.view === "lists" ? "" : "none"; var son = !!(WST && WST.sel); sl.classList.toggle("on", son); sl.setAttribute("aria-pressed", String(son)); sl.textContent = son ? "Done selecting" : "Select"; }
     if (!m) return;
-    m.style.display = flt ? "" : "none";
+    m.style.display = AGS.view === "gantt" ? "" : "none";
     if (WST && WST.proj === AGS.proj && document.activeElement !== m) m.innerHTML = '<option value="">All members</option><option value="__none"' + (AGS.member === "__none" ? " selected" : "") + '>Unassigned</option>' + WST.emps.map(function (e) { return '<option value="' + e.id + '"' + (AGS.member === e.id ? " selected" : "") + '>' + esc(e.name) + '</option>'; }).join("");
   }
   async function wsRenderTasks(body, proj) {
     body.innerHTML = '<div class="pws-toolbar">' + WS_VIEWS.map(function (v) { return '<button type="button" class="o-filtbtn ag-vt" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join("") +
-      '<select id="ab-member" class="o-filtbtn" title="Filter by assignee" aria-label="Filter by assignee"></select><input id="ab-q" type="search" class="pws-q" placeholder="Find a task..." aria-label="Find a task" value="' + esc(AGS.q || "") + '"><div class="gap"></div>' +
-      (taskCanEdit() ? '<button type="button" class="o-filtbtn pri" id="ab-new">+ Task</button>' : '') + '</div>' +
-      '<div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div><div class="sr-only" id="pws-live" aria-live="assertive"></div>';
+      '<select id="ab-member" class="o-filtbtn" title="Filter by assignee" aria-label="Filter by assignee"></select><button type="button" class="o-filtbtn" id="ab-filter" aria-controls="pws-side"></button><input id="ab-q" type="search" class="pws-q" placeholder="Find a task..." aria-label="Find a task" value="' + esc(AGS.q || "") + '"><div class="gap"></div>' +
+      (taskCanEdit() ? '<button type="button" class="o-filtbtn" id="ab-sel" title="Change several tasks at once">Select</button><button type="button" class="o-filtbtn pri" id="ab-new">+ Task</button>' : '') + '</div>' +
+      '<div class="pws-cols"><div class="o-body pws-tasks" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div><aside class="pws-side" id="pws-side" aria-label="Filter the tasks" hidden></aside></div><div id="pws-bulk"></div><div class="sr-only" id="pws-live" aria-live="assertive"></div>';
     document.querySelectorAll(".pws-toolbar .ag-vt").forEach(function (b) { b.onclick = function () { AGS.view = b.dataset.v; wsSyncBar(); wsPaint(true); }; });
     var nb = document.getElementById("ab-new"); if (nb) nb.onclick = function () { openTaskPanel("new", AGS.proj); };
     document.getElementById("ab-member").onchange = function () { AGS.member = this.value; wsPaint(true); };
     var qt = null; document.getElementById("ab-q").oninput = function () { var v = this.value; clearTimeout(qt); qt = setTimeout(function () { AGS.q = v; wsPaint(true); }, 120); };
     wsWire(document.getElementById("o-body"));
+    document.getElementById("ab-filter").onclick = function () { var on = !wsSideOn(); try { localStorage.setItem("orbit_pws_side", on ? "1" : "0"); } catch (e) { } AGS.side = on; wsPaint(); };
+    var sb2 = document.getElementById("ab-sel"); if (sb2) sb2.onclick = function () { if (!WST) return; WST.sel = WST.sel ? null : {}; WST.ui.sub = null; wsPaint(); };
+    document.getElementById("pws-side").onclick = function (e) {
+      var b = e.target.closest("[data-fkind]"), m = e.target.closest("[data-more]");
+      if (m) { WST.ui.more = Object.assign({}, WST.ui.more); WST.ui.more[m.dataset.more] = !WST.ui.more[m.dataset.more]; wsSidePaint(); return; }
+      if (e.target.closest(".pws-side-clear")) { wsClearFilters(); wsPaint(true); return; }
+      if (!b) return; var k = b.dataset.fkind, v = b.dataset.v; AGS[k] = AGS[k] === v ? "" : v; wsPaint(true);
+      var again = [].filter.call(this.querySelectorAll("[data-sk]"), function (x) { return x.dataset.sk === b.dataset.sk; })[0]; if (again) again.focus({ preventScroll: true });
+    };
     wsSyncBar();
     if (WST && WST.proj === proj.id) wsPaint();   // seen a moment ago: show it now, then catch up
     await wsRefresh();
@@ -19562,14 +19574,108 @@
     else renderBoardLists(tb, tasks, ctx);
     tb.dataset.drawn = "1";
     tb.querySelectorAll("input[data-fk]").forEach(function (i) { if (typed[i.dataset.fk]) i.value = typed[i.dataset.fk]; });
+    wsSidePaint(); wsBulkPaint();
     if (!top) pos.forEach(function (x) { var el = x[0] === "#tb" ? tb : x[0] === "#outer" ? outer : tb.querySelector('[data-sk="' + x[0] + '"]'); if (el) { el.scrollTop = x[1]; el.scrollLeft = x[2]; } });
     if (fk) { var f = tb.querySelector('[data-fk="' + fk + '"]'); if (f) { f.focus({ preventScroll: true }); if (ss != null && f.setSelectionRange) try { f.setSelectionRange(ss, ss); } catch (e) { } } }
+  }
+  // ---- the filter panel beside the tasks: lists, people, due dates, labels, each with open / all ----
+  var WS_DUES = [["over", "Overdue"], ["today", "Today"], ["week", "Next 7 days"], ["later", "Later"], ["none", "No due date"]];
+  function wsSideOn() { if (AGS.side == null) { var v = null; try { v = localStorage.getItem("orbit_pws_side"); } catch (e) { } AGS.side = innerWidth >= 1100 && v !== "0"; } return AGS.side; }
+  function wsFilters() { return ["member", "list", "due", "label", "prio"].filter(function (k) { return AGS[k]; }).length; }
+  function wsClearFilters() { AGS.member = AGS.list = AGS.due = AGS.label = AGS.prio = ""; }
+  function taskHot(t) { return t.priority === "high" || t.priority === "urgent"; }
+  function taskDueKey(t) { var d = t.date_deadline, n = today(); return !d ? "none" : d < n ? "over" : d === n ? "today" : d <= isoShift(7) ? "week" : "later"; }
+  function lblKey(s) { return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  // a label that only repeats the name of a task list says nothing the list does not
+  function taskLabels(t) { var st = {}; WST.stages.forEach(function (x) { st[lblKey(x.name)] = 1; }); return (t.labels || []).filter(function (l) { return !st[lblKey(l)]; }); }
+  function wsSidePaint() {
+    var el = document.getElementById("pws-side"); if (!el || !WST) return;
+    var on = wsSideOn() && (AGS.view === "lists" || AGS.view === "board"); el.hidden = !on; if (!on) return;
+    var all = WST.tasks.filter(function (t) { return !t.parent_task_id; }), top = el.scrollTop, more = WST.ui.more || {};
+    function sec(kind, title, rows, cap) {
+      var c = {}; all.forEach(function (t) { rows.of(t).forEach(function (k) { var o = c[k] = c[k] || [0, 0]; o[1]++; if (!taskDone(t)) o[0]++; }); });
+      var l = rows.list(c).filter(function (x) { return c[x[0]] || rows.keep || AGS[kind] === x[0]; }), hid = cap && !more[kind] ? l.filter(function (x, i) { return AGS[kind] !== x[0] && (i >= cap || !(c[x[0]] || [0])[0]); }) : [];
+      if (!l.length) return "";
+      return '<div class="pws-side-g"><h4>' + title + '</h4>' + l.filter(function (x) { return hid.indexOf(x) < 0; }).map(function (x) { var n = c[x[0]] || [0, 0], sel = AGS[kind] === x[0];
+        return '<button type="button" class="pws-side-i' + (sel ? " on" : "") + (x[2] ? " " + x[2] : "") + '" data-fkind="' + kind + '" data-v="' + esc(x[0]) + '" data-sk="' + kind + ":" + esc(x[0]) + '" aria-pressed="' + sel + '"><span>' + esc(x[1]) + '</span><small title="Open, of all">' + n[0] + "/" + n[1] + '</small></button>'; }).join("") +
+        (cap && (hid.length || more[kind]) ? '<button type="button" class="pws-side-more" data-more="' + kind + '">' + (more[kind] ? "Show fewer" : "Show " + hid.length + " more") + '</button>' : "") + '</div>';
+    }
+    function byOpen(c) { return function (a, b) { return (c[b[0]] || [0])[0] - (c[a[0]] || [0])[0] || keyCmp(a[1], b[1]); }; }
+    el.innerHTML = '<div class="pws-side-h"><b>Filter</b>' + (wsFilters() ? '<button type="button" class="pws-side-clear">Clear</button>' : "") + '</div>' +
+      sec("list", "Task list", { keep: true, of: function (t) { return [t.stage_id || "__none"]; }, list: function () { return wsStageKeys().map(function (k) { return [k, wsStageName(k)]; }); } }) +
+      sec("member", "Assignee", { of: function (t) { return [t.assignee_id || "__none"]; }, list: function (c) { return [["__none", "Unassigned"]].concat(WST.emps.map(function (e) { return [e.id, e.name]; })).filter(function (x) { return c[x[0]]; }).sort(byOpen(c)); } }, 7) +
+      sec("due", "Due date", { of: function (t) { return [taskDueKey(t)]; }, list: function (c) { return WS_DUES.map(function (x) { return x[0] === "over" ? [x[0], x[1], "over"] : x; }).filter(function (x) { return (c[x[0]] || [0])[0]; }); } }) +
+      sec("prio", "Priority", { of: function (t) { return taskHot(t) ? ["hi"] : []; }, list: function () { return [["hi", "High priority"]]; } }) +
+      sec("label", "Label", { of: function (t) { var l = taskLabels(t); return l.length ? l.map(lblKey) : ["__none"]; }, list: function (c) { var seen = {}, l = []; all.forEach(function (t) { taskLabels(t).forEach(function (x) { var k = lblKey(x); if (!seen[k]) { seen[k] = 1; l.push([k, String(x).replace(/\s+/g, " ").trim()]); } }); }); return l.length ? [["__none", "No label"]].concat(l.sort(function (a, b) { return keyCmp(a[1], b[1]); })) : []; } }, 8);
+    el.scrollTop = top;
+  }
+
+  // ---- several tasks changed in one go ----
+  function wsSelIds() { return WST && WST.sel ? Object.keys(WST.sel).filter(function (id) { return taskById(id); }) : []; }
+  function wsBulkPaint() {
+    var el = document.getElementById("pws-bulk"); if (!el) return;
+    if (!WST || !WST.sel || AGS.view !== "lists") { el.innerHTML = ""; return; }
+    var n = wsSelIds().length, off = n ? "" : " disabled";
+    var had = el.contains(document.activeElement) ? document.activeElement.dataset.b : null;
+    el.innerHTML = '<div class="pws-bulk" role="toolbar" aria-label="Change the selected tasks"><b aria-live="polite">' + (n ? n + " selected" : "Tick the tasks to change") + '</b>' +
+      [["list", "List"], ["who", "Assignee"], ["due", "Due date"], ["prio", "Priority"], ["lab", "Label"], ["done", "Complete"]].map(function (x) { return x[0] === "list" && !WST.stages.length ? "" : '<button type="button" class="o-filtbtn" data-b="' + x[0] + '"' + off + '>' + x[1] + '</button>'; }).join("") +
+      '<button type="button" class="o-filtbtn" data-b="x">Done</button></div>';
+    el.querySelectorAll("[data-b]").forEach(function (b) { b.onclick = function () { if (b.dataset.b === "x") { WST.sel = null; wsPaint(); } else wsBulkDo(b, b.dataset.b); }; });
+    if (had) { var h = el.querySelector('[data-b="' + had + '"]:not([disabled])'); if (h) h.focus(); }
+  }
+  // patchOf(task) -> the fields to change, or null to leave that task alone
+  async function tasksPatch(ids, patchOf, say) {
+    var by = {}, old = {}, n = 0;
+    ids.forEach(function (id) {
+      var t = taskById(id), p = t && patchOf(t); if (!p) return;
+      var ks = Object.keys(p).filter(function (k) { return JSON.stringify(p[k] == null ? null : p[k]) !== JSON.stringify(t[k] == null ? null : t[k]); }); if (!ks.length) return;
+      old[id] = {}; ks.forEach(function (k) { old[id][k] = t[k] === undefined ? null : t[k]; }); n++;
+      var key = JSON.stringify(p); (by[key] = by[key] || { p: p, ids: [] }).ids.push(id);
+    });
+    if (!n) { toast("Nothing to change: the tasks already have it"); return []; }
+    Object.keys(by).forEach(function (k) { by[k].ids.forEach(function (id) { Object.assign(taskById(id), by[k].p); }); }); WST.tasks.sort(taskCmp); WST.touched = true; wsPaint();
+    var bad = null, saved = {};
+    await wsSave(async function () {
+      for (var k in by) for (var i = 0; i < by[k].ids.length; i += 100) {
+        var part = by[k].ids.slice(i, i + 100), r = await sb.from("project_tasks").update(by[k].p).in("id", part).select("id");
+        (r.data || []).forEach(function (x) { saved[x.id] = 1; });
+        if (r.error || (r.data || []).length < part.length) bad = bad || r.error || { message: "You do not have permission to change these tasks" };
+      }
+      return {};
+    });
+    var ok = Object.keys(old).filter(function (id) { return saved[id]; });
+    if (bad) { Object.keys(old).forEach(function (id) { var t = taskById(id); if (!saved[id] && t) Object.assign(t, old[id]); }); WST.tasks.sort(taskCmp); wsPaint(); toast((ok.length ? "Only " + ok.length + " of " + n + " tasks saved: " : "Not saved: ") + errMsg(bad)); }
+    else if (say) toastUndo(say.replace("#", n + (n === 1 ? " task" : " tasks")), function () { tasksPatch(ok, function (t) { return old[t.id]; }); });
+    if (ok.some(function (id) { return "date_deadline" in old[id]; })) wsRefresh();   // tasks waiting on these moved too
+    return ok;
+  }
+  function wsBulkDo(btn, what) {
+    var ids = wsSelIds(); if (!ids.length) return;
+    if (what === "done") return tasksPatch(ids.filter(function (id) { return !taskDone(taskById(id)); }), function () { return taskDonePatch(true); }, "Completed #");
+    if (what === "due") return quickMenu(btn, dueItems("x"), function (v) { tasksPatch(ids, function () { return { date_deadline: v || null }; }, v ? "# due " + agDate(v) : "Due date removed from #"); }, { label: "Due date", date: true });
+    if (what === "prio") return quickMenu(btn, prioItems(null), function (k) { tasksPatch(ids, function () { return { priority: k }; }, "# set to " + TASK_PRIO[k].label); }, { label: "Priority" });
+    if (what === "who") return quickMenu(btn, whoItems("x"), async function (v) {
+      var ok = await tasksPatch(ids, function () { return { assignee_id: v || null }; }, v ? "# assigned to " + ((WST.empById[v] || {}).name || "") : "# unassigned"); if (!v || !ok.length) return;
+      notify({ kind: "assignment", employee_id: v, title: ok.length === 1 ? "You were assigned a task" : "You were assigned " + ok.length + " tasks", body: ok.map(function (id) { return (taskById(id) || {}).name; }).join(", ").slice(0, 200), link_action: "task", link_id: ok[0] });
+    }, { label: "Assign to", search: WST.emps.length > 8 });
+    if (what === "lab") return quickMenu(btn, labelItems([]), function (v) { tasksPatch(ids, function (t) { return (t.labels || []).some(function (l) { return lblKey(l) === lblKey(v); }) ? null : { labels: (t.labels || []).concat([v]) }; }, "Label put on #"); }, { label: "Add a label", search: true });
+    // moved tasks go to the bottom of the list they land in, in the order they were in
+    quickMenu(btn, wsStageKeys().map(function (k) { return { v: k, label: wsStageName(k) }; }), function (k) {
+      var mv = ids.filter(function (id) { var t = taskById(id); return !t.parent_task_id && (t.stage_id || "__none") !== k; }), at = taskNextOrder(k), ord = {};
+      if (!mv.length) { toast("They are in " + wsStageName(k) + " already. Subtasks stay with their parent."); return; }
+      mv.map(taskById).sort(taskCmp).forEach(function (t, i) { ord[t.id] = at + i * 1024; });
+      tasksPatch(mv, function (t) { return { stage_id: k === "__none" ? null : k, sort_order: ord[t.id] }; }, "# moved to " + wsStageName(k));
+    }, { label: "Move to list" });
   }
   function wsSay(t) { var l = document.getElementById("pws-live"); if (l) l.textContent = t; }
   // tasks a filter leaves on the page; a parent stays when one of its subtasks matches
   function taskShown(t, kids) {
     if (AGS.member === "__none" && t.assignee_id) return false;
     if (AGS.member && AGS.member !== "__none" && t.assignee_id !== AGS.member) return false;
+    if (AGS.list && (t.stage_id || "__none") !== AGS.list) return false;
+    if (AGS.due && (taskDone(t) || taskDueKey(t) !== AGS.due)) return false;
+    if (AGS.prio && !taskHot(t)) return false;
+    if (AGS.label) { var tl = taskLabels(t).map(lblKey); if (AGS.label === "__none" ? tl.length : tl.indexOf(AGS.label) < 0) return false; }
     var q = String(AGS.q || "").trim().toLowerCase(); if (!q) return true;
     return String(t.name || "").toLowerCase().indexOf(q) >= 0 || (t.labels || []).some(function (l) { return String(l).toLowerCase().indexOf(q) >= 0; }) ||
       ((kids || {})[t.id] || []).some(function (k) { return String(k.name || "").toLowerCase().indexOf(q) >= 0; });
@@ -19613,7 +19719,7 @@
     if (!parent && AGS.member && AGS.member !== "__none") row.assignee_id = AGS.member;
     if (!parent && AGS.view === "board" && AGS.sprint && AGS.sprint !== "__backlog") row.sprint_id = AGS.sprint;
     var shown = Object.assign({ created_at: new Date().toISOString(), labels: [] }, row);
-    WST.tasks.push(shown); WST.touched = true; wsPaint();
+    WST.tasks.push(shown); WST.touched = true; wsPaint(); if (!parent && !taskShown(shown)) toast("Added. The filter you have on hides it.");
     var r = await wsSave(function () { return sb.from("project_tasks").insert(row).select("id").single(); });
     if (r.error) { WST.tasks = WST.tasks.filter(function (x) { return x !== shown; }); wsPaint(); toast('"' + name + '" was not added: ' + errMsg(r.error)); return; }
     if (row.assignee_id) notify({ kind: "assignment", employee_id: row.assignee_id, title: "You were assigned a task", body: name, link_action: "task", link_id: row.id });
@@ -19668,7 +19774,23 @@
   }
   function taskPrioMenu(btn, id) {
     var t = taskById(id); if (!t) return; var cur = TASK_PRIO[t.priority] ? t.priority : "medium";
-    quickMenu(btn, ["urgent", "high", "medium", "low"].map(function (k) { return { v: k, on: k === cur, html: '<span class="ol-flag f-' + k + '" aria-hidden="true">&#9873;</span> ' + TASK_PRIO[k].label }; }), function (k) { if (k !== cur) taskPatch(id, { priority: k }); }, { label: "Priority" });
+    quickMenu(btn, prioItems(cur), function (k) { if (k !== cur) taskPatch(id, { priority: k }); }, { label: "Priority" });
+  }
+  function prioItems(cur) { return ["urgent", "high", "medium", "low"].map(function (k) { return { v: k, on: k === cur, html: '<span class="ol-flag f-' + k + '" aria-hidden="true">&#9873;</span> ' + TASK_PRIO[k].label }; }); }
+  function whoItems(cur) { return [{ v: "", label: "Unassigned", on: !cur }].concat(WST.emps.map(function (e) { return { v: e.id, on: e.id === cur, html: agAvatar(e, true) + ' <span>' + esc(e.name) + '</span>' }; })); }
+  // the labels on offer, the ones the task has first; a list's own name is not offered
+  function labelItems(has) {
+    var on = {}, seen = {}, st = {}, l = []; has.forEach(function (x) { on[lblKey(x)] = 1; }); WST.stages.forEach(function (x) { st[lblKey(x.name)] = 1; });
+    has.concat(WST.labels.map(function (x) { return x.name; })).forEach(function (n) { var k = lblKey(n); if (!k || seen[k] || st[k]) return; seen[k] = 1; l.push({ v: n, on: !!on[k], html: '<i class="o-gdot" style="background:' + esc(WST.labelColors[n] || "#64748b") + '" aria-hidden="true"></i>' + esc(n) }); });
+    return l;
+  }
+  function taskLabelMenu(btn, id) {
+    var t = taskById(id); if (!t) return; var items = labelItems(taskLabels(t));
+    if (!items.length) { toast("No labels yet. Add them in Task Labels, or in the task itself."); return; }
+    quickMenu(btn, items, function (v) {
+      var k = lblKey(v), cur = t.labels || [], has = cur.some(function (l) { return lblKey(l) === k; });
+      taskPatch(id, { labels: has ? cur.filter(function (l) { return lblKey(l) !== k; }) : cur.concat([v]) });
+    }, { label: "Labels of " + t.name, search: items.length > 8 });
   }
   function dueItems(cur) {
     var d = new Date(), dow = (d.getDay() + 6) % 7;
@@ -19679,7 +19801,7 @@
   function taskDueMenu(btn, id) { var t = taskById(id); if (t) quickMenu(btn, dueItems(t.date_deadline), function (v) { if ((v || null) !== (t.date_deadline || null)) taskPatch(id, { date_deadline: v || null }); }, { label: "Due date", date: true, dateValue: t.date_deadline }); }
   function taskWhoMenu(btn, id) {
     var t = taskById(id); if (!t) return;
-    quickMenu(btn, [{ v: "", label: "Unassigned", on: !t.assignee_id }].concat(WST.emps.map(function (e) { return { v: e.id, on: e.id === t.assignee_id, html: agAvatar(e, true) + ' <span>' + esc(e.name) + '</span>' }; })), function (v) { if ((v || null) !== (t.assignee_id || null)) taskPatch(id, { assignee_id: v || null }); }, { label: "Assign to", search: WST.emps.length > 8 });
+    quickMenu(btn, whoItems(t.assignee_id), function (v) { if ((v || null) !== (t.assignee_id || null)) taskPatch(id, { assignee_id: v || null }); }, { label: "Assign to", search: WST.emps.length > 8 });
   }
 
   // ---- task lists: order, name, add, remove ----
@@ -19795,9 +19917,14 @@
       drop: function (item, list, b, a) { taskPlace(item.dataset.id, list.dataset.stage, b, a); } });
     tb.addEventListener("click", function (e) {
       var x = function (q) { var el = e.target.closest(q); return el && tb.contains(el) ? el : null; }, b;
-      if ((b = x(".ol-grip,.ol-prio,.ol-due,.ol-who,.pws-sec-more,.pws-sec-grip,.ag-grip"))) {
+      if (WST && WST.sel && (b = x(".ol-row,[data-selall]"))) {
+        // picking tasks: a click anywhere on a row ticks it
+        var kids = b.matches("[data-selall]") ? [].map.call(b.closest(".pws-sec").querySelectorAll(".pws-open .ol-row"), function (y) { return y.dataset.id; }) : [b.dataset.id], add = kids.some(function (id) { return !WST.sel[id]; });
+        if (!x(".ol-caret[data-t]")) { kids.forEach(function (id) { if (add) WST.sel[id] = 1; else delete WST.sel[id]; }); wsPaint(); return; }
+      }
+      if ((b = x(".ol-grip,.ol-prio,.ol-due,.ol-who,.ol-lab,.pws-sec-more,.pws-sec-grip,.ag-grip"))) {
         e.stopPropagation();
-        if (b.matches(".ol-grip,.ag-grip")) taskMoveMenu(b, b.dataset.id); else if (b.matches(".ol-prio")) taskPrioMenu(b, b.dataset.id); else if (b.matches(".ol-due")) taskDueMenu(b, b.dataset.id);
+        if (b.matches(".ol-grip,.ag-grip")) taskMoveMenu(b, b.dataset.id); else if (b.matches(".ol-prio")) taskPrioMenu(b, b.dataset.id); else if (b.matches(".ol-due")) taskDueMenu(b, b.dataset.id); else if (b.matches(".ol-lab")) taskLabelMenu(b, b.dataset.id);
         else if (b.matches(".ol-who")) taskWhoMenu(b, b.dataset.id); else stageMenu(b, b.dataset.id);
       }
       else if ((b = x("[data-done]"))) agToggleDone(b.dataset.done, !b.classList.contains("on"));
@@ -20276,31 +20403,33 @@
     document.getElementById("prp-csv").onclick = function () { if (!csv || !csv[2].length) { toast("Nothing to export"); return; } evExportCsv(csv[0], csv[1], csv[2]); };
   }
   // One task as a row: grip, tick, flag, name, then what can be changed in place.
-  var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>';
+  var GRIP = '<svg viewBox="0 0 12 12" width="12" height="12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M1 1.8h10M1 4.6h10M1 7.4h10M1 10.2h10"/></svg>';
+  var TAGI = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 2.5h5.5L14 9l-5 5-6.5-6.5z"/><circle cx="5" cy="5.5" r=".7" fill="currentColor"/></svg>';
+  function shortName(n) { var p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p[0] + " " + p[p.length - 1].charAt(0).toUpperCase() + "." : p[0]; }
   function taskKids(tasks) { var by = {}; tasks.forEach(function (t) { if (t.parent_task_id) (by[t.parent_task_id] = by[t.parent_task_id] || []).push(t); }); Object.keys(by).forEach(function (k) { by[k].sort(taskCmp); }); return by; }
   function taskRowHTML(t, depth, ctx, kidsOf, grip) {
     var kids = kidsOf[t.id] || [], d = taskDone(t), ed = taskCanEdit(), id = t.id, folded = !!ctx.ui.kids[id], adding = ctx.ui.sub === id;
     var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null, due = t.date_deadline, over = due && due < today() && !d, cl = ctx.clByTask[id], cm = ctx.cmByTask[id];
-    var prio = TASK_PRIO[t.priority] ? t.priority : "medium", hot = prio === "high" || prio === "urgent", kd = kids.filter(taskDone).length;
+    var prio = TASK_PRIO[t.priority] ? t.priority : "medium", hot = taskHot(t), kd = kids.filter(taskDone).length, sel = ctx.sel, lbs = taskLabels(t);
     function act(cls, html, title, faint) { return ed ? '<button type="button" class="' + cls + (faint ? " faint" : "") + '" data-id="' + id + '" data-fk="' + cls.split(" ")[0] + ":" + id + '" title="' + esc(title) + '" aria-label="' + esc(title + ", " + t.name) + '" aria-haspopup="menu">' + html + '</button>' : faint ? "" : '<span class="' + cls + '" title="' + esc(title) + '">' + html + '</span>'; }
     return '<div class="ol-item" data-id="' + id + '"><div class="ol-row' + (d ? " done" : "") + '" data-id="' + id + '" style="padding-left:' + (depth * 24 + 6) + 'px">' +
-      (grip && ed && !d ? '<button type="button" class="ol-grip" data-id="' + id + '" data-fk="grip:' + id + '" title="Drag to move or put in order. Click for more." aria-label="Move ' + esc(t.name) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : grip ? '<span class="ol-grip none"></span>' : '') +
+      (grip && ed && !d && !sel ? '<button type="button" class="ol-grip" data-id="' + id + '" data-fk="grip:' + id + '" title="Drag to move or put in order. Click for more." aria-label="Move ' + esc(t.name) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : grip ? '<span class="ol-grip none"></span>' : '') +
       (kids.length ? '<button type="button" class="ol-caret" data-t="' + id + '" data-fk="kids:' + id + '" aria-expanded="' + !folded + '" aria-label="Subtasks of ' + esc(t.name) + '">' + (folded ? "&#9656;" : "&#9662;") + '</button>' : '<span class="ol-caret empty"></span>') +
-      '<button type="button" class="ol-check' + (d ? " on" : "") + '" ' + (ed ? 'data-done="' + id + '"' : "disabled") + ' aria-pressed="' + d + '" aria-label="' + (d ? "Reopen " : "Complete ") + esc(t.name) + '"></button>' +
-      '<button type="button" class="ol-name" data-fk="name:' + id + '">' + esc(t.name) + '</button>' +
+      (sel ? '<button type="button" class="ol-sel' + (sel[id] ? " on" : "") + '" role="checkbox" data-fk="sel:' + id + '" aria-checked="' + !!sel[id] + '" aria-label="Select ' + esc(t.name) + '"></button>' : '<button type="button" class="ol-check' + (d ? " on" : "") + '" ' + (ed ? 'data-done="' + id + '"' : "disabled") + ' aria-pressed="' + d + '" aria-label="' + (d ? "Reopen " : "Complete ") + esc(t.name) + '"></button>') +
+      act("ol-who", agAvatar(emp, true) + '<span class="ol-who-n">' + (emp ? esc(shortName(emp.name)) : ed ? "Assign" : "Nobody") + '</span>', emp ? "Assigned to " + emp.name : "Assign", !emp && ed) +
+      '<button type="button" class="ol-name" data-fk="name:' + id + '"><span' + (hot && !d ? ' class="ol-hi' + (prio === "urgent" ? " urg" : "") + '" title="' + TASK_PRIO[prio].label + ' priority"' : '') + '>' + esc(t.name) + '</span></button>' +
       (kids.length ? '<span class="ol-count" title="Subtasks done">' + kd + '/' + kids.length + '</span>' : '') +
       (cl ? '<span class="ol-ic" title="Checklist">&#10003; ' + cl.d + '/' + cl.t + '</span>' : '') + (cm ? '<span class="ol-ic" title="Comments">&#9993; ' + cm + '</span>' : '') +
-      ((t.labels && t.labels.length) ? '<span class="ol-lbls">' + t.labels.slice(0, 3).map(function (l) { var col = ctx.labelColors[l] || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("") + '</span>' : '') +
-      '<span class="ol-meta">' + (ed && !d ? '<button type="button" class="ol-add" data-parent="' + id + '" title="Add a subtask" aria-label="Add a subtask to ' + esc(t.name) + '">+</button>' : '') +
+      (lbs.length ? act("ol-lab", lbs.slice(0, 3).map(function (l) { return '<span class="ol-lb"><i class="o-gdot" style="background:' + esc(ctx.labelColors[l] || "#64748b") + '" aria-hidden="true"></i>' + esc(l) + '</span>'; }).join("") + (lbs.length > 3 ? '<span class="ol-lb">+' + (lbs.length - 3) + '</span>' : ''), "Labels: " + lbs.join(", ")) : '') +
+      '<span class="ol-meta">' + (ed && !d ? '<button type="button" class="ol-add" data-parent="' + id + '" title="Add a subtask" aria-label="Add a subtask to ' + esc(t.name) + '">+</button>' : '') + (lbs.length ? "" : act("ol-lab", TAGI, "Add a label", true)) +
       act("ol-prio", '<span class="ol-flag f-' + prio + '" aria-hidden="true">&#9873;</span>', "Priority: " + TASK_PRIO[prio].label, !hot) +
-      act("ol-due" + (over ? " over" : ""), due ? agDate(due) : "Due", due ? (over ? "Overdue: " : "Due ") + agDate(due) : "Set a due date", !due) +
-      act("ol-who", agAvatar(emp, true), emp ? "Assigned to " + emp.name : "Assign", !emp) + '</span></div>' +
+      act("ol-due" + (over ? " over" : ""), due ? agDate(due) : "Due", due ? (over ? "Overdue: " : "Due ") + agDate(due) : "Set a due date", !due) + '</span></div>' +
       ((kids.length && !folded) || adding ? '<div class="ol-children" data-parent="' + id + '">' + (folded ? "" : kids.map(function (k) { return taskRowHTML(k, depth + 1, ctx, kidsOf, grip); }).join("")) +
         (adding ? '<div class="ol-subadd" style="padding-left:' + ((depth + 1) * 24 + 52) + 'px"><input data-sub="' + id + '" data-fk="sub:' + id + '" placeholder="Subtask name, then Enter" aria-label="New subtask of ' + esc(t.name) + '"></div>' : '') + '</div>' : '') + '</div>';
   }
   // Tasks under their task list, in the order they should be done.
   function renderBoardLists(body, tasks, ctx) {
-    var kidsOf = taskKids(tasks), ids = {}, by = {}, ed = taskCanEdit(), filtered = !!(AGS.member || String(AGS.q || "").trim());
+    var kidsOf = taskKids(tasks), ids = {}, by = {}, ed = taskCanEdit(), filtered = !!(wsFilters() || String(AGS.q || "").trim()), sel = ctx.sel;
     tasks.forEach(function (t) { ids[t.id] = 1; });
     // a subtask whose parent is gone still has to be seen
     var roots = tasks.filter(function (t) { return !t.parent_task_id || !ids[t.parent_task_id]; });
@@ -20308,23 +20437,24 @@
     roots.forEach(function (t) { if (!taskShown(t, kidsOf)) return; var k = known[t.stage_id] ? t.stage_id : "__none"; (by[k] = by[k] || []).push(t); });
     var secs = ctx.stages.map(function (x) { return [x.id, x.name, by[x.id] || [], true]; });
     if (by.__none || !secs.length) secs.push(["__none", secs.length ? "Unsorted" : "Tasks", by.__none || [], false]);
-    if (filtered) secs = secs.filter(function (x) { return x[2].length; });
-    var html = '<div class="ol-wrap pws-lists">' + (filtered && !secs.length ? '<div class="o-empty2"><div class="o-empty2-t">No task matches</div><div class="o-empty2-h">Clear the search or the person filter to see every task.</div></div>' : '');
+    if (filtered) secs = secs.filter(function (x) { return x[2].length || x[0] === AGS.list; });
+    var html = '<div class="ol-wrap pws-lists">' + (filtered && !secs.length ? '<div class="o-empty2"><div class="o-empty2-t">No task matches</div><div class="o-empty2-h">Clear the search or the filters to see every task.</div></div>' : '');
     secs.forEach(function (x) {
       var k = x[0], open = x[2].filter(function (t) { return !taskDone(t); }), dn = x[2].filter(taskDone);
       // a list with nothing left to do starts folded, unless it was opened
       var fold = filtered ? !open.length && !dn.length : k in ctx.ui.sec ? ctx.ui.sec[k] : (!open.length && dn.length > 0), showDn = ctx.ui.done[k];
       dn.sort(function (a, b) { return String(b.completed_at || "").localeCompare(String(a.completed_at || "")) || taskCmp(a, b); });
       html += '<section class="pws-sec' + (fold ? " collapsed" : "") + '" data-dropbox data-sec="' + esc(k) + '"' + (x[3] ? ' data-id="' + k + '"' : '') + '><div class="pws-sec-h">' +
-        (x[3] && ed && !filtered ? '<button type="button" class="pws-sec-grip" data-id="' + k + '" data-fk="secgrip:' + k + '" title="Drag to move this list. Click for more." aria-label="Move the list ' + esc(x[1]) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : '') +
-        '<button type="button" class="pws-sec-t" data-fk="sec:' + k + '" aria-expanded="' + !fold + '"><span class="pws-sec-caret" aria-hidden="true">&#9662;</span><b' + (x[3] ? ' data-stname="' + k + '"' : '') + '>' + esc(x[1]) + '</b><span class="pws-sec-count">' + open.length + ' open</span></button>' +
+        (sel && open.length ? '<button type="button" class="ol-sel' + (open.every(function (t) { return sel[t.id]; }) ? " on" : "") + '" role="checkbox" data-selall="1" data-fk="selall:' + k + '" aria-checked="' + open.every(function (t) { return sel[t.id]; }) + '" aria-label="Select every open task in ' + esc(x[1]) + '"></button>' : '') +
+        (x[3] && ed && !filtered && !sel ? '<button type="button" class="pws-sec-grip" data-id="' + k + '" data-fk="secgrip:' + k + '" title="Drag to move this list. Click for more." aria-label="Move the list ' + esc(x[1]) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : '') +
+        '<button type="button" class="pws-sec-t" data-fk="sec:' + k + '" aria-expanded="' + !fold + '"><span class="pws-sec-caret" aria-hidden="true">&#9662;</span><b' + (x[3] ? ' data-stname="' + k + '"' : '') + '>' + esc(x[1]) + '</b><span class="pws-sec-count">' + open.length + (x[2].length > open.length ? ' of ' + x[2].length : '') + ' open</span></button>' +
         (x[3] && ed ? '<button type="button" class="pws-sec-more" data-id="' + k + '" aria-haspopup="menu" title="Rename, move or delete this list" aria-label="More for the list ' + esc(x[1]) + '">&#8943;</button>' : '') + '</div>' +
         '<div class="pws-sec-body"><div class="pws-open" data-stage="' + esc(k) + '">' + (fold ? "" : open.map(function (t) { return taskRowHTML(t, 0, ctx, kidsOf, !t.parent_task_id); }).join("")) + '</div>' +
-        (ed && !fold ? '<div class="ag-addwrap pws-sec-add"><input data-add="' + esc(k) + '" data-fk="add:' + esc(k) + '" aria-label="Add a task to ' + esc(x[1]) + '" placeholder="+ Add a task and press Enter"></div>' : '') +
+        (ed && !fold && !sel ? '<div class="ag-addwrap pws-sec-add"><input data-add="' + esc(k) + '" data-fk="add:' + esc(k) + '" aria-label="Add a task to ' + esc(x[1]) + '" placeholder="+ Add a task and press Enter"></div>' : '') +
         (dn.length && !fold ? '<div class="pws-done' + (showDn ? " open" : "") + '"><button type="button" class="pws-done-h" data-sec="' + esc(k) + '" data-fk="done:' + esc(k) + '" aria-expanded="' + !!showDn + '"><span class="pws-done-caret" aria-hidden="true">&#9656;</span>&#10003; ' + dn.length + ' completed</button>' + (showDn ? '<div class="pws-done-body">' + dn.map(function (t) { return taskRowHTML(t, 0, ctx, kidsOf, false); }).join("") + '</div>' : '') + '</div>' : '') +
         '</div></section>';
     });
-    body.innerHTML = html + (ed && !filtered ? '<div class="pws-addlist"><input data-addlist="1" data-fk="addlist" aria-label="Add a task list" placeholder="+ Add a list and press Enter"></div>' : '') + '</div>';
+    body.innerHTML = html + (ed && !filtered && !sel ? '<div class="pws-addlist"><input data-addlist="1" data-fk="addlist" aria-label="Add a task list" placeholder="+ Add a list and press Enter"></div>' : '') + '</div>';
   }
   async function wsRenderTime(body, proj) {
     body.innerHTML = '<div class="pws-pad"><div class="pws-toolbar"><b>Time on this project</b><div class="gap"></div><button class="o-filtbtn pri" id="pws-logtime">+ Log time</button></div><div id="pws-time-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i></div></div></div>';
@@ -20371,7 +20501,7 @@
     var emp = t.assignee_id ? ctx.empById[t.assignee_id] : null;
     var cl = ctx.clByTask[t.id], sub = ctx.subByParent[t.id] || 0, cm = ctx.cmByTask[t.id] || 0;
     var due = t.date_deadline, over = due && due < today() && t.board_stage !== "done";
-    var labels = (t.labels || []).slice(0, 3).map(function (l) { var col = (ctx.labelColors && ctx.labelColors[l]) || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("");
+    var labels = taskLabels(t).slice(0, 3).map(function (l) { var col = (ctx.labelColors && ctx.labelColors[l]) || "#64748b"; return '<span class="ag-label" style="background:' + col + '1f;color:' + col + ';border-color:' + col + '55">' + esc(l) + '</span>'; }).join("");
     var meta = [];
     if (cl && cl.t) meta.push('<span class="ag-m" title="Checklist">&#10003; ' + cl.d + '/' + cl.t + '</span>');
     if (sub) meta.push('<span class="ag-m" title="Subtasks">&#9776; ' + sub + '</span>');
@@ -20380,7 +20510,7 @@
     // move buttons = the keyboard/click alternative to dragging (ORB-07). aria-hidden because the
     // card's own aria-label already tells screen-reader users to use the arrow keys.
     var mv = !taskCanEdit() ? "" : '<div class="ag-move" aria-hidden="true"><button type="button" class="ag-grip" data-id="' + t.id + '" tabindex="-1" title="Drag to move or put in order. Click for more.">' + GRIP + '</button><button type="button" class="ag-mv" data-dir="-1" tabindex="-1" title="Move to previous column">‹</button><button type="button" class="ag-mv" data-dir="1" tabindex="-1" title="Move to next column">›</button></div>';
-    return '<div class="ag-card" tabindex="0" role="group" aria-roledescription="Task card" aria-keyshortcuts="Enter ArrowLeft ArrowRight Alt+ArrowUp Alt+ArrowDown" aria-label="' + esc(t.name) + ', in ' + esc(wsStageName(t.stage_id || "__none")) + '. Press Enter to open, the left and right arrow keys to move it between lists, or Alt with up and down to change its place." data-id="' + t.id + '" data-fk="card:' + t.id + '" data-pts="' + (Number(t.points) || 0) + '">' +
+    return '<div class="ag-card' + (taskHot(t) ? " hi" + (t.priority === "urgent" ? " urg" : "") : "") + '" tabindex="0" role="group" aria-roledescription="Task card" aria-keyshortcuts="Enter ArrowLeft ArrowRight Alt+ArrowUp Alt+ArrowDown" aria-label="' + esc(t.name) + ', in ' + esc(wsStageName(t.stage_id || "__none")) + '. Press Enter to open, the left and right arrow keys to move it between lists, or Alt with up and down to change its place." data-id="' + t.id + '" data-fk="card:' + t.id + '" data-pts="' + (Number(t.points) || 0) + '">' +
       (labels ? '<div class="ag-labels">' + labels + '</div>' : '') +
       '<div class="ag-card-th"><button type="button" class="ag-check' + (t.board_stage === "done" ? " on" : "") + '" ' + (taskCanEdit() ? 'data-done="' + t.id + '"' : "disabled") + ' aria-label="Complete ' + esc(t.name) + '"></button><span class="ag-card-t' + (t.board_stage === "done" ? " done" : "") + '">' + esc(t.name) + '</span></div>' +
       '<div class="ag-card-f"><div class="ag-card-l">' + agPrio(t.priority) + (Number(t.points) ? '<span class="ag-pts" title="Effort points">' + Number(t.points) + '</span>' : '') + (due ? '<span class="ag-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + '</div>' + agAvatar(emp) + '</div>' +
@@ -20395,7 +20525,7 @@
       if (AGS.sprint === "__backlog" ? t.sprint_id : AGS.sprint && t.sprint_id !== AGS.sprint) return;
       var k = t.stage_id || "__none"; (by[k] = by[k] || []).push(t);
     });
-    body.innerHTML = agSprintBar(ctx.sprints) + '<div class="ag-board" data-sk="board">' + wsStageKeys().map(function (k) {
+    body.innerHTML = agSprintBar(ctx.sprints) + '<div class="ag-board" data-sk="board">' + wsStageKeys().filter(function (k) { return !AGS.list || k === AGS.list; }).map(function (k) {
       var ct = by[k] || [], pts = ct.reduce(function (a, t) { return a + (Number(t.points) || 0); }, 0);
       return '<div class="ag-col" data-dropbox data-stage="' + esc(k) + '"><div class="ag-col-h"><span class="ag-col-t" data-stname="' + esc(k) + '">' + esc(wsStageName(k)) + '</span><span class="ag-col-n">' + ct.length + (pts ? ' &middot; ' + pts + ' pts' : '') + '</span>' + (ed && k !== "__none" ? '<button type="button" class="pws-sec-more" data-id="' + k + '" aria-haspopup="menu" title="Rename, move or delete this list" aria-label="More for the list ' + esc(wsStageName(k)) + '">&#8943;</button>' : '') + '</div>' +
         '<div class="ag-col-b" data-sk="col:' + esc(k) + '" data-stage="' + esc(k) + '">' + ct.map(function (t) { return boardCardHtml(t, ctx); }).join("") + '</div>' +
@@ -27500,7 +27630,7 @@
   // which decides whether the pickers on bills, time and orders still offer the project.
   // Completed = the work is finished but invoices and costs can still be added; Closed =
   // finished and out of the pickers.
-  var PRJ_STATES = [["active", "Active"], ["planning", "Planning"], ["on_hold", "On hold"], ["completed", "Completed"], ["closed", "Closed"], ["cancelled", "Cancelled"]];
+  var PRJ_STATES = [["active", "Active"], ["planning", "Planning"], ["on_hold", "On hold"], ["internal", "Internal"], ["completed", "Completed"], ["closed", "Closed"], ["cancelled", "Cancelled"]];
   function prjState(p) { return p.status === "cancelled" ? "cancelled" : p.is_active === false ? "closed" : (p.status || "active"); }
   function prjStateLabel(k) { var f = PRJ_STATES.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : tcap(String(k || "").replace(/_/g, " ")); }
   function prjFinished(p) { var k = prjState(p); return k === "completed" || k === "closed" || k === "cancelled"; }
@@ -27545,7 +27675,7 @@
       tabs: [{ label: "Ongoing", action: "proj.list", count: function () { return counts.open; } }, { label: "Finished", action: "proj.closed", count: function () { return counts.done; } }],
       defaultGroup: "Status",
       emptyHint: closed ? "A project moves here when its status is set to Completed, Closed or Cancelled." : "Create a project to hang its tasks, time and costs on.",
-      kanban: { groups: [{ label: "Status", get: prjState, options: closed ? PRJ_STATES.slice(3).concat([PRJ_STATES[0]]) : PRJ_STATES.slice(0, 4), onSet: prjSetState }] },
+      kanban: { groups: [{ label: "Status", get: prjState, options: closed ? PRJ_STATES.slice(4).concat([PRJ_STATES[0]]) : PRJ_STATES.slice(0, 4), onSet: prjSetState }] },
       fetch: function () {
         return Promise.all([
           sb.from("projects").select("*, partners(name)").eq("company_id", S.company.id).order("name"),
@@ -27591,7 +27721,7 @@
     e.preventDefault(); e.stopPropagation();
     var p = L && L.all ? L.all.filter(function (x) { return x.id === b.dataset.pid; })[0] : null; if (!p) return;
     var cur = prjState(p);
-    quickMenu(b, PRJ_STATES.map(function (x) { return { v: x[0], on: x[0] === cur, html: '<i class="o-gdot st-' + x[0] + '" aria-hidden="true"></i>' + x[1] + (x[0] === "completed" ? '<small>Work finished, costs still open</small>' : x[0] === "closed" ? '<small>Finished, hidden from pickers</small>' : "") }; }), function (k) { prjSetState(p, k); }, { label: "Project status" });
+    quickMenu(b, PRJ_STATES.map(function (x) { return { v: x[0], on: x[0] === cur, html: '<i class="o-gdot st-' + x[0] + '" aria-hidden="true"></i>' + x[1] + (x[0] === "internal" ? '<small>Our own work, no customer</small>' : x[0] === "completed" ? '<small>Work finished, costs still open</small>' : x[0] === "closed" ? '<small>Finished, hidden from pickers</small>' : "") }; }), function (k) { prjSetState(p, k); }, { label: "Project status" });
   }, true);
   // Star a project to keep it at the top of Projects (per login, every device).
   function prjStar(p) { return '<button type="button" class="prj-star' + (p._fav ? " on" : "") + '" data-pid="' + p.id + '" aria-pressed="' + !!p._fav + '" aria-label="' + (p._fav ? "Remove from favourites" : "Add to favourites") + '" title="' + (p._fav ? "Favourite" : "Add to favourites") + '">' + (p._fav ? "&#9733;" : "&#9734;") + '</button>'; }
@@ -27658,7 +27788,7 @@
       '</div><div>' +
       fld("Start date", '<input id="pf-start" type="date" value="' + (p.date_start || "") + '">', "When work on the project begins.") +
       fld("Deadline", '<input id="pf-deadline" type="date" value="' + (p.date_deadline || "") + '">', "Target completion date.") +
-      fld("Status", '<select id="pf-status">' + PRJ_STATES.map(function (s) { return '<option value="' + s[0] + '"' + (prjState(p) === s[0] ? " selected" : "") + '>' + s[1] + '</option>'; }).join("") + '</select>', "Active, Planning and On hold projects are on the Projects page. Completed, Closed and Cancelled ones are under Finished projects. Completed still accepts invoices, costs and time; Closed and Cancelled leave every project picker.") +
+      fld("Status", '<select id="pf-status">' + PRJ_STATES.map(function (s) { return '<option value="' + s[0] + '"' + (prjState(p) === s[0] ? " selected" : "") + '>' + s[1] + '</option>'; }).join("") + '</select>', "Active, Planning, On hold and Internal projects are on the Projects page. Internal is for your own work with no customer behind it. Completed, Closed and Cancelled ones are under Finished projects. Completed still accepts invoices, costs and time; Closed and Cancelled leave every project picker.") +
       '</div></div>' +
       '<div class="o-groups"><div>' +
       fld("Contract Value", '<input id="pf-cval" type="number" step="0.01" value="' + (boqTot > 0 ? boqTot : (p.contract_value || 0)) + '"' + (boqTot > 0 ? ' readonly' : '') + '>', boqTot > 0 ? "Set automatically from the Bill of Quantities. Edit the BOQ to change it." : "The awarded contract sum (grows with approved variations).") +
@@ -41212,7 +41342,7 @@
     { id: "bill", cat: "Money going out", apps: ["purchase", "accounting"], title: "Enter a vendor bill", teaser: "Record what you owe.", html: "<p>Vendors &rsaquo; <b>Bills</b> &rsaquo; <b>New</b>. Pick the supplier, add the lines and <b>Post</b>. It appears in Aged Payable and the supplier's ledger so you always know what's due.</p>" },
     { id: "project", cat: "Projects & delivery", apps: ["project"], title: "Start a project", teaser: "Track work, time and cost.", html: "<ol><li>Projects &rsaquo; <b>New</b>.</li><li>Set the customer, contract value and how it's billed.</li><li>Add <b>tasks</b>, then <b>log time</b> against them.</li><li>Use <b>Job Cost</b> to compare budget vs committed vs actual.</li></ol><p>Tag POs, bills, timesheets and certificates to the project and the reports fill themselves in.</p>" },
     { id: "proj-time", cat: "Projects & delivery", apps: ["project"], title: "Log your time", teaser: "Charge hours to a project and task.", html: "<ol><li>Open <b>Timesheets</b> (or a project) and click <b>Log time</b>.</li><li>Pick the date, project, optional task, and hours; add a short note.</li><li>Save.</li></ol><p>Hours roll up on the task and the project. On Time &amp; material jobs, unbilled hours show under <b>To invoice</b>.</p>" },
-    { id: "proj-board", cat: "Projects & delivery", apps: ["project"], title: "Use the Execution board", teaser: "Plan and move the team's work.", html: "<p><b>Projects &rsaquo; Execution</b>, pick a project, then switch views: <b>Lists</b>, <b>Board</b>, <b>Gantt</b>, <b>Outline</b>, <b>Sprints</b>, <b>Dependencies</b> (spot bottlenecks). Drag a task by the six dots in front of it to put it in order or in another list.</p><p>Open a task to set its assignee, deadline and planned hours, add a checklist, @mention teammates in comments, follow it, or mark it blocked by another task. Use the assignee filter to see one person's work.</p>" },
+    { id: "proj-board", cat: "Projects & delivery", apps: ["project"], title: "Use the Execution board", teaser: "Plan and move the team's work.", html: "<p><b>Projects &rsaquo; Execution</b>, pick a project, then switch views: <b>Lists</b>, <b>Board</b>, <b>Gantt</b>, <b>Outline</b>, <b>Sprints</b>, <b>Dependencies</b> (spot bottlenecks). Drag a task by the handle in front of it to put it in order or in another list.</p><p>Open a task to set its assignee, deadline and planned hours, add a checklist, @mention teammates in comments, follow it, or mark it blocked by another task. Use the Filter panel to see one person's work.</p>" },
     { id: "proj-cert", cat: "Projects & delivery", apps: ["project"], title: "Raise a progress certificate", teaser: "Claim the work done this period.", html: "<ol><li><b>Billing &rsaquo; Progress Certificates &rsaquo; New</b>; pick the project.</li><li>Go down the BOQ and set each line's new cumulative % complete.</li><li>Orbit works out this claim, holds the retention and recovers the advance.</li><li><b>Certify</b>, then <b>Create Invoice</b>.</li></ol>" },
     { id: "proj-cost", cat: "Projects & delivery", apps: ["project"], title: "Is the job on budget?", teaser: "Budget vs committed vs actual.", html: "<p><b>Costs &rsaquo; Job Cost</b>, pick the project. It shows, per <b>cost code</b>, what you planned (budget), what you have ordered (committed), and what has been spent (actual). Red means over. Put the same cost code on the budget, POs and bills to line them up.</p><p>For procurement progress on a job (needed vs ordered vs received), see <b>Purchase &rsaquo; Procurement Status</b>.</p>" },
     { id: "proj-mywork", cat: "Projects & delivery", apps: ["project"], title: "See your own tasks", teaser: "Everything assigned to you.", html: "<p><b>Projects &rsaquo; My Work</b> gathers every task assigned to one person across all projects, sorted by due date (Overdue, Today, Tomorrow, this week, later), with a circle to complete each one. Pick your name - it is your personal to-do list.</p>" },
