@@ -14152,9 +14152,13 @@
       }
       row.org_id = S.company.org_id;
       var btn = document.getElementById("co-save"); btn.disabled = true; btn.textContent = "Creating...";
-      var ins = await sb.from("companies").insert(row).select("id").single();
+      // the id is made here and the row is not asked back: the read rule on companies looks
+      // the company up in the table, and inside the insert itself it is not there yet, so
+      // asking for it back makes the database refuse the whole save, even for the owner
+      row.id = uuid4();
+      var ins = await sb.from("companies").insert(row);
       if (ins.error) { toast("Could not create: " + errMsg(ins.error)); btn.disabled = false; btn.textContent = "Create company"; return; }
-      try { await sb.rpc("setup_company", { p_company: ins.data.id }); } catch (e) { }
+      try { await sb.rpc("setup_company", { p_company: row.id }); } catch (e) { }
       m.remove(); toast("Company created. Its accounting has been set up.");
       // refresh the in-memory company list so it is switchable right away
       try { S.companies = (await sb.from("companies").select("*").order("name")).data || S.companies; } catch (e) { }

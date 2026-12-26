@@ -127,6 +127,8 @@ const MUTATIONS = {
     s => s.replace('signOut({ scope: "local" })', "signOut()"),
   "every list and table can be sorted":
     s => s.replace('if (_tsWatch) _tsWatch.observe(document.documentElement,', 'if (_tsWatch) _tsWatch.observeGone(document.documentElement,'),
+  "a new company can be saved":
+    s => s.replace('sb.from("companies").insert(row);', 'sb.from("companies").insert(row).select("id").single();'),
   "no em dash": s => s.replace("Fabrication", "Fabri—cation"),
 };
 

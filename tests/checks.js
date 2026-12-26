@@ -963,6 +963,14 @@
         return ok(keys.length + " card screens with a Sort picker, and every table by its headings");
       } },
 
+    { name: "a new company can be saved",
+      why: "The save asked for the new row back, which the read rule on companies refuses inside the insert, so nobody could create a company, not even the owner.",
+      run: function (src) {
+        if (/from\("companies"\)\.insert\([^)]*\)\.select/.test(src)) return bad("the insert into companies asks for the row back, so the database refuses it");
+        if (!/row\.id = uuid4\(\);\s*var ins = await sb\.from\("companies"\)\.insert\(row\);/.test(src)) return bad("the new company is not saved under an id made in the app");
+        return ok("the id is made in the app and the row is not asked back");
+      } },
+
     { name: "no em dash",
       why: "A standing house rule for all Orbit copy.",
       run: function (src, css, help) {
