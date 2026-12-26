@@ -199,6 +199,19 @@
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
     next_tender_number: "TND/2026/0002",
+    // a month of page views from a connected website (318)
+    website_analytics: {
+      totals: { visits: 9, visitors: 7, views: 15, seconds_per_visit: 96, avg_scroll: 71, actions: 4 },
+      days: [["2026-12-20", 2], ["2026-12-21", 0], ["2026-12-22", 4], ["2026-12-23", 3]].map(function (x) { return { d: x[0], visits: x[1] }; }),
+      pages: [{ page: "/", views: 9, visits: 8, avg_seconds: 48, avg_scroll: 64 }, { page: "/contact.html", views: 6, visits: 5, avg_seconds: 72, avg_scroll: 82 }],
+      sections: [{ page: "/", section: "our-projects", views: 7, avg_seconds: 31 }, { page: "/contact.html", section: "form", views: 5, avg_seconds: 55 }],
+      pauses: [{ page: "/", section: "our-projects", views: 7, avg_pause: 12, longest: 65 }],
+      exits: [{ page: "/contact.html", section: "form", visits: 4 }, { page: "/", section: null, visits: 3 }],
+      actions: [{ label: "WhatsApp", n: 3, visits: 2 }, { label: "Form sent", n: 1, visits: 1 }],
+      countries: [{ label: "LB", n: 6 }, { label: "FR", n: 2 }, { label: null, n: 1 }],
+      devices: [{ label: "mobile", n: 6 }, { label: "desktop", n: 3 }], languages: [{ label: "en", n: 7 }, { label: "ar", n: 2 }],
+      sources: [{ label: "Direct", n: 5 }, { label: "google.com", n: 3 }, { label: "linkedin", n: 1 }]
+    },
     // the smoke tower: estimated, partly ordered, one part over (310)
     project_cost_parts: [["estimate", "0092", 7000], ["estimate", "0093", 3000], ["ordered", "0092", 7600], ["issue", "0092", 1200]].map(function (x) { return { project_id: "00000000-0000-4000-8000-0000000e00c0", kind: x[0], cost_code_id: "00000000-0000-4000-8000-0000000e" + x[1], currency_code: "USD", amount: x[2] }; }),
     // a colleague who owns the smoke tender, and one bid shared with me

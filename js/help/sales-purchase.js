@@ -982,6 +982,55 @@ orbitScreenHelp({
     ]
   },
 
+  "crm.web": {
+    title: "Website leads",
+    what: "<b>Website leads</b> is where the forms on your connected website arrive: people who sent the contact form, and people who asked for a document such as a company profile or a catalogue. Each one is a lead, kept here with exactly what the person sent until you decide it belongs in the <b>Pipeline</b>.",
+    when: [
+      "Someone filled in a form on your website and needs an answer.",
+      "You want to see who has not been contacted yet.",
+      "You sent the company profile somebody asked for and want to mark it.",
+      "An enquiry turns out to be real work and should join the pipeline."
+    ],
+    how: [
+      "Open <b>CRM &rsaquo; Website leads</b>. The newest is at the top. In this example, an architect asked for your company profile.",
+      "Click the row. Under <b>What they sent</b> you see the document they want, the page they were on, their language and their message.",
+      "Send them the profile, then click <span class='man-key'>Profile sent</span> at the top. You should see <i>Status: Profile sent</i>, and a new line under <b>History</b> with your name and the time.",
+      "Type what you learned in <b>Notes</b>, and use <span class='man-key'>+ Log activity</span> to set a follow-up date.",
+      "They call back with a project. Click <span class='man-key'>Add to pipeline</span>. You should see the lead open in the pipeline's first stage, where you can quote it."
+    ],
+    fields: [
+      ["Status", "New, Contacted, Profile sent, Won or Lost. Click one at the top of the lead, or change it in the list. Won sets the probability to 100%. Lost takes the lead off the pipeline board; choosing another status brings it back.", "required"],
+      ["Assigned to", "Who looks after the lead. It starts with the person who looks after that client, or your company's usual lead owner. That person gets a notification.", "optional"],
+      ["Name, Company, Email, Phone", "Filled in from the form. Correct them if needed; keep an email or a phone number.", "required"],
+      ["Known contact", "The contact this person already is in Orbit. It is linked on arrival when the email address, or else the phone number, is the same.", "auto"],
+      ["What they sent", "The form as it was sent. It never changes, whatever you edit above it. <b>Email alert</b> says whether your team was emailed.", "auto"],
+      ["Notes", "Your team's own notes.", "optional"],
+      ["History", "Every change of status, person and pipeline stage, and when notes or details were edited, with who did it.", "auto"]
+    ],
+    buttons: [
+      ["Email alerts", "For whoever manages the CRM: the email addresses that get a message about every new lead."],
+      ["Save", "Saves the details and notes, and goes back to the list."],
+      ["Discard", "Goes back to the list without saving."],
+      ["Add to pipeline", "Saves the lead and puts it in the first stage of the pipeline."],
+      ["Open in pipeline", "Shown once the lead is in the pipeline. Opens the full lead, with quotations, tenders and photos."],
+      ["+ Log activity", "Records a call, email, meeting, note or task."],
+      ["Delete", "Removes the lead for good after you confirm. Lost is usually better."],
+      ["Filters and Group By", "Show one status, one type or only yours, or group the list."]
+    ],
+    after: "A website lead changes nothing in your accounts. It is not counted in the pipeline's figures until you add it. The lead is saved before anyone is emailed; if an email does not go out, Orbit tries again by itself. An erased person is erased here too.",
+    links: [
+      { name: "Pipeline", how: "Add to pipeline puts the lead on this board.", to: "crm.pipe" },
+      { name: "Leads", how: "Every lead, website or not, as one table.", to: "crm.leads" },
+      { name: "Analytics", how: "How visitors use the website. It is never linked to a named lead.", to: "web.analytics" }
+    ],
+    mistakes: [
+      ["Nobody was emailed about a lead", "Open <b>Email alerts</b> and check the addresses. The lead's own <b>Email alert</b> line shows the reason if one failed."],
+      ["Your role cannot change this lead.", "Your role may only view the CRM. Ask whoever manages the team."],
+      ["A colleague does not see a lead", "When someone's client list is private, they see the leads assigned to them, shared with them or assigned to nobody."]
+    ],
+    tips: ["Clicking a status also saves anything you typed on the lead."]
+  },
+
   "crm.leads": {
     title: "Leads",
     what: "A <b>lead</b> (opportunity) is a chance to win work: who it is, where, how they stand, what you have quoted and what happens next. This list shows every lead as a table you can filter, group and edit in place; opening one shows the full record with its people, photos and activity. From a lead you create the customer, a quotation, a tender or an event in one click.",
