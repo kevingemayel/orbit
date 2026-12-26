@@ -18459,21 +18459,53 @@
     var jobOpts = '<option value="">(none)</option>' + jobs.map(function (j) { return '<option value="' + j.id + '"' + (a.job_id === j.id ? " selected" : "") + '>' + esc(j.name) + '</option>'; }).join("");
     var stageBtns = APP_STAGES.filter(function (x) { return x[0] !== a.stage; }).map(function (x) { return '<button id="ap-stage-' + x[0] + '">' + (x[0] === "hired" ? "Hire" : x[0] === "rejected" ? "Reject" : "Move to " + x[1]) + '</button>'; }).join("");
     var stages = '<div class="o-stages">' + APP_STAGES.filter(function (x) { return x[0] !== "rejected"; }).map(function (x) { var idx = APP_STAGES.map(function (z) { return z[0]; }).indexOf(a.stage), cur = APP_STAGES.map(function (z) { return z[0]; }).indexOf(x[0]); return '<span class="st ' + (a.stage === x[0] ? "on" : (cur < idx ? "done" : "")) + '">' + x[1] + '</span>'; }).join("") + '</div>';
-    // the application as the person filled it: the form's order, its section headings, every answer given
+    // the application as the person filled it: the form's sections, each answer as a labelled field
     var ans = a.answers || {}, answersHtml = "";
     if (Object.keys(ans).length) {
-      var qs = (form && form.questions) || [], used = {}, rowsH = "";
+      var qs = (form && form.questions) || [], used = {}, secs = [], cur = null;
+      var item = function (label, v) {
+        var t = String(apAnswerText(v)), cls = t.length > 120 || /\n/.test(t) ? " wide" : t.length > 40 ? " half" : "";
+        return '<div class="ap-f' + cls + '"><dt>' + esc(label) + '</dt><dd>' + apAnswerCell(v) + '</dd></div>';
+      };
       qs.forEach(function (q) {
-        if (q.type === "section") { rowsH += '<tr><th colspan="2" scope="colgroup" style="text-align:left;padding-top:12px">' + esc(q.label) + '</th></tr>'; return; }
+        if (q.type === "section") { cur = { t: q.label, h: "" }; secs.push(cur); return; }
         if (!(q.id in ans)) return; used[q.id] = 1;
-        rowsH += '<tr><td class="muted" style="width:38%;vertical-align:top">' + esc(q.label) + '</td><td style="white-space:pre-wrap">' + apAnswerCell(ans[q.id]) + '</td></tr>';
+        var v = ans[q.id]; if (v == null || v === "" || (Array.isArray(v) && !v.length)) return;
+        if (!cur) { cur = { t: "", h: "" }; secs.push(cur); }
+        cur.h += item(q.label, v);
       });
-      Object.keys(ans).forEach(function (k) { if (!used[k]) rowsH += '<tr><td class="muted" style="vertical-align:top">' + esc(k) + '</td><td style="white-space:pre-wrap">' + apAnswerCell(ans[k]) + '</td></tr>'; });
-      answersHtml = '<div class="o-cf-block"><div class="o-cf-head">Application' + (form ? ": " + esc(form.title) : "") + (a.submitted_at ? ' <span class="muted u-fs11">sent ' + esc(String(a.submitted_at).slice(0, 16).replace("T", " ")) + '</span>' : "") + '</div><table class="o-tbl" style="width:100%"><tbody>' + rowsH + '</tbody></table></div>';
+      var other = "";
+      Object.keys(ans).forEach(function (k) { if (!used[k] && k !== "LinkedIn" && ans[k] != null && ans[k] !== "") other += item(k, ans[k]); });
+      answersHtml = '<div class="ap-app"><div class="ap-app-h">Application' + (form ? ": " + esc(form.title) : "") + (a.submitted_at ? ' <span class="muted u-fs11">sent ' + esc(String(a.submitted_at).slice(0, 16).replace("T", " ")) + '</span>' : "") + '</div>' +
+        secs.filter(function (x) { return x.h; }).map(function (x) { return '<section class="ap-sec">' + (x.t ? '<h3>' + esc(x.t) + '</h3>' : "") + '<dl class="ap-dl">' + x.h + '</dl></section>'; }).join("") +
+        (other ? '<details class="ap-sec ap-more"><summary>Other details</summary><dl class="ap-dl">' + other + '</dl></details>' : "") + '</div>';
     }
+    // passport-size photo, top right: the applicant's first picture (e.g. the LinkedIn photo), else initials
+    var photoUrl = "";
+    if (id !== "new") {
+      var pm = (await sb.from("media").select("path").eq("entity", "applicant").eq("entity_id", id).eq("kind", "image").order("is_primary", { ascending: false }).order("created_at").limit(1)).data || [];
+      if (pm[0]) photoUrl = await mediaSignedUrl(pm[0].path);
+    }
+    var initials = String(a.name || "").trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+    var photoHtml = '<figure class="ap-photo">' + (photoUrl ? '<img src="' + esc(photoUrl) + '" alt="Photo of ' + esc(a.name || "the applicant") + '">' : '<div class="ap-ph" aria-hidden="true">' + esc(initials || "?") + '</div><figcaption>No photo yet</figcaption>') + '</figure>';
+    var stageLbl = (APP_STAGES.filter(function (x) { return x[0] === a.stage; })[0] || [0, a.stage || ""])[1];
+    var digits = String(a.phone || "").replace(/[^0-9+]/g, "").replace(/^\+/, "");
+    var li = typeof ans.LinkedIn === "string" && /^https?:\/\//i.test(ans.LinkedIn) ? ans.LinkedIn : "";
+    var chips = [
+      (jobs.filter(function (j) { return j.id === a.job_id; })[0] || {}).name || a.position || "",
+      stageLbl, a.score != null && a.score !== "" ? "Score " + a.score : "", a.applied_date ? "Applied " + a.applied_date : "", a.source || ""
+    ].filter(Boolean).map(function (t) { return '<span class="ap-chip">' + esc(t) + '</span>'; }).join("");
+    var contact = [
+      a.email ? '<a href="mailto:' + esc(a.email) + '">' + esc(a.email) + '</a>' : "",
+      a.phone ? '<a href="tel:+' + esc(digits) + '">' + esc(a.phone) + '</a>' + (digits.length > 7 ? ' <a class="ap-wa" href="https://wa.me/' + esc(digits) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : "") : "",
+      li ? '<a href="' + esc(li) + '" target="_blank" rel="noopener noreferrer">LinkedIn profile</a>' : ""
+    ].filter(Boolean).join('<span class="ap-dot" aria-hidden="true">&middot;</span>');
+    var headHtml = '<div class="ap-head"><div class="ap-id"><div class="o-title"><input id="ap-name" value="' + esc(a.name || "") + '" placeholder="Applicant name" aria-label="Applicant name"></div>' +
+      (chips ? '<div class="ap-chips">' + chips + '</div>' : "") + (contact ? '<div class="ap-contact">' + contact + '</div>' : "") + '</div>' + photoHtml + '</div>';
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="ap-save">Save</button><button id="ap-discard">Discard</button>' + (id !== "new" ? stageBtns : "") + (id !== "new" && canManageApp(S.app) ? formDelBtn("applicants", id, "rec.applicants", "applicant") : "") + '</div>' + stages + '</div>' +
-      '<div class="o-sheet"><div class="o-title"><input id="ap-name" value="' + esc(a.name || "") + '" placeholder="Applicant name" aria-label="Applicant name"></div>' +
+      '<div class="o-sheet">' + headHtml + answersHtml +
+      '<div class="ap-office"><div class="ap-app-h">Office use</div>' +
       '<div class="o-groups"><div>' +
       fld("Email", '<input id="ap-email" type="email" value="' + esc(a.email || "") + '">') +
       fld("Phone", '<input id="ap-phone" value="' + esc(a.phone || "") + '">') +
@@ -18485,8 +18517,7 @@
       fld("Applied date", '<input id="ap-applied" type="date" value="' + (a.applied_date || today()) + '">') +
       fld("CV link", '<input id="ap-cv" value="' + esc(a.cv_link || "") + '" placeholder="URL to CV">') +
       '</div></div>' +
-      fld("Notes", '<textarea id="ap-notes" rows="3">' + esc(a.notes || "") + '</textarea>') +
-      answersHtml +
+      fld("Notes", '<textarea id="ap-notes" rows="3">' + esc(a.notes || "") + '</textarea>') + '</div>' +
       attachBlockHTML("applicant", id === "new" ? "" : id, { label: "CV and documents", accept: "application/pdf,.doc,.docx,image/*" }) +
       '</div>';
     wireAttach("applicant");
@@ -46917,7 +46948,7 @@
   function plotLive(q) { return q.is("deleted_at", null); }
 
   // tests/smoke.html only: inert unless that page set window.__ORBIT_SMOKE__ before this file loaded
-  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS, openTask: openTaskPanel, openingsToAdd: openingsToAdd, parseOpeningRows: parseOpeningRows, payslipRun: renderPayslipRunForm, payslip: renderPayslipForm, contract: renderContractForm };
+  if (window.__ORBIT_SMOKE__ === true) window.__orbitSmoke = { go: go, home: renderHome, S: S, apps: APPS, openTask: openTaskPanel, openingsToAdd: openingsToAdd, parseOpeningRows: parseOpeningRows, payslipRun: renderPayslipRunForm, payslip: renderPayslipForm, contract: renderContractForm, applicant: renderApplicantForm };
   // ---- start ----
   applyTheme();
   sb.auth.onAuthStateChange(function (_e, session) { if (_e === "PASSWORD_RECOVERY") { renderSetNewPassword(); return; } if (!session) renderLogin("in"); });
