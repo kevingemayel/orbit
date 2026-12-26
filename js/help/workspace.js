@@ -2250,6 +2250,47 @@ orbitScreenHelp({
     ]
   },
 
+  "web.analytics": {
+    title: "Analytics",
+    what: "<b>Analytics</b> shows how people use your connected website: how many visits, which pages, how long each section holds them, where they stop and where they leave. It counts only visitors who accepted cookies, and it never says who a visitor is.",
+    when: [
+      "You want to know whether visits are going up or down.",
+      "You changed a page and want to see if people stay longer.",
+      "You want to know which button people press: call, WhatsApp, email or the company profile.",
+      "You are paying for an advert and want to see the visits it brings."
+    ],
+    how: [
+      "Open <b>Website &rsaquo; Analytics</b>. You should see the last 30 days.",
+      "Choose <i>Last 90 days</i> in the period box at the top. For your own dates, choose <i>Custom range</i> and pick both days.",
+      "Read <b>Top pages</b> to see what people open. In this example, Services is first with an average time of 1 min 14 s.",
+      "Look at <b>Where they leave</b>. If many visits end on the Services page at the Fabrication section, that section may need a clearer next step.",
+      "Check <b>Actions pressed</b> after you change it: more WhatsApp or Call means the change worked."
+    ],
+    fields: [
+      ["Visits, Visitors, Pages viewed", "A visitor can come back for several visits, and open several pages in each.", "auto"],
+      ["Time per visit", "Time the page was in front of the visitor, all pages of the visit together.", "auto"],
+      ["Average scroll", "How far down the page people get.", "auto"],
+      ["Average time per section", "How long each part of a page is on screen, per view.", "auto"],
+      ["Where they pause", "The longest stop without scrolling in each section: the average, and the longest of all.", "auto"],
+      ["Where they leave", "The page and section on screen when the visit ended.", "auto"],
+      ["Actions pressed", "Call, WhatsApp, Email, Social link, Company profile or catalog, and Form sent.", "auto"],
+      ["Countries, Sources, Devices, Languages", "Counted once per visit. A source is the campaign name in the link, or the site they came from. <i>Direct</i> means they typed the address or the browser did not say.", "auto"]
+    ],
+    buttons: [
+      ["Period", "The last 7, 30 or 90 days, the last 12 months, or your own dates up to two years."],
+      ["Try again", "Shown if the figures did not load."]
+    ],
+    after: "Nothing here changes anything else. No IP address is stored, and page views older than 24 months are deleted every night.",
+    links: [
+      { name: "Website leads", how: "The people who sent a form. They are never matched to a visit.", to: "crm.web" },
+      { name: "Sites", how: "Sites built in Orbit.", to: "web.sites" }
+    ],
+    mistakes: [
+      ["No visits in this period", "Nobody who accepted cookies visited in those dates, or no website is connected to this company. Try a longer period."],
+      ["The number is lower than in another tool", "Visitors who refuse cookies are not counted here."]
+    ]
+  },
+
   "web.subs": {
     title: "Form Submissions",
     what: "<b>Form Submissions</b> is the inbox for the forms on your Orbit sites. Whenever a visitor sends a <b>Contact</b> or <b>Form</b> section on a published page, their answers land here with the time, the site and the form's name. It is read-only: submissions are not added, changed or deleted on this screen.",

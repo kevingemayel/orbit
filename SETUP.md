@@ -35,3 +35,15 @@ The org is currently owned by a throwaway test user. To become the owner:
 ## Next screens (data model already live for all of them)
 Sales cash loop (quote -> invoice -> payment posting to the ledger), Purchasing, Projects,
 Inventory, then reports (P&L, Balance Sheet) and consolidation.
+
+## Website leads and visits
+A company's own website can send form leads and page views to `/api/web/lead` and
+`/api/web/visit` (`functions/api/web/`, database part in `supabase/318-website-leads-and-visits.sql`).
+1. Make a random value of 32 characters or more. Save the same value in two places, never in the repo:
+   `app_secrets`, key `web_intake_secret`, and Cloudflare Pages, secret variable `WEB_INTAKE_SECRET`.
+   Until both exist the two endpoints answer "try again later" and save nothing.
+2. Add one `website_connections` row per company: `origins` (exact addresses, such as
+   `https://www.example.com`) and `notify_emails` (also editable in CRM > Website leads > Email alerts).
+3. Alerts go out through Resend (`RESEND_API_KEY`). The database asks for them every 2 minutes
+   (cron `web-lead-emails`), and once right after a lead arrives.
+4. Page views older than 24 months are deleted every night (cron `website-prune`).

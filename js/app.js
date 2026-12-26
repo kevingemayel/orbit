@@ -204,6 +204,7 @@
   renderProjectStatement = navScreen("renderProjectStatement", renderProjectStatement);
   renderTaskForm = navScreen("renderTaskForm", renderTaskForm);
   renderLeadForm = navScreen("renderLeadForm", renderLeadForm);
+  renderWebLeadForm = navScreen("renderWebLeadForm", renderWebLeadForm);
   renderEmployeeForm = navScreen("renderEmployeeForm", renderEmployeeForm);
   renderContractForm = navScreen("renderContractForm", renderContractForm);
   renderPayslipRunForm = navScreen("renderPayslipRunForm", renderPayslipRunForm);
@@ -1785,6 +1786,7 @@
     crm: { intro: "Everything in the <b>CRM</b> app:", list: [
       { i: "funnel", n: "Pipeline", l: "Pipeline", d: "Deals as cards in their stages, with a weighted forecast. Click a card to open it." },
       { i: "target", n: "Leads", l: "Leads", d: "Every opportunity as a list, with its activity and follow-ups." },
+      { i: "globe", n: "Website leads", l: "Leads", d: "People who filled in a form on your connected website." },
       { i: "board", n: "Stages", l: "Configuration", d: "The columns a deal moves through. Add your own to match how you sell." }
     ] },
     estimation: { intro: "Everything in the <b>Estimation</b> app:", list: [
@@ -2097,6 +2099,7 @@
     ] },
     website: { intro: "Every screen in the <b>Website</b> app:", list: [
       { i: "globe", n: "Sites", l: "Sites", d: "Your public sites and their pages, built from blocks." },
+      { i: "target", n: "Analytics", l: "Sites", d: "Visits, top pages, time per section and where visitors leave, from your connected website." },
       { i: "briefcase", n: "Careers", l: "Careers", d: "The roles you are advertising." },
       { i: "person", n: "Applications", l: "Applications", d: "People who applied to the roles you advertise." },
       { i: "send", n: "Form Submissions", l: "Forms", d: "Everything the public sent you through your site forms." },
@@ -2157,6 +2160,7 @@
       menus: [
         { label: "Pipeline", action: "crm.pipe" },
         { label: "Leads", action: "crm.leads" },
+        { label: "Website leads", action: "crm.web" },
         { label: "Shared with me", action: "crm.shared" },
         { label: "Configuration", items: [["Stages", "crm.stages"]] }
       ]
@@ -2276,7 +2280,7 @@
     },
     website: {
       name: "Website", icon: "◐", color: "#2563eb", color2: "#1d4ed8", home: "web.sites",
-      menus: [{ label: "Sites", action: "web.sites" }, { label: "Careers", action: "web.jobs" }, { label: "Applications", action: "web.applications" }, { label: "Form Submissions", action: "web.subs" }, { label: "Connect a site", action: "web.connect" }]
+      menus: [{ label: "Sites", action: "web.sites" }, { label: "Analytics", action: "web.analytics" }, { label: "Careers", action: "web.jobs" }, { label: "Applications", action: "web.applications" }, { label: "Form Submissions", action: "web.subs" }, { label: "Connect a site", action: "web.connect" }]
     },
     service: {
       name: "Service", icon: "◈", color: "#0891b2", color2: "#0e7490", home: "svc.tickets",
@@ -2442,13 +2446,13 @@
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
     "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
-    "crm.pipe": "crm", "crm.leads": "crm", "crm.stages": "crm", "crm.shared": "crm",
+    "crm.pipe": "crm", "crm.leads": "crm", "crm.web": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
     "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "rec.forms": "recruitment", "kb.articles": "knowledge",
-    "web.sites": "website", "web.subs": "website", "web.site": "website", "web.page": "website", "web.jobs": "website", "web.job": "website", "web.applications": "website", "web.connect": "website",
+    "web.sites": "website", "web.analytics": "website", "web.subs": "website", "web.site": "website", "web.page": "website", "web.jobs": "website", "web.job": "website", "web.applications": "website", "web.connect": "website",
     "svc.tickets": "service", "svc.ticket": "service", "svc.warranties": "service", "svc.warranty": "service", "svc.schedule": "service", "svc.ppm": "service",
     "acc.einvoice": "accounting",
     "estate.stores": "kitchen", "estate.brands": "kitchen", "estate.regions": "kitchen", "estate.tables": "kitchen", "estate.docs": "kitchen", "ops.checkruns": "kitchen", "ops.checktpl": "kitchen", "ops.equipment": "kitchen", "ops.maintenance": "kitchen", "ops.audits": "kitchen", "ops.auditactions": "kitchen", "ops.exceptions": "kitchen", "ops.reasons": "kitchen", "ops.maintlog": "kitchen", "dlv.zones": "kitchen", "fr.fund": "kitchen", "sc.variance": "kitchen", "sc.waste": "kitchen", "sc.counts": "kitchen", "sc.transfers": "kitchen", "sc.availability": "kitchen", "sc.wastereasons": "kitchen", "rst.lots": "kitchen", "rst.batches": "kitchen", "rst.grinder": "kitchen", "rst.wholesale": "kitchen", "rst.courses": "kitchen", "gst.loyalty": "kitchen", "gst.accounts": "kitchen", "gst.storedvalue": "kitchen", "gst.passes": "kitchen", "rst.standing": "kitchen", "gst.subs": "kitchen", "gst.feedback": "kitchen", "dlv.payouts": "kitchen", "dlv.accounts": "kitchen", "dlv.deliveries": "kitchen", "dlv.reservations": "kitchen", "fr.franchisees": "kitchen", "fr.schemes": "kitchen", "fr.sales": "kitchen", "fr.royaltyrun": "kitchen", "fr.pipeline": "kitchen", "fr.suppliers": "kitchen", "hr.labour": "hr", "hr.forecast": "insights", "site.field": "site", "kitchen.book": "kitchen", "kitchen.counter": "kitchen", "kitchen.collect": "kitchen", "kitchen.floor": "kitchen", "kitchen.kds": "kitchen", "kitchen.times": "kitchen", "menu.list": "kitchen", "menu.modgroups": "kitchen", "menu.channels": "kitchen", "menu.prices": "kitchen", "menu.engineering": "kitchen", "pos.terminal": "pos", "pos.orders": "pos", "pos.sessions": "pos", "pos.returns": "pos", "pos.promos": "pos", "pos.vouchers": "pos",
@@ -5525,6 +5529,7 @@
       case "sign.list": return renderList(cfgSignRequests());
       case "web.sites": return renderList(cfgSites());
       case "web.subs": return renderList(cfgSiteSubmissions());
+      case "web.analytics": return renderWebAnalytics();
       case "web.jobs": return renderList(cfgJobs());
       case "web.applications": return renderList(cfgApplications());
       case "web.connect": return renderConnect();
@@ -5739,6 +5744,7 @@
       case "site.diary": return renderList(cfgSiteDiary());
       case "crm.pipe": return renderPipeline();
       case "crm.leads": return renderList(cfgLeads());
+      case "crm.web": return renderList(cfgWebLeads());
       case "crm.stages": return renderList(cfgCrmStages());
       case "crm.shared": return renderList(cfgSharedWithMe());
       case "hr.emp": return renderList(cfgEmployees());
@@ -27889,6 +27895,8 @@
     document.getElementById("crm-new").onclick = function () { renderLeadForm("new"); };
     var stages = await ensureCrmStages();
     var leads = (await sb.from("crm_leads").select("*, partners(name)").eq("company_id", S.company.id).eq("is_active", true).order("created_at", { ascending: false })).data || [];
+    // a website lead joins the board, and its figures, once somebody adds it to the pipeline
+    leads = leads.filter(function (l) { return l.stage_id || !l.web_status; });
     await attachThumbs(leads, "lead");
     function draw() {
       var byStage = {}; leads.forEach(function (l) { (byStage[l.stage_id] = byStage[l.stage_id] || []).push(l); });
@@ -27963,7 +27971,7 @@
         // the stage dropdown for editing in place
         if (L.cfg) L.cfg._stageOpts = [["", ""]].concat((res[1].data || []).map(function (s) { return [s.id, s.name]; }));
         await clientPeopleLoad();
-        var rows = (res[0].data || []).map(function (l) { l._stage = sm[l.stage_id]; return l; });
+        var rows = (res[0].data || []).map(function (l) { l._stage = sm[l.stage_id] || (l.web_status && !l.stage_id ? "Website lead" : ""); return l; });
         // a site photo is the fastest way to recognise a lead, so it comes
         // along for the table, the board and the gallery
         await attachThumbs(rows, "lead");
@@ -28070,6 +28078,7 @@
     var stageBar = '<div class="o-stages">' + stages.map(function (s) { return '<span class="st ' + (l.stage_id === s.id ? "on" : "") + '" data-stage="' + s.id + '">' + esc(s.name) + '</span>'; }).join("") + '</div>';
     var custOpts = '<option value="">(none yet)</option>' + customers.map(function (c) { return '<option value="' + c.id + '"' + (l.partner_id === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("");
     var btns = '<button class="pri" id="ld-save">Save</button><button id="ld-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("crm_leads", id, "crm.pipe", "lead") : "");
+    if (l.web_status) btns += '<button id="ld-web">What they sent</button>';
     if (id !== "new" && !l.partner_id) btns += '<button id="ld-tocust">Create Customer</button>';
     if (id !== "new") btns += '<button id="ld-tender">Create Tender</button><button id="ld-quote">Create Quotation</button>';
     if (id !== "new") btns += (l.event_id ? '<button id="ld-openevent">Open Event</button>' : '<button id="ld-event">Create Event</button>');
@@ -28129,6 +28138,7 @@
       };
     });
     document.getElementById("ld-discard").onclick = function () { go("crm.pipe"); };
+    var lweb = document.getElementById("ld-web"); if (lweb) lweb.onclick = function () { renderWebLeadForm(id); };
     custPickerAdd("ld-cust");
     if (id !== "new") { wireAttach("lead"); mountClientOwner("lead", id, l.user_id); }
     // the people on the lead: add, edit and remove as a small grid
@@ -28311,6 +28321,163 @@
     };
   }
 
+  // ============================ WEBSITE LEADS ============================
+  // What a connected website sends (its contact form, a request for a profile or a
+  // catalogue) is an ordinary lead with a website status. It stays off the pipeline until
+  // someone adds it, so requests for a document do not crowd the deals being worked.
+  var WEB_STATUS = [["new", "New", "partial"], ["contacted", "Contacted", "draft"], ["profile_sent", "Profile sent", "draft"], ["won", "Won", "paid"], ["lost", "Lost", "unpaid"]];
+  var WEB_LANG = { en: "English", fr: "French", ar: "Arabic" };
+  function webStatusLabel(s) { return (WEB_STATUS.filter(function (x) { return x[0] === s; })[0] || [s, s])[1] || ""; }
+  function webStatusBadge(s) { return '<span class="badge ' + ((WEB_STATUS.filter(function (x) { return x[0] === s; })[0] || [])[2] || "draft") + '">' + esc(webStatusLabel(s)) + '</span>'; }
+  function webLeadType(w) { return w && w.type === "document_request" ? "Document request" : "Contact form"; }
+  function webWhen(t) { if (!t) return ""; var d = new Date(t); return isNaN(d) ? "" : fmtD(d) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function cfgWebLeads() {
+    var mine = function (l) { return !!(S.user && l.user_id === S.user.id); };
+    return {
+      title: "Website leads", pageSize: 100, table: "crm_leads", archiveField: "is_active",
+      action: canAdminApp("crm") ? { label: "Email alerts", run: openWebLeadEmails } : null,
+      fetch: async function () {
+        var failed = null, res = await Promise.all([
+          allRows(function () {
+            var q = sb.from("crm_leads").select("id,name,contact_name,company_name,email,phone,web_status,user_id,partner_id,stage_id,is_active,created_at,partners(name),website_leads(type,document,message,language,page_url)")
+              .eq("company_id", S.company.id).not("web_status", "is", null).order("created_at", { ascending: false }).order("id");
+            return { range: function (a, b) { return q.range(a, b).then(function (r) { if (r.error) failed = r.error; return r; }); } };
+          }), clientPeopleLoad()]);
+        if (failed) toast("The website leads did not load: " + errMsg(failed));
+        return (res[0] || []).map(function (l) { l._w = (Array.isArray(l.website_leads) ? l.website_leads[0] : l.website_leads) || {}; return l; });
+      },
+      searchText: function (l) { return [l.contact_name, l.company_name, l.name, l.email, l.phone, l._w.document, l._w.message, l.partners && l.partners.name, clientOwnerName(l.user_id)].filter(Boolean).join(" "); },
+      columns: [
+        { label: "Received", get: function (l) { return '<span class="muted wl-when">' + esc(webWhen(l.created_at)) + '</span>'; } },
+        { label: "Name", get: function (l) { return '<b>' + esc(l.contact_name || l.name) + '</b>' + (l.company_name ? '<div class="muted u-fs11">' + esc(l.company_name) + '</div>' : ""); } },
+        { label: "Type", get: function (l) { return esc(webLeadType(l._w)) + (l._w.document ? '<div class="muted u-fs11">' + esc(l._w.document) + '</div>' : ""); } },
+        { label: "Email", get: function (l) { return esc(l.email || ""); } },
+        { label: "Phone", get: function (l) { return esc(l.phone || ""); } },
+        { label: "Status", edit: { field: "web_status", type: "select", options: WEB_STATUS.map(function (s) { return [s[0], s[1]]; }) }, get: function (l) { return webStatusBadge(l.web_status); } },
+        { label: "Assigned to", get: function (l) { return ownerCell(l.id, l.user_id) || '<span class="muted">Nobody</span>'; } },
+        { label: "Known contact", get: function (l) { return l.partners ? esc(l.partners.name) : ""; } },
+        { label: "Message", get: function (l) { var m = l._w.message || ""; return '<span class="muted">' + esc(m.length > 90 ? m.slice(0, 90) + "..." : m) + '</span>'; } },
+        { label: "Language", hide: true, get: function (l) { return esc(WEB_LANG[l._w.language] || ""); } }
+      ],
+      filters: WEB_STATUS.map(function (s) { return { label: s[1], test: function (l) { return l.web_status === s[0]; } }; }).concat([
+        { label: "Contact forms", test: function (l) { return l._w.type === "contact"; } },
+        { label: "Document requests", test: function (l) { return l._w.type === "document_request"; } },
+        { label: "Assigned to me", test: mine },
+        { label: "Assigned to nobody", test: function (l) { return !l.user_id; } },
+        { label: "Archived", test: function (l) { return l.is_active === false && l.web_status !== "lost"; } }
+      ]),
+      groupBy: [
+        { label: "Status", get: function (l) { return webStatusLabel(l.web_status); } },
+        { label: "Type", get: function (l) { return webLeadType(l._w); } },
+        { label: "Assigned to", get: function (l) { return clientOwnerName(l.user_id) || "Nobody"; } },
+        { label: "Language", get: function (l) { return WEB_LANG[l._w.language] || "Not known"; } }
+      ],
+      kanbanCard: function (l) { return '<div class="t">' + esc(l.contact_name || l.name) + '</div><div class="muted">' + esc(l.company_name || l.email || l.phone || "") + '</div><div class="r"><span>' + esc(l._w.document || webLeadType(l._w)) + '</span><span>' + esc(webWhen(l.created_at).slice(0, 10)) + '</span></div>'; },
+      emptyHint: "When someone fills in a form on your connected website, they appear here, and the people under Email alerts get an email.",
+      onOpen: function (l) { renderWebLeadForm(l.id); }
+    };
+  }
+  async function openWebLeadEmails() {
+    var r = await sb.from("website_connections").select("notify_emails,origins").eq("company_id", S.company.id).maybeSingle();
+    if (r.error) { toast(errMsg(r.error)); return; }
+    if (!r.data) { toast("This company has no connected website yet."); return; }
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Email alerts for website leads</h3><div class="form">' +
+      '<div><label for="wl-emails">Send every new lead to</label><textarea id="wl-emails" rows="4" placeholder="One email address per line">' + esc((r.data.notify_emails || []).join("\n")) + '</textarea></div>' +
+      '<div class="sub">One address per line, up to 10. Leads come from ' + esc((r.data.origins || []).map(function (o) { return o.replace(/^https?:\/\//, ""); }).join(" and ")) + '. With no address here, leads are still saved and nobody is emailed.</div>' +
+      '</div><div class="foot"><button class="btn" id="wl-cancel">Cancel</button><button class="btn pri u-accent" id="wl-ok">Save</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById("wl-cancel").onclick = function () { m.remove(); };
+    document.getElementById("wl-ok").onclick = async function () {
+      var list = document.getElementById("wl-emails").value.split(/[\s,;]+/).filter(Boolean);
+      var s = await sb.rpc("set_website_lead_emails", { p_company: S.company.id, p_emails: list });
+      if (s.error) { toast(errMsg(s.error)); return; }
+      m.remove(); toast(list.length ? "Email alerts saved" : "Saved. Nobody will be emailed.");
+    };
+  }
+  function webHistoryLine(h) {
+    var ch = function (a, b) { return (a ? esc(a) + " to " : "") + '<b>' + esc(b || "nobody") + '</b>'; };
+    if (h.what === "received") return "Received from the website";
+    if (h.what === "status") return "Status: " + ch(webStatusLabel(h.old_value), webStatusLabel(h.new_value));
+    if (h.what === "assigned") return "Assigned: " + ch(h.old_value, h.new_value);
+    if (h.what === "pipeline") return h.new_value ? "Pipeline: " + ch(h.old_value, h.new_value) : "Taken out of the pipeline";
+    return { notes: "Notes edited", contact: "Contact details edited", client: "Linked contact changed" }[h.what] || esc(h.what);
+  }
+  async function renderWebLeadForm(id) {
+    var parent = { action: "crm.web", title: "Website leads" };
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var res = await Promise.all([
+      sb.from("crm_leads").select("*, partners(name)").eq("id", id).maybeSingle(),
+      sb.from("website_leads").select("*").eq("lead_id", id).maybeSingle(),
+      sb.from("crm_lead_history").select("*").eq("lead_id", id).order("at", { ascending: false }).limit(200),
+      sb.from("crm_activities").select("*").eq("lead_id", id).order("created_at", { ascending: false }),
+      sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_customer", true).order("name")
+    ]);
+    var form = document.querySelector(".o-form"); if (!form) return;
+    var l = res[0].data, w = res[1].data || {}, hist = res[2].data || [], acts = res[3].data || [], clients = res[4].data || [];
+    if (!l) { form.innerHTML = '<div class="o-sheet"><div class="o-empty">' + (res[0].error ? "This lead did not load: " + esc(errMsg(res[0].error)) : "This lead does not exist, or you do not have access to it.") + '</div></div>'; return; }
+    var can = canManageApp("crm"), ro = can ? "" : " disabled";
+    bcTitle(l.contact_name || l.name || "Website lead");
+    if (l.partner_id && l.partners && !clients.some(function (c) { return c.id === l.partner_id; })) clients.unshift({ id: l.partner_id, name: l.partners.name });
+    var stepper = '<div class="o-stages" role="group" aria-label="Status">' + WEB_STATUS.map(function (s) {
+      var on = l.web_status === s[0]; return can ? '<button type="button" class="st ' + (on ? "on" : "") + '" data-ws="' + s[0] + '" aria-pressed="' + on + '">' + s[1] + '</button>' : '<span class="st ' + (on ? "on" : "") + '">' + s[1] + '</span>';
+    }).join("") + '</div>';
+    var said = [["Type", webLeadType(w)], ["Asked for", w.document], ["Sent", webWhen(w.submitted_at)], ["Language", WEB_LANG[w.language]]].filter(function (x) { return x[1]; })
+      .map(function (x) { return '<tr><td class="muted wl-k">' + x[0] + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("") +
+      (/^https?:\/\//i.test(w.page_url || "") ? '<tr><td class="muted wl-k">Page</td><td><a class="lnk" href="' + esc(w.page_url) + '" target="_blank" rel="noopener noreferrer">' + esc(w.page_url.replace(/^https?:\/\/(www\.)?/i, "")) + '</a></td></tr>' : "") +
+      '<tr><td class="muted wl-k">Message</td><td class="wl-msg" dir="auto">' + (w.message ? esc(w.message) : '<span class="muted">None</span>') + '</td></tr>' +
+      '<tr><td class="muted wl-k">Email alert</td><td>' + (w.alert_sent_at ? "Sent " + esc(webWhen(w.alert_sent_at)) : w.alert_error ? '<span class="u-bad">Not sent yet: ' + esc(w.alert_error) + '</span>' : '<span class="muted">Not sent yet</span>') + '</td></tr>';
+    form.innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + (can ? '<button class="pri" id="wl-save">Save</button>' : "") + '<button id="wl-back">' + (can ? "Discard" : "Back") + '</button>' +
+      (l.stage_id ? '<button id="wl-open">Open in pipeline</button>' : can ? '<button id="wl-pipe">Add to pipeline</button>' : "") + formDelBtn("crm_leads", id, "crm.web", "lead") + '</div>' + stepper + '</div>' +
+      '<div class="o-sheet"><div class="o-title"><input id="wl-name" value="' + esc(l.contact_name || "") + '" placeholder="Name" aria-label="Name"' + ro + '></div>' +
+      '<div class="o-groups"><div>' +
+      fld("Company", '<input id="wl-company" value="' + esc(l.company_name || "") + '"' + ro + '>', "The company they wrote on the form.") +
+      fld("Email", '<input id="wl-email" type="email" value="' + esc(l.email || "") + '"' + ro + '>' + (l.email ? ' <a class="lnk" href="mailto:' + esc(encodeURIComponent(l.email).replace(/%40/g, "@")) + '">Write to them</a>' : ""), "Contact email address.") +
+      fld("Phone", '<input id="wl-phone" type="tel" value="' + esc(l.phone || "") + '"' + ro + '>' + (l.phone ? ' <a class="lnk" href="tel:' + esc(l.phone.replace(/[^\d+]/g, "")) + '">Call</a>' : ""), "The number as they typed it.") +
+      '</div><div>' +
+      fld("Known contact", '<select id="wl-client"' + ro + '><option value="">(not linked)</option>' + clients.map(function (c) { return '<option value="' + c.id + '"' + (c.id === l.partner_id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>',
+        w.matched_by && l.partner_id ? "Linked when it arrived, because the " + (w.matched_by === "email" ? "email address" : "phone number") + " is the same." : "The contact or customer this person already is in Orbit.") +
+      '</div></div>' +
+      '<div class="o-cf-block"><div class="o-cf-head">What they sent</div><table class="o-tbl" style="width:100%" data-sort="off"><tbody>' + said + '</tbody></table></div>' +
+      fld("Notes", '<textarea id="wl-notes" rows="4" placeholder="What you found out, what you promised"' + ro + '>' + esc(l.notes || "") + '</textarea>', "Your team's notes on this lead.") +
+      '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Activity &amp; follow-ups</div></div><div class="o-nb-pg">' + (can ? '<button id="wl-act" class="o-addln">+ Log activity</button>' : "") +
+      (acts.length ? '<div class="u-mt6">' + acts.map(actItemHtml).join("") + '</div>' : '<div class="muted u-mt8">No activity logged yet.</div>') + '</div></div>' +
+      '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">History</div></div><div class="o-nb-pg"><ul class="wl-hist">' +
+      hist.map(function (h) { return '<li><span>' + webHistoryLine(h) + '</span><span class="muted">' + esc([h.what === "received" ? "" : h.actor_name, webWhen(h.at)].filter(Boolean).join(", ")) + '</span></li>'; }).join("") + '</ul></div></div></div>';
+    mountClientOwner("lead", id, l.user_id, "Assigned to");
+    // the database says whether it saved: a role that may only look changes no row and gets no error
+    async function save(row, done) {
+      var r = await sb.from("crm_leads").update(row).eq("id", id).select("id");
+      if (r.error || !(r.data || []).length) { toast(r.error ? "Could not save: " + errMsg(r.error) : "Your role cannot change this lead."); return false; }
+      if (done) toast(done); return true;
+    }
+    function typed() {
+      return { contact_name: gv("wl-name"), company_name: gv("wl-company") || null, email: gv("wl-email"), phone: gv("wl-phone"),
+        partner_id: document.getElementById("wl-client").value || null, notes: document.getElementById("wl-notes").value.trim() || null };
+    }
+    function complete(row) {
+      if (!row.contact_name) { toast("Name required"); return false; }
+      if (!row.email && !row.phone) { toast("Keep an email or a phone number, so this person can be reached"); return false; }
+      return true;
+    }
+    // anything typed is kept when a status or pipeline button is pressed first
+    async function saveWith(extra, done) { var row = typed(); return complete(row) && save(Object.assign(row, extra || {}), done); }
+    document.getElementById("wl-back").onclick = function () { go("crm.web"); };
+    var b = document.getElementById("wl-save"); if (b) b.onclick = async function () { if (await saveWith(null, "Saved")) { __dirty = false; go("crm.web"); } };
+    document.querySelectorAll("[data-ws]").forEach(function (x) {
+      x.onclick = async function () { if (x.dataset.ws !== l.web_status && await saveWith({ web_status: x.dataset.ws }, "Status: " + webStatusLabel(x.dataset.ws))) { __dirty = false; renderWebLeadForm(id); } };
+    });
+    b = document.getElementById("wl-open"); if (b) b.onclick = function () { renderLeadForm(id); };
+    b = document.getElementById("wl-pipe"); if (b) b.onclick = async function () {
+      var st = await ensureCrmStages(); if (!st.length) { toast("Add a pipeline stage first"); return; }
+      if (await saveWith({ stage_id: st[0].id }, "Added to the pipeline under " + st[0].name)) { __dirty = false; renderLeadForm(id); }
+    };
+    b = document.getElementById("wl-act"); if (b) b.onclick = function () { openLeadActivity(id, l.partner_id, { done: function () { renderWebLeadForm(id); } }); };
+    document.querySelectorAll(".ld-actdone").forEach(function (d) { d.onclick = async function () { var r = await sb.from("crm_activities").update({ done: true, done_at: new Date().toISOString() }).eq("id", d.dataset.id); if (r.error) { toast(errMsg(r.error)); return; } toast("Marked done"); renderWebLeadForm(id); }; });
+  }
+
   // ============================ WHOSE CLIENT IT IS ============================
   // A lead, a tender and a client each have an owner. People whose client list is
   // private (Settings > Users) see their own, the ones shared with them and the ones
@@ -28329,7 +28496,8 @@
   function clientListPrivate() { var me = CLIENTS.people.filter(function (x) { return S.user && x.user_id === S.user.id; })[0]; return !!(me && me.private_clients && !(S.role && S.role.full_access)); }
   function ownerCell(id, uid) { return esc(clientOwnerName(uid)) + (CLIENTS.shared[id] ? ' <span class="badge partial">Shared with you</span>' : ""); }
   var CLIENT_KIND = { lead: { table: "crm_leads", field: "user_id", mod: "crm" }, tender: { table: "tenders", field: "owner_id", mod: "estimation" }, partner: { table: "partners", field: "owner_id", mod: "contacts" } };
-  async function mountClientOwner(entity, id, ownerId) {
+  async function mountClientOwner(entity, id, ownerId, label) {
+    label = label || "Whose client";
     var sheet = document.querySelector(".o-form .o-sheet"); if (!sheet) return;
     var k = CLIENT_KIND[entity], box = document.createElement("div"); box.className = "o-owner";
     await clientPeopleLoad();
@@ -28339,14 +28507,14 @@
     var canOwn = !priv && canManage(k.mod), canShare = mine || canOwn;
     var has = {}; shares.forEach(function (x) { has[x.user_id] = 1; });
     var ownerHtml = canOwn
-      ? '<select id="own-sel" aria-label="Whose client this is"><option value="">Nobody</option>' + CLIENTS.people.map(function (p) { return '<option value="' + p.user_id + '"' + (p.user_id === ownerId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>'
+      ? '<select id="own-sel" aria-label="' + esc(label) + '"><option value="">Nobody</option>' + CLIENTS.people.map(function (p) { return '<option value="' + p.user_id + '"' + (p.user_id === ownerId ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select>'
       : '<b>' + esc(mine ? "You" : (clientOwnerName(ownerId) || "Nobody")) + '</b>';
     var chips = shares.map(function (x) {
       var nm = S.user && x.user_id === S.user.id ? "You" : (clientOwnerName(x.user_id) || "Former member");
       return '<span class="badge">' + esc(nm) + (canShare ? ' <button type="button" class="own-x" data-u="' + x.user_id + '" aria-label="Stop sharing with ' + esc(nm) + '">&times;</button>' : "") + '</span>';
     }).join(" ");
     var others = CLIENTS.people.filter(function (p) { return p.user_id !== ownerId && !has[p.user_id] && !(S.user && p.user_id === S.user.id); });
-    box.innerHTML = '<span class="k">Whose client</span>' + ownerHtml + '<span class="k">Shared with</span>' + (chips || '<span class="muted">Nobody</span>') +
+    box.innerHTML = '<span class="k">' + esc(label) + '</span>' + ownerHtml + '<span class="k">Shared with</span>' + (chips || '<span class="muted">Nobody</span>') +
       (canShare && others.length ? '<select id="own-share" aria-label="Share with a colleague"><option value="">+ Share with...</option>' + others.map(function (p) { return '<option value="' + p.user_id + '">' + esc(p.name) + '</option>'; }).join("") + '</select>' : "");
     var old = sheet.querySelector(".o-owner"); if (old) old.remove();
     var after = sheet.querySelector(".o-titlerow") || sheet.querySelector(".o-title");
@@ -28354,13 +28522,13 @@
     async function share(uid, on) {
       var r = await sb.rpc("share_client", { p_entity: entity, p_id: id, p_user: uid, p_on: on });
       if (r.error) { toast(errMsg(r.error)); return; }
-      toast(on ? "Shared with " + clientOwnerName(uid) : "No longer shared"); mountClientOwner(entity, id, ownerId);
+      toast(on ? "Shared with " + clientOwnerName(uid) : "No longer shared"); mountClientOwner(entity, id, ownerId, label);
     }
     var os = box.querySelector("#own-sel"); if (os) os.onchange = async function () {
       var u = {}; u[k.field] = os.value || null;
       var r = await sb.from(k.table).update(u).eq("id", id).select("id");
       if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "Your role cannot change this."); os.value = ownerId || ""; return; }
-      toast("Owner changed"); mountClientOwner(entity, id, os.value || null);
+      toast("Owner changed"); mountClientOwner(entity, id, os.value || null, label);
     };
     var sh = box.querySelector("#own-share"); if (sh) sh.onchange = function () { if (sh.value) share(sh.value, true); };
     box.querySelectorAll(".own-x").forEach(function (b) { b.onclick = function () { share(b.dataset.u, false); }; });
@@ -32293,6 +32461,90 @@
         { label: "Details", get: function (x) { var d = x.data || {}; return Object.keys(d).map(function (k) { return '<b>' + esc(k) + ':</b> ' + esc(String(d[k]).slice(0, 80)); }).join(' &middot; '); } }
       ]
     };
+  }
+  // ============================ WEBSITE ANALYTICS ============================
+  // Page views a connected website sends for visitors who accepted cookies (318). The
+  // database adds them up (website_analytics); nothing here says who a visitor is.
+  var WA = { period: "30", from: "", to: "" };
+  var WA_PERIODS = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "Last 12 months"], ["custom", "Custom range"]];
+  function waRange() {
+    if (WA.period === "custom") return [WA.from, WA.to];
+    return [isoShift(1 - Number(WA.period)), today()];
+  }
+  function waTime(s) { s = Math.round(Number(s) || 0); return s < 60 ? s + " s" : Math.floor(s / 60) + " min" + (s % 60 ? " " + (s % 60) + " s" : ""); }
+  function waName(s) { s = String(s || "").replace(/[-_]+/g, " ").trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Not known"; }
+  function waCountry(c) { if (!c) return "Not known"; try { return new Intl.DisplayNames(["en"], { type: "region" }).of(c) || c; } catch (e) { return c; } }
+  function waDay(d) { return new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
+  // columns per day, or per week once there are too many days to tell apart
+  function waChart(days) {
+    var step = days.length > 92 ? 7 : 1, bins = [];
+    for (var i = 0; i < days.length; i += step) {
+      var part = days.slice(i, i + step), n = part.reduce(function (a, x) { return a + Number(x.visits); }, 0);
+      bins.push({ n: n, label: step === 1 ? waDay(part[0].d) : waDay(part[0].d) + " to " + waDay(part[part.length - 1].d) });
+    }
+    var max = Math.max.apply(null, bins.map(function (b) { return b.n; }).concat([1]));
+    return '<div class="wa-plot" role="img" aria-label="Visits per ' + (step === 1 ? "day" : "week") + ', highest ' + max + '"><div class="wa-max">' + max + '</div><div class="wa-cols">' +
+      bins.map(function (b) { return '<div class="wa-col" data-tip="' + esc(b.label + ": " + b.n + (b.n === 1 ? " visit" : " visits")) + '"><i style="height:' + (b.n ? Math.max(2, b.n / max * 100) : 0).toFixed(1) + '%"></i></div>'; }).join("") +
+      '</div><div class="wa-axis"><span>' + esc(bins[0].label.split(" to ")[0]) + '</span><span>' + esc(waDay(days[days.length - 1].d)) + '</span></div></div>';
+  }
+  function waShare(rows, name) {
+    var tot = rows.reduce(function (a, r) { return a + Number(r.n); }, 0) || 1;
+    return rows.length ? '<div class="rw-bars">' + rows.slice(0, 10).map(function (r) {
+      var pc = Math.round(r.n / tot * 100), nm = name(r.label);
+      return '<div class="rw-bar-row"><span class="rw-bar-l wa-l" title="' + esc(nm) + '">' + esc(nm) + '</span><span class="rw-bar-track"><span class="rw-bar-fill" style="width:' + pc + '%"></span></span><span class="rw-bar-v">' + r.n + ' <span class="muted">' + pc + '%</span></span></div>';
+    }).join("") + (rows.length > 10 ? '<div class="muted u-fs11">and ' + (rows.length - 10) + ' more</div>' : "") + '</div>' : '<div class="muted">Nothing in this period.</div>';
+  }
+  function waTable(heads, rows) {
+    return rows.length ? '<div class="o-rt-wrap wa-scroll"><table class="o-list wa-t"><thead><tr>' + heads.map(function (h) { return '<th' + (h[1] ? ' class="num"' : "") + '>' + h[0] + '</th>'; }).join("") + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c, i) { var v = Array.isArray(c) ? c : [c, null]; return '<td' + (heads[i][1] ? ' class="num"' : "") + (v[1] == null ? "" : ' data-sv="' + v[1] + '"') + '>' + esc(v[0]) + '</td>'; }).join("") + '</tr>'; }).join("") + '</tbody></table></div>'
+      : '<div class="muted">Nothing in this period.</div>';
+  }
+  function waCard(title, sub, inner, wide) { return '<section class="o-chart' + (wide ? " wa-wide" : "") + '"><h3>' + title + (sub ? ' <span class="muted wa-sub">' + sub + '</span>' : "") + '</h3><div class="o-chart-bd">' + inner + '</div></section>'; }
+  async function renderWebAnalytics() {
+    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Analytics") + '<div class="gap"></div>' +
+      '<select id="wa-period" class="o-filtbtn" aria-label="Period">' + WA_PERIODS.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === WA.period ? " selected" : "") + '>' + p[1] + '</option>'; }).join("") + '</select>' +
+      '<span id="wa-custom" class="wa-custom"' + (WA.period === "custom" ? "" : " hidden") + '><input id="wa-from" type="date" class="o-filtbtn" aria-label="From" value="' + esc(WA.from) + '"><input id="wa-to" type="date" class="o-filtbtn" aria-label="To" value="' + esc(WA.to) + '"></span>' +
+      '</div><div class="o-body"><div class="wa" id="wa-body"></div></div></div>';
+    wireBc();
+    var body = document.getElementById("wa-body"), run = 0;
+    document.getElementById("wa-period").onchange = function () {
+      if (this.value === "custom" && WA.period !== "custom") { var r = waRange(); WA.from = r[0]; WA.to = r[1]; document.getElementById("wa-from").value = r[0]; document.getElementById("wa-to").value = r[1]; }
+      WA.period = this.value; document.getElementById("wa-custom").hidden = WA.period !== "custom"; load();
+    };
+    ["from", "to"].forEach(function (k) { document.getElementById("wa-" + k).onchange = function () { WA[k] = this.value; load(); }; });
+    async function load() {
+      var rg = waRange(), my = ++run;
+      if (!rg[0] || !rg[1] || rg[1] < rg[0]) { body.innerHTML = '<div class="o-empty">Pick a start date that is before the end date.</div>'; return; }
+      if ((new Date(rg[1]) - new Date(rg[0])) / 864e5 > 800) { body.innerHTML = '<div class="o-empty">Pick a range of two years or less. Page views are kept for 24 months.</div>'; return; }
+      body.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div>';
+      var r = await sb.rpc("website_analytics", { p_company: S.company.id, p_from: rg[0], p_to: rg[1], p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+      if (my !== run || !document.body.contains(body)) return;
+      if (r.error || !r.data || !r.data.totals) {
+        body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">The figures did not load</div><div class="o-empty2-h">' + esc(r.error ? errMsg(r.error) : "Please try again.") + '</div><button class="btn u-mt14" id="wa-again">Try again</button></div>';
+        document.getElementById("wa-again").onclick = load; return;
+      }
+      draw(r.data);
+    }
+    function draw(d) {
+      var t = d.totals;
+      if (!Number(t.views)) {
+        body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">No visits in this period</div><div class="o-empty2-h">Visits show here once your connected website sends them, and only for visitors who accept cookies. Try a longer period.</div></div>'; return;
+      }
+      var K = function (l, v) { return '<div class="kpi"><div class="l">' + l + '</div><div class="n">' + v + '</div></div>'; };
+      var where = function (x) { return /^\/?(index\.html?)?$/.test(x.page || "") ? "Home page" : waName(x.page); }, sec = function (x) { return x.section ? waName(x.section) : "Not known"; };
+      body.innerHTML = '<div class="kpis">' + K("Visits", t.visits) + K("Visitors", t.visitors) + K("Pages viewed", t.views) + K("Time per visit", waTime(t.seconds_per_visit)) + K("Average scroll", t.avg_scroll + "%") + K("Actions pressed", t.actions) + '</div>' +
+        '<div class="o-charts wa-grid">' +
+        waCard("Visits", "", waChart(d.days || []), true) +
+        waCard("Top pages", "", waTable([["Page"], ["Views", 1], ["Visits", 1], ["Average time", 1], ["Scrolled", 1]], d.pages.map(function (x) { return [where(x), x.views, x.visits, [waTime(x.avg_seconds), x.avg_seconds], [x.avg_scroll + "%", x.avg_scroll]]; })), true) +
+        waCard("Average time per section", "", waTable([["Page"], ["Section"], ["Average time", 1], ["Views", 1]], d.sections.map(function (x) { return [where(x), sec(x), [waTime(x.avg_seconds), x.avg_seconds], x.views]; }))) +
+        waCard("Where they pause", "longest stop without scrolling", waTable([["Page"], ["Section"], ["Average", 1], ["Longest", 1]], d.pauses.map(function (x) { return [where(x), sec(x), [waTime(x.avg_pause), x.avg_pause], [waTime(x.longest), x.longest]]; }))) +
+        waCard("Where they leave", "last page and section of a visit", waTable([["Page"], ["Section"], ["Visits", 1]], d.exits.map(function (x) { return [where(x), sec(x), x.visits]; }))) +
+        waCard("Actions pressed", "", waTable([["Action"], ["Times", 1], ["Visits", 1]], d.actions.map(function (x) { return [x.label, x.n, x.visits]; }))) +
+        waCard("Countries", "visits", waShare(d.countries, waCountry)) + waCard("Sources", "visits", waShare(d.sources, function (x) { return x; })) +
+        waCard("Devices", "visits", waShare(d.devices, waName)) + waCard("Languages", "visits", waShare(d.languages, function (x) { return WEB_LANG[x] || waName(x); })) +
+        '</div><div class="sub u-mt12">Only visitors who accepted cookies are counted, so real traffic is higher. Page views older than 24 months are deleted.</div>';
+    }
+    load();
   }
   function cfgJobs() {
     return {

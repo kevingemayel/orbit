@@ -156,6 +156,32 @@
         delete w.__smoke.fixtures.tables.partners;
       }]
     ],
+    // A website lead has no New button, so its form is only reached by opening one.
+    "crm.web": [
+      ["a lead from the website", function (w) {
+        var f = w.__smoke.fixtures, id = "00000000-0000-4000-8000-0000000f0001", at = "2026-12-22T09:30:00Z";
+        var sent = { lead_id: id, company_id: f.company.id, type: "document_request", name: "Smoke Visitor", document: "Company profile", message: "Please send it.", language: "en", page_url: "https://www.example.test/profile.html", submitted_at: at, matched_by: "email", alert_sent_at: at };
+        f.tables.crm_leads = [{ id: id, company_id: f.company.id, name: "Smoke Visitor", contact_name: "Smoke Visitor", company_name: "Smoke Client Co", email: "visitor@client.test", phone: "+961 1 000 000", web_status: "new", user_id: f.user.id, partner_id: null, stage_id: null, is_active: true, created_at: at, website_leads: sent }];
+        f.tables.website_leads = [sent];
+        f.tables.crm_lead_history = [{ id: 2, lead_id: id, what: "status", old_value: "new", new_value: "contacted", actor_name: "Smoke User", at: at }, { id: 1, lead_id: id, what: "received", at: at }];
+        f.tables.website_connections = [{ company_id: f.company.id, origins: ["https://www.example.test"], notify_emails: ["sales@example.test"] }];
+        w.__orbitSmoke.go("crm.web");
+      }],
+      ["opened", function (w) {
+        var row = w.document.querySelector("#o-main table.o-list tbody tr");
+        if (!row) throw new Error("the lead is not in the list");
+        row.click();
+      }],
+      ["and what it shows", function (w) {
+        if (w.document.getElementById("wl-name").value !== "Smoke Visitor") throw new Error("the lead form did not open");
+        if (w.document.querySelectorAll(".wl-hist li").length !== 2) throw new Error("the history is missing");
+      }],
+      ["and the fixtures put back", function (w) {
+        var f = w.__smoke.fixtures;
+        ["crm_leads", "website_leads", "crm_lead_history", "website_connections"].forEach(function (t) { delete f.tables[t]; });
+        w.__orbitSmoke.go("crm.web");
+      }]
+    ],
     // A receipt is rendered from a document the database hands back, and nothing
     // above opens a payment, so without these steps a broken receipt would ship
     // with every check green: the structural check proves the button is wired, not
