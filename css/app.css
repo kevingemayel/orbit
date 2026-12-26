@@ -4245,3 +4245,32 @@ button.ol-lab:hover{border-color:var(--line);background:var(--panel)}
   .toast-u{bottom:calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.ol-row.leaving,.ag-card.leaving,.mw-row.leaving{transition:none}}
+/* Applicant profile: header with passport-size photo, answers as labelled fields */
+.ap-head{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;margin-bottom:18px}
+.ap-head .o-title{margin:4px 0 10px}
+.ap-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ap-chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--ink2)}
+.ap-contact{font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:4px 0}
+.ap-contact a{color:var(--accent);text-decoration:none}
+.ap-contact a:hover,.ap-contact a:focus-visible{text-decoration:underline}
+.ap-dot{margin:0 8px;color:var(--ink3)}
+.ap-photo{margin:0;width:132px;aspect-ratio:35/45;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ap-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ap-ph{font-size:34px;font-weight:700;color:var(--ink3);letter-spacing:.02em}
+.ap-photo figcaption{font-size:11px;color:var(--ink3);margin-top:6px}
+.ap-app{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.ap-app-h{font-weight:700;font-size:15px;margin-bottom:6px}
+.ap-sec{margin-top:20px}
+.ap-sec h3,.ap-more summary{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.ap-more summary{cursor:pointer}
+.ap-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 24px;margin:0}
+.ap-f{min-width:0}
+.ap-f.wide{grid-column:1/-1}
+.ap-f.half{grid-column:span 2}
+.ap-wa{margin-left:8px;font-size:12px}
+.ap-office{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.ap-office .ap-app-h{margin-bottom:12px}
+.ap-f dt{font-size:11.5px;color:var(--ink3);margin-bottom:2px}
+.ap-f dd{margin:0;font-size:14px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:600px){.ap-head{grid-template-columns:1fr auto;gap:12px}.ap-photo{width:96px}.ap-dl{grid-template-columns:1fr 1fr}.ap-f.half{grid-column:1/-1}}
+@media print{.ap-photo{box-shadow:none}}
