@@ -13268,7 +13268,7 @@
     });
     return _pvLib[key];
   }
-  function pvExt(m) { var p = (m.path || m.caption || "").toLowerCase().split("?")[0]; var x = p.match(/\.([a-z0-9]+)$/); return x ? x[1] : ""; }
+  function pvExt(m) { var p = ((!m.att && m.path) || m.caption || "").toLowerCase().split("?")[0]; var x = p.match(/\.([a-z0-9]+)$/); return x ? x[1] : ""; }
   function pvKind(m) {
     if (m && m.kind === "image") return "image";
     var e = pvExt(m), mime = (m && m.mime || "").toLowerCase();
@@ -13279,7 +13279,26 @@
     if (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(e) || /^image\//.test(mime)) return "image";
     return "other";
   }
-  async function pvBlob(m) { var r = await sb.storage.from(MEDIA_BUCKET).download(m.path); if (r.error || !r.data) throw (r.error || new Error("download failed")); return r.data; }
+  // An email's file is fetched from Outlook when it is opened (321); a copy still kept in
+  // Orbit is the second choice. The type is set from the name, and only for types that
+  // cannot run anything: a web page sent as an attachment must never open as part of Orbit.
+  var PV_SAFE = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
+  function pvMailBlob(m) {
+    if (!m._blob) m._blob = (async function () {
+      try {
+        var t = ((await sb.auth.getSession()).data.session || {}).access_token || "";
+        var r = await fetch("/api/mail-file", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify({ att: m.att }) });
+        if (r.headers.get("X-Orbit-File") !== "1") throw new Error(((await r.json().catch(function () { return null; })) || {}).error || "Outlook did not answer. Try again.");
+        return new Blob([await r.arrayBuffer()], { type: PV_SAFE[pvExt(m)] || "application/octet-stream" });
+      } catch (e) {
+        if (!m.path) throw e;
+        return pvBlob({ path: m.path });
+      }
+    })().catch(function (e) { m._blob = null; throw e; });
+    return m._blob;
+  }
+  function mailFile(a, m) { return { att: a.id, path: (m && m.path) || "", caption: a.name, mime: a.mime, kind: "", bytes: a.bytes }; }
+  async function pvBlob(m) { if (m.att) return pvMailBlob(m); var r = await sb.storage.from(MEDIA_BUCKET).download(m.path); if (r.error || !r.data) throw (r.error || new Error("download failed")); return r.data; }
   function pvNum(n) { return Math.round(n * 1000) / 1000; }
   function pvSampleArc(cx, cy, r, a0, a1) {
     var two = Math.PI * 2, s = a0, e = a1; while (e < s) e += two;
@@ -13339,18 +13358,24 @@
       '<div class="o-pv-body" id="pv-body"><div class="o-pv-msg">Loading preview...</div></div></div>';
     document.body.appendChild(md);
     var body = md.querySelector("#pv-body");
-    function close() { document.removeEventListener("keydown", onKey); md.remove(); }
+    var signed = "", why = "";
+    function close() { document.removeEventListener("keydown", onKey); md.remove(); if (m.att && signed) setTimeout(function () { URL.revokeObjectURL(signed); }, 60000); }
     function onKey(e) { if (e.key === "Escape") close(); }
     document.addEventListener("keydown", onKey);
     md.querySelector("#pv-x").onclick = close;
     md.addEventListener("click", function (e) { if (e.target === md) close(); });
     function msg(t, warn) { body.innerHTML = '<div class="o-pv-msg' + (warn ? " warn" : "") + '">' + esc(t) + "</div>"; }
-    var signed = ""; try { signed = await mediaSignedUrl(m.path); } catch (e) { }
-    md.querySelector("#pv-tab").onclick = function () { if (signed) window.open(signed, "_blank"); else toast("Could not open the file"); };
+    if (m.att) {
+      msg("Getting the file from Outlook...");
+      try { var mb = await pvBlob(m); if (mb.type && mb.type !== "application/octet-stream") signed = URL.createObjectURL(mb); else md.querySelector("#pv-tab").style.display = "none"; }
+      catch (e) { why = errMsg(e); }
+    } else { try { signed = await mediaSignedUrl(m.path); } catch (e) { } }
+    md.querySelector("#pv-tab").onclick = function () { if (signed) window.open(signed, "_blank"); else toast(why || "Could not open the file"); };
     md.querySelector("#pv-dl").onclick = async function () {
       try { var b = await pvBlob(m); var u = URL.createObjectURL(b); var a = document.createElement("a"); a.href = u; a.download = /\.[a-z0-9]+$/i.test(title) ? title : (title + "." + (pvExt(m) || "bin")); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
       catch (e) { toast("Download failed: " + errMsg(e)); }
     };
+    if (why) return msg(why, true);
     try {
       if (kind === "image") { if (!signed) return msg("Could not load the image (offline?). Use Download.", true); body.innerHTML = '<div class="o-pv-img"><img alt="' + esc(title) + '" src="' + esc(signed) + '"></div>'; }
       else if (kind === "pdf") { if (!signed) return msg("Could not load the PDF (offline?). Use Download.", true); body.innerHTML = '<iframe class="o-pv-frame" src="' + esc(signed) + '" title="' + esc(title) + '"></iframe>'; }
@@ -22862,11 +22887,11 @@
       docsEl.innerHTML = '<table class="o-lines"><tbody>' + list.map(function (d) {
         var ok = d.found || d.ticked;
         return '<tr><td style="width:28px">' + (ok ? '<span class="badge paid" aria-label="Received">&#10003;</span>' : '<span class="badge unpaid" aria-label="Missing">!</span>') + '</td><td>' + esc(d.label) + '</td><td class="u-fs11">' +
-          (d.found ? (d.media_id ? '<a href="#" data-dmedia="' + esc(d.media_id) + '">' + esc(d.file) + '</a>' : esc(d.file)) + ' <a href="#" class="muted" data-demail="' + esc(d.email_id) + '">email of ' + esc(String(d.on || "").slice(0, 10)) + '</a>' : '<span class="muted">Not found in the emails</span>') + '</td><td style="width:150px">' +
+          (d.found ? '<a href="#" data-dfile="' + esc(d.file) + '" data-dmail="' + esc(d.email_id) + '">' + esc(d.file) + '</a>' + ' <a href="#" class="muted" data-demail="' + esc(d.email_id) + '">email of ' + esc(String(d.on || "").slice(0, 10)) + '</a>' : '<span class="muted">Not found in the emails</span>') + '</td><td style="width:150px">' +
           (d.found ? '' : '<label class="u-fs11" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" style="width:auto;margin:0" class="sh-dtick" data-k="' + esc(d.key) + '"' + (d.ticked ? " checked" : "") + (canEdit ? "" : " disabled") + '> Received anyway</label>') + '</td></tr>';
       }).join("") + '</tbody></table><div class="sub u-mt6">' + have + ' of ' + list.length + ' papers in hand. Orbit looks at the attachments of the emails linked to this shipment (see Correspondence) and recognises each paper by its file name or by the numbers above.</div>';
       docsEl.querySelectorAll("[data-demail]").forEach(function (a) { a.onclick = function (e) { e.preventDefault(); renderEmailForm(a.dataset.demail); }; });
-      docsEl.querySelectorAll("[data-dmedia]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var m = (await sb.from("media").select("id,path,caption,mime,kind,bytes").eq("id", a.dataset.dmedia).maybeSingle()).data; if (m) openAttachmentPreview(m); }; });
+      docsEl.querySelectorAll("[data-dfile]").forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); var x = (await sb.from("email_attachments").select("id,name,mime,bytes,media:media_id(path)").eq("email_id", a.dataset.dmail).eq("name", a.dataset.dfile).eq("is_inline", false).limit(1)).data; if (x && x[0]) openAttachmentPreview(mailFile(x[0], x[0].media)); else toast("The file is not available"); }; });
       docsEl.querySelectorAll(".sh-dtick").forEach(function (cb) { cb.onchange = async function () { var d = Object.assign({}, s.docs || {}); d[cb.dataset.k] = cb.checked; var u = await sb.from("shipments").update({ docs: d }).eq("id", id); if (u.error) { toast(errMsg(u.error)); cb.checked = !cb.checked; return; } s.docs = d; drawDocs(); }; });
     }
     drawDocs();
@@ -24631,8 +24656,8 @@
     var e = (await sb.from("email_messages").select("*").eq("id", id).maybeSingle()).data;
     if (!e) { document.querySelector(".o-form").innerHTML = '<div class="o-sheet"><div class="o-empty2"><div class="o-empty2-t">Email not found</div><div class="o-empty2-h">It may be restricted to administrators, or belong to another company.</div></div></div>'; return; }
     bcTitle(e.subject || "(no subject)");
-    var atts = (await sb.from("email_attachments").select("name,mime,bytes,is_inline,media_id").eq("email_id", id).eq("is_inline", false).order("name")).data || [];
-    // files kept in Orbit (289): the media row of each stored attachment, opened with the usual viewer
+    var atts = (await sb.from("email_attachments").select("id,name,mime,bytes,is_inline,media_id").eq("email_id", id).eq("is_inline", false).order("name")).data || [];
+    // files open from Outlook in the usual viewer (321); a copy still kept in Orbit is the fallback
     var attMedia = {}, attMids = atts.map(function (a) { return a.media_id; }).filter(Boolean);
     if (attMids.length) ((await sb.from("media").select("id,path,caption,mime,kind,bytes").in("id", attMids)).data || []).forEach(function (m) { attMedia[m.id] = m; });
     var links = (await sb.from("email_links").select("id,entity,entity_id,how,reason").eq("email_id", id).order("created_at")).data || [];
@@ -24674,13 +24699,13 @@
       '<div class="o-cf-head" style="margin-top:14px">Linked records</div>' +
       '<table class="o-lines"><thead><tr><th>Type</th><th>Record</th><th>How</th><th></th></tr></thead><tbody>' + linkRows + '</tbody></table>' +
       (can ? '<div class="o-groups" style="margin-top:10px"><div>' + fld("Link to", '<select id="em-ent" aria-label="Record type">' + entOpts + '</select>', "The kind of record this email belongs to.") + '</div><div>' + fld("Find", '<input id="em-q" placeholder="Type a name or number..." autocomplete="off" aria-label="Search records">', "At least two letters.") + '</div></div><div id="em-hits" style="margin:4px 0 6px"></div><div class="muted" style="font-size:12px">Linking an email to a contact teaches Orbit that sender\'s domain: their next emails link by themselves.</div>' : "") +
-      (atts.length ? '<div class="o-cf-head" style="margin-top:16px">Attachments (' + atts.length + ')</div><ul class="o-em-atts">' + atts.map(function (a) { var kb = a.bytes ? ' <span class="muted">' + Math.max(1, Math.round(a.bytes / 1024)) + " KB</span>" : ""; return '<li>' + (attMedia[a.media_id] ? '<a href="#" data-att="' + esc(a.media_id) + '">' + esc(a.name) + '</a>' : esc(a.name)) + kb + '</li>'; }).join("") + '</ul>' + (atts.some(function (a) { return !attMedia[a.media_id]; }) ? '<div class="muted" style="font-size:12px">Files without a link are still being copied into Orbit (a few every 10 minutes). Until then, open the email in Outlook.</div>' : "") : "") +
+      (atts.length ? '<div class="o-cf-head" style="margin-top:16px">Attachments (' + atts.length + ')</div><ul class="o-em-atts">' + atts.map(function (a) { var kb = a.bytes ? ' <span class="muted">' + Math.max(1, Math.round(a.bytes / 1024)) + " KB</span>" : ""; return '<li>' + '<a href="#" data-att="' + esc(a.id) + '">' + esc(a.name) + '</a>' + kb + '</li>'; }).join("") + '</ul>' + (atts.some(function (a) { return !attMedia[a.media_id]; }) ? '<div class="muted" style="font-size:12px">Files without a link are still being copied into Orbit (a few every 10 minutes). Until then, open the email in Outlook.</div>' : "") : "") +
       '<div class="o-cf-head" style="margin-top:16px">Message</div><div class="o-em-body" style="white-space:pre-wrap;max-height:480px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:13px;line-height:1.5">' + esc((e.body_text || e.snippet || "").replace(/\n{3,}/g, "\n\n")) + '</div>' +
       (thread.length ? '<div class="o-cf-head" style="margin-top:16px">Same conversation (' + thread.length + ')</div><table class="o-lines"><tbody>' + thread.map(function (t) { return '<tr><td class="muted">' + esc(emailWhen(t.sent_at)) + '</td><td>' + (t.direction === "out" ? "Sent" : esc(t.from_name || t.from_email)) + '</td><td><a href="#" data-mail="' + t.id + '">' + esc(t.subject || "(no subject)") + '</a></td></tr>'; }).join("") + '</tbody></table>' : "") +
       '</div>';
     var root = document.querySelector(".o-form");
     root.querySelectorAll("[data-open]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var p = a.dataset.open.split("|"); emailOpenLinked(p[0], p[1]); }; });
-    root.querySelectorAll("[data-att]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); openAttachmentPreview(attMedia[a.dataset.att]); }; });
+    root.querySelectorAll("[data-att]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); var x = atts.filter(function (y) { return y.id === a.dataset.att; })[0]; if (x) openAttachmentPreview(mailFile(x, attMedia[x.media_id])); }; });
     root.querySelectorAll("[data-mail]").forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); renderEmailForm(a.dataset.mail); }; });
     root.querySelectorAll(".em-sgf").forEach(function (b) { b.onclick = async function () { b.disabled = true; var ok = await emailSuggestLink(id, e.company_id, e.suggestions[+b.dataset.i]); b.disabled = false; if (ok) { toast("Linked"); renderEmailForm(id); } }; });
     root.querySelectorAll("[data-unlink]").forEach(function (b) { b.onclick = async function () { var r = await sb.from("email_links").delete().eq("id", b.dataset.unlink); if (r.error) { toast(errMsg(r.error)); return; } renderEmailForm(id); }; });
