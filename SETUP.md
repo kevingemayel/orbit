@@ -47,3 +47,9 @@ A company's own website can send form leads and page views to `/api/web/lead` an
 3. Alerts go out through Resend (`RESEND_API_KEY`). The database asks for them every 2 minutes
    (cron `web-lead-emails`), and once right after a lead arrives.
 4. Page views older than 24 months are deleted every night (cron `website-prune`).
+
+## Website order alerts
+A new order from a shop website (`galvetti_place_order`) emails the shop and notifies owners and
+sales users in Orbit and on their phones (`supabase/319-website-order-alerts.sql`,
+`functions/api/send-order-alerts.js`, cron `website-order-emails`). To add a shop or change who is
+emailed, edit its row in `website_order_alert_settings`. A company without a row gets no alerts.

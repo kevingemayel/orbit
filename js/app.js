@@ -2925,6 +2925,7 @@
     generateRecurringDaily();   // best-effort; generates any recurring invoices that are due
     handleScanParam();  // /?scan=CODE deep-link from a QR label -> open that tool / item
     handleEvInvite();   // /?evinvite=TOKEN -> accept an event-collaboration invite
+    handleOrderParam(); // /?order=ID -> the link in a website order email
     handleNotifParam(); // /?notif=ID -> a tapped phone notification opens its record
     pushResync();       // a device that said yes stays registered to whoever is signed in
     pushNudge();        // first open from the Home Screen icon: offer notifications in one tap
@@ -4224,6 +4225,7 @@
   // (280-web-push.sql) and /api/send-push delivers it. An iPhone needs iOS 16.4+
   // and Orbit opened from its Home Screen icon: Safari tabs cannot receive pushes.
   var PUSH_GROUPS = [
+    ["website_order", "New website orders", ["website_order"]],
     ["applicant", "New applicants", ["applicant"]],
     ["ask", "Claude chats", ["ask"]],
     ["approval", "Approvals", ["approval_request", "approval_result"]],
@@ -4304,6 +4306,16 @@
       if (n.link_action) notifOpen(n.link_action, n.link_id);
       else if (canGo("proj.updates")) goApp("proj.updates");
     } catch (e) { }
+  }
+  // the link in a website order email: /?order=<id>, opened in the company it belongs to
+  async function handleOrderParam() {
+    var id = new URLSearchParams(location.search).get("order"); if (!id) return;
+    history.replaceState(history.state, "", location.pathname + location.hash);
+    if (!/^[0-9a-f-]{36}$/.test(id)) return;
+    var o = (await sb.from("sale_orders").select("company_id").eq("id", id).maybeSingle()).data;
+    if (!o) { toast("This order was not found, or you do not have access to it."); return; }
+    if (S.company && o.company_id !== S.company.id && !(await setCompany(o.company_id, { quiet: true }))) return;
+    notifOpen("so.list", id);
   }
   function handleNotifParam() {
     try {
