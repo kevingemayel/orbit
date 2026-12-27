@@ -80,6 +80,25 @@
     }, function () { throw { msg: "We could not reach our server. Please check your connection and press Submit again. Your answers are kept." }; });
   }
 
+  // a photo straight from a phone is 2 to 5 MB and is shown the size of a passport photo:
+  // send it at 1600px. Anything else (a CV, a small picture, one that cannot be read) goes as it is.
+  function lighter(file) {
+    if (file.type !== "image/jpeg" || file.size < 600000) return Promise.resolve(file);
+    return new Promise(function (ok) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); ok(file); };
+      img.onload = function () {
+        try {
+          var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { URL.revokeObjectURL(url); ok(b && b.size < file.size ? b : file); }, "image/jpeg", 0.85);
+        } catch (e) { URL.revokeObjectURL(url); ok(file); }
+      };
+      img.src = url;
+    });
+  }
+
   function mount(el) {
     if (el.getAttribute("data-oa-on")) return; el.setAttribute("data-oa-on", "1");
     var company = el.getAttribute("data-company"), key = el.getAttribute("data-form") || "apply";
@@ -380,7 +399,7 @@
             var path = f.upload_prefix + q.id + "-" + (i ? i + "-" : "") + safeName(fl.name), n = 1;
             while (sentFiles[path] && sentFiles[path] !== fl) path = f.upload_prefix + q.id + "-" + (i ? i + "-" : "") + (++n) + "-" + safeName(fl.name);
             if (sentFiles[path] === fl) return;
-            ups.push(upload(path, fl).then(function () { sentFiles[path] = fl; }));
+            ups.push(lighter(fl).then(function (body) { return upload(path, body); }).then(function () { sentFiles[path] = fl; }));
           });
           return;
         }
