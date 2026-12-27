@@ -2872,7 +2872,7 @@
   }
   // Logging out ends this device's session only. The library's own default is every device
   // the person is signed in on, so a log out on the PC also threw them out on the phone.
-  async function signOut() { try { await pushDisable(); } catch (e) { } await sb.auth.signOut({ scope: "local" }); renderLogin("in"); }
+  async function signOut() { try { await pushDisable(); } catch (e) { } await sb.auth.signOut({ scope: "local" }); signedForget(); renderLogin("in"); }
   // The deliberate version, for a lost phone or a borrowed computer.
   async function signOutEverywhere() {
     if (!confirm("Log out of Orbit on every device, including this one? You will need your password to sign in again on each of them.")) return;
@@ -2881,6 +2881,7 @@
     var r = await sb.auth.signOut({ scope: "global" });
     if (r.error) { pushResync(); toast("Could not log out your other devices: " + errMsg(r.error)); return; }
     try { await pushDisable(); } catch (e) { }
+    signedForget();
     renderLogin("in");
   }
 
@@ -5926,7 +5927,7 @@
   function defaultKanbanCard(cfg, r) {
     var cols = cfg.columns.filter(function (c) { return c.cls !== "thumbcol"; });
     var title = cols[0] ? htmlToText(cols[0].get(r)) : (r.name || r.number || r.id || "");
-    var img = r._thumb ? '<div class="o-card-img"><img alt="" src="' + r._thumb + '"></div>' : "";
+    var img = r._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + r._thumb + '"></div>' : "";
     var rows = "";
     cols.slice(1, 5).forEach(function (c) { var v = c.get(r); if (htmlToText(v)) rows += '<div class="r"><span class="k">' + esc(c.label) + '</span><span>' + v + '</span></div>'; });
     return img + '<div class="t">' + esc(title || "(untitled)") + '</div>' + rows;
@@ -6611,7 +6612,7 @@
       var v = o.c.get(r); if (!v || !htmlToText(v)) return "";
       return '<div class="o-rc-kv"><span class="k">' + esc(o.c.label) + '</span><span class="v">' + v + '</span></div>';
     }).join("");
-    return '<div class="o-rcard" data-id="' + r.id + '">' + (r._thumb ? '<img class="o-rc-img" alt="" src="' + r._thumb + '">' : "") +
+    return '<div class="o-rcard" data-id="' + r.id + '">' + (r._thumb ? '<img class="o-rc-img" alt="" loading="lazy" decoding="async" src="' + r._thumb + '">' : "") +
       '<div class="o-rc-main"><div class="o-rc-t">' + title + '</div>' +
       (sub && htmlToText(sub) ? '<div class="o-rc-s">' + sub + '</div>' : "") +
       (rest ? '<div class="o-rc-grid">' + rest + '</div>' : "") + '</div></div>';
@@ -7107,7 +7108,7 @@
     var cols = cfg.columns.filter(function (c) { return c.cls !== "thumbcol"; });
     var title = cols[0] ? htmlToText(cols[0].get(r)) : (r.name || r.number || "");
     var sub = cols[1] ? htmlToText(cols[1].get(r)) : "";
-    var img = r._thumb ? '<div class="o-th-img"><img alt="" src="' + r._thumb + '" alt=""></div>' : '<div class="o-th-img o-th-ph">' + esc((title || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "•") + '</div>';
+    var img = r._thumb ? '<div class="o-th-img"><img alt="" loading="lazy" decoding="async" src="' + r._thumb + '" alt=""></div>' : '<div class="o-th-img o-th-ph">' + esc((title || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "•") + '</div>';
     return '<div class="o-th-tile" data-id="' + r.id + '">' + img + '<div class="o-th-cap"><div class="o-th-t">' + esc(title) + '</div>' + (sub ? '<div class="o-th-s">' + esc(sub) + '</div>' : "") + '</div></div>';
   }
 
@@ -7769,7 +7770,7 @@
         { label: "Country", edit: { field: "country", type: "text" }, get: function (p) { return '<span class="muted">' + esc(p.country || "") + '</span>'; } }
       ].concat(isCust ? [] : [{ label: "Supplies", get: function (p) { var c = p.capabilities || []; return c.slice(0, 3).map(function (x) { return '<span class="badge">' + esc(x) + '</span>'; }).join(" ") + (c.length > 3 ? ' <span class="muted">+' + (c.length - 3) + '</span>' : ""); } }]),
       groupBy: [{ label: "Industry", get: function (p) { return p.industry || "None"; } }, { label: "City", get: function (p) { return p.city || "None"; } }, { label: "Country", get: function (p) { return p.country || "None"; } }],
-      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.email || "") + '</div><div class="r"><span>' + esc(p.city || "") + '</span><span>' + esc(p.country || "") + '</span></div>'; },
+      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.email || "") + '</div><div class="r"><span>' + esc(p.city || "") + '</span><span>' + esc(p.country || "") + '</span></div>'; },
       emptyHint: isCust ? "Add the customers you invoice. Each keeps its own contacts, pricelist and payment terms; you can also add one on the fly from any customer field." : "Add the suppliers and subcontractors you buy from, with what they supply and their prices, so purchasing and RFQs pull from the same list.",
       onOpen: function (p) { renderPartnerForm(p.id, kind); },
       onNew: function () { renderPartnerForm("new", kind); }
@@ -8841,7 +8842,7 @@
         { label: "Form", get: function (p) { return matFormLabel(p.material_form) || "General"; } },
         { label: "Goods / service", get: function (p) { return PTYPE[p.type] || p.type; } }
       ],
-      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.default_code || "") + '</div><div class="r"><span class="k">Price</span><b>' + S.company.currency_code + " " + money(p.list_price) + '</b></div>'; },
+      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.default_code || "") + '</div><div class="r"><span class="k">Price</span><b>' + S.company.currency_code + " " + money(p.list_price) + '</b></div>'; },
       emptyHint: "Add the materials and products you buy and sell. Set each one's classification, unit and suppliers so quotes, POs and stock all use the same catalogue.",
       onOpen: function (p) { renderProductForm(p.id); },
       onNew: function () { renderProductForm("new"); }
@@ -13092,8 +13093,50 @@
     return ins.data;
   }
   async function mediaList(entity, entityId) { if (!entityId) return []; var r = await sb.from("media").select("*").eq("entity", entity).eq("entity_id", entityId).order("created_at"); return r.data || []; }
-  async function mediaSignedUrl(path) { try { var r = await sb.storage.from(MEDIA_BUCKET).createSignedUrl(path, 3600); return (r.data && r.data.signedUrl) || ""; } catch (e) { return ""; } }
-  async function mediaDelete(m) { try { await sb.storage.from(MEDIA_BUCKET).remove([m.path]); } catch (e) { } await sb.from("media").delete().eq("id", m.id); }
+  // A private file opens through a signed link. The browser keeps a picture under its
+  // exact link, so a new link on every screen meant downloading every picture again.
+  // One link per file is kept for the day (for this person, on this device) and used by
+  // every screen; the browser then asks "has it changed?" and downloads nothing.
+  var SIGNED_KEY = "orbit_signed", SIGNED_SECS = 86400, SIGNED_KEEP = 3000, _signed = null, _signedT = null;
+  function signedStore() {
+    var uid = (S.user && S.user.id) || "";
+    if (!_signed || _signed.u !== uid) {
+      var kept = null; try { kept = JSON.parse(localStorage.getItem(SIGNED_KEY) || "null"); } catch (e) { }
+      _signed = (kept && kept.u === uid && kept.m) ? kept : { u: uid, m: {} };
+    }
+    return _signed.m;
+  }
+  function signedSave() {
+    clearTimeout(_signedT);
+    _signedT = setTimeout(function () {
+      if (!_signed) return;
+      var now = Date.now(), m = _signed.m, keep = Object.keys(m).filter(function (p) { return m[p][1] > now; });
+      keep.sort(function (a, b) { return m[b][1] - m[a][1]; });
+      var out = {}; keep.slice(0, SIGNED_KEEP).forEach(function (p) { out[p] = m[p]; });
+      _signed.m = out;
+      try { localStorage.setItem(SIGNED_KEY, JSON.stringify(_signed)); } catch (e) { try { localStorage.removeItem(SIGNED_KEY); } catch (e2) { } }
+    }, 400);
+  }
+  function signedForget() { clearTimeout(_signedT); _signed = null; try { localStorage.removeItem(SIGNED_KEY); } catch (e) { } }
+  // paths -> { path: link }. Only the ones without a link good for another hour are asked for.
+  async function mediaSignedUrls(paths) {
+    var m = signedStore(), soon = Date.now() + 3600000, out = {}, need = [], seen = {}, slices = [];
+    (paths || []).forEach(function (p) {
+      if (!p || seen[p]) return; seen[p] = 1;
+      if (m[p] && m[p][1] > soon) out[p] = m[p][0]; else need.push(p);
+    });
+    for (var i = 0; i < need.length; i += 500) slices.push(need.slice(i, i + 500));
+    await Promise.all(slices.map(function (ps) {
+      return sb.storage.from(MEDIA_BUCKET).createSignedUrls(ps, SIGNED_SECS).then(function (sg) {
+        var till = Date.now() + SIGNED_SECS * 1000;
+        (sg.data || []).forEach(function (s) { if (s.signedUrl) { out[s.path] = s.signedUrl; m[s.path] = [s.signedUrl, till]; } });
+      }, function () { });
+    }));
+    if (need.length) signedSave();
+    return out;
+  }
+  async function mediaSignedUrl(path) { try { return (await mediaSignedUrls([path]))[path] || ""; } catch (e) { return ""; } }
+  async function mediaDelete(m) { delete signedStore()[m.path]; signedSave(); try { await sb.storage.from(MEDIA_BUCKET).remove([m.path]); } catch (e) { } await sb.from("media").delete().eq("id", m.id); }
   async function mediaFirstImage(entity, entityId) { var l = await mediaList(entity, entityId); var im = l.filter(function (x) { return x.kind === "image"; })[0]; return im ? await mediaSignedUrl(im.path) : ""; }
   // list-row thumbnails: for a page of rows, batch-load each row's primary/first image
   // and stash a signed URL on r._thumb so a column can render a tiny picture.
@@ -13110,17 +13153,12 @@
     var byId = {}; med.forEach(function (m) { if (!byId[m.entity_id]) byId[m.entity_id] = m.path; });
     var paths = Object.keys(byId).map(function (k) { return byId[k]; });
     if (!paths.length) return;
-    var urlByPath = {};
-    var pslices = [];
-    for (var si = 0; si < paths.length; si += 500) pslices.push(paths.slice(si, si + 500));
-    await Promise.all(pslices.map(function (ps) {
-      return sb.storage.from(MEDIA_BUCKET).createSignedUrls(ps, 3600).then(function (sg) { (sg.data || []).forEach(function (s) { if (s.signedUrl) urlByPath[s.path] = s.signedUrl; }); }, function () { });
-    }));
+    var urlByPath = await mediaSignedUrls(paths);
     rows.forEach(function (r) { var p = byId[r.id]; if (p && urlByPath[p]) r._thumb = urlByPath[p]; });
   }
   // cls "logo" puts the picture on a white ground: a company mark is usually dark
   // ink on transparency and would vanish in the dark themes.
-  function thumbCell(r, cls) { var k = "o-rowthumb" + (cls ? " " + cls : ""); return r._thumb ? '<span class="' + k + '"><img alt="" src="' + r._thumb + '"></span>' : '<span class="' + k + ' none"></span>'; }
+  function thumbCell(r, cls) { var k = "o-rowthumb" + (cls ? " " + cls : ""); return r._thumb ? '<span class="' + k + '"><img alt="" loading="lazy" decoding="async" src="' + r._thumb + '"></span>' : '<span class="' + k + ' none"></span>'; }
   // reusable attachments panel. entity is a short key ("product","tool","partner"...);
   // on a new record leave entityId empty and call mediaFlush(entity,newId) after insert.
   var UPLOAD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5"/><path d="m7 10 5-5 5 5"/><path d="M4 19h16"/></svg>';
@@ -14346,7 +14384,7 @@
         { label: "Status", get: function (e) { return eventStatusBadge(e.status); } }
       ],
       groupBy: [{ label: "Status", get: function (e) { return evLabel(EVENT_STATUS, e.status); } }, { label: "Type", get: function (e) { return evLabel(EVENT_TYPES, e.event_type); } }],
-      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.event_date || "") + (e.venue ? " &middot; " + esc(e.venue) : "") + '</div><div class="r"><span>' + esc(evLabel(EVENT_TYPES, e.event_type)) + '</span>' + eventStatusBadge(e.status) + '</div>'; },
+      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.event_date || "") + (e.venue ? " &middot; " + esc(e.venue) : "") + '</div><div class="r"><span>' + esc(evLabel(EVENT_TYPES, e.event_type)) + '</span>' + eventStatusBadge(e.status) + '</div>'; },
       onOpen: function (e) { renderEventWorkspace(e.id, "overview"); },
       onNew: function () { renderEventForm("new"); }
     };
@@ -20868,10 +20906,9 @@
     async function paintCmtThumbs() {
       var want = [];
       Object.keys(cmtMedia).forEach(function (k) { cmtMedia[k].forEach(function (m) { if (m.kind === "image" && cmtUrl[m.id] === undefined) { cmtUrl[m.id] = ""; want.push(m); } }); });
-      for (var i = 0; i < want.length; i += 500) {
-        var sl = want.slice(i, i + 500), sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(sl.map(function (m) { return m.path; }), 3600), by = {};
-        (sg.data || []).forEach(function (x) { if (x.signedUrl) by[x.path] = x.signedUrl; });
-        sl.forEach(function (m) { cmtUrl[m.id] = by[m.path] || ""; });
+      if (want.length) {
+        var by = await mediaSignedUrls(want.map(function (m) { return m.path; }));
+        want.forEach(function (m) { cmtUrl[m.id] = by[m.path] || ""; });
       }
       bg.querySelectorAll(".ag-cmt-att[data-mopen]").forEach(function (b) {
         var u = cmtUrl[b.dataset.mopen]; if (!u || b.querySelector("img")) return;
@@ -27758,7 +27795,7 @@
       ],
       filters: [{ label: "Favourites", test: function (p) { return p._fav; } }, { label: "With open tasks", test: function (p) { return p._open > 0; } }, { label: "With overdue tasks", test: function (p) { return p._late > 0; } }],
       groupBy: [{ label: "Status", order: PRJ_STATES.map(function (x) { return x[1]; }), tone: prjTone, get: function (p) { return prjStateLabel(prjState(p)); } }, { label: "Favourites", get: function (p) { return p._fav ? "Favourites" : "Other projects"; } }, { label: "Customer", get: function (p) { return p.partners ? p.partners.name : "None"; } }, { label: "Billing", get: function (p) { return BILLING[p.billing_type] || p.billing_type; } }],
-      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + prjProgress(p) + '</span><b>' + p._open + ' open</b></div>'; },
+      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.partners ? p.partners.name : "") + '</div><div class="r"><span>' + prjProgress(p) + '</span><b>' + p._open + ' open</b></div>'; },
       onOpen: function (p) { if (canGo("proj.board")) { AGS.proj = p.id; AGS.wsTab = "tasks"; AGS.view = "lists"; AGS.sprint = ""; go("proj.board"); } else { renderProjectForm(p.id); } },
       onNew: closed ? null : function () { renderProjectForm("new"); }
     };
@@ -28081,7 +28118,7 @@
       var canStg = canAdminApp("crm");
       var cols = stages.map(function (s) {
         var ls = pickRows("pipeline", PIPE_SORTS, byStage[s.id] || []), amt = ls.reduce(function (a, l) { return a + Number(l.expected_revenue || 0); }, 0);
-        var cards = ls.map(function (l) { return '<div class="o-lead" data-id="' + l.id + '">' + (l._thumb ? '<div class="o-card-img"><img alt="" src="' + l._thumb + '"></div>' : "") + '<div class="t">' + esc(l.name) + '</div><div class="m">' + esc(l.partners ? l.partners.name : (l.contact_name || "")) + '</div><div class="rev">' + S.company.currency_code + ' ' + money(l.expected_revenue) + ' &middot; ' + Number(l.probability || 0) + '%</div></div>'; }).join("");
+        var cards = ls.map(function (l) { return '<div class="o-lead" data-id="' + l.id + '">' + (l._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + l._thumb + '"></div>' : "") + '<div class="t">' + esc(l.name) + '</div><div class="m">' + esc(l.partners ? l.partners.name : (l.contact_name || "")) + '</div><div class="rev">' + S.company.currency_code + ' ' + money(l.expected_revenue) + ' &middot; ' + Number(l.probability || 0) + '%</div></div>'; }).join("");
         var nm = canStg ? '<button type="button" class="o-pcol-nm" data-stg="' + s.id + '" title="Rename or move this column" aria-label="Rename column ' + esc(s.name) + '">' + esc(s.name) + '</button>' : '<span>' + esc(s.name) + '</span>';
         return '<div class="o-pcol"><div class="hd">' + nm + '<span class="amt">' + ls.length + ' &middot; ' + S.company.currency_code + ' ' + money(amt) + '</span></div><div class="cards">' + (cards || '<div class="muted" style="font-size:12px;padding:6px">Empty</div>') + '</div></div>';
       }).join("");
@@ -28162,7 +28199,7 @@
       },
       thumb: true,
       kanbanCard: function (l) {
-        return (l._thumb ? '<div class="o-card-img"><img alt="" src="' + l._thumb + '"></div>' : "") +
+        return (l._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + l._thumb + '"></div>' : "") +
           '<div class="t">' + esc(l.name) + '</div>' +
           '<div class="muted">' + esc([l.area, l.contact_name].filter(Boolean).join(" &middot; ")) + '</div>' +
           '<div class="r">' + (l.qualification ? '<span>' + esc(l.qualification) + '</span>' : '<span></span>') +
@@ -28778,7 +28815,7 @@
       ],
       filters: [{ label: "Active", test: function (e) { return e.is_active; } }, { label: "Archived", test: function (e) { return !e.is_active; } }, { label: "Missing contract", test: function (e) { return e.is_active && e._noContract; } }],
       groupBy: [{ label: "Department", get: function (e) { return e.hr_departments ? e.hr_departments.name : "None"; } }, { label: "Job Position", get: function (e) { return e.hr_jobs ? e.hr_jobs.name : "None"; } }],
-      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.hr_jobs ? e.hr_jobs.name : "") + '</div><div class="r"><span>' + esc(e.hr_departments ? e.hr_departments.name : "") + '</span><span>' + esc(e.work_email || "") + '</span></div>'; },
+      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.hr_jobs ? e.hr_jobs.name : "") + '</div><div class="r"><span>' + esc(e.hr_departments ? e.hr_departments.name : "") + '</span><span>' + esc(e.work_email || "") + '</span></div>'; },
       orgChart: { parent: "manager_id", label: function (e) { return e.name; }, sub: function (e) { return (e.hr_jobs ? e.hr_jobs.name : "") || (e.hr_departments ? e.hr_departments.name : ""); } },
       action: { label: "Import", run: function () { openEmployeeImport(); } },
       emptyHint: "Add your team - their details, department and job. Employees drive contracts, payroll, leave, timesheets and task assignments across the app.",
@@ -36545,7 +36582,7 @@
   function svcTileHTML(p) {
     return '<button class="mt" data-p="' + p.id + '">' +
       (p._thumb
-        ? '<span class="mt-img"><img alt="" src="' + esc(p._thumb) + '"></span>'
+        ? '<span class="mt-img"><img alt="" loading="lazy" decoding="async" src="' + esc(p._thumb) + '"></span>'
         : '<span class="mt-img none" aria-hidden="true">' + esc((p.name || "?").slice(0, 1).toUpperCase()) + '</span>') +
       '<span class="mt-n">' + esc(p.name) + '</span>' +
       '<span class="mt-p">' + money(p.list_price || 0) + '</span></button>';
@@ -45879,7 +45916,7 @@
         }
         var paths = rows.filter(function (d) { return d._filePath; }).map(function (d) { return d._filePath; });
         if (paths.length) {
-          try { var sg = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600); var urlBy = {}; (sg.data || []).forEach(function (s) { if (s.signedUrl) urlBy[s.path] = s.signedUrl; }); rows.forEach(function (d) { if (d._filePath && urlBy[d._filePath]) d._fileUrl = urlBy[d._filePath]; }); } catch (e) { }
+          try { var urlBy = await mediaSignedUrls(paths); rows.forEach(function (d) { if (d._filePath && urlBy[d._filePath]) d._fileUrl = urlBy[d._filePath]; }); } catch (e) { }
         }
         return rows;
       },
