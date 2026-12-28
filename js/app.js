@@ -2224,7 +2224,7 @@
         { label: "My Work", action: "proj.mywork" },
         { label: "Updates", action: "proj.updates" },
         { label: "Programme", action: "proj.schedule" },
-        { label: "Time", items: [["Weekly timesheet", "ts.week"], ["Timesheets", "ts.list"], ["Workload", "proj.workload"]] },
+        { label: "Time", items: [["Weekly timesheet", "ts.week"], ["Daily hours", "ts.daily"], ["Timesheets", "ts.list"], ["Workload", "proj.workload"]] },
         { label: "Reports", action: "proj.reports" },
         { label: "Commercial & cost", action: "proj.jobcost" },
         { label: "Configuration", items: [["Task Labels", "proj.labels"]] }
@@ -2473,7 +2473,7 @@
     "inv.outr": "accounting", "inv.inr": "accounting", "inv.recurring": "accounting", "acc.branches": "accounting", rates: "accounting", "rep.cons": "accounting", "rep.cashfwd": "accounting", "rep.health": "accounting", "rep.collections": "accounting", cockpit: "accounting", "assets.list": "accounting", "assets.dash": "accounting", "budget.list": "accounting", "fu.levels": "accounting", bank: "accounting", "acc.cheques": "accounting", "acc.chqpos": "accounting", appearance: "settings",
     "inv.onhand": "inventory", "inv.recost": "inventory", "inv.receipts": "inventory", "inv.moves": "inventory", "inv.issues": "inventory", "inv.cats": "inventory", "inv.uoms": "inventory", wh: "inventory", "inv.reorder": "inventory", "inv.planning": "inventory", "inv.cyclecount": "inventory", loc: "inventory", lots: "inventory",
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
-    "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
+    "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "ts.daily": "project", "time.day": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.web": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.crew": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
@@ -2562,7 +2562,7 @@
   var FEATURE_ACTIONS = {};
   (function () {
     ["rep.pl", "rep.bs", "rep.gl", "rep.tb", "rep.partner", "rep.aged.recv", "rep.aged.pay", "rep.tax", "rep.stmt", "rep.cons", "rep.cashfwd", "rep.collections", "budget.list", "cockpit", "dashboard"].forEach(function (a) { FEATURE_ACTIONS[a] = ["accounting", "reporting"]; });
-    ["proj.list", "proj.closed", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
+    ["proj.list", "proj.closed", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week", "ts.daily", "time.day"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
     ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
@@ -4198,6 +4198,7 @@
     refreshBell(); notifLive();
     if (window._bellIv) clearInterval(window._bellIv);
     window._bellIv = setInterval(function () { if (document.getElementById("bell")) refreshBell(); }, 45000);
+    if (!window._dayIv) { window._dayIv = setInterval(dayTimeTick, 60000); setTimeout(dayTimeTick, 8000); }
   }
   function bellHTML() {
     return '<button class="o-bell" id="bell" title="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="o-bell-dot" id="bell-dot" style="display:none"></span></button>';
@@ -4250,6 +4251,7 @@
   async function notifOpen(act, lid) {
     if (!act) return;
     if (lid) notifSeen(lid);
+    if (act === "time.day") { openDayTime(); return; }
     if (act === "ask.inbox" && lid) { ASK.sel = lid; ASK.filter = "all"; goApp("ask.inbox"); return; }
     if (act === "ncr" && lid) { go("doc.ncrs"); setTimeout(function () { renderNcrForm(lid); }, 250); return; }
     if (act === "letter" && lid) { go("doc.letters"); setTimeout(function () { renderLetterForm(lid); }, 250); return; }
@@ -5814,6 +5816,8 @@
       case "task.list": return renderList(cfgTasks());
       case "ts.list": return renderList(cfgTimesheets());
       case "ts.week": return renderTimesheetWeek();
+      case "ts.daily": return renderDailyHours();
+      case "time.day": openDayTime(); return renderTimesheetWeek();   // the reminder on the phone lands here
       case "proj.workload": return renderWorkload();
       case "proj.reports": return renderProjectReports();
       case "pc.list": return renderList(cfgCertificates());
@@ -28166,6 +28170,126 @@
       var r; if (id === "new") { row.company_id = S.company.id; r = await sb.from("project_tasks").insert(row); } else r = await sb.from("project_tasks").update(row).eq("id", id);
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
       toast("Saved"); go("task.list");
+    };
+  }
+  // ============================ THE DAY, BY PROJECT (330) ============================
+  // Before leaving, the people a manager chose say which projects their day went to. Orbit asks
+  // by itself; what is on no project is Office. It is kept as timesheets and never touches pay.
+  var DAYT = { co: null, at: null, snooze: 0, late: false };
+  function hrs(n) { return String(Math.round(Number(n || 0) * 100) / 100); }
+  async function dayTimeLoad(d) { var r = await sb.rpc("time_day", { p_company: S.company.id, p_date: d || null }); return r.error ? { on: false, error: errMsg(r.error) } : r.data || { on: false }; }
+  // Every minute while Orbit is open: is it time to ask, and is nothing else in the way?
+  async function dayTimeTick() {
+    if (!S.company || !S.user || document.hidden) return;
+    var now = Date.now();
+    if (DAYT.co !== S.company.id || now - (DAYT.read || 0) > 30 * 60000) {
+      DAYT.co = S.company.id; DAYT.read = now; DAYT.at = null; DAYT.late = false;
+      var x = await dayTimeLoad(); if (!x.on || DAYT.co !== S.company.id) return;
+      if ((x.state === "missing" || x.state === "blank") && x.due_in != null) DAYT.at = now + x.due_in * 60000;
+      DAYT.late = (x.missing || []).length > 0; DAYT.day = x.today;
+    }
+    if (now < DAYT.snooze || __dirty || document.querySelector(".modal.on")) return;
+    var asked = ""; try { asked = localStorage.getItem("orbit_daytime_late") || ""; } catch (e) { }
+    if (DAYT.at && now >= DAYT.at) { DAYT.at = null; openDayTime(); }
+    else if (DAYT.late && asked !== today()) { DAYT.late = false; try { localStorage.setItem("orbit_daytime_late", today()); } catch (e) { } openDayTime("late"); }
+  }
+  async function openDayTime(date) {
+    var x = await dayTimeLoad(date === "late" ? null : date);
+    if (date === "late") { if (!x.missing || !x.missing.length) return; x = await dayTimeLoad(x.missing[x.missing.length - 1]); }
+    if (!x.on) { toast(x.error || "Nobody asked you to fill in your day here. Log time from Timesheets."); return; }
+    document.querySelectorAll("#dtmodal").forEach(function (q) { q.remove(); });
+    var m = document.createElement("div"), P = {}, isToday = x.date === x.today; m.className = "modal on"; m.id = "dtmodal";
+    x.projects.forEach(function (p) { P[p.id] = p; });
+    var lines = x.rows.filter(function (r) { return r.project_id; }), office = x.rows.filter(function (r) { return !r.project_id; }), lockedOffice = office.filter(function (r) { return r.locked; }).reduce(function (n, r) { return n + Number(r.hours); }, 0);
+    var used = {}; lines.forEach(function (r) { used[r.project_id] = 1; });
+    x.projects.forEach(function (p) { if (p.mine && !used[p.id] && lines.length < 8) { used[p.id] = 1; lines.push({ project_id: p.id, hours: "", name: "" }); } });
+    var tot0 = x.rows.reduce(function (n, r) { return n + Number(r.hours); }, 0) || Number(x.hours) || 8, last = (x.last || []).filter(function (r) { return r.project_id && P[r.project_id] && Number(r.hours) >= 0.25; });
+    m.innerHTML = '<div class="sheet dt-sheet" role="dialog" aria-modal="true" aria-labelledby="dt-h"><h3 id="dt-h">' + (isToday ? "Before you leave: your day by project" : "Your hours on " + esc(dayLabel(x.date))) + '</h3><div class="form">' +
+      '<p class="muted u-mb8">' + (x.time_in ? "You came in at " + esc(x.time_in) + ". " : "") + 'Type the hours for each project you worked on. What is left counts as Office.</p>' +
+      '<div class="dt-row dt-top"><label for="dt-tot">Hours ' + (isToday ? "today" : "that day") + '</label><input id="dt-tot" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="' + hrs(tot0) + '"></div>' +
+      '<div id="dt-list"></div><div class="dt-row"><select id="dt-add" aria-label="Add a project"><option value="">Add another project</option></select></div>' +
+      '<div class="dt-row dt-off"><span>Office, no project</span><b id="dt-office"></b></div>' +
+      (last.length && !x.rows.length ? '<button type="button" class="o-lnk" id="dt-same">Same as last time</button>' : "") +
+      ((x.missing || []).filter(function (d) { return d !== x.date; }).length ? '<p class="u-mt8">Not filled in yet: ' + x.missing.filter(function (d) { return d !== x.date; }).map(function (d) { return '<button type="button" class="o-lnk" data-late="' + d + '">' + esc(dayLabel(d)) + '</button>'; }).join(", ") + '</p>' : "") +
+      '</div><div class="foot"><button class="btn" id="dt-x">' + (isToday && !x.rows.length ? "Ask me in 10 minutes" : "Close") + '</button><button class="btn pri u-app" id="dt-go">Save my day</button></div></div>';
+    document.body.appendChild(m);
+    var list = m.querySelector("#dt-list"), add = m.querySelector("#dt-add"), tot = m.querySelector("#dt-tot");
+    function sum() { return lines.reduce(function (n, r) { return n + (ptNum(r.hours) || 0); }, 0) + lockedOffice; }
+    function paintSum() { var t = ptNum(tot.value) || 0, s = sum(); if (s > t + 0.001) { t = s; tot.value = hrs(s); } m.querySelector("#dt-office").textContent = hrs(t - s + lockedOffice) + " h"; m.querySelector("#dt-go").disabled = !(t > 0) || t > 24; }
+    function paint() {
+      list.innerHTML = lines.map(function (r, i) {
+        var n = (P[r.project_id] || {}).name || "Project";
+        return '<div class="dt-row"><span class="dt-n">' + esc(n) + (r.locked ? ' <span class="badge paid">Approved</span>' : "") + '</span><input class="dt-w" data-w="' + i + '" placeholder="What (optional)" aria-label="What you did on ' + esc(n) + '" value="' + esc(r.name === "Daily hours" ? "" : r.name || "") + '"' + (r.locked ? " disabled" : "") + '><input type="number" inputmode="decimal" step="0.25" min="0" max="24" data-h="' + i + '" aria-label="Hours on ' + esc(n) + '" placeholder="0" value="' + (r.hours === "" ? "" : hrs(r.hours)) + '"' + (r.locked ? " disabled" : "") + '></div>';
+      }).join("") || '<p class="muted">Add the projects you worked on, or save the day as Office.</p>';
+      list.querySelectorAll("[data-h]").forEach(function (e) { e.oninput = function () { lines[e.dataset.h].hours = e.value; paintSum(); }; });
+      list.querySelectorAll("[data-w]").forEach(function (e) { e.oninput = function () { lines[e.dataset.w].name = e.value; }; });
+      var on = {}; lines.forEach(function (r) { on[r.project_id] = 1; });
+      add.innerHTML = '<option value="">Add another project</option>' + x.projects.filter(function (p) { return !on[p.id]; }).map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("");
+      paintSum();
+    }
+    paint(); tot.oninput = function () { var s = sum(); if ((ptNum(tot.value) || 0) >= s) paintSum(); }; tot.onchange = paintSum;
+    add.onchange = function () { if (!add.value) return; lines.push({ project_id: add.value, hours: "", name: "" }); paint(); var h = list.querySelectorAll("[data-h]"); h[h.length - 1].focus(); };
+    var same = m.querySelector("#dt-same"); if (same) same.onclick = function () { last.forEach(function (r) { var q = lines.filter(function (l) { return l.project_id === r.project_id; })[0]; if (q) q.hours = r.hours; else lines.push({ project_id: r.project_id, hours: r.hours, name: "" }); }); paint(); };
+    m.querySelectorAll("[data-late]").forEach(function (b) { b.onclick = function () { openDayTime(b.dataset.late); }; });
+    m.querySelector("#dt-x").onclick = function () { m.remove(); if (isToday && !x.rows.length) { DAYT.snooze = Date.now() + 10 * 60000; DAYT.at = DAYT.snooze; } };
+    m.querySelector("#dt-go").onclick = async function () {
+      var b = this, t = ptNum(tot.value) || 0, rest = ptR2(t - sum()), rows = lines.filter(function (r) { return ptNum(r.hours) > 0; }).map(function (r) { return { id: r.id || null, project_id: r.project_id, hours: ptNum(r.hours), name: r.name || "" }; });
+      office.filter(function (r) { return r.locked; }).forEach(function (r) { rows.push({ id: r.id, hours: r.hours }); });
+      if (rest > 0.004) { var o = office.filter(function (r) { return !r.locked; })[0]; rows.push({ id: o ? o.id : null, project_id: null, hours: rest, name: o ? o.name : "Office" }); }
+      b.disabled = true; var r = await sb.rpc("time_day_save", { p_company: S.company.id, p_date: x.date, p_rows: rows });
+      if (r.error) { b.disabled = false; toast("Not saved: " + errMsg(r.error)); return; }
+      m.remove(); if (isToday) DAYT.at = null; toast("Saved, " + hrs(r.data) + " hours"); refreshBell();
+      var left = (x.missing || []).filter(function (d) { return d !== x.date; }); if (!isToday && left.length) { openDayTime(left[left.length - 1]); return; }
+      if (S.action === "ts.daily" || S.action === "ts.week" || S.action === "ts.list") renderView();
+    };
+    setTimeout(function () { var f = list.querySelector("[data-h]:not([disabled])"); if (f) f.focus(); }, 60);
+  }
+  // Everybody who fills in their day, one line for each person, a week at a time.
+  async function renderDailyHours() {
+    var main = document.getElementById("o-main"), mon = DAYT.mon || (function () { var d = today(); return dayStep(d, 1 - ptDow(d)); })(), sun = dayStep(mon, 6), mgr = canAdminApp("project") || canAdminApp("hr"); DAYT.mon = mon;
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Daily hours") + '<div class="gap"></div>' + (mgr ? '<button class="o-new" id="dh-who">Who fills in</button>' : "") + '</div><div class="o-form-bg"><div class="at-page"><div class="at-bar"><button class="o-filtbtn" id="dh-prev" aria-label="Week before">&#8249;</button><b>' + esc(dayLabel(mon)) + ' to ' + esc(dayLabel(sun)) + '</b><button class="o-filtbtn" id="dh-next" aria-label="Week after"' + (sun >= today() ? " disabled" : "") + '>&#8250;</button><button class="o-filtbtn" id="dh-mine" hidden>Fill in my day</button></div><div id="dh-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    document.getElementById("dh-prev").onclick = function () { DAYT.mon = dayStep(mon, -7); renderDailyHours(); };
+    document.getElementById("dh-next").onclick = function () { DAYT.mon = dayStep(mon, 7); renderDailyHours(); };
+    if (mgr) document.getElementById("dh-who").onclick = function () { openDayTimePeople(renderDailyHours); };
+    dayTimeLoad().then(function (x) { var b = document.getElementById("dh-mine"); if (b && x.on) { b.hidden = false; b.onclick = function () { openDayTime(); }; } });
+    var body = document.getElementById("dh-body");
+    if (!mgr) { body.innerHTML = '<div class="o-empty">Your own days are in Weekly timesheet. A manager sees everybody\'s here.</div>'; return; }
+    var got = await Promise.all([sb.rpc("time_days", { p_company: S.company.id, p_from: mon, p_to: sun }), sb.from("projects").select("id,name").eq("company_id", S.company.id)]);
+    if (!body.isConnected) return;
+    if (got[0].error) { body.innerHTML = '<div class="o-empty">' + esc(errMsg(got[0].error)) + '</div>'; return; }
+    var ppl = got[0].data || [], P = {}; (got[1].data || []).forEach(function (p) { P[p.id] = p.name; });
+    if (!ppl.length) { body.innerHTML = '<div class="o-empty">Nobody is asked yet. Click Who fills in and tick the people whose day should be charged to projects.</div>'; return; }
+    var days = ptDates(mon, sun).filter(function (d) { return ptDow(d) < 6 || ppl.some(function (p) { return ["done", "missing"].indexOf(p.days[d].s) >= 0; }); }), byP = {}, miss = 0;
+    var ST = { missing: '<span class="badge unpaid">Missing</span>', blank: '<span class="badge partial">No clock-in</span>', away: '<span class="muted">Away</span>', off: "", soon: "" };
+    var rows = ppl.map(function (p) {
+      var tot = 0;
+      var tds = days.map(function (d) {
+        var c = p.days[d], n = 0; (c.rows || []).forEach(function (r) { n += Number(r.h); var k = r.p || ""; byP[k] = byP[k] || {}; byP[k][p.id] = (byP[k][p.id] || 0) + Number(r.h); }); tot += n;
+        var asked = d >= p.since; if (c.s === "missing" && asked && d < today()) miss++;
+        return '<td class="num">' + (c.s === "done" ? '<span title="' + esc((c.rows || []).map(function (r) { return (r.p ? P[r.p] || "Project" : "Office") + " " + hrs(r.h) + " h"; }).join(", ")) + '">' + hrs(n) + '</span>' : !asked ? "" : d === today() ? '<span class="muted">Not yet</span>' : ST[c.s] || "") + '</td>';
+      }).join("");
+      return '<tr><td>' + esc(p.name) + '</td>' + tds + '<td class="num"><b>' + hrs(tot) + '</b></td></tr>';
+    }).join("");
+    var keys = Object.keys(byP).sort(function (a, b) { return !a ? 1 : !b ? -1 : String(P[a]).localeCompare(String(P[b])); });
+    body.innerHTML = '<p class="u-mb8">' + (miss ? "<b>" + miss + (miss === 1 ? " day" : " days") + "</b> of this week " + (miss === 1 ? "has" : "have") + " a clock-in and no hours." : "No day is missing this week.") + '</p><div class="o-rt-wrap"><table class="o-rt o-paysheet" data-sort="off"><thead><tr><th>Person</th>' + days.map(function (d) { return '<th class="num">' + esc(dayLabel(d)) + '</th>'; }).join("") + '<th class="num">Hours</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (keys.length ? '<h3 class="pe-h">Where the hours went</h3><div class="o-rt-wrap"><table class="o-rt o-paysheet" data-sort="off"><thead><tr><th>Project</th>' + ppl.map(function (p) { return '<th class="num">' + esc(p.name) + '</th>'; }).join("") + '<th class="num">Hours</th></tr></thead><tbody>' + keys.map(function (k) { return '<tr><td>' + esc(k ? P[k] || "Project" : "Office, no project") + '</td>' + ppl.map(function (p) { return '<td class="num">' + (byP[k][p.id] ? hrs(byP[k][p.id]) : "") + '</td>'; }).join("") + '<td class="num"><b>' + hrs(ppl.reduce(function (n, p) { return n + (byP[k][p.id] || 0); }, 0)) + '</b></td></tr>'; }).join("") + '</tbody></table></div>' : "");
+  }
+  async function openDayTimePeople(done) {
+    var see = canSeeSalaries() && canSeeMoney();
+    var got = await Promise.all([sb.from("hr_employees").select("id,name,user_id").eq("company_id", S.company.id).eq("is_active", true).not("user_id", "is", null).order("name"), sb.from("time_loggers").select("employee_id,minutes_before,is_active").eq("company_id", S.company.id).eq("is_active", true), see ? sb.from("time_costs").select("employee_id,hour_cost").eq("company_id", S.company.id) : { data: [] }]);
+    var on = {}, cost = {}, mins = 30; (got[1].data || []).forEach(function (l) { on[l.employee_id] = 1; mins = l.minutes_before; }); (got[2].data || []).forEach(function (c) { cost[c.employee_id] = c.hour_cost; });
+    var ppl = (got[0].data || []).filter(function (e) { return e.user_id; }), m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Who fills in their day</h3><div class="form"><p class="muted u-mb8">Orbit asks them before the end of their working hours which projects the day went to. It never changes their pay.</p><div><label for="dw-min">Ask this many minutes before they finish</label><input id="dw-min" type="number" min="0" max="240" step="5" value="' + mins + '"></div>' +
+      (ppl.length ? '<div class="dt-pick">' + ppl.map(function (e) { return '<div class="dt-row"><label class="o-chkline"><input type="checkbox" data-e="' + e.id + '"' + (on[e.id] ? " checked" : "") + '> ' + esc(e.name) + '</label>' + (see ? '<input type="number" min="0" step="0.01" data-c="' + e.id + '" placeholder="' + esc(S.company.currency_code) + ' / h" aria-label="Cost of an hour of ' + esc(e.name) + '" value="' + (cost[e.id] == null ? "" : Number(cost[e.id])) + '">' : "") + '</div>'; }).join("") + '</div>' : '<p>Nobody in this company has a login. Link one on the person\'s page first.</p>') +
+      (see ? '<p class="muted">The amount an hour is optional. With it, the hours also count as labour cost on the project. Only people who may see salaries can read it.</p>' : "") + '</div><div class="foot"><button class="btn" data-x>Cancel</button><button class="btn pri u-app" data-s>Save</button></div></div>';
+    document.body.appendChild(m); m.querySelector("[data-x]").onclick = function () { m.remove(); };
+    m.querySelector("[data-s]").onclick = async function () {
+      var b = this, ids = [].map.call(m.querySelectorAll("[data-e]:checked"), function (c) { return c.dataset.e; }), tz = null; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { }
+      b.disabled = true; var mn = ptNum(gv("dw-min")), r = await sb.rpc("time_loggers_set", { p_company: S.company.id, p_people: ids, p_minutes: mn == null ? 30 : mn, p_tz: tz });
+      var inp = m.querySelectorAll("[data-c]");
+      for (var i = 0; i < inp.length && !r.error; i++) { var v = ptNum(inp[i].value), w = cost[inp[i].dataset.c]; if (v !== (w == null ? null : Number(w))) r = await sb.rpc("time_cost_set", { p_company: S.company.id, p_employee: inp[i].dataset.c, p_cost: v }); }
+      if (r.error) { b.disabled = false; toast("Not saved: " + errMsg(r.error)); return; } m.remove(); toast("Saved"); done();
     };
   }
   function cfgTimesheets() {

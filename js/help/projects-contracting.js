@@ -459,6 +459,52 @@ orbitScreenHelp({
     ]
   },
 
+  "ts.daily": {
+    title: "Daily hours",
+    what: "The people you choose tell Orbit, before they leave, which projects their day went to. This screen shows one week, one line for each person: the hours of each day, the days that are <b>Missing</b>, and where the hours went. It has nothing to do with pay: a missing day changes no salary and no attendance.",
+    when: [
+      "Someone at the office works on several projects, and their time should be charged to them.",
+      "On Monday morning, when the bell tells you which days of last week stayed empty."
+    ],
+    how: [
+      "Open <b>Projects &rsaquo; Time &rsaquo; Daily hours</b> and click <span class='man-key'>Who fills in</span>. For this example, an architecture office follows its two designers.",
+      "Tick the two designers. Leave 30 minutes in <b>Ask this many minutes before they finish</b> and click <span class='man-key'>Save</span>.",
+      "Half an hour before the end of their day, Orbit opens a box in front of them, and their bell and phone get a reminder.",
+      "The designer types 5 beside <i>Library</i> and 2.5 beside <i>Town house</i>. The day was 9 hours, so the box shows 1.5 beside <b>Office</b>. They click <span class='man-key'>Save my day</span>.",
+      "Someone in the middle of something clicks <span class='man-key'>Ask me in 10 minutes</span>. A day that stays empty is asked again the next morning.",
+      "Back on this screen the day shows 9. Rest the mouse on it to see the split, or read <b>Where the hours went</b> below."
+    ],
+    fields: [
+      ["Ask this many minutes before they finish", "Counted from the end of the person's working hours, on their working days.", "required"],
+      ["Amount an hour", "What an hour of this person costs a project. With it, the hours count as labour cost on the project. You type it: it is not taken from their pay. Only people who may see salaries and costs see it.", "optional"],
+      ["Hours today", "In the person's box. Proposed from their clock-in to the end of their day. They can change it.", "auto"],
+      ["Office", "What is left when the projects are filled in.", "auto"],
+      ["Missing", "The person clocked in that day and said nothing.", "auto"],
+      ["No clock-in", "A working day with no clock-in and no hours, for example a day on site. It is not counted as missing.", "auto"]
+    ],
+    buttons: [
+      ["Who fills in", "Choose the people, the time and the amount an hour. Only people with a login can be chosen. To people with Manage rights."],
+      ["Fill in my day", "Shown to people who are asked. Opens today's box at any time."],
+      ["Same as last time", "In the box: puts the hours of the last day they filled in."],
+      ["Ask me in 10 minutes", "In the box: closes it for ten minutes."]
+    ],
+    after: "Every line is a normal timesheet entry on the project, dated that day, waiting for approval like the others. Nothing is written to attendance or pay.",
+    links: [
+      { name: "Weekly timesheet", how: "The same hours as a grid.", to: "ts.week" },
+      { name: "Timesheets", how: "Every entry, where hours are approved.", to: "ts.list" },
+      { name: "Reports", how: "Hours by project and person over a longer time.", to: "proj.reports" }
+    ],
+    mistakes: [
+      ["That is more than 24 hours in one day.", "One of the figures is wrong. Correct it and save again."],
+      ["This line changed in the meantime. Open the day again.", "The same day was changed on another screen. Close the box and open it again."],
+      ["Nobody asked you to fill in your day here.", "You are not on the list of this company. Log time from Timesheets, or ask a manager to add you."],
+      ["A person is not in the list to choose from", "They have no login in this company. Link one on their page in Employees, People."]
+    ],
+    tips: [
+      "Turn on phone notifications in My profile, so the reminder also comes when Orbit is closed."
+    ]
+  },
+
   "proj.workload": {
     title: "Workload",
     what: "Workload shows, week by week, how much planned work each person has against how much they can do. The planned hours come from each open task's <b>Estimate (hours)</b>, spread over the working days from its Start to its Due date. What a person can do is their weekly capacity (40 hours unless you change it) less approved leave and the weekdays they told you they cannot work in Availability. Overdue work is counted from today, because it still has to be done.",
