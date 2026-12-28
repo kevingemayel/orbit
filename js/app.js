@@ -16,7 +16,33 @@
     setItem: function (k, v) { if (_remember) { window.localStorage.setItem(k, v); try { window.sessionStorage.removeItem(k); } catch (e) {} } else { try { window.sessionStorage.setItem(k, v); } catch (e) {} window.localStorage.removeItem(k); } },
     removeItem: function (k) { window.localStorage.removeItem(k); try { window.sessionStorage.removeItem(k); } catch (e) {} }
   };
-  var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "sb-hlkwzbkgkwywomuvilwe-auth-token", storage: _authStore } });
+  // Supplier prices closed on the role (migration 324): the database holds back orders,
+  // bills, quotes and price lists. A product's cost and a shipment's landed cost sit on
+  // rows everybody needs, so they are taken out here, before any screen gets them, and
+  // never written back, so saving a product cannot blank the cost behind it.
+  var PRICE_KEYS = { cost_price: 1, list_price: 1, cost_rate: 1, cost_basis: 1, cost_source: 1, cost_updated_at: 1, goods_value: 1, freight_cost: 1, insurance_cost: 1, customs_duty: 1, clearing_cost: 1, unit_cost: 1 };
+  function dropPrices(x, extra, del) {
+    if (Array.isArray(x)) x.forEach(function (y) { dropPrices(y, extra, del); });
+    else if (x && typeof x === "object") Object.keys(x).forEach(function (k) { if (PRICE_KEYS[k] || k === extra) { if (del) delete x[k]; else x[k] = null; } else dropPrices(x[k], extra, del); });
+    return x;
+  }
+  async function priceFetch(url, opts) {
+    var u = String(url && url.url || url), m = /\/rest\/v1\/([a-z_]+)/.exec(u);
+    if (!m || !pricesClosed() || S.pricesForPosting) return fetch(url, opts);
+    var extra = m[1] === "shipment_items" ? "value" : "", meth = ((opts && opts.method) || "GET").toUpperCase();
+    if (/^(POST|PATCH)$/.test(meth) && /^(products|shipments|shipment_items)$/.test(m[1]) && opts && typeof opts.body === "string") {
+      var sent = JSON.parse(opts.body);
+      opts = Object.assign({}, opts, { body: JSON.stringify(dropPrices(sent, extra, true)) });
+      // an insert of several rows names its columns in the address too
+      if (/[?&]columns=/.test(u)) { var U = new URL(u), cols = (U.searchParams.get("columns") || "").split(",").filter(function (c) { c = c.replace(/"/g, ""); return !PRICE_KEYS[c] && c !== extra; }); U.searchParams.set("columns", cols.join(",")); url = U.toString(); }
+    }
+    var res = await fetch(url, opts);
+    if (meth === "HEAD" || res.status === 204 || !/json/.test(res.headers.get("content-type") || "")) return res;
+    var txt = await res.text(), out = txt;
+    try { out = JSON.stringify(dropPrices(JSON.parse(txt), extra, false)); } catch (e) { }
+    return new Response(out, { status: res.status, statusText: res.statusText, headers: res.headers });
+  }
+  var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { global: { fetch: priceFetch }, auth: { persistSession: true, autoRefreshToken: true, storageKey: "sb-hlkwzbkgkwywomuvilwe-auth-token", storage: _authStore } });
   var root = document.getElementById("root");
   var S = { user: null, profile: null, org: null, companies: [], company: null, app: null, action: null, types: [], ui: loadUI() };
   // ---- browser Back / Forward ----
@@ -671,7 +697,7 @@
   })();
   function orbitLockup() { return '<svg viewBox="0 0 285 110" role="img" aria-label="Orbit"><g transform="translate(0 5)"><path d="M 75.5 38.3 L 87.2 50 L 50 87.2 L 12.8 50 L 50 12.8 L 61.3 24.1" fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="miter"></path><rect x="42" y="42" width="16" height="16" fill="currentColor" transform="rotate(45 50 50)"></rect></g><text x="88" y="92" font-family="Onest, sans-serif" font-weight="800" font-size="98" letter-spacing="-2" fill="currentColor">rb&#305;t</text><circle cx="207" cy="18" r="10" fill="#2f6bff"></circle></svg>'; }
   var esc = function (s) { return (s == null ? "" : "" + s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
-  var money = function (n) { if (S.role && S.role.can_see_money === false) return "•••"; return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var money = function (n) { if ((S.role && S.role.can_see_money === false) || (n == null && pricesClosed())) return "•••"; return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   // currency-aware money: prefixes the given document currency (falls back to the company's home currency)
   function moneyC(n, code) { var c = code || (S.company && S.company.currency_code) || ""; return (c ? c + " " : "") + money(n); }
   // ---------------------------------------------------------------------------
@@ -2635,6 +2661,7 @@
     if (mod && !canView(mod)) return false;
     if (!featureAllowed(action)) return false;
     if (COST_ACTIONS[action] && costsClosed()) return false;
+    if (PRICE_ACTIONS[action] && pricesClosed()) return false;
     return true;
   }
   // three money switches: costs and margins (the older "can see money"), salaries, bank and cash
@@ -2643,8 +2670,18 @@
   // A company can keep estimate costs, margins and project budgets to named people, whatever
   // the role (Estimation > Who sees costs, migration 308). The database holds the figures
   // back; this only keeps empty cost columns and reports off the screen.
+  // Supplier prices: a role can work in Purchase without seeing what anything costs. Unset
+  // means yes, so a role keeps what it had until somebody switches it off.
+  function pricesClosed() { var r = S.role; return !!r && !r.full_access && r.see_supplier_prices === false; }
+  // screens that are nothing but supplier prices
+  var PRICE_ACTIONS = { "inv.in": 1, "inv.inr": 1, "pay.out": 1, "pay.trf": 1, "pay.soa": 1, "pur.match": 1, "pur.blanket": 1, "pur.prices": 1, "pur.scorecards": 1, "pur.sccert": 1, "sc.list": 1, "inv.recost": 1, "inv.valuation": 1, "proj.retention": 1 };
+  // the read-only copies of an order that carry no amount
+  function poTable() { return pricesClosed() ? "purchase_orders_open" : "purchase_orders"; }
+  function poLineTable() { return pricesClosed() ? "purchase_order_lines_open" : "purchase_order_lines"; }
+  // finishing a work order books stock at cost: the figures are used, never shown
+  async function withPricesForPosting(fn) { S.pricesForPosting = (S.pricesForPosting || 0) + 1; try { return await fn(); } finally { S.pricesForPosting--; } }
   var COST_ACTIONS = { "proj.jobcost": 1, "proj.pnl": 1, "proj.wip": 1, "est.compare": 1, "est.templates": 1 };
-  function costsClosed(cid) { return S.costClosed === "all" || (S.costClosed || []).indexOf(cid || (S.company && S.company.id)) >= 0; }
+  function costsClosed(cid) { return pricesClosed() || S.costClosed === "all" || (S.costClosed || []).indexOf(cid || (S.company && S.company.id)) >= 0; }
   function canSeeSalaries() { return roleSees("see_salaries"); }
   function canSeeBank() { return roleSees("see_bank"); }
   function canManageRoles() { return !S.role || !!S.role.full_access || !!S.role.can_manage_roles; }
@@ -3847,7 +3884,7 @@
         P(canView("accounting") || canView("contacts"), function () { return sb.from("partners").select("id,name,is_customer,is_vendor").eq("company_id", S.company.id).or("name.ilike." + like + ",email.ilike." + like + ",phone.ilike." + like + ",contact_person.ilike." + like).limit(6); }),
         P(canView("projects"), function () { return sb.from("projects").select("id,name").eq("company_id", cid).ilike("name", like).limit(6); }),
         P(canView("accounting"), function () { return sb.from("invoices").select("id,number,move_type").eq("company_id", cid).ilike("number", like).limit(6); }),
-        P(canView("purchase"), function () { return sb.from("purchase_orders").select("id,number").eq("company_id", cid).ilike("number", like).limit(6); }),
+        P(canView("purchase"), function () { return sb.from(poTable()).select("id,number").eq("company_id", cid).ilike("number", like).limit(6); }),
         P(canView("sales") || canView("inventory"), function () { return sb.from("products").select("id,name,default_code").eq("company_id", cid).or("name.ilike." + like + ",default_code.ilike." + like).limit(6); }),
         // A lead is often the thing people search for by name, and it was the
         // one record type the box could not find. Search the area and the
@@ -5195,7 +5232,7 @@
     rep = rep || { source: "inv_out", measure: "count", group_by: "status", chart: "bar" };
     function measOpts(k, sel) { var s = RPT_SOURCES[k]; return Object.keys(s.measures).map(function (mk) { return '<option value="' + mk + '"' + (mk === sel ? " selected" : "") + '>' + s.measures[mk].label + '</option>'; }).join(""); }
     function dimOpts(k, sel) { var s = RPT_SOURCES[k]; return Object.keys(s.dims).map(function (dk) { return '<option value="' + dk + '"' + (dk === sel ? " selected" : "") + '>' + s.dims[dk].label + '</option>'; }).join(""); }
-    var srcOpts = Object.keys(RPT_SOURCES).map(function (k) { return '<option value="' + k + '"' + (k === rep.source ? " selected" : "") + '>' + RPT_SOURCES[k].label + '</option>'; }).join("");
+    var srcOpts = Object.keys(RPT_SOURCES).filter(function (k) { return k !== "po" || k === rep.source || !pricesClosed(); }).map(function (k) { return '<option value="' + k + '"' + (k === rep.source ? " selected" : "") + '>' + RPT_SOURCES[k].label + '</option>'; }).join("");
     var chartOpts = Object.keys(RPT_CHART).map(function (k) { return '<option value="' + k + '"' + (k === rep.chart ? " selected" : "") + '>' + RPT_CHART[k] + '</option>'; }).join("");
     var m = document.createElement("div"); m.className = "modal on";
     m.innerHTML = '<div class="sheet"><h3>' + (rep.id ? "Edit report" : "New report") + '</h3><div class="form">' +
@@ -8838,17 +8875,17 @@
         { label: "Type", get: function (p) { return clsCell(p._typ); } },
         { label: "Form", get: function (p) { return p.material_form && p.material_form !== "generic" ? '<span class="badge">' + esc(matFormLabel(p.material_form)) + '</span>' : ""; } },
         { label: "Origin", get: function (p) { return '<span class="muted">' + esc(p.origin_country || "") + '</span>'; } },
-        { label: "Sales Price", num: true, edit: { field: "list_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "list_price") : money(p.list_price); } },
-        { label: "Cost", num: true, edit: { field: "cost_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "cost_price") : money(p.cost_price); } },
+        pricesClosed() ? null : { label: "Sales Price", num: true, edit: { field: "list_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "list_price") : money(p.list_price); } },
+        pricesClosed() ? null : { label: "Cost", num: true, edit: { field: "cost_price", type: "number" }, get: function (p) { return p._vars ? varRange(p._vars, "cost_price") : money(p.cost_price); } },
         // A zero cost and an estimated one both look like a number in a list.
         // This says which is which, and makes the gaps findable with a filter.
-        { label: "Cost basis", get: function (p) { if (p._vars) return '<span class="badge draft" title="Each variant keeps its own cost">' + p._vars.length + ' variants</span>'; if (p.item_type === "priced") return '<span class="badge" title="Its rates are kept in Estimation, Priced items">Estimation rate</span>'; return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
+        pricesClosed() ? null : { label: "Cost basis", get: function (p) { if (p._vars) return '<span class="badge draft" title="Each variant keeps its own cost">' + p._vars.length + ' variants</span>'; if (p.item_type === "priced") return '<span class="badge" title="Its rates are kept in Estimation, Priced items">Estimation rate</span>'; return Number(p.cost_price) > 0 ? '<span class="badge' + (p.cost_source === "weight_model" ? " unpaid" : "") + '" title="' + esc(p.cost_basis || "") + '">' + esc(COST_SRC[p.cost_source] || "Not recorded") + '</span>' : '<span class="badge unpaid">No cost</span>'; } },
         { label: "Status", get: function (p) { return p.is_active ? '<span class="badge">Active</span>' : '<span class="badge unpaid">Archived</span>'; } }
-      ],
+      ].filter(Boolean),
       filters: [{ label: "Active", test: function (p) { return p.is_active; } }, { label: "Archived", test: function (p) { return !p.is_active; } },
         { label: "Priced items", test: function (p) { return p.item_type === "priced"; } }, { label: "Without priced items", test: function (p) { return p.item_type !== "priced"; } },
-        { label: "No cost yet", test: function (p) { return p.item_type !== "priced" && !(Number(p.cost_price) > 0); } },
-        { label: "Cost is an estimate", test: function (p) { return p.cost_source === "weight_model"; } }],
+        pricesClosed() ? null : { label: "No cost yet", test: function (p) { return p.item_type !== "priced" && !(Number(p.cost_price) > 0); } },
+        pricesClosed() ? null : { label: "Cost is an estimate", test: function (p) { return p.cost_source === "weight_model"; } }].filter(Boolean),
       groupBy: [
         // Family and Type group as trees: brand > series > model, material > group > part.
         { label: "Family (brand › series › model)", path: function (p) { return p._fam; }, get: function (p) { return (p._fam || []).join(" › ") || "Unclassified"; } },
@@ -8860,7 +8897,7 @@
         { label: "Form", get: function (p) { return matFormLabel(p.material_form) || "General"; } },
         { label: "Goods / service", get: function (p) { return PTYPE[p.type] || p.type; } }
       ],
-      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.default_code || "") + '</div><div class="r"><span class="k">Price</span><b>' + S.company.currency_code + " " + money(p.list_price) + '</b></div>'; },
+      kanbanCard: function (p) { return (p._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + p._thumb + '"></div>' : "") + '<div class="t">' + esc(p.name) + '</div><div class="muted">' + esc(p.default_code || "") + '</div>' + (pricesClosed() ? "" : '<div class="r"><span class="k">Price</span><b>' + S.company.currency_code + " " + money(p.list_price) + '</b></div>'); },
       emptyHint: "Add the materials and products you buy and sell. Set each one's classification, unit and suppliers so quotes, POs and stock all use the same catalogue.",
       onOpen: function (p) { renderProductForm(p.id); },
       onNew: function () { renderProductForm("new"); }
@@ -8907,7 +8944,7 @@
     return '<span class="badge unpaid" title="Nothing has been paid against what is billed. ' + moneyC(s.due, S.company.currency_code) + ' is outstanding.">Unpaid</span>';
   }
   function cfgOrders(kind) {
-    var isSale = kind === "sale", tbl = isSale ? "sale_orders" : "purchase_orders";
+    var isSale = kind === "sale", tbl = isSale ? "sale_orders" : "purchase_orders", np = !isSale && pricesClosed();
     return {
       title: isSale ? "Quotations" : "Purchase Orders", pageSize: 80, tableClass: "o-dense",
       emptyHint: isSale ? "Use a quotation for a straightforward product or service sale. For a priced construction bid with a cost breakdown and margin, use Estimation → Tenders instead, then turn the won tender into a project." : "Raise a purchase order to buy materials or subcontract work from a vendor.",
@@ -8915,7 +8952,8 @@
       // documents raised against them: one extra request for the whole list, never one
       // request per row
       fetch: async function () {
-        var rows = (await sb.from(tbl).select(isSale ? "*, partners(name)" : "*, partners(name), projects(code,name)").eq("company_id", S.company.id).order("date_order", { ascending: false })).data || [];
+        var rows = (await sb.from(np ? poTable() : tbl).select(isSale ? "*, partners(name)" : "*, partners(name), projects(code,name)").eq("company_id", S.company.id).order("date_order", { ascending: false })).data || [];
+        if (np) return rows;
         var fk = isSale ? "sale_order_id" : "purchase_order_id";
         var bills = await allRows(function () { return sb.from("invoices").select("id,state,move_type,amount_total,amount_residual,currency_code," + fk).eq("company_id", S.company.id).not(fk, "is", null).order("id"); });
         var by = {}; bills.forEach(function (b) { var k = b[fk]; if (!k) return; (by[k] || (by[k] = [])).push(b); });
@@ -8929,21 +8967,21 @@
         isSale ? null : { label: "Project", get: function (o) { return o.projects ? esc(o.projects.code || "") + (o.projects.name ? ' <span class="muted">' + esc(o.projects.name) + '</span>' : "") : ""; } },
         { label: isSale ? "Customer" : "Vendor", get: function (o) { return esc(o.partners ? o.partners.name : ""); } },
         { label: "Order Date", get: function (o) { return '<span class="muted">' + esc(o.date_order || "") + '</span>'; } },
-        { label: "Total", num: true, get: function (o) { return moneyC(o.amount_total, o.currency_code); } },
+        np ? { label: "Expected", get: function (o) { return '<span class="muted">' + esc(o.date_planned || "") + '</span>'; } } : { label: "Total", num: true, get: function (o) { return moneyC(o.amount_total, o.currency_code); } },
         { label: "Status", get: function (o) { return soBadge(o, isSale); } },
-        { label: "Payment", get: function (o) { return ordIsConfirmed(o) ? orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) : ""; } }
+        np ? null : { label: "Payment", get: function (o) { return ordIsConfirmed(o) ? orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) : ""; } }
       ].filter(Boolean),
       filters: [
         { label: "Quotations", test: function (o) { return o.state === "draft" || o.state === "sent"; } },
         { label: isSale ? "Sales Orders" : "Purchase Orders", test: function (o) { return o.state === "sale" || o.state === "purchase"; } },
-        { label: "Unpaid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.due > 0.005; } },
-        { label: "Paid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.posted > 0 && s.due <= 0.005; } }
-      ],
+        np ? null : { label: "Unpaid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.due > 0.005; } },
+        np ? null : { label: "Paid", test: function (o) { var s = orderBillSummary(o._bills, o.amount_total); return ordIsConfirmed(o) && s.posted > 0 && s.due <= 0.005; } }
+      ].filter(Boolean),
       groupBy: [{ label: isSale ? "Customer" : "Vendor", get: function (o) { return o.partners ? o.partners.name : "None"; } }, { label: "Status", get: function (o) { return o.state; } }].concat(isSale ? [] : [{ label: "Project", get: function (o) { return o.projects ? (o.projects.code || o.projects.name) : "None"; } }]),
-      kanbanCard: function (o) { return '<div class="t">' + esc(o.number || "Draft") + '</div><div class="muted">' + esc(o.partners ? o.partners.name : "") + '</div><div class="r"><span>' + esc(o.date_order || "") + '</span>' + soBadge(o, isSale) + '</div><div class="r"><span class="k">Total</span><b>' + moneyC(o.amount_total, o.currency_code) + '</b></div>' + (ordIsConfirmed(o) ? '<div class="r"><span class="k">Payment</span>' + orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) + '</div>' : ""); },
+      kanbanCard: function (o) { return '<div class="t">' + esc(o.number || "Draft") + '</div><div class="muted">' + esc(o.partners ? o.partners.name : "") + '</div><div class="r"><span>' + esc(o.date_order || "") + '</span>' + soBadge(o, isSale) + '</div>' + (np ? "" : '<div class="r"><span class="k">Total</span><b>' + moneyC(o.amount_total, o.currency_code) + '</b></div>') + (!np && ordIsConfirmed(o) ? '<div class="r"><span class="k">Payment</span>' + orderPayBadge(orderBillSummary(o._bills, o.amount_total), isSale) + '</div>' : ""); },
       emptyHint: "Orders you place with suppliers and receive from customers. Raise one from a requisition or quotation, or start it here; receiving and billing follow.",
       onOpen: function (o) { renderOrderForm(o.id, kind); },
-      onNew: function () { renderOrderForm("new", kind); }
+      onNew: np ? null : function () { renderOrderForm("new", kind); }
     };
   }
   function TYPE_LABEL(g) { return ({ asset: "Assets", liability: "Liabilities", equity: "Equity", income: "Income", expense: "Expenses", off: "Off-Balance" })[g] || g; }
@@ -10808,6 +10846,7 @@
   // as a canonical per-item price + the size it was bought at (so it can be shown
   // back in any basis). Used for the RFQ / take-off "last price" reference.
   async function loadLastPrices() {
+    if (pricesClosed()) return {};
     var pos = (await sb.from("purchase_orders").select("id,date_order").eq("company_id", S.company.id).in("state", ["purchase", "done"]).order("date_order", { ascending: false })).data || [];
     if (!pos.length) return {};
     var poDate = {}; var poIds = pos.map(function (p) { poDate[p.id] = p.date_order || ""; return p.id; });
@@ -10862,7 +10901,32 @@
     if (r.error) { toast("Could not update: " + errMsg(r.error)); return; }
     toast("Marked " + stage); renderOrderForm(orderId, "sale");
   }
+  // An order for somebody who does not see supplier prices: what was ordered, from whom,
+  // for which project and how much of it arrived. Read only, and no amount anywhere.
+  async function renderOrderNoPrices(id) {
+    var main = document.getElementById("o-main"), parent = { action: "po.list", title: "Purchase Orders" };
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", parent, id) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var o = id === "new" ? null : (await sb.from("purchase_orders_open").select("*, partners(name), projects(code,name)").eq("id", id).maybeSingle()).data;
+    var sheet = document.querySelector(".o-form");
+    if (!o) { sheet.innerHTML = '<div class="o-sheet"><div class="o-empty">' + (id === "new" ? "Your role does not see supplier prices, so it cannot raise a purchase order. Make a Material Take-off or a request for quotation, and whoever buys will place the order." : "This order was not found.") + '</div></div>'; return; }
+    var lines = (await sb.from("purchase_order_lines_open").select("*").eq("order_id", id).order("sequence").order("id")).data || [];
+    bcTitle(o.number || "Draft");
+    sheet.innerHTML = '<div class="o-sheet"><div class="o-title">' + esc(o.number || "Draft") + '</div><div class="o-groups"><div>' +
+      fld("Order Date", '<span class="v">' + esc(o.date_order || "") + '</span>') +
+      fld("Expected delivery", '<span class="v">' + esc(o.date_planned || "-") + '</span>') +
+      fld("Status", soBadge(o, false)) + '</div><div>' +
+      fld("Vendor", '<span class="v">' + esc(o.partners ? o.partners.name : "") + '</span>') +
+      fld("Project", '<span class="v">' + esc(o.projects ? [o.projects.code, o.projects.name].filter(Boolean).join(" ") : "-") + '</span>') +
+      '</div></div><div class="o-rt-wrap"><table class="o-list"><thead><tr><th class="num">Pos</th><th>Item</th><th>Size</th><th class="num">Ordered</th><th class="num">Received</th><th>Unit</th><th>Destination</th></tr></thead><tbody>' +
+      (lines.length ? lines.map(function (l, i) {
+        if (l.line_type && l.line_type !== "item") return '<tr><td></td><td colspan="6"><b>' + esc(l.name || "") + '</b></td></tr>';
+        return '<tr><td class="num muted">' + (i + 1) + '</td><td>' + esc(l.name || "") + '</td><td class="muted">' + esc(l.width && l.height ? l.width + "x" + l.height : (l.size || "")) + '</td><td class="num">' + Number(l.quantity || 0) + '</td><td class="num">' + Number(l.qty_received || 0) + '</td><td class="muted">' + esc(l.uom || "") + '</td><td>' + destChip(l.destination) + '</td></tr>';
+      }).join("") : '<tr><td colspan="7" class="muted">No lines on this order.</td></tr>') + '</tbody></table></div>' +
+      '<div class="sub u-mt12">Prices are not shown on your role.</div></div>';
+  }
   async function renderOrderForm(id, kind, opts) {
+    if (kind !== "sale" && pricesClosed()) return renderOrderNoPrices(id);
     var isSale = kind === "sale", tbl = isSale ? "sale_orders" : "purchase_orders", ltbl = isSale ? "sale_order_lines" : "purchase_order_lines";
     var attEnt = isSale ? "sale_order" : "purchase_order";   // where this order files its own paperwork
     mediaClearStage();   // a file chosen on a new order that was then abandoned does not follow us here
@@ -11787,8 +11851,8 @@
       sb.from("stock_moves").select("*, products(id,name,uom,type,cost_price,material_form,spec)").eq("picking_id", id).order("date"),
       sb.from("stock_locations").select("id,name,usage").eq("company_id", S.company.id),
       pk.partner_id ? sb.from("partners").select("name").eq("id", pk.partner_id).maybeSingle() : { data: null },
-      pk.po_id ? sb.from("purchase_orders").select("id,number").eq("id", pk.po_id).maybeSingle() : { data: null },
-      pk.po_id ? sb.from("purchase_order_lines").select("id,product_id").eq("order_id", pk.po_id) : { data: [] },
+      pk.po_id ? sb.from(poTable()).select("id,number").eq("id", pk.po_id).maybeSingle() : { data: null },
+      pk.po_id ? sb.from(poLineTable()).select("id,product_id").eq("order_id", pk.po_id) : { data: [] },
       sb.from("document_revisions").select("id,created_at,actor_email,reposted_at,snapshot").eq("doc_type", "stock_picking").eq("doc_id", id).order("created_at", { ascending: false }),
       editing ? sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name") : { data: [] }
     ]);
@@ -12059,7 +12123,8 @@
     function bankRow(b) { b = b || {}; return '<tr><td><input class="pb-bank" value="' + esc(b.bank_name || "") + '" placeholder="Bank"></td><td><input class="pb-acc" value="' + esc(b.account_number || "") + '"></td><td><input class="pb-iban" value="' + esc(b.iban || "") + '"></td><td><input class="pb-cur" value="' + esc(b.currency_code || "") + '" style="width:70px"></td><td><button class="pb-del u-xbtn">&times;</button></td></tr>'; }
     var invCount = id === "new" ? 0 : ((await sb.from("invoices").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("partner_id", id).eq("move_type", isCust ? "out_invoice" : "in_invoice").neq("state", "cancel")).count || 0);
     bcTitle(id === "new" ? "New" : (p.name || ""));
-    var smart = id !== "new" ? '<div class="o-smart"><button class="sb" id="sm-inv"><span class="v">' + invCount + '</span><span class="k">' + (isCust ? "Invoices" : "Bills") + '</span></button><button class="sb" id="sm-stmt"><span class="v">&#9776;</span><span class="k">Statement</span></button></div>' : "";
+    var noBills = !isCust && pricesClosed();
+    var smart = id !== "new" && !noBills ? '<div class="o-smart"><button class="sb" id="sm-inv"><span class="v">' + invCount + '</span><span class="k">' + (isCust ? "Invoices" : "Bills") + '</span></button><button class="sb" id="sm-stmt"><span class="v">&#9776;</span><span class="k">Statement</span></button></div>' : "";
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="p-save">Save</button><button id="p-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? '<button id="p-arch">' + (p.is_active === false ? "Restore" : "Archive") + '</button>' + formDelBtn("partners", id, backAction, isContact ? "contact" : (isCust ? "customer" : "vendor")) : "") + '</div><div></div></div>' +
       '<div class="o-sheet">' + smart +
@@ -12481,6 +12546,7 @@
   }
   async function loadSupplierPrices(productId) {
     var el = document.getElementById("pr-sup"); if (!el) return;
+    if (pricesClosed()) { el.innerHTML = ""; return; }
     var setup = false;
     var rowsQ = await sb.from("product_supplier_prices").select("*, partners:partner_id(name), purchase_orders:purchase_order_id(number)").eq("product_id", productId).order("valid_from", { ascending: false }).order("created_at", { ascending: false });
     if (rowsQ.error && /valid_from|purchase_order_id|relationship/i.test(rowsQ.error.message || "")) rowsQ = await sb.from("product_supplier_prices").select("*, partners:partner_id(name)").eq("product_id", productId).order("price", { ascending: true });
@@ -12640,7 +12706,7 @@
     var sumCost = rows.reduce(function (a, r) { return a + (Number((r.comp || {}).cost_price) || 0) * (Number(r.qty) || 0); }, 0);
     var sumList = rows.reduce(function (a, r) { return a + (Number((r.comp || {}).list_price) || 0) * (Number(r.qty) || 0); }, 0);
     var inS = 'style="padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--ink);font:inherit;font-size:12.5px"';
-    el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Kit components</div><div class="sub" style="margin:-2px 0 9px">What goes into this kit. Selling the kit can draw each component from stock. Component totals: cost <b>' + esc(cc) + ' ' + money(sumCost) + '</b> &middot; list <b>' + esc(cc) + ' ' + money(sumList) + '</b>.</div>' +
+    el.innerHTML = '<div class="o-matspec"><div class="o-cf-head">Kit components</div><div class="sub" style="margin:-2px 0 9px">What goes into this kit. Selling the kit can draw each component from stock.' + (pricesClosed() ? '' : ' Component totals: cost <b>' + esc(cc) + ' ' + money(sumCost) + '</b> &middot; list <b>' + esc(cc) + ' ' + money(sumList) + '</b>.') + '</div>' +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th>Component</th><th class="num">Qty</th><th></th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) { var c = r.comp || {}; return '<tr><td><b>' + esc(c.name || "(deleted)") + '</b>' + (c.default_code ? ' <span class="muted">' + esc(c.default_code) + '</span>' : '') + '</td><td class="num">' + (Number(r.qty) || 0) + '</td><td><button class="btn sm pkc-del" data-id="' + r.id + '" title="Remove">&times;</button></td></tr>'; }).join("") : '<tr><td colspan="3" class="muted u-p10">No components yet.</td></tr>') +
       '</tbody></table></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">' +
@@ -12859,8 +12925,9 @@
       fld("Category", '<select id="pr-cat"><option value="">(none)</option>' + cats.map(function (c) { return '<option value="' + c.id + '"' + (p.category_id === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>', "Group this material, e.g. Aluminium, Glass, Hardware, Sealants, Steel.") +
       fld("Type", typeSel) +
       fld("Unit of Measure", '<select id="pr-uom"><option value="">(none)</option>' + uoms.map(function (u) { return '<option value="' + esc(u.name) + '"' + (p.uom === u.name ? " selected" : "") + '>' + esc(u.name) + '</option>'; }).join("") + '</select>', "How it is measured & stocked, e.g. m2, kg, tube, box.") +
+      (pricesClosed() ? '<input id="pr-price" type="hidden" value="0"><input id="pr-cost" type="hidden" value="0">' :
       fld("Sales Price", '<input id="pr-price" type="number" step="0.01" value="' + (p.list_price || 0) + '">') +
-      fld("Cost", '<input id="pr-cost" type="number" step="0.01" value="' + (p.cost_price || 0) + '">', costBasisHint(p)) +
+      fld("Cost", '<input id="pr-cost" type="number" step="0.01" value="' + (p.cost_price || 0) + '">', costBasisHint(p))) +
       fld("Status", '<select id="pr-active"><option value="1"' + (p.is_active ? " selected" : "") + '>Active</option><option value="0"' + (!p.is_active ? " selected" : "") + '>Archived</option></select>') +
       '</div><div>' +
       fld("Income Account", sel("pr-inc", inc, p.income_account_id, "Default")) +
@@ -13532,7 +13599,7 @@
       '<div><label>Name</label><input id="qp-name" value="' + esc(preName || "") + '" placeholder="Product / material name"></div>' +
       '<div class="row2"><div><label>Type</label><select id="qp-type"><option value="storable">Storable (kept in stock)</option><option value="consumable">Consumable</option><option value="service">Service (not stocked)</option></select></div>' +
       '<div><label>Unit of measure</label><input id="qp-uom" value="Unit" placeholder="e.g. Unit, m, kg, m2"></div></div>' +
-      '<div class="row2"><div><label>Cost price</label><input id="qp-cost" type="number" step="0.01" value="0"></div><div><label>Sale price</label><input id="qp-price" type="number" step="0.01" value="0"></div></div>' +
+      (pricesClosed() ? '' : '<div class="row2"><div><label>Cost price</label><input id="qp-cost" type="number" step="0.01" value="0"></div><div><label>Sale price</label><input id="qp-price" type="number" step="0.01" value="0"></div></div>') +
       '</div><div class="foot"><button class="btn" id="qp-cancel">Cancel</button><button class="btn pri u-accent" id="qp-save">Create &amp; select</button></div></div>';
     document.body.appendChild(m);
     document.getElementById("qp-cancel").onclick = function () { m.remove(); if (onDone) onDone(null); };
@@ -13913,7 +13980,7 @@
     if (val !== "done" || row.stock_posted) return true;
     var lr = await sb.from("production_consumption").select("product_id,qty").eq("run_id", row.id);
     if (lr.error) { toast("The run is now Done, but its materials could not be read, so no stock moved. Open the run and click Save to move the stock."); paintBody(); return null; }
-    var moved = await runPostStock(row.id, row, lr.data || []);
+    var moved = await withPricesForPosting(function () { return runPostStock(row.id, row, lr.data || []); });
     if (moved) { row.stock_posted = true; return "Done - materials consumed and output added to stock"; }
     return true;
   }
@@ -13960,7 +14027,7 @@
       var cl = collectLines("rn-lines").map(function (l) { return { org_id: S.company.org_id, run_id: runId, product_id: l.kind === "product" ? l.rid : null, project_item_id: l.kind === "pitem" ? l.rid : null, description: l.description || null, qty: l.qty, unit: l.unit }; });
       if (cl.length) { var ci = await sb.from("production_consumption").insert(cl); if (ci.error) { toast("Saved, but lines failed: " + errMsg(ci.error)); go("mfg.runs"); return; } }
       var movedStock = false;
-      if (row.status === "done" && !r.stock_posted) movedStock = await runPostStock(runId, row, cl);
+      if (row.status === "done" && !r.stock_posted) movedStock = await withPricesForPosting(function () { return runPostStock(runId, row, cl); });
       toast(movedStock ? "Done - materials consumed and output added to stock" : "Saved"); go("mfg.runs");
     };
   }
@@ -17333,7 +17400,7 @@
     return lvlOf(p[mod] || p["*"]);
   }
   function lvlAtLeast(role, mod, want) { return LEVEL_RANK[lvlIn(role, mod)] >= LEVEL_RANK[want]; }
-  function roleSeesCol(role, col) { if (!role) return false; if (role.full_access) return true; return role[col] != null ? role[col] !== false : role.can_see_money !== false; }
+  function roleSeesCol(role, col) { if (!role) return false; if (role.full_access) return true; return role[col] != null || col === "see_supplier_prices" ? role[col] !== false : role.can_see_money !== false; }
   // a part of an app is opt-out, the same reading featureAllowed uses on the screens
   function rolePartOn(role, mod, feat) { if (!role) return false; if (role.full_access) return true; var mp = (role.permissions || {})[mod]; return !(mp && mp.f && mp.f[feat] === false); }
   // the permission module behind a screen, from the same map the router uses. Null when
@@ -17345,7 +17412,8 @@
   var MONEY_SWITCHES = [
     { col: "see_costs", label: "Costs and margins", mods: ["accounting", "sales", "purchase", "inventory", "estimation", "projects", "site", "manufacturing", "counter", "pos", "kitchen", "plot", "service", "events"] },
     { col: "see_salaries", label: "Salaries", mods: ["employees"] },
-    { col: "see_bank", label: "Bank and cash", mods: ["accounting", "counter", "pos"] }
+    { col: "see_bank", label: "Bank and cash", mods: ["accounting", "counter", "pos"] },
+    { col: "see_supplier_prices", label: "Supplier prices", mods: ["purchase", "inventory", "projects", "site", "manufacturing", "accounting", "estimation"], open: true }
   ];
   // Work that crosses two screens. A role that can take the first step and not the second
   // leaves the person stopped in the middle of their own job. Each step names a SCREEN and
@@ -17481,7 +17549,7 @@
             "Ask them whether they use " + (never.length === 1 ? "that app" : "those apps") + ". If not, drop the level to View or None on their role."));
         }
         MONEY_SWITCHES.forEach(function (sw) {
-          if (role.full_access || !roleSeesCol(role, sw.col)) return;
+          if (role.full_access || !roleSeesCol(role, sw.col) || (sw.open && role[sw.col] == null)) return;
           if (sw.mods.some(function (k) { return lvlIn(role, k) !== "-"; })) return;
           out.push(q("wide", sw.label + " is on with no app that uses it",
             "Their role sees " + sw.label.toLowerCase() + ", and it opens none of the apps that show those figures. It gives them nothing today and it quietly becomes real access the moment somebody adds an app to the role.",
@@ -17643,10 +17711,11 @@
       var p = r.permissions || {}, nM = 0, nW = 0, nV = 0;
       if (!r.full_access) MODULE_CATALOG.forEach(function (mm) { var l = lvlOf(p[mm.key] || p["*"]); if (l === "M") nM++; else if (l === "W" || l === "O") nW++; else if (l === "V") nV++; });
       function seesCol(col) { return r[col] != null ? r[col] !== false : r.can_see_money !== false; }
-      var money = ["see_costs", "see_salaries", "see_bank"].filter(seesCol).length;
+      var money = ["see_costs", "see_salaries", "see_bank"].filter(seesCol).length, noBuy = !r.full_access && r.see_supplier_prices === false;
       var tags = (isOrg ? '<span class="badge draft">Custom</span>' : '<span class="badge">Template</span>') +
         (r.full_access ? ' <span class="badge paid">Full access</span>' : ' <span class="badge">' + nM + ' manage &middot; ' + nW + ' work &middot; ' + nV + ' view</span>') +
         (money === 0 ? ' <span class="badge unpaid">No money</span>' : (money < 3 && !r.full_access ? ' <span class="badge partial">Some money</span>' : '')) +
+        (noBuy ? ' <span class="badge">No supplier prices</span>' : '') +
         (r.can_manage_roles ? ' <span class="badge">Roles</span>' : '');
       var actions = (isOrg && editable ? '<button class="o-filtbtn rl-del u-bad" data-id="' + r.id + '">Delete</button>' : '') +
         (editable ? '<button class="o-filtbtn rl-edit" data-slug="' + r.slug + '">' + (isOrg ? "Edit" : "Customize") + '</button>' : '<span class="muted" style="font-size:11.5px">Locked</span>');
@@ -17673,12 +17742,12 @@
   // Nobody can give a role more than their own role holds; levels above theirs are greyed.
   function openRoleEditor(role) {
     var isNew = !role;
-    var t = role || { label: "", description: "", rank: 10, can_see_money: false, see_costs: false, see_salaries: false, see_bank: false, can_manage_roles: false, full_access: false, permissions: {}, approval_limits: {} };
+    var t = role || { label: "", description: "", rank: 10, can_see_money: false, see_costs: false, see_salaries: false, see_bank: false, see_supplier_prices: false, can_manage_roles: false, full_access: false, permissions: {}, approval_limits: {} };
     var LR = { "-": 0, V: 1, O: 2, W: 3, M: 4 };
     var iAmFull = !S.role || !!S.role.full_access;
     function lvl(k) { var p = t.permissions || {}; return lvlOf(p[k] || p["*"]); }
     function featOn(k, f) { var p = t.permissions || {}; var mp = p[k]; if (mp && mp.f && mp.f[f] === false) return false; return true; }
-    function sees(col) { return t[col] != null ? t[col] !== false : t.can_see_money !== false; }
+    function sees(col) { return t[col] != null || col === "see_supplier_prices" ? t[col] !== false : t.can_see_money !== false; }
     function myMax(k) { return iAmFull ? 4 : (LR[permFor(k).lvl] || 0); }
     var rowsHtml = MODULE_CATALOG.map(function (mm) {
       var cur = lvl(mm.key), max = myMax(mm.key);
@@ -17690,7 +17759,7 @@
       return '<tr data-mod="' + mm.key + '"><td>' + esc(mm.label) + '</td><td>' + sel + '</td><td>' + (feats ? '<div class="rl-feats">' + feats + '</div>' : '<span class="muted u-fs11">whole app</span>') + '</td></tr>';
     }).join("");
     function moneySel(id, col, label, hint) {
-      var on = sees(col), mayGrant = iAmFull || roleSees(col);
+      var on = sees(col), mayGrant = iAmFull || (col === "see_supplier_prices" ? !pricesClosed() : roleSees(col));
       return '<div><label>' + label + '</label>' + fhint("__" + id, hint) + '<select id="' + id + '"><option value="1"' + (on ? " selected" : "") + (!mayGrant && !on ? " disabled" : "") + '>Yes</option><option value="0"' + (!on ? " selected" : "") + '>No</option></select></div>';
     }
     var limits = t.approval_limits, useLimits = isNew || limits != null;
@@ -17711,7 +17780,8 @@
       '<div class="row2">' + moneySel("rl-costs", "see_costs", "Costs and margins", "Cost prices, margins, supplier prices and amounts on reports. No shows amounts as dots.") +
         moneySel("rl-sal", "see_salaries", "Salaries", "Contracts, payslips and payroll. With No the database does not return them, apart from the person's own payslips.") + '</div>' +
       '<div class="row2">' + moneySel("rl-bank", "see_bank", "Bank and cash", "Bank statements, reconciliation and cash balances.") +
-        '<div><label>Can manage roles and users</label><select id="rl-cmr"><option value="0"' + (!t.can_manage_roles ? " selected" : "") + '>No</option><option value="1"' + (t.can_manage_roles ? " selected" : "") + ((iAmFull || (S.role && S.role.can_manage_roles)) ? "" : " disabled") + '>Yes</option></select></div></div>' +
+        moneySel("rl-buy", "see_supplier_prices", "Supplier prices", "What the company pays: orders, supplier quotes, bills, payments and stock cost. With No the person sees items and quantities only, and cannot raise orders, receive against them or enter bills.") + '</div>' +
+      '<div class="row2"><div><label>Can manage roles and users</label><select id="rl-cmr"><option value="0"' + (!t.can_manage_roles ? " selected" : "") + '>No</option><option value="1"' + (t.can_manage_roles ? " selected" : "") + ((iAmFull || (S.role && S.role.can_manage_roles)) ? "" : " disabled") + '>Yes</option></select></div></div>' +
       '<div class="o-cf-head u-mt10">Approvals</div>' +
       '<label class="rl-feat"><input type="checkbox" id="rl-uselim"' + (useLimits ? " checked" : "") + '> Approve by limit</label>' +
       '<div class="sub">When ticked, people on this role sign off a request only up to the limits below, and never one they raised themselves. When a rule names an approver, that person decides instead. Unticked (older roles), anyone on the role who can write may sign off a rule that names nobody.</div>' +
@@ -17750,7 +17820,7 @@
       }
       var seeCosts = document.getElementById("rl-costs").value === "1";
       var payload = { label: label, description: gv("rl-desc"), rank: wantRank, can_see_money: seeCosts, see_costs: seeCosts,
-        see_salaries: document.getElementById("rl-sal").value === "1", see_bank: document.getElementById("rl-bank").value === "1",
+        see_salaries: document.getElementById("rl-sal").value === "1", see_bank: document.getElementById("rl-bank").value === "1", see_supplier_prices: document.getElementById("rl-buy").value === "1" ? null : false,
         can_manage_roles: document.getElementById("rl-cmr").value === "1", permissions: perms, approval_limits: lim,
         template_group: t.template_group || null, org_id: S.company.org_id, is_system: false, protected: false, full_access: false };
       var res;
@@ -22749,22 +22819,22 @@
         { label: "Mode", get: function (s) { return '<span class="muted">' + esc(shipModeLabel(s.mode)) + '</span>'; } },
         { label: "Container / BL", get: function (s) { return '<span class="muted">' + esc(s.container_no || s.bl_no || "-") + '</span>'; } },
         { label: "ETA", get: function (s) { return '<span class="muted">' + esc(s.eta || "-") + '</span>'; } },
-        { label: "Landed value", num: true, get: function (s) { var l = shipLanded(s, null); return money(l.total); } },
+        pricesClosed() ? null : { label: "Landed value", num: true, get: function (s) { var l = shipLanded(s, null); return money(l.total); } },
         { label: "Status", get: function (s) { return shipBadge(s.status); } }
-      ],
+      ].filter(Boolean),
       filters: [{ label: "In transit", test: function (s) { return s.status === "in_transit" || s.status === "booked"; } }, { label: "At port / customs", test: function (s) { return s.status === "arrived"; } }, { label: "Cleared", test: function (s) { return s.status === "cleared"; } }, { label: "Received", test: function (s) { return s.status === "received"; } }],
       groupBy: [{ label: "Status", get: function (s) { return shipStatusLabel(s.status); } }, { label: "Supplier", get: function (s) { return s.supplier ? s.supplier.name : "None"; } }],
-      onOpen: function (s) { renderShipmentForm(s.id); }, onNew: function () { renderShipmentForm("new"); }
+      onOpen: function (s) { renderShipmentForm(s.id); }, onNew: pricesClosed() ? null : function () { renderShipmentForm("new"); }
     };
   }
   function shipModeLabel(m) { var x = SHIP_MODES.filter(function (o) { return o[0] === m; })[0]; return x ? x[1] : "Sea"; }
   var SHB_SORTS = [["", "ETA, soonest first"], ["late", "ETA, latest first", function (s) { return s.eta; }, -1], ["high", "Value, highest first", function (s) { return shipLanded(s, null).total; }, -1, true], ["low", "Value, lowest first", function (s) { return shipLanded(s, null).total; }, 1, true],
     ["sup", "Supplier", function (s) { return s.supplier ? s.supplier.name : ""; }], ["num", "Shipment ref", function (s) { return s.number; }]];
   async function renderShipmentBoard() {
-    var main = document.getElementById("o-main");
-    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Shipments board") + '<button class="o-new" id="shb-new">New shipment</button><div class="gap"></div>' + pickHTML("shipboard", SHB_SORTS) + '<button class="o-filtbtn" id="shb-list">List view</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    var main = document.getElementById("o-main"), np = pricesClosed(), sorts = np ? SHB_SORTS.filter(function (x) { return x[0] !== "high" && x[0] !== "low"; }) : SHB_SORTS;
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Shipments board") + (np ? '' : '<button class="o-new" id="shb-new">New shipment</button>') + '<div class="gap"></div>' + pickHTML("shipboard", sorts) + '<button class="o-filtbtn" id="shb-list">List view</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
-    document.getElementById("shb-new").onclick = function () { renderShipmentForm("new"); };
+    if (!np) document.getElementById("shb-new").onclick = function () { renderShipmentForm("new"); };
     document.getElementById("shb-list").onclick = function () { go("shp.list"); };
     var ships = (await sb.from("shipments").select("*, supplier:supplier_id(name)").eq("company_id", S.company.id).order("eta", { ascending: true, nullsFirst: false })).data || [];
     var cols = SHIP_STATUS.filter(function (s) { return s[0] !== "cancelled"; });
@@ -22772,10 +22842,10 @@
     ships.forEach(function (s) { if (byStatus[s.status]) byStatus[s.status].push(s); });
     function draw() {
       var html = '<div class="shb-board">' + cols.map(function (c) {
-        var list = pickRows("shipboard", SHB_SORTS, byStatus[c[0]] || []);
+        var list = pickRows("shipboard", sorts, byStatus[c[0]] || []);
         var val = list.reduce(function (sum, s) { return sum + shipLanded(s, null).total; }, 0);
-        return '<div class="shb-col"><div class="shb-col-h">' + esc(c[1]) + ' <span class="shb-col-n">' + list.length + '</span><div class="shb-col-v">' + S.company.currency_code + " " + money(val) + '</div></div><div class="shb-col-b">' + (list.length ? list.map(function (s) {
-          return '<div class="shb-card" data-id="' + s.id + '"><div class="shb-card-r">' + esc(s.number || "(no ref)") + '</div><div class="shb-card-s">' + esc(s.supplier ? s.supplier.name : "") + '</div><div class="shb-card-m"><span>' + esc(shipModeLabel(s.mode)) + (s.container_no ? " &middot; " + esc(s.container_no) : "") + '</span></div><div class="shb-card-f"><span>ETA ' + esc(s.eta || "-") + '</span><span>' + money(shipLanded(s, null).total) + '</span></div></div>';
+        return '<div class="shb-col"><div class="shb-col-h">' + esc(c[1]) + ' <span class="shb-col-n">' + list.length + '</span>' + (np ? '' : '<div class="shb-col-v">' + S.company.currency_code + " " + money(val) + '</div>') + '</div><div class="shb-col-b">' + (list.length ? list.map(function (s) {
+          return '<div class="shb-card" data-id="' + s.id + '"><div class="shb-card-r">' + esc(s.number || "(no ref)") + '</div><div class="shb-card-s">' + esc(s.supplier ? s.supplier.name : "") + '</div><div class="shb-card-m"><span>' + esc(shipModeLabel(s.mode)) + (s.container_no ? " &middot; " + esc(s.container_no) : "") + '</span></div><div class="shb-card-f"><span>ETA ' + esc(s.eta || "-") + '</span>' + (np ? '' : '<span>' + money(shipLanded(s, null).total) + '</span>') + '</div></div>';
         }).join("") : '<div class="shb-empty">-</div>') + '</div></div>';
       }).join("") + '</div>';
       document.getElementById("o-body").innerHTML = html;
@@ -22797,7 +22867,7 @@
     var projects = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     var products = (await sb.from("products").select("id,name,default_code,uom").eq("company_id", S.company.id).neq("item_type", "priced").eq("is_active", true).order("name")).data || [];
     var uoms = (await sb.from("uoms").select("name,base_uom,factor").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var openPOs = (await sb.from("purchase_orders").select("id,number").eq("company_id", S.company.id).in("state", ["draft", "sent", "purchase"]).order("date_order", { ascending: false })).data || [];
+    var openPOs = pricesClosed() ? [] : (await sb.from("purchase_orders").select("id,number").eq("company_id", S.company.id).in("state", ["draft", "sent", "purchase"]).order("date_order", { ascending: false })).data || [];
     bcTitle(id === "new" ? "New" : (s.number || "Shipment"));
     var prodBy = {}; products.forEach(function (p) { prodBy[p.id] = p; });
     var prodOpts = '<option value="">- product -</option>' + products.map(function (p) { return '<option value="' + p.id + '">' + esc((p.default_code ? "[" + p.default_code + "] " : "") + p.name) + '</option>'; }).join("");
@@ -22837,7 +22907,7 @@
       fld("ETA (arrival)", '<input id="sh-eta" type="date" value="' + esc(s.eta || "") + '">') +
       fld("Actual arrival", '<input id="sh-ata" type="date" value="' + esc(s.ata || "") + '">') +
       '</div></div>' +
-      '<div class="o-cf-head u-mt12">Landed cost buildup</div><div class="o-groups"><div>' +
+      '<div class="sh-money"><div class="o-cf-head u-mt12">Landed cost buildup</div><div class="o-groups"><div>' +
       fld("Freight", moneyF + 'id="sh-freight" value="' + (s.freight_cost || 0) + '">') +
       fld("Insurance", moneyF + 'id="sh-insurance" value="' + (s.insurance_cost || 0) + '">') +
       '</div><div>' +
@@ -22847,15 +22917,15 @@
       '<div class="o-cf-head u-mt14">Freight quotes</div>' +
       '<div class="sub" style="margin:2px 0 6px">Keep each forwarder\'s quote here. Picking one copies its amount into Freight above and its forwarder onto the shipment.</div>' +
       '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="width:42px">Pick</th><th style="min-width:160px">Forwarder</th><th>Quote ref</th><th style="width:130px">Date</th><th style="width:130px">Valid until</th><th class="num" style="width:70px">Days</th><th class="num" style="width:110px">Amount</th><th style="width:70px">Currency</th><th style="width:24px"></th></tr></thead><tbody id="sh-quotes"></tbody></table></div>' +
-      '<button class="o-addln" id="sh-addquote">+ Add quote</button>' +
+      '<button class="o-addln" id="sh-addquote">+ Add quote</button></div>' +
       (id !== "new" ? '<div class="o-cf-head u-mt14">Shipping documents</div><div id="sh-docs" class="sub">Loading...</div>' : '') +
-      (id !== "new" ? '<div class="o-cf-head u-mt14">Bills for this shipment</div><div id="sh-bills"></div>' : '') +
+      (id !== "new" ? '<div class="sh-money"><div class="o-cf-head u-mt14">Bills for this shipment</div><div id="sh-bills"></div></div>' : '') +
       '<div class="o-cf-head u-mt14">Goods on this shipment</div>' +
       (openPOs.length ? '<div style="margin:2px 0 8px"><select id="sh-importpo" style="max-width:280px"><option value="">+ Import lines from a PO...</option>' + openPOs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.number || p.id) + '</option>'; }).join("") + '</select></div>' : "") +
-      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="min-width:180px">Product</th><th>Description</th><th class="num" style="width:80px">Qty</th><th style="width:72px">Unit</th><th class="num" style="width:110px">Goods value</th><th class="num" style="width:110px">Landed value</th><th style="width:24px"></th></tr></thead><tbody id="sh-items"></tbody></table></div>' +
+      '<div class="o-rt-wrap"><table class="o-lines"><thead><tr><th style="min-width:180px">Product</th><th>Description</th><th class="num" style="width:80px">Qty</th><th style="width:72px">Unit</th><th class="num sh-money" style="width:110px">Goods value</th><th class="num sh-money" style="width:110px">Landed value</th><th style="width:24px"></th></tr></thead><tbody id="sh-items"></tbody></table></div>' +
       '<button class="o-addln" id="sh-additem">+ Add item</button>' +
-      '<div class="o-tot u-mt12" id="sh-landed"></div>' +
-      '<div class="sub u-mt6">Freight, insurance, duty and clearing are spread across the goods by value to give each item its <b>landed cost</b>. When the shipment arrives, use <b>Create goods receipt</b> to bring it into stock at that landed cost.</div>' +
+      '<div class="o-tot u-mt12 sh-money" id="sh-landed"></div>' +
+      '<div class="sub u-mt6 sh-money">Freight, insurance, duty and clearing are spread across the goods by value to give each item its <b>landed cost</b>. When the shipment arrives, use <b>Create goods receipt</b> to bring it into stock at that landed cost.</div>' +
       fld("Notes", '<textarea id="sh-notes" rows="2">' + esc(s.notes || "") + '</textarea>') + '</div>';
     document.getElementById("sh-discard").onclick = function () { go("shp.list"); };
     if (id !== "new") corrMount("shipment", id, document.querySelector(".o-form .o-sheet")).catch(function () { });
@@ -22944,8 +23014,8 @@
         '<td><input class="si-desc" value="' + esc(it.description || "") + '" placeholder="Description"></td>' +
         '<td><input class="si-qty num" type="number" step="any" value="' + (it.quantity != null ? it.quantity : 1) + '" style="width:70px"></td>' +
         '<td>' + unitSelectHTML("si-uom", it.uom || "", uoms) + '</td>' +
-        '<td><input class="si-val num" type="number" step="any" value="' + (it.value != null ? it.value : 0) + '" style="width:96px"></td>' +
-        '<td class="num si-landed">0.00</td>' +
+        '<td class="sh-money"><input class="si-val num" type="number" step="any" value="' + (it.value != null ? it.value : 0) + '" style="width:96px"></td>' +
+        '<td class="num si-landed sh-money">0.00</td>' +
         '<td><button class="del" type="button" title="Remove">&times;</button></td>';
       itemsBody.appendChild(tr);
       tr._poLine = it.po_line_id || null;
@@ -22988,6 +23058,13 @@
       if (id !== "new") { var dq = await sb.from("shipment_freight_quotes").delete().eq("shipment_id", sid); if (dq.error) { toast(errMsg(dq.error)); return null; } }
       if (qs.length) { var qr = await sb.from("shipment_freight_quotes").insert(qs.map(function (q) { return Object.assign(q, { company_id: S.company.id, shipment_id: sid }); })); if (qr.error) { toast(errMsg(qr.error)); return null; } }
       return sid;
+    }
+    if (pricesClosed()) {
+      // saving rewrites the goods lines with their values, so without prices the shipment is read only
+      var shf = document.querySelector(".o-form");
+      shf.querySelectorAll(".sh-money,#sh-save,#sh-receive,#sh-additem,#sh-items .del").forEach(function (n) { n.remove(); });
+      shf.querySelectorAll(".o-sheet input,.o-sheet select,.o-sheet textarea").forEach(function (n) { if (!n.closest(".corr-box")) n.disabled = true; });
+      return;
     }
     document.getElementById("sh-save").onclick = async function () { var sid = await persist(); if (sid) { toast("Shipment saved"); renderShipmentForm(sid); } };
     var rcv = document.getElementById("sh-receive");
@@ -23040,7 +23117,10 @@
       ((await sb.from("rfq_bids").select("*").eq("rfq_id", id)).data || []).forEach(function (b) { var k = idToK[b.rfq_line_id]; if (k != null) B[k + "|" + b.partner_id] = b.unit_price; });
     }
     if (!L.length) L = [{ k: kc++, product_id: null, description: "", size: "", width: null, height: null, unit: "", quantity: 1 }];
-    var awarded = rfq.status === "awarded";
+    var awarded = rfq.status === "awarded", np = pricesClosed(), hasQuotes = false;
+    // saving rewrites the item list, and the quotes hang on it: someone who cannot see the quotes must not wipe them
+    if (np && !isNew) { var hq = await sb.rpc("rfq_has_quotes", { p_rfq: id }); hasQuotes = !!hq.error || hq.data !== false; }
+    var locked = np && (awarded || hasQuotes);
     function vname(pid) { var p = vendorParts.filter(function (x) { return x.id === pid; })[0]; return p ? p.name : "Vendor"; }
     function syncFromDom() {
       var lb = document.getElementById("rl-body");
@@ -23119,7 +23199,7 @@
       var addOpts = vendorParts.filter(function (p) { return !V.some(function (v) { return v.partner_id === p.id; }); }).map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("");
       var vendorsSec = '<h3 style="margin:18px 0 6px">Suppliers invited</h3><div class="rfq-vchips">' + (chips || '<span class="muted">None yet.</span>') + '</div>' + (vendorParts.length ? '<div class="u-mt8"><select id="rfq-addv" style="max-width:280px"><option value="">+ Add a supplier...</option>' + addOpts + '</select></div>' : '<div class="sub">Add vendor contacts first (Contacts).</div>');
       var matrix = "";
-      if (V.length && L.some(function (l) { return l.description || l.product_id; })) {
+      if (!np && V.length && L.some(function (l) { return l.description || l.product_id; })) {
         var Lf = L.filter(function (l) { return l.description || l.product_id; });
         var vt = {}; V.forEach(function (v) { vt[v.partner_id] = 0; });
         var headRow = '<th class="num">Pos</th><th>Item</th><th class="num">Qty</th><th>Basis</th><th class="num">Last price</th>' + V.map(function (v) { return '<th class="num">' + esc(vname(v.partner_id)) + '<div class="muted" style="font-weight:400;font-size:10px">unit price</div></th><th class="num">Total</th>'; }).join("");
@@ -23143,8 +23223,12 @@
         var awRow = '<td></td><td></td><td></td><td></td><td></td>' + V.map(function (v) { return '<td></td><td class="num">' + (awarded ? (rfq.awarded_partner_id === v.partner_id ? '<span class="rfq-awarded">✓ Awarded</span>' : '') : '<button class="rfq-award btn' + (v.partner_id === cheapest ? " pri" : "") + '" data-partner="' + v.partner_id + '"' + (v.partner_id === cheapest ? ' style="background:var(--accent);border-color:var(--accent)"' : '') + '>Award</button>') + '</td>'; }).join("");
         matrix = '<h3 style="margin:20px 0 6px">Compare quotes</h3><div class="sub" style="margin:0 0 8px">Set each item\'s <b>basis</b> (per kg / m&sup2; / lm / sheet...), then enter each supplier\'s price <b>in that unit</b>. The <b>Last price</b> column shows what you last paid, in the same unit, for reference. Quotes are compared like-for-like: the lowest total per line is highlighted and the cheapest supplier overall gets the emphasised Award button. Awarding creates a draft PO with prices converted to the per-item price, tagged to this project + cost code.</div><div class="o-rt-wrap"><table class="o-list"><thead><tr>' + headRow + '</tr></thead><tbody>' + mrows + '</tbody><tfoot><tr style="border-top:2px solid var(--line)">' + totRow + '</tr><tr>' + awRow + '</tr></tfoot></table></div>';
       }
-      var btns = (awarded ? '<button id="rfq-reopen">Reopen</button>' : '<button class="pri" id="rfq-save">Save</button>') + '<button id="rfq-print">Print RFQ</button>' + ((V.length && L.some(function (l) { return l.description || l.product_id; })) ? '<button id="rfq-printcmp">Print comparison</button>' : "");
-      document.querySelector(".o-form").innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div></div><div class="o-sheet"><div class="o-title">' + esc(rfq.number || rfq.title || "New RFQ") + '</div>' + header + linesTbl + vendorsSec + matrix + '</div>';
+      var btns = (locked ? '' : awarded ? '<button id="rfq-reopen">Reopen</button>' : '<button class="pri" id="rfq-save">Save</button>') + '<button id="rfq-print">Print RFQ</button>' + ((!np && V.length && L.some(function (l) { return l.description || l.product_id; })) ? '<button id="rfq-printcmp">Print comparison</button>' : "");
+      document.querySelector(".o-form").innerHTML = '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div></div><div class="o-sheet"><div class="o-title">' + esc(rfq.number || rfq.title || "New RFQ") + '</div>' + header + linesTbl + vendorsSec + matrix + (locked ? '<div class="sub u-mt14">Suppliers have already quoted on this request, so its items are locked. Ask Purchasing to change it.</div>' : '') + '</div>';
+      if (locked) {
+        document.querySelectorAll("#rl-add,.rl-del,.rl-addsize,#rfq-addv,.rfq-vdel").forEach(function (n) { n.remove(); });
+        document.querySelectorAll(".o-form .o-sheet input,.o-form .o-sheet select").forEach(function (n) { n.disabled = true; });
+      }
       var addL = document.getElementById("rl-add"); if (addL) addL.onclick = function () { syncFromDom(); L.push({ k: kc++, product_id: null, description: "", size: "", width: null, height: null, unit: "", quantity: 1 }); draw(); };
       document.querySelectorAll(".rl-del").forEach(function (b) { b.onclick = function () { syncFromDom(); L.splice(Number(b.dataset.i), 1); if (!L.length) L = [{ k: kc++, product_id: null, description: "", size: "", width: null, height: null, unit: "", quantity: 1 }]; draw(); }; });
       document.querySelectorAll("#rl-body tr").forEach(function (tr) {
@@ -25393,7 +25477,7 @@
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     if (r.project_id && !projs.some(function (p) { return p.id === r.project_id; })) { var pr0 = (await sb.from("projects").select("id,name").eq("id", r.project_id).maybeSingle()).data; if (pr0) projs.push(pr0); }
     var partners = (await sb.from("partners").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var pos = (await sb.from("purchase_orders").select("id,number").eq("company_id", S.company.id).order("number", { ascending: false }).limit(500)).data || [];
+    var pos = (await sb.from(poTable()).select("id,number").eq("company_id", S.company.id).order("number", { ascending: false }).limit(500)).data || [];
     bcTitle(id === "new" ? "New" : (r.bank_ref || r.number || "Guarantee"));
     var opt = function (list, cur) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (cur === x[0] ? " selected" : "") + '>' + esc(x[1]) + '</option>'; }).join(""); };
     var idOpts = function (list, cur, lab) { return '<option value="">(none)</option>' + list.map(function (p) { return '<option value="' + p.id + '"' + (cur === p.id ? " selected" : "") + '>' + esc(p[lab]) + '</option>'; }).join(""); };
@@ -26872,7 +26956,7 @@
   async function renderOnHand() {
     var main = document.getElementById("o-main");
     var inv = await ensureInventory();
-    var locSel = "";
+    var locSel = "", np = pricesClosed();
     if (inv && inv.internal.length > 1) {
       if (OH_LOC !== "all" && !inv.internal.filter(function (l) { return l.id === OH_LOC; })[0]) OH_LOC = "all";
       locSel = '<select id="oh-loc" style="border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:var(--r);padding:6px 9px;font:inherit;font-size:13px"><option value="all">All locations</option>' +
@@ -26911,7 +26995,7 @@
       // unit + the base measure it holds ("sheets  = 11.25 m2"), so a sheet count is
       // never read as an area. Generic items keep their single unit.
       var unitCell = (pk.form !== "generic" && pk.factor) ? (esc(countUomLabel(q, pk)) + "<div class='muted' style='font-size:11px'>= " + msFmt(q * pk.factor, 3) + " " + esc(pk.base) + "</div>") : esc(p.uom || "Unit");
-      return "<tr><td class='num' style='text-align:left'>" + esc(p.default_code || "") + "</td><td><b>" + esc(p.name) + "</b>" + kidChip + kitChip + "</td><td class='muted'>" + esc(PTYPE[p.type] || p.type) + "</td><td class='num'>" + q + extra + "</td><td class='muted'>" + unitCell + "</td><td class='num'>" + money(p.cost_price) + "</td><td class='num'>" + money(val) + valExtra + "</td></tr>";
+      return "<tr><td class='num' style='text-align:left'>" + esc(p.default_code || "") + "</td><td><b>" + esc(p.name) + "</b>" + kidChip + kitChip + "</td><td class='muted'>" + esc(PTYPE[p.type] || p.type) + "</td><td class='num'>" + q + extra + "</td><td class='muted'>" + unitCell + "</td>" + (np ? "" : "<td class='num'>" + money(p.cost_price) + "</td><td class='num'>" + money(val) + valExtra + "</td>") + "</tr>";
     }).join("");
     var totVal = list.reduce(function (s, p) { return s + qOf(p.id) * Number(p.cost_price || 0); }, 0);
     var rules = (await sb.from("reordering_rules").select("product_id,min_qty,location_id").eq("company_id", S.company.id)).data || [];
@@ -26921,9 +27005,9 @@
     var lots = (await sb.from("stock_lots").select("id,expiry_date").eq("company_id", S.company.id)).data || [];
     var lotoh = await lotOnHand(), soon = isoShift(30);
     var expCount = lots.filter(function (l) { return l.expiry_date && l.expiry_date <= soon && (lotoh[l.id] || 0) > 0; }).length;
-    var kpis = '<div class="kpis" style="padding:14px 14px 2px">' + kpi("Total stock value", S.company.currency_code + " " + money(totalAll)) + kpi("Low-stock items", "" + lowCount) + kpi("Expiring / expired lots", "" + expCount) + '</div>';
-    body.innerHTML = kpis + '<table class="o-list o-dense"><thead><tr><th>Reference</th><th>Product</th><th>Type</th><th class="num">On Hand</th><th>Unit</th><th class="num">Unit Cost</th><th class="num">Value</th></tr></thead><tbody>' + rows +
-      "<tr style='font-weight:700'><td></td><td>Total stock value" + (OH_LOC !== "all" ? " (this location)" : "") + "</td><td></td><td></td><td></td><td></td><td class='num'>" + S.company.currency_code + " " + money(totVal) + "</td></tr></tbody></table>";
+    var kpis = '<div class="kpis" style="padding:14px 14px 2px">' + (np ? "" : kpi("Total stock value", S.company.currency_code + " " + money(totalAll))) + kpi("Low-stock items", "" + lowCount) + kpi("Expiring / expired lots", "" + expCount) + '</div>';
+    body.innerHTML = kpis + '<table class="o-list o-dense"><thead><tr><th>Reference</th><th>Product</th><th>Type</th><th class="num">On Hand</th><th>Unit</th>' + (np ? '' : '<th class="num">Unit Cost</th><th class="num">Value</th>') + '</tr></thead><tbody>' + rows +
+      (np ? "" : "<tr style='font-weight:700'><td></td><td>Total stock value" + (OH_LOC !== "all" ? " (this location)" : "") + "</td><td></td><td></td><td></td><td></td><td class='num'>" + S.company.currency_code + " " + money(totVal) + "</td></tr>") + "</tbody></table>";
   }
   function wireInvBtns(prods) {
     var b = { "i-issue": "issue", "i-deliv": "deliver", "i-xfer": "transfer", "i-adj": "adjust" };
@@ -27169,7 +27253,7 @@
         }
         var res = await Promise.all([
           names("partners", "name", ids("partner_id")),
-          names("purchase_orders", "number", ids("po_id")),
+          names(poTable(), "number", ids("po_id")),
           allRows(function () { return sb.from("stock_moves").select("id,picking_id").eq("company_id", S.company.id).not("picking_id", "is", null).order("id"); })
         ]);
         var cnt = {}; res[2].forEach(function (m) { cnt[m.picking_id] = (cnt[m.picking_id] || 0) + 1; });
@@ -27248,8 +27332,8 @@
         { label: "Project / site", get: function (m) { return esc(m.projects ? m.projects.name : ""); } },
         { label: "Cost part", get: function (m) { return esc(m._part || ""); } },
         { label: "Quantity", num: true, get: function (m) { return Number(m.quantity); } },
-        { label: "Cost value", num: true, get: function (m) { return money(Number(m.quantity || 0) * Number(m.products ? m.products.cost_price : 0)); } }
-      ],
+        pricesClosed() ? null : { label: "Cost value", num: true, get: function (m) { return money(Number(m.quantity || 0) * Number(m.products ? m.products.cost_price : 0)); } }
+      ].filter(Boolean),
       groupBy: [{ label: "Project", get: function (m) { return m.projects ? m.projects.name : "None"; } }, { label: "Month", get: function (m) { return (m.date || "").slice(0, 7); } }],
       onNew: function () { renderOnHand(); setTimeout(function () { var b = document.getElementById("i-issue"); if (b) b.click(); }, 250); }
     };
@@ -27680,9 +27764,9 @@
     var minByProd = {}; rules.forEach(function (r) { if (!r.location_id) minByProd[r.product_id] = Number(r.min_qty || 0); });
     // supply: open purchase orders (confirmed / sent), outstanding qty
     var incoming = {};
-    var pos = (await sb.from("purchase_orders").select("id,state").eq("company_id", S.company.id).in("state", ["sent", "purchase"])).data || [];
+    var pos = (await sb.from(poTable()).select("id,state").eq("company_id", S.company.id).in("state", ["sent", "purchase"])).data || [];
     var poIds = pos.map(function (p) { return p.id; });
-    if (poIds.length) { var pol = []; for (var d = 0; d < poIds.length; d += 200) { pol = pol.concat((await sb.from("purchase_order_lines").select("product_id,quantity,qty_received").in("order_id", poIds.slice(d, d + 200))).data || []); } pol.forEach(function (l) { if (!l.product_id) return; var out = Math.max(0, (Number(l.quantity) || 0) - (Number(l.qty_received) || 0)); incoming[l.product_id] = (incoming[l.product_id] || 0) + out; }); }
+    if (poIds.length) { var pol = []; for (var d = 0; d < poIds.length; d += 200) { pol = pol.concat((await sb.from(poLineTable()).select("product_id,quantity,qty_received").in("order_id", poIds.slice(d, d + 200))).data || []); } pol.forEach(function (l) { if (!l.product_id) return; var out = Math.max(0, (Number(l.quantity) || 0) - (Number(l.qty_received) || 0)); incoming[l.product_id] = (incoming[l.product_id] || 0) + out; }); }
     // build rows
     var pids = {}; Object.keys(demand).forEach(function (p) { pids[p] = 1; }); Object.keys(minByProd).forEach(function (p) { if (minByProd[p] > 0) pids[p] = 1; });
     var rows = Object.keys(pids).map(function (pid) {
@@ -38535,7 +38619,7 @@
     var q = sb.from("material_requisitions").select("*").eq("company_id", co); if (projectId) q = q.eq("project_id", projectId);
     var reqs = (await q.order("number")).data || [];
     var rfqs = (await sb.from("rfqs").select("*").eq("company_id", co)).data || [];
-    var pos = (await sb.from("purchase_orders").select("*").eq("company_id", co)).data || [];
+    var pos = (await sb.from(poTable()).select("*").eq("company_id", co)).data || [];
     var picks = (await sb.from("stock_pickings").select("*").eq("company_id", co)).data || [];
     var bills = (await sb.from("invoices").select("*").eq("company_id", co).eq("move_type", "in_invoice")).data || [];
     var entries = (await sb.from("journal_entries").select("id,ref,narration,source_type,source_id,state").eq("company_id", co).in("source_type", ["invoice", "stock", "material_issue"])).data || [];
@@ -38572,15 +38656,15 @@
   function brk(txt) { return '<span class="badge warn" style="font-size:10px">' + txt + '</span>'; }
   function okb(txt) { return '<span class="badge" style="font-size:10px">' + txt + '</span>'; }
   async function renderTraceability() {
-    var main = document.getElementById("o-main");
-    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Traceability") + '<div class="gap"></div><select id="tr-proj" style="border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:var(--r);padding:6px 9px;font:inherit;font-size:13px"></select><button class="o-filtbtn" id="tr-seal" title="Freeze a tamper-evident hash of the current lineage">Seal</button><button class="o-filtbtn" id="tr-verify" title="Check the lineage still matches the last seal">Verify</button></div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
+    var main = document.getElementById("o-main"), np = pricesClosed();
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Traceability") + '<div class="gap"></div><select id="tr-proj" style="border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:var(--r);padding:6px 9px;font:inherit;font-size:13px"></select>' + (np ? '' : '<button class="o-filtbtn" id="tr-seal" title="Freeze a tamper-evident hash of the current lineage">Seal</button><button class="o-filtbtn" id="tr-verify" title="Check the lineage still matches the last seal">Verify</button>') + '</div><div class="o-body" id="o-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div>';
     wireBc();
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     var sel = document.getElementById("tr-proj");
     sel.innerHTML = '<option value="">All projects</option>' + projs.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("");
     sel.onchange = function () { paintTrace(sel.value); };
-    document.getElementById("tr-seal").onclick = function () { sealTrace(sel.value); };
-    document.getElementById("tr-verify").onclick = function () { verifyTrace(sel.value); };
+    if (!np) document.getElementById("tr-seal").onclick = function () { sealTrace(sel.value); };
+    if (!np) document.getElementById("tr-verify").onclick = function () { verifyTrace(sel.value); };
     paintTrace("");
   }
   async function paintTrace(projectId) {
@@ -38590,7 +38674,8 @@
     var scope = projectId ? ("project:" + projectId) : "all";
     var seals = (await sb.from("trace_seals").select("*").eq("company_id", S.company.id).eq("scope", scope).order("seq", { ascending: false }).limit(1)).data;
     var sealLine = "";
-    if (seals && seals.length) { var s = seals[0]; sealLine = '<div class="sub" style="margin:0 0 10px">Last sealed: <b>#' + s.seq + '</b> on ' + esc((s.sealed_at || "").slice(0, 16).replace("T", " ")) + ' &middot; ' + (s.doc_count || 0) + ' docs &middot; hash <code>' + esc((s.content_hash || "").slice(0, 16)) + '</code> &middot; <b>Verify</b> to check it is unchanged.</div>'; }
+    if (pricesClosed()) sealLine = "";
+    else if (seals && seals.length) { var s = seals[0]; sealLine = '<div class="sub" style="margin:0 0 10px">Last sealed: <b>#' + s.seq + '</b> on ' + esc((s.sealed_at || "").slice(0, 16).replace("T", " ")) + ' &middot; ' + (s.doc_count || 0) + ' docs &middot; hash <code>' + esc((s.content_hash || "").slice(0, 16)) + '</code> &middot; <b>Verify</b> to check it is unchanged.</div>'; }
     else if (seals) sealLine = '<div class="sub" style="margin:0 0 10px">Not sealed yet. <b>Seal</b> freezes a cryptographic fingerprint of this lineage so a later change to a document number, status or total is detectable.</div>';
     if (!data.chains.length) { body.innerHTML = sealLine + '<div class="o-empty">No take-offs' + (projectId ? " for this project" : "") + ' yet. The chain starts at a Material Take-off.</div>'; return; }
     var html = sealLine + '<div class="o-form-bg" style="padding:8px 4px">';
@@ -38603,7 +38688,7 @@
         html += '<div style="margin:8px 0 2px"><b>PO ' + esc(pn.po.number || "") + '</b> ' + okb(esc(pn.po.state || "")) + (pn.po.amount_total ? ' <span class="muted">' + S.company.currency_code + " " + money(pn.po.amount_total) + '</span>' : "") + '</div>';
         html += '<div style="padding-left:14px">';
         html += '<div style="margin:2px 0">Receipt: ' + (pn.picks.length ? pn.picks.map(function (pk) { return okb((pk.origin || "GRN") + " &middot; " + esc((pk.scheduled_date || "").slice(0, 10))); }).join(" ") : brk("not received")) + '</div>';
-        if (!pn.bills.length) html += '<div style="margin:2px 0">' + brk("not billed") + '</div>';
+        if (!pn.bills.length && !pricesClosed()) html += '<div style="margin:2px 0">' + brk("not billed") + '</div>';
         pn.bills.forEach(function (bn) {
           html += '<div style="margin:2px 0">Bill <b>' + esc(bn.bill.number || "") + '</b> <span class="muted">' + S.company.currency_code + " " + money(bn.bill.amount_total) + '</span> &rarr; GL ' + (bn.entry ? okb("posted " + esc(bn.entry.ref || bn.entry.source_type || "")) : brk("not posted to GL")) + '</div>';
         });
@@ -38857,11 +38942,11 @@
     var lastPx = await loadLastPrices();
     var teamUsers = await companyUsers();
     var uoms = (await sb.from("uoms").select("name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    var ordered = req.state === "ordered";
+    var ordered = req.state === "ordered", np = pricesClosed();
     bcTitle(id === "new" ? "New" : (req.number || "Take-off"));
     function pById(idv) { return products.filter(function (x) { return x.id === idv; })[0]; }
     var btns = ordered ? '<button id="mr-discard">Back</button>' :
-      ('<button class="pri" id="mr-save">Save</button>' + (id !== "new" ? '<button id="mr-rfq">Create RFQ</button><button id="mr-po">Create Purchase Order</button>' : "") + '<button id="mr-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("material_requisitions", id, "pur.req", "requisition") : ""));
+      ('<button class="pri" id="mr-save">Save</button>' + (id !== "new" ? '<button id="mr-rfq">Create RFQ</button>' + (np ? '' : '<button id="mr-po">Create Purchase Order</button>') : "") + '<button id="mr-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("material_requisitions", id, "pur.req", "requisition") : ""));
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' +
       '<div class="o-stages"><span class="st ' + (!ordered ? "on" : "done") + '">Draft</span><span class="st ' + (req.state === "approved" ? "on" : ordered ? "done" : "") + '">Approved</span><span class="st ' + (ordered ? "on" : "") + '">Ordered</span></div></div>' +
@@ -38877,7 +38962,7 @@
       fld("Note", '<input id="mr-note" value="' + esc(req.note || "") + '"' + (ordered ? " disabled" : "") + ' placeholder="optional">', "Any instructions for procurement.") +
       '<div id="mr-summary" class="mr-summary"></div>' +
       '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Take-off items</div></div><div class="o-nb-pg">' +
-      '<div class="o-lines-wrap"><table class="o-lines o-lines-mat"><thead><tr><th style="width:38px" title="Position - carried through to RFQ and PO">Pos</th><th style="min-width:170px">Product</th><th style="min-width:120px">Description</th><th style="width:104px">Category</th><th style="min-width:140px">Measure</th><th style="width:56px;text-align:right">Qty</th><th style="width:64px">Unit</th><th style="width:112px">Destination</th><th style="width:80px;text-align:right">Last ~</th>' + (ordered ? "" : '<th style="width:56px"></th>') + '</tr></thead><tbody id="mrbody"></tbody></table></div>' + (ordered ? "" : '<button class="o-addln" id="mr-addln">+ Add a line</button>') + '</div></div>' +
+      '<div class="o-lines-wrap"><table class="o-lines o-lines-mat"><thead><tr><th style="width:38px" title="Position - carried through to RFQ and PO">Pos</th><th style="min-width:170px">Product</th><th style="min-width:120px">Description</th><th style="width:104px">Category</th><th style="min-width:140px">Measure</th><th style="width:56px;text-align:right">Qty</th><th style="width:64px">Unit</th><th style="width:112px">Destination</th>' + (np ? '' : '<th style="width:80px;text-align:right">Last ~</th>') + (ordered ? "" : '<th style="width:56px"></th>') + '</tr></thead><tbody id="mrbody"></tbody></table></div>' + (ordered ? "" : '<button class="o-addln" id="mr-addln">+ Add a line</button>') + '</div></div>' +
       '</div>';
     document.getElementById("mr-discard").onclick = function () { go("pur.req"); };
     var lb = document.getElementById("mrbody");
@@ -38895,7 +38980,7 @@
     function roLine(l) {
       var pr = pById(l.product_id), info = prodMat(pr);
       var meas = l.width && l.height ? (l.width + "x" + l.height) : (l.size || "");
-      return '<tr><td class="pos-cell num muted"></td><td><b>' + esc((pr || {}).name || l.name || "") + '</b></td><td>' + esc(l.name || "") + '</td><td>' + esc(l.category || "") + '</td><td class="muted">' + esc(meas) + '</td><td class="num">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td>' + destChip(l.destination) + '</td><td></td></tr>';
+      return '<tr><td class="pos-cell num muted"></td><td><b>' + esc((pr || {}).name || l.name || "") + '</b></td><td>' + esc(l.name || "") + '</td><td>' + esc(l.category || "") + '</td><td class="muted">' + esc(meas) + '</td><td class="num">' + Number(l.quantity || 0) + '</td><td>' + esc(l.uom || "") + '</td><td>' + destChip(l.destination) + '</td>' + (np ? '' : '<td></td>') + '</tr>';
     }
     function addRow(l) {
       l = l || {};
@@ -38910,12 +38995,12 @@
         '<td><input class="mr-qty num" type="number" step="0.01" value="' + (l.quantity != null ? l.quantity : 1) + '"></td>' +
         '<td>' + unitSelectHTML("mr-uom", l.uom, uoms) + '</td>' +
         '<td><select class="mr-dest">' + destOptsHTML(l.destination) + '</select></td>' +
-        '<td class="num muted mr-last"></td>' +
+        (np ? '' : '<td class="num muted mr-last"></td>') +
         '<td class="l-acts"><button class="mr-addsize" type="button" title="Add another size of this item">+size</button><button class="del" type="button" title="Remove line">&times;</button></td>';
       lb.appendChild(tr);
       function updMeas(inf) { var a = tr.querySelector(".l-area"); if (!a) return; var w = parseFloat((tr.querySelector(".l-d1") || {}).value) || 0, h = parseFloat((tr.querySelector(".l-d2") || {}).value) || 0; var c = lineCalc(inf, w, h, 0, inf.basis); a.textContent = c.measure ? ("= " + c.measure) : ""; }
       function applyMeas(inf, d1, d2) { tr.querySelector(".mr-meas-cell").innerHTML = lineMeasureHTML(inf, d1, d2); tr.querySelectorAll(".l-d1,.l-d2").forEach(function (el) { el.addEventListener("input", function () { updMeas(inf); updateSummary(); }); }); updMeas(inf); }
-      function setLast(pr) { var lp = pr ? lastPx[pr.id] : null; tr.querySelector(".mr-last").textContent = lp ? money(lp.unit_price) : "-"; }
+      function setLast(pr) { var lp = pr ? lastPx[pr.id] : null; if (!np) tr.querySelector(".mr-last").textContent = lp ? money(lp.unit_price) : "-"; }
       applyMeas(info, l.width, l.height); setLast(sel); wireUnitAdd(tr.querySelector(".mr-uom"), uoms);
       if (!l.category && sel) tr.querySelector(".mr-cat").value = catFromProduct(sel, info);
       wireProdCombo(tr, products, function (pr) { tr.querySelector(".mr-name").value = pr.name; var pinfo = prodMat(pr); applyMeas(pinfo, null, null); tr.querySelector(".mr-cat").value = catFromProduct(pr, pinfo); var uu = tr.querySelector(".mr-uom"); if (pr.uom && !uu.value) setUnitSelect(uu, pr.uom); setLast(pr); updateSummary(); });
@@ -38955,7 +39040,7 @@
       if (r.error) { toast("Could not create RFQ: " + errMsg(r.error)); return; }
       var rl = await sb.from("rfq_lines").insert(lns.map(function (l, i) { var inf = prodMat(pById(l.product_id)); return { company_id: S.company.id, rfq_id: r.data.id, product_id: l.product_id || null, description: l.name, size: l.size || null, width: l.width || null, height: l.height || null, price_basis: (inf.form ? inf.basis : "each"), destination: l.destination || null, unit: l.uom || "", quantity: l.quantity || 0, sequence: (i + 1) * 10 }; }));
       if (rl.error) { toast("RFQ lines failed: " + errMsg(rl.error)); return; }
-      toast("RFQ " + num + " created from the take-off - add suppliers and enter their quotes"); renderRFQForm(r.data.id);
+      toast("RFQ " + num + " created from the take-off - add suppliers" + (np ? "" : " and enter their quotes")); renderRFQForm(r.data.id);
     };
     var pob = document.getElementById("mr-po"); if (pob) pob.onclick = async function () {
       var sid = await persist(); if (!sid) return;
@@ -39237,7 +39322,7 @@
     var projs = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
     if (!projs.length) { document.getElementById("o-body").innerHTML = '<div style="padding:18px"><div class="o-empty">No projects yet. Create a project first.</div></div>'; return; }
     var sel = (S.procProj && projs.some(function (p) { return p.id === S.procProj; })) ? S.procProj : projs[0].id;
-    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="u-m0">Procurement Status</h3><select id="ps-proj" aria-label="Project" style="margin-left:auto;max-width:100%">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div><div class="sub u-m6012">How this job&rsquo;s material is progressing: what the take-off says it <b>needs</b>, what is out for <b>quote</b>, what is <b>ordered</b> (committed on POs) and what has been <b>received</b> - against the project&rsquo;s cost budget.</div><div id="ps-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
+    document.getElementById("o-body").innerHTML = '<div class="u-p16"><div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="u-m0">Procurement Status</h3><select id="ps-proj" aria-label="Project" style="margin-left:auto;max-width:100%">' + projs.map(function (p) { return '<option value="' + p.id + '"' + (p.id === sel ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div><div class="sub u-m6012">How this job&rsquo;s material is progressing: what the take-off says it <b>needs</b>, what is out for <b>quote</b>, what is <b>ordered</b> (committed on POs) and what has been <b>received</b>' + (pricesClosed() ? '' : ' - against the project&rsquo;s cost budget') + '.</div><div id="ps-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>';
     document.getElementById("ps-proj").onchange = function () { procStatusBody(this.value); };
     procStatusBody(sel);
   }
@@ -39246,8 +39331,9 @@
     var el = document.getElementById("ps-body"); if (!el) return;
     var products = (await sb.from("products").select("id,name,material_form,spec,family,cost_price").eq("company_id", S.company.id).neq("item_type", "priced")).data || [];
     var pById = {}; products.forEach(function (p) { pById[p.id] = p; });
-    var lastPx = await loadLastPrices();
-    function refPrice(pid) { var lp = lastPx[pid]; return lp ? lp.unit_price : (pById[pid] ? Number(pById[pid].cost_price || 0) : 0); }
+    var lastPx = await loadLastPrices(), np = pricesClosed();
+    // without prices the same screen counts items: ordered and received by line, not by value
+    function refPrice(pid) { if (np) return 0; var lp = lastPx[pid]; return lp ? lp.unit_price : (pById[pid] ? Number(pById[pid].cost_price || 0) : 0); }
     function catOf(pid) { var pr = pById[pid]; return pr ? catFromProduct(pr, prodMat(pr)) : "Misc"; }
     // Needed - take-off lines for this project
     var reqs = (await sb.from("material_requisitions").select("id").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
@@ -39258,9 +39344,9 @@
     var openRfqIds = rfqs.filter(function (r) { return r.status !== "awarded"; }).map(function (r) { return r.id; });
     var quoteLines = openRfqIds.length ? ((await sb.from("rfq_lines").select("product_id,quantity").in("rfq_id", openRfqIds)).data || []) : [];
     // Ordered + received - lines on confirmed POs for this project
-    var pos = (await sb.from("purchase_orders").select("id,state").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
+    var pos = (await sb.from(poTable()).select("id,state").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
     var poIds = pos.filter(function (p) { return ["sent", "purchase", "done"].indexOf(p.state) >= 0; }).map(function (p) { return p.id; });
-    var poLines = poIds.length ? ((await sb.from("purchase_order_lines").select("product_id,name,quantity,unit_price,qty_received,destination").in("order_id", poIds)).data || []) : [];
+    var poLines = poIds.length ? ((await sb.from(poLineTable()).select("product_id,name,quantity," + (np ? "" : "unit_price,") + "qty_received,destination").in("order_id", poIds)).data || []) : [];
     // Budget - the project cost budget total
     var buds = (await sb.from("project_budgets").select("amount").eq("company_id", S.company.id).eq("project_id", projectId)).data || [];
     var budget = buds.reduce(function (s, b) { return s + (Number(b.amount) || 0); }, 0);
@@ -39270,6 +39356,17 @@
     var ordV = poLines.reduce(function (s, l) { return s + (Number(l.quantity) || 0) * (Number(l.unit_price) || 0); }, 0);
     var recvV = poLines.reduce(function (s, l) { return s + (Number(l.qty_received) || 0) * (Number(l.unit_price) || 0); }, 0);
     if (!needLines.length && !poLines.length && !quoteLines.length) { el.innerHTML = '<div class="o-empty">Nothing procured for this project yet. Build a Material Take-off, then raise an RFQ or PO.</div>'; return; }
+    if (np) {
+      var got = poLines.filter(function (l) { return Number(l.qty_received) > 0 && Number(l.qty_received) >= Number(l.quantity); }).length;
+      var cnt = {}, cb = function (c) { c = c || "Misc"; return cnt[c] = cnt[c] || { need: 0, ord: 0, recv: 0 }; };
+      needLines.forEach(function (l) { cb(l.category || catOf(l.product_id)).need++; });
+      poLines.forEach(function (l) { var b = cb(catOf(l.product_id)); b.ord++; if (Number(l.qty_received) > 0 && Number(l.qty_received) >= Number(l.quantity)) b.recv++; });
+      var nc = function (k, v, kind) { return '<div class="ps-card ps-c-' + kind + '"><span class="ps-card-v">' + v + '</span><span class="ps-card-k">' + k + '</span></div>'; };
+      el.innerHTML = '<div class="ps-cards">' + nc("Items needed", needLines.length, "need") + nc("Out for quote", quoteLines.length, "quote") + nc("Items ordered", poLines.length, "ord") + nc("Fully received", got, "recv") + '</div>' +
+        '<h4 style="margin:20px 0 6px">By category, number of items</h4><div class="o-rt-wrap"><table class="o-list"><thead><tr><th>Category</th><th class="num">Needed</th><th class="num">Ordered</th><th class="num">Fully received</th></tr></thead><tbody>' +
+        Object.keys(cnt).sort().map(function (c) { return '<tr><td>' + esc(c) + '</td><td class="num">' + cnt[c].need + '</td><td class="num">' + cnt[c].ord + '</td><td class="num">' + cnt[c].recv + '</td></tr>'; }).join("") + '</tbody></table></div>';
+      return;
+    }
     // category breakdown
     var cats = {}; function cbucket(c) { c = c || "Misc"; if (!cats[c]) cats[c] = { need: 0, ord: 0, recv: 0 }; return cats[c]; }
     needLines.forEach(function (l) { cbucket(l.category || catOf(l.product_id)).need += (Number(l.quantity) || 0) * refPrice(l.product_id); });
@@ -41225,14 +41322,14 @@
     var factor = selBom && Number(selBom.output_qty) ? (Number(wo.quantity || 0) / Number(selBom.output_qty)) : Number(wo.quantity || 0);
     var matCost = blines.reduce(function (s, l) { return s + Number(l.quantity || 0) * factor * Number(l.products ? l.products.cost_price : 0); }, 0);
     bcTitle(id === "new" ? "New" : (wo.number || "Work order"));
-    var cc = S.company.currency_code;
+    var cc = S.company.currency_code, np = pricesClosed();
     var btns = (done ? "" : '<button class="pri" id="wo-save">Save</button><button id="wo-discard">Discard</button>') + (id !== "new" && canManageApp(S.app) ? formDelBtn("work_orders", id, "mfg.wo", "work order") : "");
     if (id !== "new" && wo.state === "draft") btns += '<button id="wo-start">Start</button>';
     if (id !== "new" && (wo.state === "draft" || wo.state === "in_progress")) btns += '<button class="pri" id="wo-complete">Complete &amp; consume</button>';
     var stages = '<div class="o-stages"><span class="st ' + (wo.state === "draft" ? "on" : "done") + '">Draft</span><span class="st ' + (wo.state === "in_progress" ? "on" : wo.state === "done" ? "done" : "") + '">In progress</span><span class="st ' + (wo.state === "done" ? "on" : "") + '">Done</span></div>';
     function opts(list, sel, blank) { return (blank ? '<option value="">' + blank + '</option>' : "") + list.map(function (x) { return '<option value="' + x.id + '"' + (sel === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join(""); }
     function opRow(o) { o = o || {}; var dis = done ? " disabled" : ""; return '<tr data-started="' + esc(o.started_at || "") + '" data-done="' + esc(o.done_at || "") + '" data-was="' + esc(o.state || "") + '"><td><input class="op-name" value="' + esc(o.name || "") + '" placeholder="e.g. Cut / Weld / Glaze / QC"' + dis + '></td><td><input class="op-wc" value="' + esc(o.work_center || "") + '" placeholder="Work centre" style="width:130px"' + dis + '></td><td><input class="op-min" type="number" value="' + (o.planned_minutes || 0) + '" style="width:80px"' + dis + '></td><td><select class="op-state"' + dis + '><option value="pending"' + (o.state === "pending" ? " selected" : "") + '>Pending</option><option value="in_progress"' + (o.state === "in_progress" ? " selected" : "") + '>In progress</option><option value="done"' + (o.state === "done" ? " selected" : "") + '>Done</option></select></td><td>' + (done ? "" : '<button class="op-del u-xbtn">&times;</button>') + '</td></tr>'; }
-    var compRows = blines.map(function (l) { var q = Number(l.quantity || 0) * factor; return '<tr><td>' + esc(l.products ? l.products.name : (l.name || "")) + '</td><td class="num">' + (Math.round(q * 100) / 100) + '</td><td class="num">' + money(q * Number(l.products ? l.products.cost_price : 0)) + '</td></tr>'; }).join("");
+    var compRows = blines.map(function (l) { var q = Number(l.quantity || 0) * factor; return '<tr><td>' + esc(l.products ? l.products.name : (l.name || "")) + '</td><td class="num">' + (Math.round(q * 100) / 100) + '</td>' + (np ? '' : '<td class="num">' + money(q * Number(l.products ? l.products.cost_price : 0)) + '</td>') + '</tr>'; }).join("");
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns">' + btns + '</div>' + stages + '</div>' +
       '<div class="o-sheet"><div class="o-title">' + (wo.number ? esc(wo.number) : "New work order") + '</div>' +
@@ -41243,9 +41340,9 @@
       '</div><div>' +
       fld("Quantity", editable ? '<input id="wo-qty" type="number" step="0.01" value="' + (wo.quantity || 1) + '">' : '<span class="v">' + Number(wo.quantity || 0) + '</span>', "How many units to fabricate.") +
       fld("Planned date", editable ? '<input id="wo-date" type="date" value="' + (wo.date_planned || today()) + '">' : '<span class="v">' + esc(wo.date_planned || "") + '</span>') +
-      fld("Estimated material cost", '<span class="v">' + cc + " " + money(matCost) + '</span>', "Component cost for this quantity, from the BOM.") +
+      (np ? '' : fld("Estimated material cost", '<span class="v">' + cc + " " + money(matCost) + '</span>', "Component cost for this quantity, from the BOM.")) +
       '</div></div>' +
-      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Components for this quantity</div></div><div class="o-nb-pg"><div class="o-rt-wrap"><table class="o-rt"><thead><tr><td>Component</td><td class="num">Qty needed</td><td class="num">Cost</td></tr></thead><tbody>' + (compRows || '<tr><td colspan="3" class="muted">Pick a BOM and quantity, then Save to preview components.</td></tr>') + '<tr class="tot"><td>Total material cost</td><td class="num"></td><td class="num">' + money(matCost) + '</td></tr></tbody></table></div>' + (done ? '<div class="sub u-mt10">Completed - ' + Number(wo.quantity_done || 0) + ' unit(s) fabricated; components consumed' + (wo.project_id ? " and costed to the project." : ".") + '</div>' : "") + '</div></div>' +
+      '<div class="o-nb"><div class="o-nb-tabs"><div class="tb on">Components for this quantity</div></div><div class="o-nb-pg"><div class="o-rt-wrap"><table class="o-rt"><thead><tr><td>Component</td><td class="num">Qty needed</td>' + (np ? '' : '<td class="num">Cost</td>') + '</tr></thead><tbody>' + (compRows || '<tr><td colspan="3" class="muted">Pick a BOM and quantity, then Save to preview components.</td></tr>') + (np ? '' : '<tr class="tot"><td>Total material cost</td><td class="num"></td><td class="num">' + money(matCost) + '</td></tr>') + '</tbody></table></div>' + (done ? '<div class="sub u-mt10">Completed - ' + Number(wo.quantity_done || 0) + ' unit(s) fabricated; components consumed' + (wo.project_id ? " and costed to the project." : ".") + '</div>' : "") + '</div></div>' +
       '<div class="o-nb u-mt14"><div class="o-nb-tabs"><div class="tb on">Routing / operations</div></div><div class="o-nb-pg"><table class="o-lines"><thead><tr><th>Operation</th><th>Work centre</th><th>Planned min</th><th>State</th><th></th></tr></thead><tbody id="wo-ops">' + (ops.length ? ops.map(opRow).join("") : opRow()) + '</tbody></table>' + (editable ? '<button id="wo-addop" class="o-addln">+ Add operation</button>' : '') + '<div class="sub u-mt6">The steps to fabricate this order, in sequence (e.g. Cut &rarr; Weld &rarr; Glaze &rarr; QC). Advance each as the shop floor works through them.</div></div></div>' +
       '</div>';
     var dbtn = document.getElementById("wo-discard"); if (dbtn) dbtn.onclick = function () { go("mfg.wo"); };
@@ -41268,7 +41365,7 @@
     prodPickerAdd("wo-prod");
     var svb = document.getElementById("wo-save"); if (svb) svb.onclick = async function () { var sid = await woPersist(); if (sid) { toast("Saved"); renderWorkOrderForm(sid); } };
     var stb = document.getElementById("wo-start"); if (stb) stb.onclick = async function () { var sid = await woPersist(); if (!sid) return; await sb.from("work_orders").update({ state: "in_progress" }).eq("id", sid); toast("Started"); renderWorkOrderForm(sid); };
-    var cpb = document.getElementById("wo-complete"); if (cpb) cpb.onclick = async function () { var sid = await woPersist(); if (!sid) return; var full = (await sb.from("work_orders").select("*").eq("id", sid).maybeSingle()).data; await completeWorkOrder(full); };
+    var cpb = document.getElementById("wo-complete"); if (cpb) cpb.onclick = async function () { var sid = await woPersist(); if (!sid) return; var full = (await sb.from("work_orders").select("*").eq("id", sid).maybeSingle()).data; await withPricesForPosting(function () { return completeWorkOrder(full); }); };
   }
   async function completeWorkOrder(wo) {
     if (wo.state === "done") { toast("Already completed"); return; }
@@ -41310,7 +41407,7 @@
       }
     }
     await sb.from("work_orders").update({ quantity_done: Number(wo.quantity || 0), state: "done" }).eq("id", wo.id);
-    toast("Work order complete - " + consumed + " component(s) consumed" + (produced ? (", " + Number(wo.quantity) + " produced" + (wipAcc && absorbed > 0 ? " (capitalised at " + S.company.currency_code + " " + money(fgUnit) + "/unit)" : " into stock")) : ""));
+    toast("Work order complete - " + consumed + " component(s) consumed" + (produced ? (", " + Number(wo.quantity) + " produced" + (wipAcc && absorbed > 0 && !pricesClosed() ? " (capitalised at " + S.company.currency_code + " " + money(fgUnit) + "/unit)" : " into stock")) : ""));
     renderWorkOrderForm(wo.id);
   }
 
