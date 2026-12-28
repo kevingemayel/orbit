@@ -992,6 +992,13 @@
         var i = src.indexOf("async function payRunBuild("), j = src.indexOf("var RUN_STEPS"), pay = src.slice(i, j) + src.slice(src.indexOf("// [pay-time:start]"), src.indexOf("// [pay-time:end]"));
         return i < 0 || j < i ? bad("the pay run code moved: point this check at it") : /timesheets|time_day|time_cost/.test(pay) ? bad("pay reads the project hours") : ok("pay does not read project hours");
       } },
+    { name: "an agency bill comes only from its closed hours",
+      why: "An agency's invoice used to be typed as a bill with nothing to compare it with. The database makes the bill from a closed sheet and asks for a reason when the two differ.",
+      run: function (src) {
+        var i = src.indexOf("async function renderAgencySheet("), body = i < 0 ? "" : src.slice(i, i + 14000);
+        return !/sb\.rpc\("agency_sheet_bill"/.test(body) ? bad("the bill is not made by agency_sheet_bill")
+          : /from\("invoices"\)/.test(body) ? bad("the screen writes the bill itself") : ok("made by the database from the closed sheet");
+      } },
     { name: "attendance is one record per person per day",
       why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
       run: function (src) {

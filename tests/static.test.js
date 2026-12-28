@@ -128,6 +128,7 @@ const MUTATIONS = {
   "every list and table can be sorted":
     s => s.replace('if (_tsWatch) _tsWatch.observe(document.documentElement,', 'if (_tsWatch) _tsWatch.observeGone(document.documentElement,'),
   "a raise is a dated change, made by the database": (s) => s.replace('sb.rpc("pay_change"', 'sb.from("hr_contracts").update("pay_change"'),
+  "an agency bill comes only from its closed hours": (s) => s.replace('sb.rpc("agency_sheet_bill"', 'sb.from("invoices").insert("agency"'),
   "pay is posted and paid by the database, for the whole period": (s) => s.replace('sb.rpc("pay_run_paid"', 'sb.from("hr_payslips").update("paid"'),
   "project hours of the day stay apart from pay": (s) => s.replace('async function payRunBuild(run) {', 'async function payRunBuild(run) { await sb.from("timesheets").select("hours");'),
   "attendance is one record per person per day": (s) => s.replace('sb.from("hr_time_days").select("work_date,time_in', 'sb.from("hr_attendances").select("work_date,time_in'),

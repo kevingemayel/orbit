@@ -234,6 +234,7 @@
   renderEmployeeForm = navScreen("renderEmployeeForm", renderEmployeeForm);
   renderContractForm = navScreen("renderContractForm", renderContractForm);
   renderPayslipRunForm = navScreen("renderPayslipRunForm", renderPayslipRunForm);
+  renderAgencySheet = navScreen("renderAgencySheet", renderAgencySheet);
   renderPayslipForm = navScreen("renderPayslipForm", renderPayslipForm);
   renderCertificateForm = navScreen("renderCertificateForm", renderCertificateForm);
   renderJobForm = navScreen("renderJobForm", renderJobForm);
@@ -2375,7 +2376,7 @@
         { label: "Planning", items: [["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
         { label: "Attendances", items: [["Attendance", "hr.att"], ["Mark a crew", "hr.crew"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"], ["Time clock", "hr.clock"]] },
         { label: "Time Off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
-        { label: "Payroll", items: [["Pay", "hr.runs"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
+        { label: "Payroll", items: [["Staff pay", "hr.runs"], ["Agency workers", "hr.agency"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
         { label: "Expenses", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] }
       ]
     },
@@ -2476,7 +2477,7 @@
     "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "ts.daily": "project", "time.day": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.web": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.crew": "hr", "hr.exp": "hr", "hr.trips": "hr",
-    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
+    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.agency": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
     "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "rec.forms": "recruitment", "kb.articles": "knowledge",
@@ -2565,7 +2566,7 @@
     ["proj.list", "proj.closed", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week", "ts.daily", "time.day"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
-    ["hr.runs", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
+    ["hr.runs", "hr.agency", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
   // Screens that moved into the Contracting app but must keep their original permission
   // module, so existing roles don't silently lose access to them.
@@ -5870,6 +5871,7 @@
       case "rst.bookings": return renderList(cfgTrainingBookings());
       case "hr.alloc": return renderList(cfgLeaveAllocations());
       case "hr.runs": return renderList(cfgPayslipRuns());
+      case "hr.agency": return renderAgencies();
       case "hr.slips": return renderList(cfgPayslips());
       case "hr.struct": return renderList(cfgSalaryStructures());
       case "hr.heads": return renderList(cfgSalaryHeads());
@@ -31610,6 +31612,106 @@
     sel.addEventListener("change", function () { try { localStorage.setItem(k, sel.value); } catch (e) { } });
   }
   // Money before payday: recorded once, in the accounts and against the next payslip.
+  // ============================ AGENCY WORKERS (331) ============================
+  // The agency pays them and sends an invoice. Orbit counts the days over the agency's own
+  // period and says whether the invoice is right before a bill exists.
+  var AG_CYCLE = { month: "month", fortnight: "two weeks", week: "week" };
+  function agTerms(t) {
+    function nth(n) { return n + (n > 3 && n < 21 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
+    if (!t) return "Nothing agreed is recorded yet.";
+    return "Every " + AG_CYCLE[t.cycle] + (t.cycle === "month" && t.first_day > 1 ? ", from the " + nth(t.first_day) + " to the " + nth(t.first_day - 1) : "") + ". " + (t.rate == null ? "A rate for each worker" : S.company.currency_code + " " + money(t.rate) + (t.basis === "day" ? " a day" : " an hour")) + (Number(t.fee_pct) ? ", fee " + hrs(t.fee_pct) + "%" : "") + ". Overtime after " + hrs(t.normal_hours) + " hours, times " + hrs(t.ot_multiplier) + (t.break_minutes ? ". " + t.break_minutes + " minutes of break are not paid" : "") + ".";
+  }
+  async function renderAgencies() {
+    var main = document.getElementById("o-main"), canW = canManageApp("hr") && canSeeSalaries(), cc = S.company.currency_code;
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Agency workers") + '<div class="gap"></div>' + (canW ? '<button class="o-new" id="ag-new">New agency</button>' : "") + '</div><div class="o-form-bg"><div class="at-page" id="ag"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div>'; wireBc();
+    if (canW) document.getElementById("ag-new").onclick = function () { openAgencyTerms(null, null, renderAgencies); };
+    var box = document.getElementById("ag"), r = await sb.rpc("agency_board", { p_company: S.company.id }); if (!box.isConnected) return;
+    if (r.error) { box.innerHTML = '<div class="o-empty">' + esc(errMsg(r.error)) + '</div>'; return; }
+    var l = r.data || [];
+    if (!l.length) { box.innerHTML = '<div class="o-empty">No agency yet. Click New agency and type what you agreed: the period, the rate and the fee. Then say on each worker\'s page which agency sends them, or add them from Attendance, New on the clock.</div>'; return; }
+    box.innerHTML = l.map(function (a, i) {
+      function per(f, from, to, now) { return '<div class="ag-per"><div><b>' + esc(pdocDate(from) + " to " + pdocDate(to)) + '</b><div class="muted">' + (now ? "Running now. " : "") + hrs(f.days) + " days, " + hrs(f.hours) + " hours" + (Number(f.open) ? ', <span class="u-bad">' + f.open + (Number(f.open) === 1 ? " day" : " days") + " with one punch</span>" : "") + '</div></div>' + (canW ? '<button type="button" class="btn' + (now ? "" : " pri u-app") + '" data-open="' + i + '" data-d="' + from + '">' + (now ? "Look at the hours" : "Prepare the sheet") + '</button>' : "") + '</div>'; }
+      return '<section class="ag-card"><div class="ag-h"><div><h3>' + esc(a.name) + '</h3><p class="muted">' + a.workers + (a.workers === 1 ? " worker. " : " workers. ") + esc(agTerms(a.terms)) + '</p></div>' + (canW ? '<button type="button" class="btn" data-terms="' + i + '">What was agreed</button>' : "") + '</div>' +
+        (a.last && Number(a.last.days) ? per(a.last, a.last_from, a.last_to) : "") + (a.sheets.some(function (s) { return s.from === a.from; }) ? "" : per(a.now, a.from, a.to, true)) +
+        (a.sheets.length ? '<div class="o-rt-wrap"><table class="o-rt o-paysheet" data-sort="off"><thead><tr><th>Period</th><th class="num">Hours come to</th><th class="num">Invoice</th><th>Status</th></tr></thead><tbody>' + a.sheets.map(function (s) { var d = s.invoice_amount == null ? 0 : ptR2(s.invoice_amount - s.total); return '<tr><td><button type="button" class="o-lnk" data-sheet="' + s.id + '">' + esc(pdocDate(s.from) + " to " + pdocDate(s.to)) + '</button></td><td class="num">' + esc(cc) + " " + money(s.total) + '</td><td class="num">' + (s.invoice_amount == null ? "" : money(s.invoice_amount) + (d ? '<div class="u-bad u-fs12">' + (d > 0 ? "+" : "") + money(d) + '</div>' : "")) + '</td><td>' + agBadge(s) + '</td></tr>'; }).join("") + '</tbody></table></div>' : "") + '</section>';
+    }).join("");
+    box.querySelectorAll("[data-terms]").forEach(function (b) { b.onclick = function () { var a = l[b.dataset.terms]; openAgencyTerms(a, a.terms, renderAgencies); }; });
+    box.querySelectorAll("[data-sheet]").forEach(function (b) { b.onclick = function () { renderAgencySheet(b.dataset.sheet); }; });
+    box.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = async function () { b.disabled = true; var q = await sb.rpc("agency_sheet_open", { p_company: S.company.id, p_agency: l[b.dataset.open].id, p_date: b.dataset.d }); if (q.error) { b.disabled = false; toast(errMsg(q.error)); return; } renderAgencySheet(q.data); }; });
+  }
+  function agBadge(s) { return s.paid === "paid" ? '<span class="badge paid">Paid</span>' : s.bill_id ? '<span class="badge partial">' + (s.bill_state === "posted" ? "Bill posted" : "Bill to check") + '</span>' : s.closed ? '<span class="badge partial">Waiting for the invoice</span>' : '<span class="badge draft">Hours open</span>'; }
+  async function openAgencyTerms(a, t, done) {
+    t = t || { cycle: "month", first_day: 1, starts_on: "", basis: "hour", rate: null, normal_hours: 8, ot_multiplier: 1, break_minutes: 0, fee_pct: 0, due_days: 15, account_id: "" };
+    var got = await Promise.all([a ? { data: [] } : sb.from("partners").select("id,name").or("company_id.eq." + S.company.id + ",company_id.is.null").eq("is_vendor", true).order("name"), sb.from("accounts").select("id,code,name").eq("company_id", S.company.id).eq("is_active", true).like("type_code", "expense%").order("code")]);
+    var m = document.createElement("div"); m.className = "modal on";
+    function n(id, label, v, st, hint) { return '<div><label for="' + id + '">' + label + '</label><input id="' + id + '" type="number" min="0" step="' + st + '" value="' + (v == null ? "" : Number(v)) + '">' + (hint ? '<div class="muted u-fs12">' + hint + '</div>' : "") + '</div>'; }
+    m.innerHTML = '<div class="sheet"><h3>' + (a ? "What was agreed with " + esc(a.name) : "New agency") + '</h3><div class="form">' + (a ? "" : '<div><label for="at-ag">Agency</label><select id="at-ag"><option value="">Choose the supplier</option>' + (got[0].data || []).map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join("") + '</select><div class="muted u-fs12">Not in the list? Add it in Purchase, Vendors.</div></div>') +
+      '<div class="row2"><div><label for="at-cy">It bills every</label><select id="at-cy">' + Object.keys(AG_CYCLE).map(function (k) { return '<option value="' + k + '"' + (t.cycle === k ? " selected" : "") + '>' + AG_CYCLE[k] + '</option>'; }).join("") + '</select></div><div data-cy="month">' + '<label for="at-fd">From day</label><input id="at-fd" type="number" min="1" max="28" value="' + t.first_day + '"><div class="muted u-fs12">26 means from the 26th to the 25th.</div></div><div data-cy="other"><label for="at-so">First day of one period</label><input id="at-so" type="date" value="' + esc(t.starts_on || "") + '"></div></div>' +
+      '<div class="row2"><div><label for="at-ba">The rate is for</label><select id="at-ba"><option value="hour"' + (t.basis === "hour" ? " selected" : "") + '>an hour</option><option value="day"' + (t.basis === "day" ? " selected" : "") + '>a day</option></select></div>' + n("at-ra", "Rate (" + esc(S.company.currency_code) + ")", t.rate, "0.01", "Leave empty when each worker has their own.") + '</div>' +
+      '<div class="row2">' + n("at-no", "Normal hours a day", t.normal_hours, "0.25") + n("at-ot", "Overtime times", t.ot_multiplier, "0.05", "1 pays overtime like normal hours.") + '</div><div class="row2">' + n("at-br", "Unpaid break, minutes", t.break_minutes, "5") + n("at-fe", "Agency fee, %", t.fee_pct, "0.1") + '</div><div class="row2">' + n("at-du", "Pay within, days", t.due_days, "1") + '<div><label for="at-ac">Expense account</label><select id="at-ac"><option value="">Choose it on the bill</option>' + (got[1].data || []).map(function (x) { return '<option value="' + x.id + '"' + (x.id === t.account_id ? " selected" : "") + '>' + esc(x.code + " " + x.name) + '</option>'; }).join("") + '</select></div></div></div><div class="foot"><button class="btn" id="at-x">Cancel</button><button class="btn pri u-app" id="at-go">Save</button></div></div>';
+    document.body.appendChild(m);
+    function cy() { var k = gv("at-cy") === "month"; m.querySelector('[data-cy="month"]').hidden = !k; m.querySelector('[data-cy="other"]').hidden = k; }
+    cy(); m.querySelector("#at-cy").onchange = cy; m.querySelector("#at-x").onclick = function () { m.remove(); };
+    m.querySelector("#at-go").onclick = async function () {
+      var id = a ? a.id : gv("at-ag"), c = gv("at-cy"); if (!id) { toast("Choose the agency."); return; } if (c !== "month" && !gv("at-so")) { toast("Give the first day of any one period, so Orbit knows where the others start."); return; }
+      this.disabled = true; var r = await sb.rpc("agency_terms_set", { p_company: S.company.id, p_agency: id, p: { cycle: c, first_day: ptNum(gv("at-fd")) || 1, starts_on: gv("at-so") || null, basis: gv("at-ba"), rate: ptNum(gv("at-ra")), normal_hours: ptNum(gv("at-no")), ot_multiplier: ptNum(gv("at-ot")), break_minutes: ptNum(gv("at-br")), fee_pct: ptNum(gv("at-fe")), due_days: ptNum(gv("at-du")), account_id: gv("at-ac") || null } });
+      if (r.error) { this.disabled = false; toast("Not saved: " + errMsg(r.error)); return; } m.remove(); toast("Saved"); done();
+    };
+  }
+  async function renderAgencySheet(id, step) {
+    var main = document.getElementById("o-main"), cc = S.company.currency_code, canW = canManageApp("hr") && canSeeSalaries();
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("...", { action: "hr.agency", title: "Agency workers" }) + '</div><div class="o-form-bg"><div class="at-page" id="as"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div>'; wireBc();
+    var box = document.getElementById("as"), r = await sb.rpc("agency_sheet", { p_id: id }), s = r.data; if (!box.isConnected) return;
+    if (r.error || !s) { box.innerHTML = '<div class="o-empty">' + esc(r.error ? errMsg(r.error) : "This sheet no longer exists.") + '</div>'; return; }
+    var f = s.fig, closed = !!s.closed_at, over = s.date_to < today(), per = pdocDate(s.date_from) + " to " + pdocDate(s.date_to), gaps = [], x = null; bcTitle(s.name);
+    if (!closed) {
+      x = await attLoad(s.date_from, s.date_to < today() ? s.date_to : today()); x.kept = x.kept.filter(function (e) { return e.worker_type === "agency" && e.agency_id === s.agency_id; });
+      var kt = ATT.type; ATT.type = ""; gaps = attProblems(x); ATT.type = kt; if (!box.isConnected) return;
+    }
+    var nG = gaps.reduce(function (n, p) { return n + p.days.length; }, 0), diff = s.invoice_amount == null ? null : ptR2(s.invoice_amount - f.total);
+    var ST = [["days", "Hours", closed ? "Closed" : nG ? nG + (nG === 1 ? " day to fix" : " days to fix") : over ? "Ready" : "Until " + pdocDate(s.date_to), closed], ["read", "Statement", cc + " " + money(f.total), closed], ["inv", "Invoice", s.bill_id ? (diff ? "Differs by " + money(diff) : "Matches") : closed ? "Not received" : "Later", !!s.bill_id]];
+    if (!step) step = closed ? "inv" : nG ? "days" : "read";
+    box.innerHTML = '<ol class="rn-steps rn-3">' + ST.map(function (q, i) { return '<li><button type="button" data-step="' + q[0] + '"' + (q[0] === step ? ' aria-current="step"' : "") + ' class="' + (q[3] ? "done" : "") + '"><i>' + (q[3] ? "&#10003;" : i + 1) + '</i><span><b>' + q[1] + '</b><small>' + esc(q[2]) + '</small></span></button></li>'; }).join("") + '</ol><p class="u-mb8"><b>' + esc(per) + '</b></p><div id="as-body"></div>';
+    box.querySelectorAll("[data-step]").forEach(function (b) { b.onclick = function () { renderAgencySheet(id, b.dataset.step); }; });
+    var body = document.getElementById("as-body");
+    function on(i, fn) { var b = document.getElementById(i); if (b) b.onclick = fn; }
+    async function close(v, b) { b.disabled = true; var q = await sb.rpc("agency_sheet_close", { p_id: id, p_close: v }); if (q.error) { b.disabled = false; toast((v ? "Not closed: " : "Not reopened: ") + errMsg(q.error)); return; } toast(v ? "The hours are closed" : "The hours are open again"); renderAgencySheet(id, v ? "read" : "days"); }
+    if (step === "days") {
+      body.innerHTML = '<p class="u-mb8">' + (closed ? "The hours are closed" + (s.closed_by ? " by " + esc(s.closed_by) : "") + ". Nobody can change a day of this period." : nG ? "<b>" + nG + (nG === 1 ? " day" : " days") + "</b> cannot be counted as they stand. Say what happened on each." : "Every day so far is clear.") + '</p><div class="o-inline u-mb8">' + (canW && closed && !s.bill_id ? '<button type="button" class="btn" id="as-open">Reopen the hours</button>' : "") + (canW && !closed ? '<button type="button" class="btn pri u-app" id="as-close"' + (over && !nG ? "" : " disabled") + '>Close the hours</button>' : "") + '</div><div id="as-fix"></div>';
+      if (gaps.length) attFixRows(x, document.getElementById("as-fix"), gaps, function (left) { if (!left) renderAgencySheet(id, "read"); });
+      on("as-open", function () { close(false, this); }); on("as-close", function () { close(true, this); });
+    } else if (step === "read") {
+      body.innerHTML = '<p class="muted u-mb8">' + esc(agTerms(s.terms)) + '</p><div class="o-inline u-mb8"><button type="button" class="btn" id="as-print">Print for the agency</button><button type="button" class="btn" id="as-csv">Excel</button>' + (canW && !closed ? '<button type="button" class="btn" id="as-terms">What was agreed</button><button type="button" class="btn pri u-app" id="as-close"' + (over && !nG ? "" : " disabled") + '>Close the hours</button>' : "") + '</div>' +
+        (!f.people.length ? '<div class="o-empty">No worker of this agency has a day in this period.</div>' : '<div class="o-rt-wrap"><table class="o-rt o-paysheet" data-sort="off"><thead><tr><th>Worker</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Overtime</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>' +
+          f.people.map(function (p) { return '<tr><td>' + esc(p.name) + (p.open ? ' <span class="badge unpaid">' + p.open + ' open</span>' : "") + '</td><td class="num">' + hrs(p.days) + '</td><td class="num">' + hrs(p.hours) + '</td><td class="num">' + (Number(p.ot) ? hrs(p.ot) : "") + '</td><td class="num">' + (closed || !canW ? money(p.rate) : '<input type="number" min="0" step="0.01" data-rate="' + p.id + '" aria-label="Rate of ' + esc(p.name) + '" placeholder="' + (s.terms && s.terms.rate != null ? Number(s.terms.rate) : "Rate") + '" value="' + (p.own ? Number(p.rate) : "") + '">') + '</td><td class="num">' + money(p.amount) + '</td></tr>'; }).join("") +
+          '<tr class="tot"><td>Work</td><td class="num">' + hrs(f.days) + '</td><td class="num">' + hrs(f.hours) + '</td><td></td><td></td><td class="num">' + money(f.work) + '</td></tr>' + (Number(f.fee) ? '<tr><td colspan="5">Agency fee, ' + hrs(f.fee_pct) + '%</td><td class="num">' + money(f.fee) + '</td></tr>' : "") + '<tr class="tot"><td colspan="5">Total before tax</td><td class="num">' + esc(cc) + " " + money(f.total) + '</td></tr></tbody></table></div>') +
+        (f.projects.length ? '<h3 class="pe-h">By project</h3><div class="o-rt-wrap"><table class="o-rt o-paysheet" data-sort="off"><thead><tr><th>Project</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Amount</th></tr></thead><tbody>' + f.projects.map(function (p) { return '<tr><td>' + esc(p.name || "No project") + '</td><td class="num">' + hrs(p.days) + '</td><td class="num">' + hrs(p.hours) + '</td><td class="num">' + money(p.amount) + '</td></tr>'; }).join("") + '</tbody></table></div>' : "");
+      body.querySelectorAll("[data-rate]").forEach(function (e) { e.onchange = async function () { var q = await sb.rpc("agency_rate_set", { p_employee: e.dataset.rate, p_rate: ptNum(e.value) }); if (q.error) { toast("Not saved: " + errMsg(q.error)); return; } renderAgencySheet(id, "read"); }; });
+      on("as-close", function () { close(true, this); }); on("as-terms", function () { openAgencyTerms({ id: s.agency_id, name: s.name }, s.terms, function () { renderAgencySheet(id, "read"); }); });
+      on("as-csv", function () { evExportCsv(s.name + " " + s.date_from, ["Worker", "Number", "Days", "Hours", "Overtime hours", "Rate", "Amount"], f.people.map(function (p) { return [p.name, p.no, p.days, p.hours, p.ot, p.rate, p.amount]; }).concat([["Agency fee", "", "", "", "", "", f.fee], ["Total before tax", "", f.days, f.hours, "", "", f.total]])); });
+      on("as-print", function () {
+        var tc = pdocTableClass();
+        pdocPrint('<div class="pinv">' + pdocHead("Statement of hours", per) + '<div class="pmeta"><div><div class="pl">Agency</div><div class="pv">' + esc(s.name) + '</div></div><div><div class="pl">Agreed</div><div class="pv">' + esc(agTerms(s.terms)) + '</div></div></div><table class="' + tc + '"><thead><tr><th>Worker</th><th class="r">Days</th><th class="r">Hours</th><th class="r">Overtime</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' +
+          f.people.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td class="r">' + hrs(p.days) + '</td><td class="r">' + hrs(p.hours) + '</td><td class="r">' + hrs(p.ot) + '</td><td class="r">' + money(p.rate) + '</td><td class="r">' + money(p.amount) + '</td></tr>'; }).join("") + '</tbody></table><div class="psum"><div class="pr"><span>Work</span><span>' + cc + " " + money(f.work) + '</span></div>' + (Number(f.fee) ? '<div class="pr"><span>Agency fee</span><span>' + cc + " " + money(f.fee) + '</span></div>' : "") + '<div class="pr ptt"><span>Total before tax</span><span>' + cc + " " + money(f.total) + '</span></div></div>' + pdocSign([[S.company.name, "Checked by"], [s.name, "Agreed, signature and date"]]) + pdocFoot() + '</div>', { party: s.name, draft: !closed });
+      });
+    } else if (!closed) { body.innerHTML = '<div class="o-note">Close the hours first. Then the invoice is compared with figures that no longer move.</div>';
+    } else if (s.bill_id) {
+      body.innerHTML = '<p class="pe-line"><b class="rn-tot">' + esc(cc) + " " + money(s.invoice_amount) + '</b> on invoice ' + esc(s.invoice_no) + ', against ' + money(f.total) + ' from the hours.</p>' + (diff ? '<div class="o-note warn">Difference of ' + money(diff) + ', accepted: ' + esc(s.note || "") + '</div>' : "") + '<p class="u-mt8 u-mb8">The bill ' + esc(s.bill_number || "") + ' is ' + (s.bill_state === "posted" ? "posted. It is paid like any other bill." : "a draft. Check the tax and the accounts on it, then confirm it.") + '</p><button type="button" class="btn pri u-app" id="as-bill">Open the bill</button>';
+      on("as-bill", function () { renderInvoiceForm(s.bill_id, "in_invoice"); });
+    } else {
+      body.innerHTML = '<p class="u-mb8">The hours come to <b>' + esc(cc) + " " + money(f.total) + '</b> before tax. Type what the agency\'s invoice says.</p><div class="at-add"><div><label for="as-no">Invoice number</label><input id="as-no"></div><div><label for="as-dt">Invoice date</label><input id="as-dt" type="date" value="' + today() + '"></div><div><label for="as-am">Amount before tax</label><input id="as-am" type="number" min="0" step="0.01"></div></div><div id="as-cmp" aria-live="polite"></div>' + (canW ? '<button type="button" class="btn pri u-app u-mt8" id="as-go" disabled>Make the bill</button>' : "");
+      var go2 = document.getElementById("as-go"), am = document.getElementById("as-am");
+      am.oninput = function () {
+        var v = ptNum(am.value), d = v == null ? null : ptR2(v - f.total), c = document.getElementById("as-cmp"), old = gv("as-why"); if (go2) go2.disabled = !(v > 0);
+        c.innerHTML = d == null ? "" : !d ? '<div class="o-note">The invoice matches the hours.</div>' : '<div class="o-note warn">The invoice is ' + esc(cc) + " " + money(Math.abs(d)) + (d > 0 ? " more" : " less") + ' than the hours. Send the agency the statement, or write why you accept it.<input id="as-why" class="u-mt8 ag-why" aria-label="Why it is accepted" placeholder="Why it is accepted" value="' + esc(old || "") + '"></div>';
+      };
+      if (go2) go2.onclick = async function () {
+        if (!gv("as-no")) { toast("Type the number of the invoice."); return; } if (document.getElementById("as-why") && !gv("as-why")) { toast("Write why the difference is accepted."); document.getElementById("as-why").focus(); return; }
+        go2.disabled = true; var q = await sb.rpc("agency_sheet_bill", { p_id: id, p_no: gv("as-no"), p_date: gv("as-dt") || today(), p_amount: ptNum(am.value), p_note: gv("as-why") || null, p_number: await nextNumber("in_invoice") });
+        if (q.error) { go2.disabled = false; toast("No bill was made: " + errMsg(q.error)); return; } toast("Draft bill made"); renderAgencySheet(id, "inv");
+      };
+    }
+  }
   async function openAdvanceModal(emp, done) {
     var l = emp ? [emp] : (await sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).eq("is_active", true).neq("worker_type", "agency").order("name")).data || [], cc = S.company.currency_code, m = document.createElement("div"); m.className = "modal on";
     m.innerHTML = '<div class="sheet"><h3>Give an advance' + (emp ? " to " + esc(emp.name) : "") + '</h3><div class="form"><p class="muted u-mb4">It is written in the accounts now and comes off the next payslip by itself.</p>' + (emp ? "" : '<div><label for="ad-e">Who</label><select id="ad-e"><option value="">Choose the person</option>' + l.map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + '</option>'; }).join("") + '</select></div>') +
