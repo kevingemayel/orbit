@@ -972,6 +972,14 @@
         return ok("the id is made in the app and the row is not asked back");
       } },
 
+    { name: "a payslip is posted by the database in one step",
+      why: "The app posted the entry first and ignored the refusal that came after, so a salary was in the ledger while its payslip stayed a draft, and could be posted twice.",
+      run: function (src) {
+        if (!/sb\.rpc\("payslip_post"/.test(src)) return bad("payslips are not posted through payslip_post");
+        if (/source_type: "payslip"/.test(src)) return bad("the app writes a payslip's journal entry itself");
+        return ok("payslip_post writes, posts and confirms together");
+      } },
+
     { name: "no em dash",
       why: "A standing house rule for all Orbit copy.",
       run: function (src, css, help) {
