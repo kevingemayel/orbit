@@ -985,6 +985,13 @@
         if (!/sb\.rpc\("pay_run_attendance", \{ p_run: id, p_close: true \}\)/.test(src)) return bad("the days are not closed before the pay is posted");
         return /from\("hr_payslips"\)\.update\(\{[^}]*\b(advance|paid):/.test(src) ? bad("an advance or a payment is typed on a payslip again") : ok("posting and paying go through the database");
       } },
+    { name: "project hours of the day stay apart from pay",
+      why: "Kevin asked for the daily project hours of office people with no link to payroll: they are timesheets, and the pay code must never read them.",
+      run: function (src) {
+        if (!/sb\.rpc\("time_day_save"/.test(src)) return bad("the day is not saved through time_day_save");
+        var i = src.indexOf("async function payRunBuild("), j = src.indexOf("var RUN_STEPS"), pay = src.slice(i, j) + src.slice(src.indexOf("// [pay-time:start]"), src.indexOf("// [pay-time:end]"));
+        return i < 0 || j < i ? bad("the pay run code moved: point this check at it") : /timesheets|time_day|time_cost/.test(pay) ? bad("pay reads the project hours") : ok("pay does not read project hours");
+      } },
     { name: "attendance is one record per person per day",
       why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
       run: function (src) {
