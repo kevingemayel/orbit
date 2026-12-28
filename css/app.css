@@ -4342,3 +4342,24 @@ button.ol-lab:hover{border-color:var(--line);background:var(--panel)}
 .at-page .o-rt th{text-align:left}
 .at-page .at-grid thead th:not(:first-child){text-align:center}
 @media(max-width:640px){.at-page{padding:4px 12px 24px}.at-line{gap:8px}.at-dl{width:100%;display:flex;gap:8px;align-items:baseline}.at-line label input{width:106px}.at-bar label input,.at-bar label select{min-height:44px;font-size:16px}}
+/* One page per person */
+.pe-type{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.pe-type label{display:flex;gap:9px;align-items:center;flex:1 1 190px;border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;cursor:pointer}
+.pe-type label:has(:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pe-type label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.pe-type input{width:auto;margin:0}
+.pe-type b,.pe-type small{display:block}
+.pe-type small{color:var(--ink3);font-size:12px}
+.pe-h,.pe-more summary{font-size:13px;font-weight:700;color:var(--ink);margin:18px 0 6px}
+.pe-more summary{cursor:pointer}
+.pe-notes{width:100%;min-height:58px}
+.pe-line{margin:0 0 12px;color:var(--ink2)}
+.pe-todo{list-style:none;margin:0;padding:0}
+.pe-todo li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.pe-todo li span{flex:1 1 240px}
+.pe-pay{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.pe-pay>div:first-child{flex:1 1 320px}
+.pe-pay b{font-size:20px;font-variant-numeric:tabular-nums}
+.pe-pay p{margin:4px 0 0}
+[data-pane][hidden],[data-for][hidden]{display:none}
+@media(max-width:560px){.o-bc{flex-wrap:wrap;max-width:100%}.o-bc #bc-home,.o-bc #bc-home+.sepc{display:none}.at-row .at-n b,.pe-pay p{overflow-wrap:anywhere}}

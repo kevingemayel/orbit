@@ -972,6 +972,11 @@
         return ok("the id is made in the app and the row is not asked back");
       } },
 
+    { name: "a raise is a dated change, made by the database",
+      why: "A raise used to mean typing over the wage, which rewrote the terms behind payslips already paid, or expiring one contract and creating another by hand. pay_change (328) ends the old terms the day before and starts a copy, in one step.",
+      run: function (src) {
+        return /sb\.rpc\("pay_change", \{ p_contract: c\.id, p_from: d/.test(src) ? ok("the pay changes from a day, in the database") : bad("Change the pay no longer goes through pay_change");
+      } },
     { name: "attendance is one record per person per day",
       why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
       run: function (src) {

@@ -1453,7 +1453,7 @@
     ] },
     { key: "hr", title: "People (HR)", articles: [
       { t: "The people side, in one map", h: "<p>The <b>People (HR)</b> app is bigger than most, because it covers the whole life of an employee - from the day they join to the day they leave, and every timesheet and payslip in between. The left menu groups it into six areas:</p><div class=\"man-glance\"><span class=\"man-chip\">{{ico:people}} Employees</span><span class=\"man-chip\">{{ico:star}} Talent</span><span class=\"man-chip\">{{ico:calendar}} Planning</span><span class=\"man-chip\">{{ico:fingerprint}} Attendances</span><span class=\"man-chip\">{{ico:sun}} Time Off</span><span class=\"man-chip\">{{ico:coin}} Payroll</span></div><div class=\"man-cal key\"><span class=\"man-ci\">{{ico:people}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Employee is not the same as user</div><p>An <b>employee</b> is a person who works for you. A <b>user</b> is someone you invite to sign in to Orbit. A site labourer who never opens the app is an employee but not a user; you are both. Adding an employee does not give anyone a login - you do that separately in Settings.</p></div></div><p>You will not use all of it. Most businesses live in Employees, Time Off and Payroll, and switch on the rest (shifts, skills, appraisals) as they grow. Every screen is listed at the end of this chapter.</p>" },
-      { t: "Employee records", h: "<p><b>Employees &rsaquo; Employees</b> holds a record for each member of staff - their <b>department</b>, <b>job position</b>, <b>contract</b> and <b>skills</b> all hang off it, and so do their attendance, leave and pay. Get the record right and the rest of HR just works.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Open <b>Employees</b> and click <span class=\"man-key\">New</span>. A name is enough to start.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Set their <b>department</b> and <b>job position</b> (create these once under the same menu group).</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Add a <b>contract</b> when you have their terms, and record any <b>skills or certifications</b> - the Certifications list flags one that is about to expire, and the Calendar shows its expiry date.</div></div></div>" },
+      { t: "People, one page each", h: "<p><b>Employees &rsaquo; People</b> holds everybody who works for you, on one page each: details, pay and its history, days worked and time off. Say what the person is first.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Click <span class=\"man-key\">New</span>, type the name and choose <b>Staff</b> (paid by the month), <b>Day worker</b> (paid for the days worked) or <b>Agency worker</b> (paid by the agency that sends them).</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Choose the <b>Working hours</b>, so Orbit can tell who is late or missing.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Save, then <b>Set the pay</b>. For a raise later, use <b>Change the pay</b>: it starts on the day you choose and the old pay stays in the history.</div></div></div>" },
       { t: "Attendance, shifts and the roster", h: "<p>Three screens under <b>Attendances</b> answer &ldquo;who is meant to be working, and who actually was?&rdquo;</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} Shifts &amp; Roster</div><p>A <b>shift</b> is a working pattern (say 08:00-17:00). The <b>roster</b> is the rota: you drop shifts onto people and days, so everyone knows when they are on. Build repeating patterns once as <b>Shift Templates</b> and reuse them.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:fingerprint}} Attendance</div><p><b>Attendance</b> is what really happened: one record per person per day, from the time clock, from a foreman who marked his crew, or typed by you. Clear its <b>To fix</b> list and pay can be worked out from it.</p></div></div><p>If you do not run shifts, you can ignore this whole area and just pay a fixed salary.</p>" },
       { t: "Time off (leave) and allocations", h: "<p><b>Leave</b> is time off - holiday, sick days, unpaid leave. It runs in two halves:</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\"><b>Allocations</b> grant entitlement - for example 20 holiday days for the year. This sets each person's balance.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\"><b>Requests</b> are staff asking to take some of it. A manager approves it, which deducts from the balance automatically. There is no reject step.</div></div></div><div class=\"man-cal tip\"><span class=\"man-ci\">{{ico:check}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Balances look after themselves</div><p>You never subtract days by hand. Grant the allocation once, approve requests as they come, and each person's remaining balance updates on its own.</p></div></div>" },
       { t: "Contracts, salary structures and pay heads", h: "<p>Before you can run payroll, Orbit needs to know how each person is paid. That is built from three things, set up once:</p><div class=\"man-map\"><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:doc}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Contract</span><span class=\"man-scr-loc\">Employees</span><span class=\"man-scr-d\">The person's terms: their pay, start date and which salary structure applies.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:list}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Structure</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">A named recipe - which pay and deduction heads make up a payslip.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:tag}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Heads</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">The individual lines - basic pay, housing, transport, tax, social security.</span></div></div></div><p>Think of <b>heads</b> as ingredients and a <b>structure</b> as the recipe that combines them. Most companies need only one or two structures.</p><p>If you pay people from a <b>time clock</b>, the contract can skip all that: set <b>Paid from</b> to <b>Time sheet</b>, choose the person's shift, and say what an overtime hour and a late hour are worth to them. A day rate works too.</p><p> A company set up before payroll arrived came with a ready-made Standard Staff structure and its heads; a newer company adds its own.</p>" },
@@ -2369,7 +2369,7 @@
     hr: {
       name: "Employees", icon: "☺", color: "#4f46e5", color2: "#4338ca", home: "hr.emp",
       menus: [
-        { label: "Employees", items: [["Employees", "hr.emp"], ["Departments", "hr.dept"], ["Job Positions", "hr.jobs"], ["Contracts", "hr.contracts"]] },
+        { label: "Employees", items: [["People", "hr.emp"], ["Departments", "hr.dept"], ["Job Positions", "hr.jobs"], ["Contracts", "hr.contracts"]] },
         { label: "Talent", items: [["Skills", "hr.skills"], ["Employee Skills", "hr.empskills"], ["Certifications", "hr.certs"], ["Onboarding", "hr.onboard"], ["Appraisals", "hr.appraisals"]] },
         { label: "Planning", items: [["Planning", "hr.planning"], ["Shift Templates", "hr.shifttmpl"], ["Availability", "hr.avail"]] },
         { label: "Planning", items: [["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
@@ -6517,6 +6517,7 @@
     var st = L.cols && L.cols.state;
     // a list that opens grouped does so until the person groups it another way, or not at all
     if (L.cfg.defaultGroup && !(st && (st.g || st.cg))) (L.cfg.groupBy || []).forEach(function (g, i) { if (g.label === L.cfg.defaultGroup) L.group = i; });
+    if (!st && L.cfg.defaultFilter) (L.cfg.filters || []).forEach(function (f, i) { if (f.label === L.cfg.defaultFilter) L.filters[i] = true; });   // until the person chooses otherwise
     if (!st) return;
     var cols = L.cfg.columns, at = {}; cols.forEach(function (c, i) { at[colKey(c, i)] = i; });
     if (st.sort && at[st.sort.k] != null) L.sort = { i: at[st.sort.k], dir: st.sort.dir > 0 ? 1 : -1 };
@@ -28949,35 +28950,47 @@
   }
 
   // ============================ EMPLOYEES / HR ============================
+  // ============================ PEOPLE ============================
+  // One page per person: who they are, what they are paid and since when, the days they
+  // worked and their time off. Staff and day workers are paid by the company, an agency
+  // worker by the agency that sends them, so only the first two have pay terms here.
   function cfgEmployees() {
+    var pays = canSeeSalaries();
     return {
-      title: "Employees", pageSize: 80, editTable: "hr_employees", archiveField: "is_active",
-      fetch: function () {
-        return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name)").eq("company_id", S.company.id).order("name").then(async function (res) {
-          var rows = res.data || [], mm = {}; rows.forEach(function (e) { mm[e.id] = e.name; });
-          var cts = (await sb.from("hr_contracts").select("employee_id").eq("company_id", S.company.id).eq("state", "running")).data || [];
-          var hasC = {}; cts.forEach(function (c) { hasC[c.employee_id] = 1; });
-          rows.forEach(function (e) { e._mgr = e.manager_id ? (mm[e.manager_id] || "") : ""; e._noContract = !hasC[e.id]; });
-          await attachThumbs(rows, "employee"); return rows;
-        });
+      title: "People", key: "hr.people", pageSize: 80, editTable: "hr_employees", archiveField: "is_active", defaultFilter: "Active",
+      fetch: async function () {
+        var got = await Promise.all([
+          allRows(function () { return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name)").eq("company_id", S.company.id).order("name").order("id"); }),
+          pays ? sb.from("hr_contracts").select("employee_id,date_end").eq("company_id", S.company.id).eq("state", "running") : { data: [] },
+          sb.from("hr_shifts").select("id,name").eq("company_id", S.company.id)]);
+        var rows = got[0], nm = {}, sh = {}, has = {}, ag = [], an = {};
+        rows.forEach(function (e) { nm[e.id] = e.name; if (e.agency_id && ag.indexOf(e.agency_id) < 0) ag.push(e.agency_id); });
+        (got[2].data || []).forEach(function (s) { sh[s.id] = s.name; });
+        (got[1].data || []).forEach(function (c) { if (!c.date_end || c.date_end >= today()) has[c.employee_id] = 1; });
+        if (ag.length) ((await sb.from("partners").select("id,name").in("id", ag)).data || []).forEach(function (p) { an[p.id] = p.name; });
+        rows.forEach(function (e) { e._mgr = nm[e.manager_id] || ""; e._shift = sh[e.shift_id] || ""; e._agency = an[e.agency_id] || ""; e._noPay = pays && e.is_active && e.worker_type !== "agency" && !has[e.id]; });
+        await attachThumbs(rows, "employee"); return rows;
       },
-      searchText: function (e) { return [e.employee_no, e.name, e.first_name, e.last_name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
+      searchText: function (e) { return [e.employee_no, e.name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, e._agency, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
       columns: [
+        { label: "Name", get: function (e) { return '<b>' + esc(e.name) + '</b>'; } },
         { label: "Number", get: function (e) { return '<span class="muted">' + esc(e.employee_no || "") + '</span>'; } },
-        { label: "Name", edit: { field: "name", type: "text" }, get: function (e) { return '<b>' + esc(e.name) + '</b>'; } },
-        { label: "Job Position", get: function (e) { return esc(e.hr_jobs ? e.hr_jobs.name : ""); } },
-        { label: "Department", get: function (e) { return esc(e.hr_departments ? e.hr_departments.name : ""); } },
+        { label: "Type", get: function (e) { return esc(WORKER_T[e.worker_type] || "Staff"); } },
+        { label: "Job", get: function (e) { return esc(e.hr_jobs ? e.hr_jobs.name : ""); } },
+        { label: "Department or agency", get: function (e) { return esc(e.worker_type === "agency" ? e._agency : e.hr_departments ? e.hr_departments.name : ""); } },
+        { label: "Working hours", get: function (e) { return esc(e._shift); } },
         { label: "Phone", get: function (e) { return '<span class="muted">' + esc(e.personal_phone || e.mobile_phone || e.work_phone || "") + '</span>'; } },
-        { label: "Work Email", edit: { field: "work_email", type: "text" }, get: function (e) { return '<span class="muted">' + esc(e.work_email || "") + '</span>'; } },
-        { label: "Manager", get: function (e) { return esc(e._mgr || ""); } },
-        { label: "Status", get: function (e) { return (e.is_active ? '<span class="badge paid">Active</span>' : '<span class="badge">Archived</span>') + (e.is_active && e._noContract ? ' <span class="badge unpaid" title="No running contract - excluded from payroll">No contract</span>' : ''); } }
+        { label: "Work email", hide: true, edit: { field: "work_email", type: "text" }, get: function (e) { return '<span class="muted">' + esc(e.work_email || "") + '</span>'; } },
+        { label: "Reports to", hide: true, get: function (e) { return esc(e._mgr); } },
+        { label: "Status", get: function (e) { return !e.is_active ? '<span class="badge">Archived</span>' : e._noPay ? '<span class="badge unpaid" title="Payroll skips this person">No pay terms</span>' : '<span class="badge paid">Active</span>'; } }
       ],
-      filters: [{ label: "Active", test: function (e) { return e.is_active; } }, { label: "Archived", test: function (e) { return !e.is_active; } }, { label: "Missing contract", test: function (e) { return e.is_active && e._noContract; } }],
-      groupBy: [{ label: "Department", get: function (e) { return e.hr_departments ? e.hr_departments.name : "None"; } }, { label: "Job Position", get: function (e) { return e.hr_jobs ? e.hr_jobs.name : "None"; } }],
-      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.hr_jobs ? e.hr_jobs.name : "") + '</div><div class="r"><span>' + esc(e.hr_departments ? e.hr_departments.name : "") + '</span><span>' + esc(e.work_email || "") + '</span></div>'; },
+      filters: [{ label: "Active", test: function (e) { return e.is_active; } }].concat(Object.keys(WORKER_T).map(function (k) { return { label: WORKER_T[k] + (k === "staff" ? "" : "s"), test: function (e) { return e.is_active && (e.worker_type || "staff") === k; } }; }),
+        pays ? [{ label: "No pay terms", test: function (e) { return e._noPay; } }] : [], [{ label: "Archived", test: function (e) { return !e.is_active; } }]),
+      groupBy: [{ label: "Type", get: function (e) { return WORKER_T[e.worker_type] || "Staff"; } }, { label: "Department or agency", get: function (e) { return (e.worker_type === "agency" ? e._agency : e.hr_departments ? e.hr_departments.name : "") || "None"; } }, { label: "Job", get: function (e) { return e.hr_jobs ? e.hr_jobs.name : "None"; } }],
+      kanbanCard: function (e) { return (e._thumb ? '<div class="o-card-img"><img alt="" loading="lazy" decoding="async" src="' + e._thumb + '"></div>' : "") + '<div class="t">' + esc(e.name) + '</div><div class="muted">' + esc(e.hr_jobs ? e.hr_jobs.name : WORKER_T[e.worker_type] || "") + '</div><div class="r"><span>' + esc(e.hr_departments ? e.hr_departments.name : e._agency) + '</span><span>' + esc(e.personal_phone || "") + '</span></div>'; },
       orgChart: { parent: "manager_id", label: function (e) { return e.name; }, sub: function (e) { return (e.hr_jobs ? e.hr_jobs.name : "") || (e.hr_departments ? e.hr_departments.name : ""); } },
       action: { label: "Import", run: function () { openEmployeeImport(); } },
-      emptyHint: "Add your team - their details, department and job. Employees drive contracts, payroll, leave, timesheets and task assignments across the app.",
+      emptyHint: "Add your team: staff, people paid by the day, and workers an agency sends you. Attendance, pay and time off all start from here.",
       onOpen: function (e) { renderEmployeeForm(e.id); },
       onNew: function () { renderEmployeeForm("new"); }
     };
@@ -29013,86 +29026,188 @@
       m.remove(); toast(rows.length + " employee(s) imported"); renderView();
     };
   }
-  async function renderEmployeeForm(id) {
+  var PERSON_TABS = [["now", "Overview"], ["info", "Details"], ["pay", "Pay"], ["days", "Attendance"], ["off", "Time off"]];
+  var WPS_LANDS = /^(united arab emirates|uae|saudi arabia|qatar|oman|kuwait|bahrain)$/i;
+  async function renderEmployeeForm(id, tab) {
     mediaClearStage();
-    var parent = { action: "hr.emp", title: "Employees" };
-    document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    var isNew = id === "new", main = document.getElementById("o-main"), canW = canManageApp("hr"), pays = canSeeSalaries();
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(isNew ? "New person" : "...", { action: "hr.emp", title: "People" }) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
-    var e = id === "new" ? { is_active: true } : (await sb.from("hr_employees").select("*").eq("id", id).maybeSingle()).data || {};
-    var depts = (await sb.from("hr_departments").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var jobs = (await sb.from("hr_jobs").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var emps = (await sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).order("name")).data || [];
-    var leaveCount = id === "new" ? 0 : ((await sb.from("hr_leaves").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("employee_id", id)).count || 0);
-    var ctCount = id === "new" ? 0 : ((await sb.from("hr_contracts").select("id", { count: "exact", head: true }).eq("company_id", S.company.id).eq("employee_id", id)).count || 0);
-    bcTitle(id === "new" ? "New" : (e.name || ""));
-    function opts(list, cur, blank) { return (blank ? '<option value="">' + blank + '</option>' : "") + list.map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join(""); }
-    var smart = id !== "new" ? '<div class="o-smart"><button class="sb" id="e-sm-lv"><span class="v">' + leaveCount + '</span><span class="k">Time Off</span></button><button class="sb" id="e-sm-ct"><span class="v">' + ctCount + '</span><span class="k">Contract</span></button></div>' : "";
-    function ghdr(t) { return '<div style="font-weight:700;font-size:11.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 2px">' + t + '</div>'; }
-    document.querySelector(".o-form").innerHTML =
-      '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="e-save">Save</button><button id="e-discard">Discard</button></div><div></div></div>' +
-      '<div class="o-sheet">' + smart + titleRowHTML('<input id="e-first" value="' + esc(e.first_name || "") + '" placeholder="First name" style="max-width:190px;margin-right:8px"><input id="e-last" value="' + esc(e.last_name || "") + '" placeholder="Last name" style="max-width:190px">', "employee", id) +
-      ghdr("Private information") +
+    var form = document.querySelector(".o-form"), cid = S.company.id;
+    function list(t, extra) { var q = sb.from(t).select("id,name").eq("company_id", cid); return (extra ? extra(q) : q).order("name"); }
+    var got = await Promise.all([isNew ? { data: { is_active: true, worker_type: "staff" } } : sb.from("hr_employees").select("*").eq("id", id).maybeSingle(),
+      list("hr_departments"), list("hr_jobs"), list("hr_employees"), sb.from("hr_shifts").select("*").eq("company_id", cid).order("name"), list("projects", function (q) { return q.eq("is_active", true); }),
+      allRows(function () { return sb.from("partners").select("id,name").eq("company_id", cid).eq("is_vendor", true).order("name").order("id"); }),
+      isNew || !pays ? { data: [] } : sb.from("hr_contracts").select("*").eq("employee_id", id).order("date_start", { ascending: false, nullsFirst: false })]);
+    if (!form.isConnected) return;
+    var e = got[0].data, cts = got[7].data || [], shifts = got[4].data || [];
+    if (!e) { form.innerHTML = '<div class="o-empty">This person is no longer here.</div>'; return; }
+    bcTitle(isNew ? "New person" : e.name || "");
+    function opts(l, cur, blank) { return (blank ? '<option value="">' + blank + '</option>' : "") + (l || []).map(function (x) { return '<option value="' + x.id + '"' + (cur === x.id ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join(""); }
+    function inp(pid, v, more) { return '<input id="' + pid + '" value="' + esc(v || "") + '"' + (more ? " " + more : "") + '>'; }
+    function pick(pid, vals, cur) { return '<select id="' + pid + '"><option value="">Not set</option>' + vals.map(function (g) { return '<option' + (cur === g ? " selected" : "") + '>' + g + '</option>'; }).join("") + '</select>'; }
+    var cur = cts.filter(function (c) { return c.state === "running" && (!c.date_start || c.date_start <= today()) && (!c.date_end || c.date_end >= today()); })[0] || null;
+    var next = cts.filter(function (c) { return c.state === "running" && c.date_start && c.date_start > today(); })[0] || null;
+    var wps = WPS_LANDS.test(String(S.company.country || "").trim()) || e.wps_person_id || e.routing_code;
+    var mgrs = (got[3].data || []).filter(function (x) { return x.id !== id; });
+    var tabs = PERSON_TABS.filter(function (t) { return !(t[0] === "pay" && !pays && e.worker_type !== "agency"); });
+    if (!tabs.some(function (t) { return t[0] === tab; })) tab = isNew ? "info" : "now";
+    form.innerHTML =
+      '<div class="o-statusbar"><div class="o-sb-btns">' + (canW ? '<button class="pri" id="e-save">Save</button>' : "") + '<button id="e-discard">' + (canW ? "Discard" : "Close") + '</button>' + (canW && !isNew ? '<button id="e-arch">' + (e.is_active ? "Archive" : "Bring back") + '</button>' : "") + '</div><div>' + (e.is_active ? "" : '<span class="badge">Archived</span>') + '</div></div>' +
+      '<div class="o-sheet">' + titleRowHTML('<input id="e-name" aria-label="Full name" value="' + esc(e.name || "") + '" placeholder="Full name">', "employee", id) +
+      '<div class="pe-type" role="radiogroup" aria-label="What this person is">' + Object.keys(WORKER_T).map(function (k) { return '<label><input type="radio" name="e-wt" value="' + k + '"' + ((e.worker_type || "staff") === k ? " checked" : "") + (canW ? "" : " disabled") + '><span><b>' + WORKER_T[k] + '</b><small>' + { staff: "Paid by the month", day: "Paid for the days they work", agency: "Paid by the agency that sends them" }[k] + '</small></span></label>'; }).join("") + '</div>' +
+      (isNew ? "" : '<div class="o-seg-row" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="o-seg" data-pt="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>') +
+      '<div data-pane="info">' +
       '<div class="o-groups"><div>' +
-      fld("Date of birth", '<input id="e-dob" type="date" value="' + esc(e.dob || "") + '">', "The employee's date of birth.") +
-      fld("Gender", '<select id="e-gender"><option value="">-</option>' + ["Male", "Female", "Other"].map(function (g) { return '<option' + (e.gender === g ? " selected" : "") + '>' + g + '</option>'; }).join("") + '</select>') +
-      fld("Marital status", '<select id="e-marital"><option value="">-</option>' + ["Single", "Married", "Divorced", "Widowed"].map(function (g) { return '<option' + (e.marital_status === g ? " selected" : "") + '>' + g + '</option>'; }).join("") + '</select>') +
-      fld("Nationality", '<input id="e-nat" value="' + esc(e.nationality || "") + '">') +
-      fld("National ID", '<input id="e-id" value="' + esc(e.identification_no || "") + '" placeholder="ID / passport no.">') +
+      '<div data-for="agency">' + fld("Agency", '<select id="e-ag">' + opts(got[6], e.agency_id, "Choose the agency") + '</select>', "The supplier that employs this person and bills their hours. Add a new one under Purchase, Vendors.") + '</div>' +
+      fld("Job", '<select id="e-job">' + opts(got[2].data, e.job_id, "Not set") + '</select>') +
+      fld("Department", '<select id="e-dept">' + opts(got[1].data, e.department_id, "Not set") + '</select>') +
+      fld("Reports to", '<select id="e-mgr">' + opts(mgrs, e.manager_id, "Nobody") + '</select>') +
       '</div><div>' +
-      fld("Personal email", '<input id="e-pemail" value="' + esc(e.personal_email || "") + '" placeholder="personal@email.com">') +
-      fld("Personal phone", '<input id="e-pphone" value="' + esc(e.personal_phone || e.mobile_phone || "") + '" placeholder="Mobile number">') +
-      fld("Work email", '<input id="e-email" value="' + esc(e.work_email || "") + '" placeholder="name@company.com">', "The employee's work email address.") +
-      fld("Work phone", '<input id="e-wphone" value="' + esc(e.work_phone || "") + '">') +
-      fld("Home address", '<input id="e-addr" value="' + esc(e.address || "") + '">') +
+      fld("Started on", inp("e-hire", e.hire_date, 'type="date"')) +
+      (cur ? "" : fld("Working hours", '<select id="e-shift">' + opts(shifts.filter(function (s) { return s.is_active !== false || s.id === e.shift_id; }), e.shift_id, "Not set") + '</select>', "Without them, Orbit cannot tell who is late or missing.")) +
+      fld("Usual project", '<select id="e-proj">' + opts(got[5].data, e.project_id, "None") + '</select>', "Puts this person on the crew list of that site.") +
+      fld("Employee number", inp("e-no", e.employee_no, isNew ? 'placeholder="Given when you save"' : ""), "The same number as the staff ID on the time clock. Leave it empty on a new person to get the next one.") +
       '</div></div>' +
-      ghdr("Emergency contact") +
-      '<div class="o-groups"><div>' +
-      fld("Contact name", '<input id="e-emg" value="' + esc(e.emergency_name || "") + '">') +
-      fld("Relationship", '<input id="e-emgr" value="' + esc(e.emergency_relation || "") + '" placeholder="e.g. Spouse, Parent">') +
+      '<h3 class="pe-h">Contact</h3><div class="o-groups"><div>' +
+      fld("Phone", inp("e-pphone", e.personal_phone || e.mobile_phone)) + fld("Personal email", inp("e-pemail", e.personal_email)) + fld("Home address", inp("e-addr", e.address)) +
+      '</div><div>' + fld("Work phone", inp("e-wphone", e.work_phone)) + fld("Work email", inp("e-email", e.work_email)) + fld("Work location", inp("e-loc", e.work_location)) + '</div></div>' +
+      '<details class="pe-more"' + (isNew ? "" : " open") + '><summary>Personal, emergency and bank details</summary><div class="o-groups"><div>' +
+      fld("Date of birth", inp("e-dob", e.dob, 'type="date"')) + fld("Gender", pick("e-gender", ["Male", "Female", "Other"], e.gender)) + fld("Marital status", pick("e-marital", ["Single", "Married", "Divorced", "Widowed"], e.marital_status)) +
+      fld("Nationality", inp("e-nat", e.nationality)) + fld("National ID", inp("e-id", e.identification_no, 'placeholder="ID or passport number"')) +
       '</div><div>' +
-      fld("Contact phone", '<input id="e-emgp" value="' + esc(e.emergency_phone || "") + '">') +
-      '</div></div>' +
-      ghdr("Employment") +
-      '<div class="o-groups"><div>' +
-      fld("Employee number", '<input id="e-no" value="' + esc(e.employee_no || "") + '"' + (id === "new" ? ' placeholder="Next number, given on save"' : "") + '>', "Leave it empty on a new employee to get the next number of the department, or of the company. Changing the department later keeps the number.") +
-      fld("Department", '<select id="e-dept">' + opts(depts, e.department_id, "None") + '</select>', "The department this employee belongs to.") +
-      fld("Job Position", '<select id="e-job">' + opts(jobs, e.job_id, "None") + '</select>', "The employee's job title / position.") +
-      fld("Manager", '<select id="e-mgr">' + opts(emps.filter(function (x) { return x.id !== id; }), e.manager_id, "None") + '</select>', "Who this employee reports to.") +
-      fld("Employee type", '<select id="e-type">' + ["employee", "worker", "contractor", "intern"].map(function (t) { return '<option' + ((e.employee_type || "employee") === t ? " selected" : "") + '>' + t + '</option>'; }).join("") + '</select>') +
-      '</div><div>' +
-      fld("Hire date", '<input id="e-hire" type="date" value="' + esc(e.hire_date || "") + '">') +
-      fld("Work location", '<input id="e-loc" value="' + esc(e.work_location || "") + '">') +
-      fld("Bank account", '<input id="e-bank" value="' + esc(e.bank_account || "") + '">') +
-      fld("IBAN", '<input id="e-iban" value="' + esc(e.iban || "") + '" placeholder="for WPS salary file">', "Bank IBAN used in the WPS salary file (GCC payroll).") +
-      fld("WPS person ID", '<input id="e-wpsid" value="' + esc(e.wps_person_id || "") + '" placeholder="labour card / MOL no.">', "The employee's labour-card / Ministry of Labour personal number for WPS.") +
-      fld("WPS routing code", '<input id="e-route" value="' + esc(e.routing_code || "") + '" placeholder="employee bank routing">', "The routing / agent code of the employee's bank for WPS.") +
-      fld("Status", '<select id="e-active"><option value="1"' + (e.is_active ? " selected" : "") + '>Active</option><option value="0"' + (!e.is_active ? " selected" : "") + '>Archived</option></select>', "Active employees appear in selections; archived ones are hidden.") +
-      '</div></div>' +
-      fld("Notes", '<textarea id="e-notes" style="width:100%;min-height:58px">' + esc(e.notes || "") + '</textarea>') +
-      '</div>';
-    document.getElementById("e-discard").onclick = function () { go("hr.emp"); };
+      fld("Emergency contact", inp("e-emg", e.emergency_name)) + fld("Relationship", inp("e-emgr", e.emergency_relation)) + fld("Emergency phone", inp("e-emgp", e.emergency_phone)) +
+      fld("Bank account", inp("e-bank", e.bank_account)) + fld("IBAN", inp("e-iban", e.iban)) +
+      (wps ? fld("WPS person ID", inp("e-wpsid", e.wps_person_id), "The labour card or Ministry of Labour number.") + fld("WPS routing code", inp("e-route", e.routing_code), "The code of the employee's bank.") : "") +
+      '</div></div></details>' + fld("Notes", '<textarea id="e-notes" class="pe-notes">' + esc(e.notes || "") + '</textarea>') + '</div>' +
+      (isNew ? "" : '<div data-pane="now"></div><div data-pane="pay"></div><div data-pane="days"></div><div data-pane="off"></div>') + '</div>';
+    if (!canW) form.querySelectorAll('[data-pane="info"] input,[data-pane="info"] select,[data-pane="info"] textarea,#e-name').forEach(function (i) { i.disabled = true; });
     wireAttach("employee");
-    var _el = document.getElementById("e-sm-lv"); if (_el) _el.onclick = function () { go("hr.leaves"); };
-    var _ec = document.getElementById("e-sm-ct"); if (_ec) _ec.onclick = function () { if (ctCount > 0) { go("hr.contracts"); } else { renderContractForm("new", id); } };
-    document.getElementById("e-save").onclick = async function () {
-      var first = gv("e-first"), last = gv("e-last"); var name = (first + " " + last).trim();
-      if (!name) { toast("Enter a first or last name"); return; }
-      var pphone = gv("e-pphone");
-      var row = {
-        name: name, first_name: first || null, last_name: last || null, employee_no: gv("e-no") || null,
-        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null,
-        nationality: gv("e-nat") || null, identification_no: gv("e-id") || null,
-        personal_email: gv("e-pemail") || null, personal_phone: pphone || null, mobile_phone: pphone || null,
-        work_email: gv("e-email") || null, work_phone: gv("e-wphone") || null, address: gv("e-addr") || null,
-        emergency_name: gv("e-emg") || null, emergency_relation: gv("e-emgr") || null, emergency_phone: gv("e-emgp") || null,
-        department_id: document.getElementById("e-dept").value || null, job_id: document.getElementById("e-job").value || null,
-        manager_id: document.getElementById("e-mgr").value || null, employee_type: document.getElementById("e-type").value,
-        hire_date: gv("e-hire") || null, work_location: gv("e-loc") || null, bank_account: gv("e-bank") || null,
-        iban: gv("e-iban") || null, wps_person_id: gv("e-wpsid") || null, routing_code: gv("e-route") || null,
-        notes: gv("e-notes") || null, is_active: document.getElementById("e-active").value === "1"
-      };
-      var r; if (id === "new") { row.company_id = S.company.id; var _ei = await sb.from("hr_employees").insert(row).select("id,employee_no").single(); if (_ei.error) { toast("Could not save: " + errMsg(_ei.error)); return; } await mediaFlush("employee", _ei.data.id); } else { r = await sb.from("hr_employees").update(row).eq("id", id); if (r.error) { toast("Could not save: " + errMsg(r.error)); return; } }
-      toast(id !== "new" ? "Saved" : _ei.data.employee_no ? "Saved. Employee number " + _ei.data.employee_no : "Saved without a number. Choose a department that has a Last employee number, or type one."); go("hr.emp");
+    function wt() { return (form.querySelector('[name="e-wt"]:checked') || {}).value || "staff"; }
+    function paintType() { form.querySelectorAll('[data-for="agency"]').forEach(function (x) { x.hidden = wt() !== "agency"; }); }
+    form.querySelectorAll('[name="e-wt"]').forEach(function (r) { r.onchange = paintType; }); paintType();
+    var drawn = {};
+    function open(t) {
+      tab = t; form.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.dataset.pane !== t; });
+      form.querySelectorAll("[data-pt]").forEach(function (b) { b.classList.toggle("on", b.dataset.pt === t); b.setAttribute("aria-selected", String(b.dataset.pt === t)); });
+      var box = form.querySelector('[data-pane="' + t + '"]'); if (drawn[t] || t === "info") return; drawn[t] = 1;
+      box.innerHTML = '<div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div>';
+      ({ now: paneNow, pay: panePay, days: paneDays, off: paneOff })[t](box).catch(function (x) { box.innerHTML = '<div class="o-empty">' + esc(errMsg(x)) + '</div>'; });
+    }
+    form.querySelectorAll("[data-pt]").forEach(function (b) { b.onclick = function () { open(b.dataset.pt); }; });
+    function again(t) { __dirty = false; renderEmployeeForm(id, t || tab); }
+
+    // ---- overview: this month, and what is still missing ----
+    async function paneNow(box) {
+      var m = today().slice(0, 7), x = await attLoad(m + "-01", today(), id), n = { worked: 0, away: 0, open: 0, late: 0 };
+      ptDates(m + "-01", today()).forEach(function (d) { var s = x.state(e, d); if (/^(worked|in|left|night|half)$/.test(s.k)) n.worked++; if (/^(leave|absent|holiday)$/.test(s.k)) n.away++; if (s.late) n.late++; if (d < today() && /^(missing|half)$/.test(s.k)) n.open++; });
+      var agency = e.worker_type === "agency", todo = [];
+      if (e.is_active) {
+        if (agency && !e.agency_id) todo.push(["The agency is not set, so these hours cannot be compared with an invoice.", "info", "Choose the agency"]);
+        if (!agency && pays && !cur) todo.push([next ? "The pay terms start on " + pdocDate(next.date_start) + "." : "There are no pay terms in force, so payroll skips this person.", "pay", next ? "See the terms" : "Set the pay"]);
+        if (!e.shift_id && !(cur && cur.shift_id)) todo.push(["No working hours are set, so lateness and missing days cannot be seen.", cur ? "pay" : "info", "Set the hours"]);
+        if (!e.employee_no) todo.push(["There is no employee number, so the time clock can only recognise the name.", "info", "Give a number"]);
+        if (n.open) todo.push([n.open + (n.open === 1 ? " day" : " days") + " this month cannot be paid from as it stands.", "days", "Look at the days"]);
+      }
+      var st = x.state(e, today()), sh = x.shift(e, today()), dep = (got[1].data || []).filter(function (d) { return d.id === e.department_id; })[0], job = (got[2].data || []).filter(function (d) { return d.id === e.job_id; })[0];
+      box.innerHTML = '<p class="pe-line">' + attBadge(st) + ' ' + esc([job && job.name, agency ? x.agencies[e.agency_id] : dep && dep.name, e.hire_date ? "since " + pdocDate(e.hire_date) : "", sh ? shiftText(sh) : ""].filter(Boolean).join(", ")) + '</p>' +
+        '<dl class="at-sum">' + [["Days worked in " + monthLabel(m), n.worked], ["Late", n.late], ["Leave, holiday or absent", n.away], ["Days to fix", n.open]].map(function (s) { return '<div><dt>' + esc(s[0]) + '</dt><dd>' + s[1] + '</dd></div>'; }).join("") + '</dl>' +
+        (todo.length ? '<h3 class="pe-h">Still to do</h3><ul class="pe-todo">' + todo.map(function (t) { return '<li><span>' + esc(t[0]) + '</span><button type="button" class="btn" data-goto="' + t[1] + '">' + t[2] + '</button></li>'; }).join("") + '</ul>' : e.is_active ? '<p class="muted">Nothing is missing on this person.</p>' : '<p class="muted">Archived people keep their history and are left out of every list.</p>');
+      box.querySelectorAll("[data-goto]").forEach(function (b) { b.onclick = function () { open(b.dataset.goto); }; });
+    }
+
+    // ---- pay: the terms in force, how they changed, and the payslips ----
+    async function panePay(box) {
+      if (e.worker_type === "agency") { box.innerHTML = '<div class="o-empty">The agency pays this person. Orbit counts the days and hours, so the agency\'s invoice can be checked.</div>'; return; }
+      var slips = (await sb.from("hr_payslips").select("id,date_from,date_to,net,advance,paid,state,currency_code").eq("employee_id", id).order("date_from", { ascending: false }).limit(24)).data || [], shById = {}; shifts.forEach(function (s) { shById[s.id] = s; });
+      function amount(c) { return (c.currency_code || S.company.currency_code) + " " + money(c.wage) + (c.wage_basis === "daily" ? " a day" : " a month"); }
+      function when(c) { return (c.date_start ? pdocDate(c.date_start) : "The start") + " to " + (c.date_end ? pdocDate(c.date_end) : "now"); }
+      box.innerHTML = (cur ? '<div class="pe-pay"><div><b>' + esc(amount(cur)) + '</b><p class="muted">' + esc(cur.pay_by === "time" ? contractTerms(cur, shById[cur.shift_id]).replace(amount(cur), "").replace(/^[. ]+/, "").replace(/^over /, "Over ") : "Paid from a salary structure, over " + Number(cur.working_days || 26) + " days.") + '</p></div>' + (canW ? '<div class="o-inline"><button type="button" class="btn pri u-app" id="pp-change">Change the pay</button><button type="button" class="btn" id="pp-edit">Edit these terms</button></div>' : "") + '</div>'
+        : '<div class="o-empty">There are no pay terms in force' + (next ? ". The next ones start on " + pdocDate(next.date_start) : "") + '.' + (canW ? '<br><button type="button" class="btn pri u-app u-mt8" id="pp-new">Set the pay</button>' : "") + '</div>') +
+        (cts.length ? '<h3 class="pe-h">Pay history</h3><div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>From and to</th><th>Pay</th><th>Working hours</th><th>Why</th><th>Status</th></tr></thead><tbody>' + cts.map(function (c) { return '<tr><td><button type="button" class="o-lnk" data-ct="' + c.id + '">' + esc(when(c)) + '</button></td><td>' + esc(amount(c)) + '</td><td>' + esc((shById[c.shift_id] || {}).name || "") + '</td><td>' + esc(c.note || (c.name || "")) + '</td><td>' + (c === cur ? '<span class="badge paid">In force</span>' : c.state === "draft" ? '<span class="badge draft">Draft</span>' : c.date_start && c.date_start > today() ? '<span class="badge partial">Starts later</span>' : '<span class="badge">Ended</span>') + '</td></tr>'; }).join("") + '</tbody></table></div>' : "") +
+        '<h3 class="pe-h">Payslips</h3>' + (slips.length ? '<div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>Period</th><th class="num">Pay</th><th class="num">Advance</th><th class="num">Still to pay</th><th>Status</th></tr></thead><tbody>' + slips.map(function (s) { return '<tr><td><button type="button" class="o-lnk" data-sl="' + s.id + '">' + esc(pdocDate(s.date_from) + " to " + pdocDate(s.date_to)) + '</button></td><td class="num">' + money(s.net) + '</td><td class="num">' + money(s.advance) + '</td><td class="num">' + (s.state === "paid" ? money(0) : money(slipDue(s))) + '</td><td>' + (s.state === "paid" ? '<span class="badge paid">Paid</span>' : s.state === "confirmed" ? '<span class="badge partial">To pay</span>' : '<span class="badge draft">Draft</span>') + '</td></tr>'; }).join("") + '</tbody></table></div>' : '<p class="muted">No payslip yet.</p>');
+      function on(i, f) { var b = box.querySelector(i); if (b) b.onclick = f; }
+      on("#pp-new", function () { renderContractForm("new", id); }); on("#pp-edit", function () { renderContractForm(cur.id); });
+      on("#pp-change", function () { openPayChange(e, cur, shifts, function () { again("pay"); }); });
+      box.querySelectorAll("[data-ct]").forEach(function (b) { b.onclick = function () { renderContractForm(b.dataset.ct); }; });
+      box.querySelectorAll("[data-sl]").forEach(function (b) { b.onclick = function () { renderPayslipForm(b.dataset.sl); }; });
+    }
+
+    // ---- attendance: a month at a time, newest day first ----
+    async function paneDays(box, m) {
+      m = m || today().slice(0, 7); var en = monthEnds(m), x = await attLoad(en[0], en[1], id), last = en[1] < today() ? en[1] : today();
+      var ds = ptDates(en[0], last).reverse().filter(function (d) { return !/^(off|none)$/.test(x.state(e, d).k); });
+      box.innerHTML = '<div class="at-bar"><button type="button" class="o-filtbtn" id="pd-prev" aria-label="Month before">&#8249;</button><b class="at-mn">' + esc(monthLabel(m)) + '</b><button type="button" class="o-filtbtn" id="pd-next" aria-label="Month after"' + (m >= today().slice(0, 7) ? " disabled" : "") + '>&#8250;</button></div>' +
+        (ds.length ? '<div class="at-list">' + ds.map(function (d) { var r = (x.days[id] || {})[d] || {}; return '<button type="button" class="at-row" data-d="' + d + '"><span class="at-n"><b>' + dayLabel(d) + '</b><small>' + esc([r.project_id ? x.proj[r.project_id] : placeName(r.place), r.note].filter(Boolean).join(", ")) + '</small></span><span class="at-t">' + hm5(r.time_in) + (r.time_in || r.time_out ? " to " : "") + (hm5(r.time_out) || (r.time_in ? "..." : "")) + '</span><span class="at-s">' + attBadge(x.state(e, d)) + '</span></button>'; }).join("") + '</div>' : '<div class="o-empty">No days in ' + esc(monthLabel(m)) + '.</div>');
+      box.querySelector("#pd-prev").onclick = function () { paneDays(box, monthStep(m, -1)); };
+      box.querySelector("#pd-next").onclick = function () { paneDays(box, monthStep(m, 1)); };
+      box.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { openDayModal(x, e, b.dataset.d, function () { drawn.now = 0; paneDays(box, m); }); }; });
+    }
+
+    // ---- time off ----
+    async function paneOff(box) {
+      var y = Number(today().slice(0, 4)), r = await Promise.all([leaveBalance(id, "paid", y), leaveBalance(id, "sick", y), sb.from("hr_leaves").select("*").eq("employee_id", id).order("date_from", { ascending: false }).limit(50)]), lv = r[2].data || [];
+      box.innerHTML = '<dl class="at-sum">' + [["days of paid leave left in " + y, r[0].remaining], ["taken", r[0].taken], ["days of sick leave taken", r[1].taken]].map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + s[1] + '</dd></div>'; }).join("") + '</dl>' + (canW ? '<div class="u-mb8"><button type="button" class="btn" id="po-new">Add time off</button></div>' : "") +
+        (lv.length ? '<div class="at-list">' + lv.map(function (l, i) { return '<button type="button" class="at-row" data-l="' + i + '"><span class="at-n"><b>' + esc(LEAVE_T[l.leave_type] || "Leave") + '</b><small>' + esc(pdocDate(l.date_from) + " to " + pdocDate(l.date_to)) + '</small></span><span class="at-t">' + Number(l.days || 0) + (Number(l.days) === 1 ? " day" : " days") + '</span><span class="at-s"><span class="badge ' + (l.state === "approved" ? "paid" : "partial") + '">' + (l.state === "approved" ? "Approved" : "Waiting for approval") + '</span></span></button>'; }).join("") + '</div>' : '<p class="muted">No time off recorded.</p>');
+      function redo() { drawn.now = 0; paneOff(box); }
+      var n = box.querySelector("#po-new"); if (n) n.onclick = function () { openLeaveModal({ employee_id: id }, redo); };
+      box.querySelectorAll("[data-l]").forEach(function (b) { b.onclick = function () { openLeaveModal(lv[Number(b.dataset.l)], redo); }; });
+    }
+
+    document.getElementById("e-discard").onclick = function () { go("hr.emp"); };
+    var ar = document.getElementById("e-arch"); if (ar) ar.onclick = async function () {
+      if (!confirm(e.is_active ? "Archive " + e.name + "? They leave every list and pay run. Their history stays, and you can bring them back." : "Bring " + e.name + " back?")) return;
+      var r = await sb.from("hr_employees").update({ is_active: !e.is_active }).eq("id", id).select("id");
+      if (r.error || !(r.data || []).length) { toast("Not saved: " + (r.error ? errMsg(r.error) : "your role cannot change people")); return; }
+      toast(e.is_active ? "Archived" : "Back in the lists"); again();
+    };
+    var sv = document.getElementById("e-save"); if (sv) sv.onclick = async function () {
+      var name = gv("e-name").replace(/\s+/g, " "), type = wt(), ph = gv("e-pphone") || null;
+      if (!name) { toast("Type the person's name."); document.getElementById("e-name").focus(); return; }
+      if (type === "agency" && !gv("e-ag")) { open("info"); toast("Choose the agency that sends this person."); document.getElementById("e-ag").focus(); return; }
+      if (type === "agency" && cur) { toast("This person has pay terms here. End them on the Pay tab before moving the person to an agency."); return; }
+      var row = { name: name, worker_type: type, agency_id: type === "agency" ? gv("e-ag") : null, employee_type: type === "staff" ? (e.employee_type || "employee") : type === "day" ? "worker" : "contractor", employee_no: gv("e-no") || null,
+        job_id: gv("e-job") || null, department_id: gv("e-dept") || null, manager_id: gv("e-mgr") || null, project_id: gv("e-proj") || null, hire_date: gv("e-hire") || null,
+        personal_phone: ph, mobile_phone: ph, personal_email: gv("e-pemail") || null, address: gv("e-addr") || null, work_phone: gv("e-wphone") || null, work_email: gv("e-email") || null, work_location: gv("e-loc") || null,
+        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null, nationality: gv("e-nat") || null, identification_no: gv("e-id") || null,
+        emergency_name: gv("e-emg") || null, emergency_relation: gv("e-emgr") || null, emergency_phone: gv("e-emgp") || null, bank_account: gv("e-bank") || null, iban: gv("e-iban") || null, notes: gv("e-notes") || null };
+      if (name !== e.name) { var sp = name.indexOf(" "); row.first_name = sp < 0 ? name : name.slice(0, sp); row.last_name = sp < 0 ? null : name.slice(sp + 1); }
+      if (document.getElementById("e-shift")) row.shift_id = gv("e-shift") || null;
+      if (wps) { row.wps_person_id = gv("e-wpsid") || null; row.routing_code = gv("e-route") || null; }
+      sv.disabled = true;
+      var r = isNew ? await sb.from("hr_employees").insert(Object.assign({ company_id: cid, is_active: true }, row)).select("id,employee_no").single() : await sb.from("hr_employees").update(row).eq("id", id).select("id,employee_no").maybeSingle();
+      sv.disabled = false;
+      if (r.error || !r.data) { toast("Not saved: " + (r.error ? errMsg(r.error) : "your role cannot change people")); return; }
+      __dirty = false;
+      if (!isNew) { toast("Saved"); again(); return; }
+      await mediaFlush("employee", r.data.id);
+      toast(r.data.employee_no ? "Saved. Employee number " + r.data.employee_no : "Saved without a number. Give the department a last employee number, or type one.");
+      renderEmployeeForm(r.data.id, type !== "agency" && pays ? "pay" : "now");
+    };
+    open(tab);
+  }
+  // From this day the person earns this. The database ends the terms in force the day before
+  // and starts a copy with the new pay (328), so nothing already paid is rewritten.
+  function openPayChange(e, c, shifts, done) {
+    var cc = c.currency_code || S.company.currency_code, first = monthStep(today().slice(0, 7), 1) + "-01", m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>Change the pay of ' + esc(e.name) + '</h3><div class="form"><p class="muted u-mb4">Now ' + esc(cc + " " + money(c.wage) + (c.wage_basis === "daily" ? " a day" : " a month")) + '. The old pay is kept in the history. If the day falls inside a month, each part is paid at its own rate.</p>' +
+      '<div class="row2"><div><label for="pc-w">New pay (' + esc(cc) + ')</label><input id="pc-w" type="number" step="0.01" min="0" value="' + Number(c.wage || 0) + '"></div><div><label for="pc-b">Counted</label><select id="pc-b"><option value="monthly">By the month</option><option value="daily"' + (c.wage_basis === "daily" ? " selected" : "") + '>By the day worked</option></select></div></div>' +
+      '<div class="row2"><div><label for="pc-d">From</label><input id="pc-d" type="date" value="' + first + '"></div><div><label for="pc-s">Working hours</label><select id="pc-s">' + (c.shift_id ? "" : '<option value="">Not set</option>') + shifts.filter(function (s) { return s.is_active !== false || s.id === c.shift_id; }).map(function (s) { return '<option value="' + s.id + '"' + (s.id === c.shift_id ? " selected" : "") + '>' + esc(s.name) + '</option>'; }).join("") + '</select></div></div>' +
+      '<div><label for="pc-n">Why</label><input id="pc-n" placeholder="Yearly raise, promotion, move to another site"></div><p class="muted" id="pc-sum" role="status"></p></div><div class="foot"><button class="btn" id="pc-x">Cancel</button><button class="btn pri u-app" id="pc-go">Change the pay</button></div></div>';
+    document.body.appendChild(m);
+    function say() {
+      var a = Number(c.wage) || 0, b = Number(gv("pc-w")) || 0, same = gv("pc-b") === (c.wage_basis || "monthly");
+      m.querySelector("#pc-sum").textContent = b > 0 && a > 0 && same && b !== a ? cc + " " + money(Math.abs(b - a)) + (b > a ? " more" : " less") + ", " + (Math.round(Math.abs(b - a) / a * 1000) / 10) + "%." : "";
+    }
+    m.addEventListener("input", say); m.querySelector("#pc-x").onclick = function () { m.remove(); };
+    m.querySelector("#pc-go").onclick = async function () {
+      var w = Number(gv("pc-w")), d = gv("pc-d");
+      if (!(w > 0)) { toast("The new pay must be above 0."); return; } if (!d) { toast("Say from which day the new pay counts."); return; }
+      if (w === Number(c.wage) && gv("pc-b") === (c.wage_basis || "monthly") && gv("pc-s") === (c.shift_id || "")) { toast("Nothing is different from the present terms."); return; }
+      this.disabled = true;
+      var r = await sb.rpc("pay_change", { p_contract: c.id, p_from: d, p_wage: w, p_basis: gv("pc-b"), p_shift: gv("pc-s") || null, p_note: gv("pc-n") || null });
+      if (r.error) { this.disabled = false; toast("Not changed: " + errMsg(r.error)); return; }
+      m.remove(); toast("The new pay counts from " + pdocDate(d)); done();
     };
   }
   function cfgDepartments() {
@@ -29219,7 +29334,7 @@
       onNew: function () { openLeaveModal(); }
     };
   }
-  async function openLeaveModal(leave) {
+  async function openLeaveModal(leave, done) {
     leave = leave || {};
     var emps = (await sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
     if (!emps.length) { toast("Add an employee first"); return; }
@@ -29241,7 +29356,7 @@
       var r = await sb.from("hr_leaves").delete().eq("id", leave.id).or("state.is.null,state.eq.draft").select("id");
       if (r.error) { toast("Could not delete: " + errMsg(r.error)); return; }
       if (!(r.data || []).length) { toast("This request is no longer waiting for approval, so it can't be deleted."); return; }
-      m.remove(); toast("Time off request deleted"); renderView();
+      m.remove(); toast("Time off request deleted"); (done || renderView)();
     };
     var LV_REM = Infinity;
     async function refreshBal() {
@@ -29260,7 +29375,7 @@
       var row = collect();
       var r; if (leave.id) r = await sb.from("hr_leaves").update(row).eq("id", leave.id); else { row.company_id = S.company.id; row.state = "draft"; r = await sb.from("hr_leaves").insert(row); }
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
-      m.remove(); toast("Saved"); renderView();
+      m.remove(); toast("Saved"); (done || renderView)();
     };
     var ap = document.getElementById("lv-approve"); if (ap) ap.onclick = async function () {
       var row = collect();
@@ -29268,11 +29383,11 @@
       // Long absences can need sign-off above the line manager. The rule is
       // measured in days here, not money, which is what the unit column says.
       var _lg = await approvalGate("leave", leave.id, "Leave " + (row.date_from || ""), row.days, "hr.leaves");
-      if (_lg === "blocked") { m.remove(); renderView(); return; }
+      if (_lg === "blocked") { m.remove(); (done || renderView)(); return; }
       row.state = "approved";
       var r = await sb.from("hr_leaves").update(row).eq("id", leave.id);
       if (r.error) { toast("Could not approve: " + errMsg(r.error)); return; }
-      m.remove(); toast("Approved"); renderView();
+      m.remove(); toast("Approved"); (done || renderView)();
     };
   }
   // ============================ ATTENDANCE (326) ============================
@@ -29291,7 +29406,7 @@
   // the ones set on the person for somebody an agency pays.
   async function attLoad(from, to, empId) {
     var got = await Promise.all([
-      allRows(function () { var q = sb.from("hr_employees").select("id,name,employee_no,worker_type,agency_id,shift_id,project_id,department_id,hire_date").eq("company_id", S.company.id).eq("is_active", true); if (empId) q = q.eq("id", empId); return q.order("name").order("id"); }),
+      allRows(function () { var q = sb.from("hr_employees").select("id,name,employee_no,worker_type,agency_id,shift_id,project_id,department_id,hire_date").eq("company_id", S.company.id); q = empId ? q.eq("id", empId) : q.eq("is_active", true); return q.order("name").order("id"); }),
       sb.from("hr_contracts").select("employee_id,shift_id,wage_basis,date_start,date_end").eq("company_id", S.company.id).eq("state", "running").eq("pay_by", "time"),
       timeContext(from, to, empId), sb.from("projects").select("id,name,code").eq("company_id", S.company.id).eq("is_active", true).order("name")]);
     var x = { from: from, to: to, emps: got[0], days: got[2].days, shifts: got[2].shifts, projects: got[3].data || [], proj: {}, agencies: {}, cts: {} };
@@ -30466,7 +30581,7 @@
     };
   }
   async function renderContractForm(id, preEmp) {
-    var parent = { action: "hr.contracts", title: "Contracts" };
+    var parent = { action: "hr.emp", title: "People" };
     document.getElementById("o-main").innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML(id === "new" ? "New" : "...", parent) + '</div><div class="o-form-bg"><div class="o-form"><div class="o-sheet"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
     wireBc();
     var c = id === "new" ? { state: "draft", working_days: 26, daily_hours: 8, ot_multiplier: 1.25, currency_code: S.company.currency_code, employee_id: preEmp || null } : (await sb.from("hr_contracts").select("*").eq("id", id).maybeSingle()).data || {};
@@ -30486,7 +30601,7 @@
     document.querySelector(".o-form").innerHTML =
       '<div class="o-statusbar"><div class="o-sb-btns"><button class="pri" id="ct-save">Save</button><button id="ct-discard">Discard</button>' + (id !== "new" && canManageApp(S.app) ? formDelBtn("hr_contracts", id, "hr.contracts", "contract") : "") + '</div>' +
       '<div class="o-stages"><span class="st ' + (c.state === "draft" || !c.state ? "on" : "done") + '">Draft</span><span class="st ' + (c.state === "running" ? "on" : "") + '">Running</span></div></div>' +
-      '<div class="o-sheet">' + smart + '<div class="o-title">Employment contract</div>' +
+      '<div class="o-sheet">' + smart + '<div class="o-title">Pay terms</div>' +
       '<div class="o-groups"><div>' +
       fld("Employee", '<select id="ct-emp">' + opt(emps, c.employee_id) + '</select>', "The employee this contract is for.") +
       fld("Paid from", '<select id="ct-by"><option value="structure">Salary structure</option><option value="time"' + (c.pay_by === "time" ? " selected" : "") + '>Time sheet</option></select>', "Salary structure builds the pay from salary heads. Time sheet builds it from each day's in and out times, with this person's own overtime and lateness.") +
@@ -30499,6 +30614,7 @@
       fld("Working Days / month", '<input id="ct-wdays" type="number" step="0.5" value="' + (c.working_days || 26) + '">', "Standard paid days per month, used to prorate basic and set the day rate.") +
       fld("Daily Hours", '<input id="ct-dhours" type="number" step="0.5" value="' + (c.daily_hours || 8) + '">', "Standard hours per day, used for the hourly (overtime) rate.") +
       fld("Overtime Multiplier", '<input id="ct-otm" type="number" step="0.05" value="' + (c.ot_multiplier || 1.25) + '">', "Overtime pay = OT hours x hourly rate x this multiplier (e.g. 1.25, 1.5, 2).") +
+      fld("Reason", '<input id="ct-note" value="' + esc(c.note || "") + '" placeholder="First contract, yearly raise, promotion">') +
       fld("Start Date", '<input id="ct-start" type="date" value="' + (c.date_start || "") + '">', "When the contract begins.") +
       fld("End Date", '<input id="ct-end" type="date" value="' + (c.date_end || "") + '">', "When the contract ends. Leave blank if open-ended; an ended contract is skipped by payroll.") +
       '</div></div><div data-by="time"><h3>Overtime and lateness</h3><div class="o-groups"><div>' +
@@ -30510,8 +30626,9 @@
       fld("Left out of the hour rate", '<input id="ct-excl" type="number" step="0.01" min="0" value="' + (Number(c.hourly_exclude) || 0) + '">', "Part of a monthly wage, such as a transport allowance, that does not count when working out what an hour is worth.") +
       fld("Round the pay to", '<input id="ct-round" type="number" step="0.01" min="0" value="' + (Number(c.round_to) || 0) + '">', "Type 1 to pay whole units of money, 0 to pay to the cent.") +
       '</div></div><div class="o-note" id="ct-terms" role="status"></div></div></div>';
-    document.getElementById("ct-discard").onclick = function () { go("hr.contracts"); };
+    document.getElementById("ct-discard").onclick = function () { back(c.employee_id); };
     var _cs = document.getElementById("ct-sm-slip"); if (_cs) _cs.onclick = function () { go("hr.slips"); };
+    function back(emp) { if (emp) renderEmployeeForm(emp, "pay"); else go("hr.contracts"); }   // pay terms are part of the person
     function rateVal(pid) { var k = gv(pid + "-k"); return k === "wage" ? null : k === "none" ? 0 : ptNum(gv(pid)); }
     function timeTerms() {
       return { pay_by: gv("ct-by"), wage_basis: gv("ct-basis"), shift_id: gv("ct-shift") || null, ot_rate: rateVal("ct-ot"), late_rate: rateVal("ct-late"), time_rule: gv("ct-rule"), early_in_counts: !!gv("ct-early"), hourly_exclude: ptNum(gv("ct-excl")) || 0, round_to: ptNum(gv("ct-round")) || 0 };
@@ -30544,11 +30661,11 @@
         // time-sheet terms may change part way through a month: two contracts whose dates do not meet each pay their part
         if (dup.some(function (x) { return x.id !== id && !(byTime && x.pay_by === "time" && !ptOverlap({ date_start: dFrom, date_end: dTo }, x)); })) { toast(byTime ? "This employee already has a running contract for these dates. Give the old one an end date before this one starts, or set it to Expired." : "This employee already has a running contract. Set the old one to Expired first."); return; }
       }
-      var row = { employee_id: empId, structure_id: structId, wage: wage, currency_code: S.company.currency_code, working_days: parseFloat(gv("ct-wdays")) || 26, daily_hours: parseFloat(gv("ct-dhours")) || 8, ot_multiplier: parseFloat(gv("ct-otm")) || 1.25, state: state, date_start: dFrom, date_end: dTo };
+      var row = { employee_id: empId, structure_id: structId, wage: wage, currency_code: S.company.currency_code, working_days: parseFloat(gv("ct-wdays")) || 26, daily_hours: parseFloat(gv("ct-dhours")) || 8, ot_multiplier: parseFloat(gv("ct-otm")) || 1.25, state: state, note: gv("ct-note") || null, date_start: dFrom, date_end: dTo };
       Object.assign(row, tt);
       var r; if (id === "new") { row.company_id = S.company.id; r = await sb.from("hr_contracts").insert(row); } else r = await sb.from("hr_contracts").update(row).eq("id", id);
       if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
-      toast("Saved"); go("hr.contracts");
+      __dirty = false; toast("Saved"); back(empId);
     };
   }
 
@@ -42210,7 +42327,7 @@
     ],
     hr: [
       { t: "Add an employee", go: "hr.emp", n: function () { return tutCount("hr_employees"); } },
-      { t: "Set a contract to Running", go: "hr.contracts", n: function () { return tutCount("hr_contracts", function (q) { return q.eq("state", "running"); }); } },
+      { t: "Set what somebody is paid", go: "hr.emp", n: function () { return tutCount("hr_contracts", function (q) { return q.eq("state", "running"); }); } },
       { t: "Post a payroll run", walk: "payroll", n: function () { return tutCount("hr_payslips", function (q) { return q.neq("state", "draft"); }); } },
       { t: "Record a time off request", walk: "leave", n: function () { return tutCount("hr_leaves"); } }
     ]

@@ -127,6 +127,7 @@ const MUTATIONS = {
     s => s.replace('signOut({ scope: "local" })', "signOut()"),
   "every list and table can be sorted":
     s => s.replace('if (_tsWatch) _tsWatch.observe(document.documentElement,', 'if (_tsWatch) _tsWatch.observeGone(document.documentElement,'),
+  "a raise is a dated change, made by the database": (s) => s.replace('sb.rpc("pay_change"', 'sb.from("hr_contracts").update("pay_change"'),
   "attendance is one record per person per day": (s) => s.replace('sb.from("hr_time_days").select("work_date,time_in', 'sb.from("hr_attendances").select("work_date,time_in'),
   "a payslip is posted by the database in one step": (s) => s.replace('sb.rpc("payslip_post"', 'sb.from("journal_entries").insert("payslip"'),
   "a new company can be saved":
