@@ -972,6 +972,12 @@
         return ok("the id is made in the app and the row is not asked back");
       } },
 
+    { name: "attendance is one record per person per day",
+      why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
+      run: function (src) {
+        return /from\("hr_attendances"\)/.test(src) ? bad("something reads or writes hr_attendances again: use hr_time_days")
+          : /case "hr\.att": return renderAttendance\(\)/.test(src) ? ok("one attendance record") : bad("the Attendance screen is not the one that reads hr_time_days");
+      } },
     { name: "a payslip is posted by the database in one step",
       why: "The app posted the entry first and ignored the refusal that came after, so a salary was in the ledger while its payslip stayed a draft, and could be posted twice.",
       run: function (src) {

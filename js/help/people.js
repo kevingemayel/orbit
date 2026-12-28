@@ -687,50 +687,99 @@ orbitScreenHelp({
   },
 
   "hr.att": {
-    title: "Attendances",
-    what: "Attendance records when each employee actually started and finished work. Each row has a check in, a check out and the worked hours between them. Payroll reads these rows: the days someone checked in and the hours they worked decide their paid days, overtime and undertime on the payslip.",
+    title: "Attendance",
+    what: "Who worked, on which day and from when to when, for everybody: staff, day workers and people an agency sends. There is <b>one record per person per day</b>, whether it came from the time clock, from a foreman who marked his crew, or from you. Pay is worked out from it, so a day corrected here is corrected on the payslip.",
     when: [
-      "You keep time sheets or a signing-in book and want the hours in Orbit before payroll.",
-      "A day was missed and needs adding by hand.",
-      "You want to check someone's hours for a period."
+      "In the morning, to see who is in, who is late and who has not come.",
+      "Before pay, to clear the days that do not say enough to pay from.",
+      "Somebody questions their hours and you want to see the whole month.",
+      "New people have started using the clock and Orbit does not know them."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Attendances</b> and click <span class='man-key'>New</span>. For this example, a warehouse logs a picker's Monday.",
-      "Choose the picker in <b>Employee</b>.",
-      "Set <b>Check in</b> to Monday 07:00.",
-      "Set <b>Check out</b> to Monday 17:30. Both boxes start at the current date and time, so change both.",
-      "Click <span class='man-key'>Save</span>. You should see <i>Attendance logged</i> and a row with <b>Worked Hours</b> 10.50.",
-      "Log the rest of the month the same way. When you generate that month's payslip run, the picker's payslip shows the days they checked in, and any hours above those days x their contract's daily hours as overtime."
+      "Open <b>Employees &rsaquo; Attendances &rsaquo; Attendance</b>. It opens on <b>Day</b>, today. The people who need a look are at the top. For this example, a workshop has a fitter marked <b>Not in</b>.",
+      "Click the fitter. He is sick, so set <b>What kind of day</b> to <b>Paid leave</b> and click <span class='man-key'>Save</span>. The badge changes to <b>On leave</b>.",
+      "At the end of the month click <b>To fix</b>. The number beside it is how many people have a day that cannot be paid from as it stands.",
+      "Open a name. A day that says <i>Only one punch</i> needs the other time: type it and click <span class='man-key'>Save</span>. A day that says <i>No times</i> needs an answer: <span class='man-key'>Normal hours</span>, <span class='man-key'>Absent</span>, or <span class='man-key'>Other</span> for leave, a holiday or a night shift. The day leaves the list as soon as it is answered.",
+      "When the list says every day is clear, pay can be reviewed.",
+      "Click <b>Month</b> to see everybody on one sheet. Click any day to correct it.",
+      "Click <b>New on the clock</b> to add the people the clock knows and Orbit does not. Tick them, choose what they are, choose the agency that sends them, and click <span class='man-key'>Add</span>. Their days come with them."
     ],
     fields: [
-      ["Employee", "Who worked. Only active employees are listed.", "required"],
-      ["Check in", "When they started. Starts as now.", "required"],
-      ["Check out", "When they finished. Starts as now, so change it.", "optional"],
-      ["Worked Hours", "Worked out on save as the time from check in to check out. Never below zero.", "auto"]
+      ["Time in and Time out", "The first and last punch, or what was typed. A finish earlier than the start is read as after midnight.", "optional"],
+      ["What kind of day", "Work, Night shift, Day and night, Holiday, Paid leave or Absent. A night shift is paid as a full day whatever the hours.", "required"],
+      ["Project", "Where the day was worked, so its cost can go to that project. A foreman who marks a crew fills it in.", "optional"],
+      ["Excuse coming late or leaving early", "Nothing is taken off for late arrival or early leaving on that day.", "optional"],
+      ["Note", "Why the day was changed. Anyone reading the payslip later will thank you.", "optional"],
+      ["Working hours", "On New on the clock: the shift these people follow. Without one, Orbit cannot tell who is late or missing.", "optional"]
     ],
     buttons: [
-      ["New", "Opens the Log attendance box."],
-      ["Save", "Logs the attendance and closes the box."],
-      ["Cancel", "Closes without saving."],
-      ["Select", "Tick rows to export or delete them. There is no way to open and edit a logged row: delete it and log it again."],
-      ["Group By", "Group by Employee."],
-      ["Export", "Downloads the list as a CSV file."]
+      ["Mark a crew", "Opens the screen a foreman uses on his phone."],
+      ["Time clock", "The connection to the clock, and matching a name on the clock with a person in Orbit."],
+      ["Normal hours", "Fills the day with the start and end of the person's shift."],
+      ["Worked normal hours on every day below", "The same, for every day listed for that person. It asks first."],
+      ["Absent on every empty day", "Marks every day with no times as absent. Days with one punch are left for you."],
+      ["Use the clock's times", "Shown on a day that was corrected by hand. It puts back what the clock said."],
+      ["Add", "Creates the ticked people in this company and brings in their days."]
     ],
-    after: "Nothing posts to the accounts. When a payslip run is generated, Orbit takes each employee's attendance with a check in inside the pay period: <b>worked days</b> is the number of different days they checked in, <b>worked hours</b> is the total, <b>overtime</b> is the hours above worked days x the contract's daily hours, and <b>undertime</b> is the hours below it. If an employee has no attendance at all in the period, the payslip assumes the contract's full working days and no overtime.",
+    after: "Nothing is posted to the accounts. Drafts of the month's pay follow the corrected days. A day that is inside a payslip already posted can no longer be changed. A day you corrected is never overwritten by the clock.",
     links: [
-      { name: "Payslip Runs", how: "Generate payslips reads attendance for the period.", to: "hr.runs" },
-      { name: "Contracts", how: "Daily Hours on the contract sets the expected hours behind overtime and undertime.", to: "hr.contracts" },
-      { name: "Roster", how: "The planned shifts. Attendance is what really happened; Orbit does not compare the two.", to: "hr.roster" }
+      { name: "Mark a crew", how: "What a foreman marks on site lands here.", to: "hr.crew" },
+      { name: "Time clock", how: "Punches arrive from it every half hour.", to: "hr.clock" },
+      { name: "Payslip Runs", how: "Pay is worked out from these days.", to: "hr.runs" },
+      { name: "Requests", how: "Approved paid leave fills the day by itself.", to: "hr.leaves" }
     ],
     mistakes: [
-      ["Check in required", "The Check in box is empty. Enter the start time."],
-      ["Add an employee first", "There are no active employees. Add one in Employees."],
-      ["Worked Hours shows 0.00", "Check out was left at the same time as check in, or is earlier. Delete the row and log it again with the right times."],
-      ["Someone with only a few logged days is paid for only those days", "Once an employee has any attendance in the period, payroll pays the days logged. Log every day they worked, or none for a fixed monthly salary."]
+      ["Give the times, or choose what kind of day it was.", "You saved a working day with no times. Type them, or choose Absent, Paid leave or Holiday."],
+      ["Give both the time in and the time out.", "On To fix, a day needs both times to be paid from."],
+      ["This person has no working hours set, so there are no normal hours to fill.", "Give the person a shift on their contract, or type the times."],
+      ["Choose the agency that supplies them.", "Agency workers are paid through an agency, so Orbit needs to know which. Choose it, or New agency."],
+      ["Someone is missing from the lists", "Only people with working hours, or with at least one day recorded, are shown. Give them a shift on their contract."]
     ],
     tips: [
-      "For staff on a fixed monthly salary who never clock in, do not log attendance at all: their payslip then uses the contract's full working days.",
-      "Log a night shift that crosses midnight with its check in date; the day counted is the check-in day."
+      "Look at To fix once a week instead of once a month. People still remember what happened on Tuesday.",
+      "Someone paid by the day is not listed for a few blank days, because a day not worked is not paid. They are listed when most of the month is blank."
+    ]
+  },
+
+  "hr.crew": {
+    title: "Mark a crew",
+    what: "For a foreman, on a phone, on a site with no time clock. He chooses the site, taps <b>Here</b> or <b>Absent</b> beside each worker, and saves. He sees names and hours only: no pay, no contracts, no personal details.",
+    when: [
+      "Every morning or at the end of the day, on a site without a clock.",
+      "The clock on site was off and the day is missing."
+    ],
+    how: [
+      "Open <b>Contracting &rsaquo; Mark a crew</b>, or <b>Employees &rsaquo; Attendances &rsaquo; Mark a crew</b>.",
+      "Choose the <b>Site</b>. Orbit remembers it for tomorrow. The workers who were on this site in the last two weeks are listed first.",
+      "Check the hours in <b>From</b> and <b>To</b>. They start as the normal working hours.",
+      "Tap <span class='man-key'>Everyone is here</span>, then tap <span class='man-key'>Absent</span> for whoever is not. For this example, eleven of twelve labourers came.",
+      "Tap <span class='man-key'>Save</span>. You should see <i>Saved for</i> and the day."
+    ],
+    fields: [
+      ["Site", "The project the crew worked on. Their cost goes to it.", "required"],
+      ["Day", "Today, or up to a week back. An older day is corrected by whoever prepares pay.", "required"],
+      ["From and To", "The hours of everybody marked Here in this save. For people with other hours, save them separately.", "required"]
+    ],
+    buttons: [
+      ["Here", "This worker came. Tap again to take the mark off."],
+      ["Absent", "This worker did not come."],
+      ["Everyone is here", "Marks everybody not marked yet."],
+      ["Show all workers", "Adds workers who were not on this site lately, such as somebody sent from another site."],
+      ["Save", "Records the marks for that day."]
+    ],
+    after: "The days appear at once in Attendance, with the site on them. Pay and the agency's hours are worked out from them. Nothing is posted to the accounts.",
+    links: [
+      { name: "Attendance", how: "The same days, for whoever prepares pay.", to: "hr.att" }
+    ],
+    mistakes: [
+      ["Choose the project first.", "The Site box is empty."],
+      ["Give the hours they worked, from and to.", "Somebody is marked Here and one of the two times is empty."],
+      ["Your role cannot mark a crew.", "It needs Work in Employees, Contracting or Projects. Ask an administrator."],
+      ["A crew can be marked up to a week back.", "The day is too old for this screen. Ask whoever prepares pay to correct it in Attendance."]
+    ],
+    tips: [
+      "Two crews with different hours: mark and save the first, change From and To, then mark and save the second.",
+      "Somebody who punched the clock and is marked here keeps the clock's times on record."
     ]
   },
 
@@ -777,7 +826,7 @@ orbitScreenHelp({
       { name: "Availability", how: "What people said they can and cannot work, which is what Watch out reads.", to: "hr.avail" },
       { name: "Shift swaps", how: "Where a hand-over waits, and where approving it moves the shift.", to: "hr.swaps" },
       { name: "Shifts", how: "The named patterns the week planner puts into a cell.", to: "hr.shifts" },
-      { name: "Attendances", how: "What people actually worked, which is what payroll pays.", to: "hr.att" },
+      { name: "Attendance", how: "What people actually worked, which is what payroll pays.", to: "hr.att" },
       { name: "Requests", how: "Approved leave here is one of the things a shift is checked against.", to: "hr.leaves" }
     ],
     mistakes: [
@@ -1128,7 +1177,7 @@ orbitScreenHelp({
     links: [
       { name: "Salary Structures", how: "Each head belongs to one structure.", to: "hr.struct" },
       { name: "Contracts", how: "Wage, working days, daily hours and the overtime multiplier come from the contract.", to: "hr.contracts" },
-      { name: "Attendances", how: "Worked days, worked hours, overtime and undertime come from attendance.", to: "hr.att" },
+      { name: "Attendance", how: "Worked days, worked hours, overtime and undertime come from attendance.", to: "hr.att" },
       { name: "Payslips", how: "Compute on a payslip shows exactly what each head produced.", to: "hr.slips" }
     ],
     mistakes: [
@@ -1197,7 +1246,7 @@ orbitScreenHelp({
     links: [
       { name: "Contracts", how: "Only running contracts with a structure and a wage are paid.", to: "hr.contracts" },
       { name: "Salary Heads", how: "The lines each payslip is built from.", to: "hr.heads" },
-      { name: "Attendances", how: "Worked days, hours, overtime and undertime for the period.", to: "hr.att" },
+      { name: "Attendance", how: "Worked days, hours, overtime and undertime for the period.", to: "hr.att" },
       { name: "Payslips", how: "Every payslip the run made, with its lines.", to: "hr.slips" },
       { name: "Approval Rules", how: "A rule for payroll runs makes Post all wait for the named approver.", to: "approvals.rules" },
       { name: "Company Profile", how: "Holds the WPS employer ID and WPS employer bank code for the WPS file.", to: "settings.profile" },
@@ -1686,7 +1735,7 @@ orbitScreenHelp({
     after: "<p>Nothing posts until <b>Pay it out</b>. Pulling and splitting only write figures onto the pool and its people, so a pool can be argued over and re-split as often as it takes.</p><p>Paying out posts one entry: <b>Tips owed to staff</b> down by the total, with a line naming each person and what they got, and the other side either the till or the safe it was paid from, or <b>salaries payable</b> when it goes through the payroll and out with the next run. The tips side of that account was credited when the shift was posted, so a company that pays out every pool ends each month with nothing owed, which is the figure worth checking.</p><p>Once paid, a pool is locked. It cannot be re-split or paid again.</p>",
     links: [
       { name: "Sessions", how: "Closing a shift posts its card tips to the tips account, which is what a pool later clears.", to: "pos.sessions" },
-      { name: "Attendances", how: "The clocked hours Split the pool fills the list in from.", to: "hr.att" },
+      { name: "Attendance", how: "The hours Split the pool fills the list in from.", to: "hr.att" },
       { name: "Employees", how: "Who can appear in a pool.", to: "hr.emp" },
       { name: "Payslip Runs", how: "Where tips go out when you pay them through the payroll instead of in cash.", to: "hr.runs" },
       { name: "Chart of Accounts", how: "4280 Tips owed to staff, created for every company.", to: "accounts" }

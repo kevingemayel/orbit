@@ -1454,7 +1454,7 @@
     { key: "hr", title: "People (HR)", articles: [
       { t: "The people side, in one map", h: "<p>The <b>People (HR)</b> app is bigger than most, because it covers the whole life of an employee - from the day they join to the day they leave, and every timesheet and payslip in between. The left menu groups it into six areas:</p><div class=\"man-glance\"><span class=\"man-chip\">{{ico:people}} Employees</span><span class=\"man-chip\">{{ico:star}} Talent</span><span class=\"man-chip\">{{ico:calendar}} Planning</span><span class=\"man-chip\">{{ico:fingerprint}} Attendances</span><span class=\"man-chip\">{{ico:sun}} Time Off</span><span class=\"man-chip\">{{ico:coin}} Payroll</span></div><div class=\"man-cal key\"><span class=\"man-ci\">{{ico:people}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Employee is not the same as user</div><p>An <b>employee</b> is a person who works for you. A <b>user</b> is someone you invite to sign in to Orbit. A site labourer who never opens the app is an employee but not a user; you are both. Adding an employee does not give anyone a login - you do that separately in Settings.</p></div></div><p>You will not use all of it. Most businesses live in Employees, Time Off and Payroll, and switch on the rest (shifts, skills, appraisals) as they grow. Every screen is listed at the end of this chapter.</p>" },
       { t: "Employee records", h: "<p><b>Employees &rsaquo; Employees</b> holds a record for each member of staff - their <b>department</b>, <b>job position</b>, <b>contract</b> and <b>skills</b> all hang off it, and so do their attendance, leave and pay. Get the record right and the rest of HR just works.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Open <b>Employees</b> and click <span class=\"man-key\">New</span>. A name is enough to start.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Set their <b>department</b> and <b>job position</b> (create these once under the same menu group).</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Add a <b>contract</b> when you have their terms, and record any <b>skills or certifications</b> - the Certifications list flags one that is about to expire, and the Calendar shows its expiry date.</div></div></div>" },
-      { t: "Attendance, shifts and the roster", h: "<p>Three screens under <b>Attendances</b> answer &ldquo;who is meant to be working, and who actually was?&rdquo;</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} Shifts &amp; Roster</div><p>A <b>shift</b> is a working pattern (say 08:00-17:00). The <b>roster</b> is the rota: you drop shifts onto people and days, so everyone knows when they are on. Build repeating patterns once as <b>Shift Templates</b> and reuse them.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:fingerprint}} Attendances</div><p><b>Attendance</b> is the actual clock-in and clock-out record - what really happened. It feeds hours into payroll, where overtime and short hours are worked out against the contract's daily hours. It is not compared with the roster.</p></div></div><p>If you do not run shifts, you can ignore this whole area and just pay a fixed salary.</p>" },
+      { t: "Attendance, shifts and the roster", h: "<p>Three screens under <b>Attendances</b> answer &ldquo;who is meant to be working, and who actually was?&rdquo;</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} Shifts &amp; Roster</div><p>A <b>shift</b> is a working pattern (say 08:00-17:00). The <b>roster</b> is the rota: you drop shifts onto people and days, so everyone knows when they are on. Build repeating patterns once as <b>Shift Templates</b> and reuse them.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:fingerprint}} Attendance</div><p><b>Attendance</b> is what really happened: one record per person per day, from the time clock, from a foreman who marked his crew, or typed by you. Clear its <b>To fix</b> list and pay can be worked out from it.</p></div></div><p>If you do not run shifts, you can ignore this whole area and just pay a fixed salary.</p>" },
       { t: "Time off (leave) and allocations", h: "<p><b>Leave</b> is time off - holiday, sick days, unpaid leave. It runs in two halves:</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\"><b>Allocations</b> grant entitlement - for example 20 holiday days for the year. This sets each person's balance.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\"><b>Requests</b> are staff asking to take some of it. A manager approves it, which deducts from the balance automatically. There is no reject step.</div></div></div><div class=\"man-cal tip\"><span class=\"man-ci\">{{ico:check}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Balances look after themselves</div><p>You never subtract days by hand. Grant the allocation once, approve requests as they come, and each person's remaining balance updates on its own.</p></div></div>" },
       { t: "Contracts, salary structures and pay heads", h: "<p>Before you can run payroll, Orbit needs to know how each person is paid. That is built from three things, set up once:</p><div class=\"man-map\"><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:doc}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Contract</span><span class=\"man-scr-loc\">Employees</span><span class=\"man-scr-d\">The person's terms: their pay, start date and which salary structure applies.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:list}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Structure</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">A named recipe - which pay and deduction heads make up a payslip.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:tag}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Heads</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">The individual lines - basic pay, housing, transport, tax, social security.</span></div></div></div><p>Think of <b>heads</b> as ingredients and a <b>structure</b> as the recipe that combines them. Most companies need only one or two structures.</p><p>If you pay people from a <b>time clock</b>, the contract can skip all that: set <b>Paid from</b> to <b>Time sheet</b>, choose the person's shift, and say what an overtime hour and a late hour are worth to them. A day rate works too.</p><p> A company set up before payroll arrived came with a ready-made Standard Staff structure and its heads; a newer company adds its own.</p>" },
       { t: "Running payroll (payslip runs)", h: "<p><b>Payroll</b> works out and records everyone's pay. You do it as a <b>Payslip Run</b> for a period (say this month).</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Open <b>Payroll &rsaquo; Payslip Runs</b> and start a <span class=\"man-key\">New</span> run for the period.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Click <b>Generate payslips</b>. Orbit builds a draft payslip for each employee from their contract and structure, pulling in attendance and approved leave. For people paid from a time sheet, click <b>Import clock file</b> and Orbit works out each day's lateness, overtime and absences.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Open each payslip and <b>review</b> it. This is your chance to catch anything odd. Type any advance already given: <b>Net to pay</b> is what is left.</div></div><div class=\"man-step\"><div class=\"man-step-n\">4</div><div class=\"man-step-b\">Click <b>Post all</b>. Each payslip posts into the accounts as the payroll cost and what you owe staff.</div></div></div><div class=\"man-cal warn\"><span class=\"man-ci\">{{ico:alert}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Posting is the point of no return</div><p>A posted payslip is real money in the books, and a run with posted payslips cannot be generated again. Always review the payslips first - nothing posts until you click Post all, and that is deliberate.</p></div></div>" },
@@ -2022,7 +2022,8 @@
       { i: "chartLine", n: "Appraisals", l: "Talent", d: "Performance reviews and ratings." },
       { i: "calendar", n: "Planning", l: "Planning", d: "Who is assigned where over the coming weeks." },
       { i: "clock", n: "Shift Templates", l: "Planning", d: "Reusable shift patterns." },
-      { i: "fingerprint", n: "Attendances", l: "Attendances", d: "Clock-in and clock-out records." },
+      { i: "fingerprint", n: "Attendance", l: "Attendances", d: "Who is in today, the days that need an answer before pay, and the whole month." },
+      { i: "people", n: "Mark a crew", l: "Attendances", d: "A foreman marks who is on his site, on a phone." },
       { i: "calendar", n: "Roster", l: "Attendances", d: "Who works which shift, with a warning when it clashes with what they said they can work." },
       { i: "grid", n: "Week planner", l: "Attendances", d: "A week on one grid, a cell per person per day, with a warning on any cell that clashes." },
       { i: "clock", n: "Availability", l: "Attendances", d: "What each person told you about when they can and cannot work." },
@@ -2271,6 +2272,7 @@
       name: "Contracting", icon: "▣", color: "#ca8a04", color2: "#a16207", home: "site.snags",
       menus: [
         { label: "Field (phone)", action: "site.field" },
+        { label: "Mark a crew", action: "hr.crew" },
         { label: "Site", items: [["Install Jobs", "inst.jobs"], ["Snags", "site.snags"], ["Inspections", "site.insp"], ["Inspection Checklists", "site.inspt"], ["Site Diary", "site.diary"], ["Incidents", "site.incidents"]] },
         { label: "Plant & Tools", items: [["Plant & Equipment", "site.plant"], ["Equipment utilization", "site.plantutil"], ["Tools & Equipment", "tools.list"]] },
         { label: "Documentation", items: [["Drawing Register", "doc.drawings"], ["Submittals", "doc.subs"], ["RFIs", "doc.rfis"], ["NCRs", "doc.ncrs"], ["Letters and notices", "doc.letters"], ["Minutes of meeting", "doc.meetings"], ["Transmittals", "doc.trans"]] },
@@ -2371,7 +2373,7 @@
         { label: "Talent", items: [["Skills", "hr.skills"], ["Employee Skills", "hr.empskills"], ["Certifications", "hr.certs"], ["Onboarding", "hr.onboard"], ["Appraisals", "hr.appraisals"]] },
         { label: "Planning", items: [["Planning", "hr.planning"], ["Shift Templates", "hr.shifttmpl"], ["Availability", "hr.avail"]] },
         { label: "Planning", items: [["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
-        { label: "Attendances", items: [["Attendances", "hr.att"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"], ["Time clock", "hr.clock"]] },
+        { label: "Attendances", items: [["Attendance", "hr.att"], ["Mark a crew", "hr.crew"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"], ["Time clock", "hr.clock"]] },
         { label: "Time Off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
         { label: "Payroll", items: [["Payslip Runs", "hr.runs"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
         { label: "Expenses", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] }
@@ -2473,7 +2475,7 @@
     "inv.scrap": "inventory", "inv.storage": "inventory", "inv.putaway": "inventory", "inv.delivery": "inventory", "inv.packages": "inventory", "sale.pricelists": "sales", "sale.qtempl": "sales",
     "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.web": "crm", "crm.stages": "crm", "crm.shared": "crm",
-    "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.exp": "hr", "hr.trips": "hr",
+    "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.crew": "hr", "hr.exp": "hr", "hr.trips": "hr",
     "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
@@ -2655,6 +2657,8 @@
     // (rg_* policies on products), so a buyer or a technical lead with no Sales app still
     // opens Purchase > Products, Inventory > Products or Manufacturing > Products.
     if (action === "products") return PRODUCT_MODS.some(function (m) { return canView(m); }) && featureAllowed(action);
+    // a foreman marks his crew without seeing anything else about the people in it
+    if (action === "hr.crew") return ["employees", "site", "projects"].some(function (m) { return canManage(m); });
     // a client statement is read by whoever runs the job and by whoever chases the money
     if (action === "proj.stmt") return canSeeMoney() && PS_MODS.some(function (m) { return canView(m); }) && featureAllowed(action);
     var mod = moduleForAction(action);
@@ -5846,7 +5850,8 @@
       case "hr.dept": return renderList(cfgDepartments());
       case "hr.jobs": return renderList(cfgJobPositions());
       case "hr.leaves": return renderList(cfgLeaves());
-      case "hr.att": return renderList(cfgAttendances());
+      case "hr.att": return renderAttendance();
+      case "hr.crew": return renderCrew();
       case "hr.exp": return renderList(cfgExpenses());
       case "hr.trips": return renderList(cfgTrips());
       case "hr.contracts": return renderList(cfgContracts());
@@ -29270,40 +29275,287 @@
       m.remove(); toast("Approved"); renderView();
     };
   }
-  function cfgAttendances() {
-    return {
-      title: "Attendances", pageSize: 100, table: "hr_attendances",
-      fetch: function () { return sb.from("hr_attendances").select("*, hr_employees(name)").eq("company_id", S.company.id).order("check_in", { ascending: false }).then(function (r) { return r.data || []; }); },
-      searchText: function (a) { return a.hr_employees ? a.hr_employees.name : ""; },
-      columns: [
-        { label: "Employee", get: function (a) { return '<b>' + esc(a.hr_employees ? a.hr_employees.name : "") + '</b>'; } },
-        { label: "Check In", get: function (a) { return '<span class="muted">' + esc((a.check_in || "").replace("T", " ").slice(0, 16)) + '</span>'; } },
-        { label: "Check Out", get: function (a) { return '<span class="muted">' + esc((a.check_out || "").replace("T", " ").slice(0, 16)) + '</span>'; } },
-        { label: "Worked Hours", num: true, get: function (a) { return Number(a.worked_hours || 0).toFixed(2); } }
-      ],
-      groupBy: [{ label: "Employee", get: function (a) { return a.hr_employees ? a.hr_employees.name : "None"; } }],
-      onNew: function () { openAttendanceModal(); }
+  // ============================ ATTENDANCE (326) ============================
+  // One record per person per day (hr_time_days), whoever it came from: the clock, a foreman
+  // who marked a crew, or a correction here. Pay and agency sheets are worked out from it.
+  var WORKER_T = { staff: "Staff", day: "Day worker", agency: "Agency worker" };
+  var ATT = { tab: "today", date: null, month: null, type: "", place: "" };
+  function placeName(d) { return String(d || "").replace(/^attendance\s+/i, ""); }
+  function dayLabel(d) { return new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" }); }
+  function monthLabel(m) { return new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); }
+  function monthEnds(m) { var e = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)); return [m + "-01", e.toISOString().slice(0, 10)]; }
+  function monthStep(m, n) { return new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 7); }
+  function dayStep(d, n) { var x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function hm5(t) { return t ? String(t).slice(0, 5) : ""; }
+  // Everyone a day is kept for, with the hours they follow on a date: their contract's, or
+  // the ones set on the person for somebody an agency pays.
+  async function attLoad(from, to, empId) {
+    var got = await Promise.all([
+      allRows(function () { var q = sb.from("hr_employees").select("id,name,employee_no,worker_type,agency_id,shift_id,project_id,department_id,hire_date").eq("company_id", S.company.id).eq("is_active", true); if (empId) q = q.eq("id", empId); return q.order("name").order("id"); }),
+      sb.from("hr_contracts").select("employee_id,shift_id,wage_basis,date_start,date_end").eq("company_id", S.company.id).eq("state", "running").eq("pay_by", "time"),
+      timeContext(from, to, empId), sb.from("projects").select("id,name,code").eq("company_id", S.company.id).eq("is_active", true).order("name")]);
+    var x = { from: from, to: to, emps: got[0], days: got[2].days, shifts: got[2].shifts, projects: got[3].data || [], proj: {}, agencies: {}, cts: {} };
+    x.projects.forEach(function (p) { x.proj[p.id] = p.name; });
+    (got[1].data || []).forEach(function (c) { (x.cts[c.employee_id] = x.cts[c.employee_id] || []).push(c); });
+    var ag = []; x.emps.forEach(function (e) { if (e.agency_id && ag.indexOf(e.agency_id) < 0) ag.push(e.agency_id); });
+    if (ag.length) ((await sb.from("partners").select("id,name").in("id", ag)).data || []).forEach(function (p) { x.agencies[p.id] = p.name; });
+    x.terms = function (e, d) { return (x.cts[e.id] || []).filter(function (c) { return (!c.date_start || c.date_start <= d) && (!c.date_end || c.date_end >= d); })[0] || null; };
+    x.shift = function (e, d) { var c = x.terms(e, d); return x.shifts[c ? c.shift_id : (x.cts[e.id] ? null : e.shift_id)] || null; };
+    x.state = function (e, d) { var c = x.terms(e, d); return ptStatus((x.days[e.id] || {})[d], x.shift(e, d), d, today(), nowMinutes(), c ? c.wage_basis === "daily" : e.worker_type !== "staff"); };
+    // a login that is nobody's working day has no hours and no times: it is not on these lists
+    x.kept = x.emps.filter(function (e) { return x.cts[e.id] || e.shift_id || e.worker_type !== "staff" || Object.keys(x.days[e.id] || {}).length; });
+    return x;
+  }
+  function nowMinutes() { var n = new Date(); return n.getHours() * 60 + n.getMinutes(); }
+  var ATT_ST = { in: ["In", "paid"], left: ["Left", "draft"], worked: ["Worked", "paid"], missing: ["Not in", "unpaid"], unmarked: ["Not marked", "partial"], half: ["One punch missing", "unpaid"], soon: ["Not due yet", "draft"], off: ["Day off", "draft"], absent: ["Absent", "unpaid"], leave: ["On leave", "partial"], holiday: ["Holiday", "partial"], night: ["Night shift", "paid"], none: ["No hours set", "draft"] };
+  function attBadge(s) { var b = ATT_ST[s.k] || ATT_ST.none; return '<span class="badge ' + b[1] + '">' + b[0] + '</span>' + (s.late ? ' <span class="badge partial">Late ' + ptClock(s.late) + '</span>' : ""); }
+  function ptClock(min) { return min < 60 ? min + " min" : Math.floor(min / 60) + " h" + (min % 60 ? " " + (min % 60) + " min" : ""); }
+  function attType(e, x) { return e.worker_type === "agency" ? (x.agencies[e.agency_id] || "Agency worker") : WORKER_T[e.worker_type] || "Staff"; }
+  async function renderAttendance(tab) {
+    if (ATT.co !== S.company.id) { ATT.co = S.company.id; ATT.place = ""; ATT.type = ""; ATT.newPlace = null; }
+    if (typeof tab === "string") ATT.tab = tab;
+    ATT.date = ATT.date || today(); ATT.month = ATT.month || today().slice(0, 7);
+    var main = document.getElementById("o-main"), tabs = [["today", "Day"], ["fix", "To fix"], ["month", "Month"], ["new", "New on the clock"]];
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Attendance") + '<div class="gap"></div>' + (canGo("hr.crew") ? '<button class="o-new" id="at-crew">Mark a crew</button>' : "") + (canGo("hr.clock") && canManageApp("hr") ? '<button class="o-filtbtn" id="at-clock">Time clock</button>' : "") + '</div>' +
+      '<div class="o-form-bg"><div class="at-page"><div class="o-seg-row" role="tablist">' + tabs.map(function (t) { return '<button class="o-seg' + (ATT.tab === t[0] ? " on" : "") + '" role="tab" aria-selected="' + (ATT.tab === t[0]) + '" data-at="' + t[0] + '">' + t[1] + '<span data-n="' + t[0] + '"></span></button>'; }).join("") + '</div><div id="at-body"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div></div>';
+    wireBc();
+    var cr = document.getElementById("at-crew"); if (cr) cr.onclick = function () { go("hr.crew"); };
+    var ck = document.getElementById("at-clock"); if (ck) ck.onclick = function () { go("hr.clock"); };
+    main.querySelectorAll("[data-at]").forEach(function (b) { b.onclick = function () { renderAttendance(b.dataset.at); }; });
+    var mark = ATT.mark = {}, ends = monthEnds(ATT.month), box = function () { return ATT.mark === mark ? document.getElementById("at-body") : null; };
+    if (ATT.tab === "new") return attNew(box);
+    var x = ATT.tab === "today" ? await attLoad(ATT.date, ATT.date) : await attLoad(ends[0], ends[1]);
+    if (!box()) return;
+    if (ATT.tab === "today") attDay(x, box()); else if (ATT.tab === "fix") attFix(x, box()); else attMonth(x, box());
+    if (ATT.tab !== "fix") return;
+    var n = document.querySelector('[data-n="fix"]'), c = attProblems(x).length; if (n) n.textContent = c ? " (" + c + ")" : "";
+  }
+  function attTypeSelect() { return '<select id="at-type" class="o-filtbtn" aria-label="Kind of worker"><option value="">Everyone</option>' + Object.keys(WORKER_T).map(function (k) { return '<option value="' + k + '"' + (ATT.type === k ? " selected" : "") + '>' + WORKER_T[k] + (k === "staff" ? "" : "s") + '</option>'; }).join("") + '</select>'; }
+  function attWireType() { var s = document.getElementById("at-type"); if (s) s.onchange = function () { ATT.type = s.value; renderAttendance(); }; }
+  function attSeen(x) { return x.kept.filter(function (e) { return !ATT.type || (e.worker_type || "staff") === ATT.type; }); }
+  // ---- one day: who is in, who is not ----
+  function attDay(x, box) {
+    var d = ATT.date, ORD = { missing: 0, half: 0, unmarked: 1, in: 2, left: 3, worked: 3, night: 3, soon: 4, absent: 5, leave: 5, holiday: 5, off: 6, none: 7 };
+    var rows = attSeen(x).map(function (e) { var r = (x.days[e.id] || {})[d], s = x.state(e, d); return { e: e, r: r, s: s, where: r && r.project_id ? (x.proj[r.project_id] || "Project") : placeName(r && r.place) }; });
+    function count(ks) { return rows.filter(function (w) { return ks.indexOf(w.s.k) >= 0; }).length; }
+    var isToday = d === today(), sums = isToday ? [["In now", ["in"]], ["Left", ["left", "worked", "night"]], ["Not in", ["missing", "half"]], ["Not marked", ["unmarked"]], ["Away", ["absent", "leave", "holiday"]]] : [["Worked", ["worked", "left", "in", "night"]], ["One punch missing", ["half"]], ["Not in", ["missing"]], ["Not marked", ["unmarked"]], ["Away", ["absent", "leave", "holiday"]]];
+    var places = []; rows.forEach(function (w) { if (w.where && places.indexOf(w.where) < 0) places.push(w.where); }); places.sort();
+    if (ATT.place && places.indexOf(ATT.place) < 0) ATT.place = "";
+    var show = rows.filter(function (w) { return !ATT.place || w.where === ATT.place; }).sort(function (a, b) { return ORD[a.s.k] - ORD[b.s.k] || a.e.name.localeCompare(b.e.name); });
+    box.innerHTML = '<div class="at-bar"><button class="o-filtbtn" id="at-prev" aria-label="Day before">&#8249;</button><input type="date" id="at-date" aria-label="Day" value="' + d + '" max="' + today() + '"><button class="o-filtbtn" id="at-next" aria-label="Day after"' + (isToday ? " disabled" : "") + '>&#8250;</button>' + (isToday ? "" : '<button class="o-filtbtn" id="at-now">Today</button>') + attTypeSelect() +
+      (places.length > 1 ? '<select id="at-place" class="o-filtbtn" aria-label="Where"><option value="">Everywhere</option>' + places.map(function (p) { return '<option' + (ATT.place === p ? " selected" : "") + '>' + esc(p) + '</option>'; }).join("") + '</select>' : "") + '</div>' +
+      '<dl class="at-sum">' + sums.map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + count(s[1]) + '</dd></div>'; }).join("") + '</dl>' +
+      (show.length ? '<div class="at-list" role="list">' + show.map(function (w) {
+        return '<button type="button" class="at-row" role="listitem" data-emp="' + w.e.id + '"><span class="at-n"><b>' + esc(w.e.name) + '</b><small>' + esc([attType(w.e, x), w.where].filter(Boolean).join(", ")) + '</small></span><span class="at-t">' + (hm5(w.r && w.r.time_in) || "") + (w.r && (w.r.time_in || w.r.time_out) ? " to " : "") + (hm5(w.r && w.r.time_out) || (w.r && w.r.time_in ? "..." : "")) + '</span><span class="at-s">' + attBadge(w.s) + '</span></button>';
+      }).join("") + '</div>' : '<div class="o-empty">Nobody has times or working hours here yet. Bring people in from <b>New on the clock</b>, or give someone working hours on their contract.</div>');
+    function to(v) { if (!v || v > today()) return; ATT.date = v; renderAttendance(); }
+    document.getElementById("at-prev").onclick = function () { to(dayStep(d, -1)); };
+    document.getElementById("at-next").onclick = function () { to(dayStep(d, 1)); };
+    document.getElementById("at-date").onchange = function () { to(this.value); };
+    var nw = document.getElementById("at-now"); if (nw) nw.onclick = function () { to(today()); };
+    var pl = document.getElementById("at-place"); if (pl) pl.onchange = function () { ATT.place = pl.value; attDay(x, box); attWireType(); };
+    attWireType();
+    box.querySelectorAll("[data-emp]").forEach(function (b) { b.onclick = function () { var e = x.emps.filter(function (q) { return q.id === b.dataset.emp; })[0]; openDayModal(x, e, d, function () { renderAttendance(); }); }; });
+  }
+  // ---- what stops the month from being paid ----
+  // A missing punch, a working day with nothing on it, or somebody paid by the day whose
+  // month is mostly blank. Today is left out: it is not over.
+  function attProblems(x) {
+    var out = [], end = x.to < today() ? x.to : dayStep(today(), -1); if (x.from > end) return out;
+    attSeen(x).forEach(function (e) {
+      var st = ptDates(x.from, end).map(function (d) { return [d, x.state(e, d).k]; });
+      function pick(re) { return st.filter(function (q) { return re.test(q[1]); }).map(function (q) { return q[0]; }); }
+      // someone paid by the day is allowed days off: ask only when most of the month is blank
+      var blank = pick(/^unmarked$/), seen = pick(/^(worked|night|half|absent|leave|holiday)$/).length;
+      var bad = pick(blank.length > seen ? /^(missing|half|unmarked)$/ : /^(missing|half)$/);
+      if (bad.length) out.push({ e: e, days: bad });
+    });
+    return out.sort(function (a, b) { return b.days.length - a.days.length || a.e.name.localeCompare(b.e.name); });
+  }
+  function attMonthBar() { return '<div class="at-bar"><button class="o-filtbtn" id="at-prev" aria-label="Month before">&#8249;</button><b class="at-mn">' + esc(monthLabel(ATT.month)) + '</b><button class="o-filtbtn" id="at-next" aria-label="Month after"' + (ATT.month >= today().slice(0, 7) ? " disabled" : "") + '>&#8250;</button>' + attTypeSelect() + '</div>'; }
+  function attWireMonth() {
+    document.getElementById("at-prev").onclick = function () { ATT.month = monthStep(ATT.month, -1); renderAttendance(); };
+    document.getElementById("at-next").onclick = function () { ATT.month = monthStep(ATT.month, 1); renderAttendance(); };
+    attWireType();
+  }
+  function attFix(x, box) {
+    var list = attProblems(x), canW = canManageApp("hr");
+    box.innerHTML = attMonthBar() + (list.length ? '<p class="muted u-mb8">These days are not clear enough to pay from. Say what happened on each, and the pay follows.</p>' : '<div class="o-empty">Every day of ' + esc(monthLabel(ATT.month)) + ' is clear. Pay can be reviewed.</div>') +
+      list.map(function (p, i) {
+        var half = p.days.filter(function (d) { return x.state(p.e, d).k === "half"; }).length, none = p.days.length - half;
+        return '<details class="at-fix"' + (list.length <= 3 ? " open" : "") + ' data-i="' + i + '"><summary><b>' + esc(p.e.name) + '</b> <span class="muted">' + esc(attType(p.e, x)) + '</span><span class="gap"></span>' + (half ? '<span class="badge unpaid">' + half + (half === 1 ? " missing punch" : " missing punches") + '</span> ' : "") + (none ? '<span class="badge partial">' + none + (none === 1 ? " empty day" : " empty days") + '</span>' : "") + '</summary><div class="at-fixb"></div></details>';
+      }).join("");
+    attWireMonth();
+    function fill(det) {
+      var b = det.querySelector(".at-fixb"), p = list[Number(det.dataset.i)]; if (b.dataset.done) return; b.dataset.done = 1;
+      b.innerHTML = (canW && p.days.length > 1 ? '<div class="o-inline u-mb8"><button type="button" class="btn" data-all="worked">Worked normal hours on every day below</button><button type="button" class="btn" data-all="absent">Absent on every empty day</button></div>' : "") +
+        p.days.map(function (d) {
+          var r = (x.days[p.e.id] || {})[d] || {}, sh = x.shift(p.e, d), st = x.state(p.e, d);
+          return '<div class="at-line" data-d="' + d + '"><span class="at-dl"><b>' + dayLabel(d) + '</b><small>' + (st.k === "half" ? "Only one punch" : "No times") + '</small></span><label>In<input type="time" data-f="time_in" value="' + hm5(r.time_in) + '"' + (canW ? "" : " disabled") + '></label><label>Out<input type="time" data-f="time_out" value="' + hm5(r.time_out) + '"' + (canW ? "" : " disabled") + '></label>' +
+            (canW ? '<span class="o-inline">' + (sh ? '<button type="button" class="btn" data-q="shift">Normal hours</button>' : "") + '<button type="button" class="btn" data-q="absent">Absent</button><button type="button" class="btn" data-q="more">Other</button><button type="button" class="btn pri u-app" data-q="save" hidden>Save</button></span>' : "") + '</div>';
+        }).join("");
+      function drop(d) {
+        p.days = p.days.filter(function (q) { return q !== d; }); var ln = b.querySelector('[data-d="' + d + '"]'); if (ln) ln.remove();
+        if (!p.days.length) { det.remove(); if (!box.querySelector(".at-fix")) renderAttendance(); }
+        var n = document.querySelector('[data-n="fix"]'), c = box.querySelectorAll(".at-fix").length; if (n) n.textContent = c ? " (" + c + ")" : "";
+      }
+      function normal(d) { var sh = x.shift(p.e, d); return sh ? { kind: "work", time_in: sh.start_time, time_out: ptDow(d) === 6 && sh.sat_end_time ? sh.sat_end_time : sh.end_time } : null; }
+      async function put(ds) { var ok = await saveDays(ds.map(function (z) { return dayRow(p.e.id, z[0], Object.assign({}, (x.days[p.e.id] || {})[z[0]] || {}, z[1])); })); if (ok) ds.forEach(function (z) { drop(z[0]); }); return ok; }
+      b.querySelectorAll("[data-all]").forEach(function (q) { q.onclick = async function () {
+        var w = q.dataset.all === "worked", ds = p.days.filter(function (d) { return w ? normal(d) : x.state(p.e, d).k !== "half"; });
+        if (!ds.length) { toast(w ? "This person has no working hours set, so there are no normal hours to fill." : "There are no empty days left."); return; }
+        if (!confirm((w ? "Fill normal working hours for " : "Mark absent: ") + p.e.name + ", " + ds.length + (ds.length === 1 ? " day" : " days") + "?")) return;
+        q.disabled = true; if (await put(ds.map(function (d) { return [d, w ? normal(d) : { kind: "absent", time_in: null, time_out: null }]; }))) toast("Saved"); else q.disabled = false;
+      }; });
+      b.querySelectorAll(".at-line").forEach(function (ln) {
+        var d = ln.dataset.d, sv = ln.querySelector('[data-q="save"]');
+        ln.querySelectorAll("[data-f]").forEach(function (i) { i.oninput = function () { if (sv) sv.hidden = false; }; });
+        ln.querySelectorAll("[data-q]").forEach(function (q) { q.onclick = async function () {
+          if (q.dataset.q === "more") { openDayModal(x, p.e, d, function () { drop(d); }); return; }
+          var a = ln.querySelector('[data-f="time_in"]').value, o = ln.querySelector('[data-f="time_out"]').value;
+          if (q.dataset.q === "save" && (!a || !o)) { toast("Give both the time in and the time out."); return; }
+          q.disabled = true; if (!(await put([[d, q.dataset.q === "shift" ? normal(d) : q.dataset.q === "absent" ? { kind: "absent", time_in: null, time_out: null } : { kind: "work", time_in: a, time_out: o }]]))) q.disabled = false;
+        }; });
+      });
+    }
+    box.querySelectorAll(".at-fix").forEach(function (det) { if (det.open) fill(det); det.ontoggle = function () { if (det.open) fill(det); }; });
+  }
+  // ---- the whole month on one sheet ----
+  function attCell(s, r) {
+    if (s.k === "worked" || s.k === "in" || s.k === "left") { var i = ptMin(r.time_in), o = ptMin(r.time_out); if (i == null || o == null) return ["in", "&middot;"]; if (o < i) o += 1440; return [s.late ? "late" : "ok", String(Math.round((o - i) / 6) / 10)]; }
+    return { half: ["bad", "?"], missing: ["bad", "&minus;"], unmarked: ["warn", "&minus;"], absent: ["bad", "A"], leave: ["away", "L"], holiday: ["away", "H"], night: ["ok", "N"] }[s.k] || ["", ""];
+  }
+  function attMonth(x, box) {
+    var ds = ptDates(x.from, x.to), list = attSeen(x), t = today();
+    box.innerHTML = attMonthBar() + (list.length ? '<p class="muted u-mb8">The figure is hours between the first and last punch. <b>?</b> one punch missing, <b>&minus;</b> no times, <b>A</b> absent, <b>L</b> leave, <b>H</b> holiday, <b>N</b> night shift. Click a day to correct it.</p><div class="o-rt-wrap"><table class="o-rt at-grid" data-sort="off"><thead><tr><th scope="col">Name</th>' + ds.map(function (d) { return '<th scope="col" class="' + (ptDow(d) > 5 ? "we" : "") + (d === t ? " now" : "") + '">' + Number(d.slice(8)) + '<small>' + DAY_SHORT[ptDow(d) - 1].slice(0, 2) + '</small></th>'; }).join("") + '<th scope="col" class="num">Days</th></tr></thead><tbody>' +
+      list.map(function (e) {
+        var n = 0, tds = ds.map(function (d) {
+          if (d > t) return '<td></td>';
+          var r = (x.days[e.id] || {})[d], s = x.state(e, d), c = attCell(s, r || {}); if (/^(worked|in|left|half|night)$/.test(s.k)) n++;
+          return '<td class="' + c[0] + '"><button type="button" data-c="' + e.id + "|" + d + '" aria-label="' + esc(e.name + ", " + dayLabel(d) + ": " + (ATT_ST[s.k] || ATT_ST.none)[0]) + '">' + c[1] + '</button></td>';
+        }).join("");
+        return '<tr><th scope="row">' + esc(e.name) + '</th>' + tds + '<td class="num"><b>' + n + '</b></td></tr>';
+      }).join("") + '</tbody></table></div>' : '<div class="o-empty">Nobody has times or working hours yet.</div>');
+    attWireMonth();
+    box.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { var k = b.dataset.c.split("|"), e = list.filter(function (q) { return q.id === k[0]; })[0]; openDayModal(x, e, k[1], function (r) { (x.days[e.id] = x.days[e.id] || {})[k[1]] = r; var sy = window.scrollY, wrap = box.querySelector(".o-rt-wrap"), sx = wrap ? wrap.scrollLeft : 0; attMonth(x, box); window.scrollTo(0, sy); wrap = box.querySelector(".o-rt-wrap"); if (wrap) wrap.scrollLeft = sx; }); }; });
+  }
+  // ---- one person, one day ----
+  function dayRow(emp, d, r) { return { company_id: S.company.id, employee_id: emp, work_date: d, time_in: r.time_in || null, time_out: r.time_out || null, clock_in: r.clock_in || null, clock_out: r.clock_out || null, kind: r.kind || "work", excused: !!r.excused, edited: true, note: r.note || null, project_id: r.project_id || null, place: r.place || null, source: "hand" }; }
+  async function saveDays(rows) {
+    var r = await sb.from("hr_time_days").upsert(rows, { onConflict: "company_id,employee_id,work_date" }).select("id");
+    if (r.error || !(r.data || []).length) { toast("Not saved: " + (r.error ? errMsg(r.error) : "your role cannot change attendance")); return false; }
+    return true;
+  }
+  function openDayModal(x, e, d, done) {
+    var r = Object.assign({}, (x.days[e.id] || {})[d] || {}), canW = canManageApp("hr"), dis = canW ? "" : " disabled", sh = x.shift(e, d);
+    var src = r.source === "crew" ? "Marked by a foreman." : r.source === "hand" || r.edited ? "Corrected by hand." : r.clock_in ? "From the clock" + (r.place ? " in " + esc(placeName(r.place)) : "") + "." : "";
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>' + esc(e.name) + ', ' + esc(dayLabel(d)) + '</h3><div class="form"><p class="muted u-mb4">' + esc(sh ? "Hours: " + shiftText(sh) + ". " : "No working hours set for this person. ") + src + (r.edited && (r.clock_in || r.clock_out) ? " The clock said " + (hm5(r.clock_in) || "nothing") + " to " + (hm5(r.clock_out) || "nothing") + "." : "") + '</p>' +
+      '<div class="row2"><div><label for="dy-in">Time in</label><input id="dy-in" type="time" value="' + hm5(r.time_in) + '"' + dis + '></div><div><label for="dy-out">Time out</label><input id="dy-out" type="time" value="' + hm5(r.time_out) + '"' + dis + '></div></div>' +
+      '<div class="row2"><div><label for="dy-kind">What kind of day</label><select id="dy-kind"' + dis + '>' + DAY_KINDS.map(function (k) { return '<option value="' + k[0] + '"' + ((r.kind || "work") === k[0] ? " selected" : "") + '>' + k[1] + '</option>'; }).join("") + '</select></div><div><label for="dy-proj">Project</label><select id="dy-proj"' + dis + '><option value="">None</option>' + x.projects.map(function (p) { return '<option value="' + p.id + '"' + (r.project_id === p.id ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></div></div>' +
+      '<label class="o-chkline"><input type="checkbox" id="dy-ex"' + (r.excused ? " checked" : "") + dis + '> Excuse coming late or leaving early</label>' +
+      '<div><label for="dy-note">Note</label><input id="dy-note" value="' + esc(r.note || "") + '"' + dis + '></div></div>' +
+      '<div class="foot"><button class="btn" id="dy-x">' + (canW ? "Cancel" : "Close") + '</button>' + (canW && r.id && r.edited && r.clock_in ? '<button class="btn" id="dy-back">Use the clock\'s times</button>' : "") + (canW ? '<button class="btn pri u-app" id="dy-save">Save</button>' : "") + '</div></div>';
+    document.body.appendChild(m);
+    function on(i, f) { var b = m.querySelector(i); if (b) b.onclick = f; }
+    on("#dy-x", function () { m.remove(); });
+    on("#dy-back", async function () {
+      var row = { time_in: r.clock_in, time_out: r.clock_out, kind: "work", edited: false, source: "clock" }, u = await sb.from("hr_time_days").update(row).eq("id", r.id).select("id");
+      if (u.error || !(u.data || []).length) { toast("Not saved: " + (u.error ? errMsg(u.error) : "your role cannot change attendance")); return; }
+      m.remove(); toast("Back to the clock's times"); done(Object.assign(r, row));
+    });
+    on("#dy-save", async function () {
+      var k = m.querySelector("#dy-kind").value, none = /^(absent|leave|holiday)$/.test(k);
+      var row = dayRow(e.id, d, Object.assign({}, r, { time_in: none ? null : gv("dy-in"), time_out: none ? null : gv("dy-out"), kind: k, project_id: m.querySelector("#dy-proj").value, excused: m.querySelector("#dy-ex").checked, note: gv("dy-note") }));
+      if (k === "work" && !row.time_in && !row.time_out) { toast("Give the times, or choose what kind of day it was."); return; }
+      this.disabled = true; if (!(await saveDays([row]))) { this.disabled = false; return; }
+      m.remove(); toast("Saved"); done(Object.assign({ id: r.id || "new" }, row));
+    });
+  }
+  // ---- people the clock knows and Orbit does not ----
+  async function attNew(box) {
+    var got = await Promise.all([sb.rpc("clock_new_people", { p_company: S.company.id }), sb.from("hr_shifts").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name"), sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name"),
+      allRows(function () { return sb.from("partners").select("id,name").eq("company_id", S.company.id).eq("is_vendor", true).order("name").order("id"); })]);
+    var b = box(); if (!b) return;
+    if (got[0].error) { b.innerHTML = '<div class="o-empty">' + esc(errMsg(got[0].error)) + '</div>'; return; }
+    var all = got[0].data || [], places = []; all.forEach(function (p) { var n = placeName(p.place) || "Unknown"; if (places.indexOf(n) < 0) places.push(n); });
+    if (!all.length) { b.innerHTML = '<div class="o-empty">Everyone who punched in the last 45 days is in Orbit.</div>'; return; }
+    // start on this company's own country, so nobody is added to the wrong company by habit
+    var here = places.filter(function (p) { return p.toLowerCase() === String(S.company.country || "").toLowerCase(); })[0], show = ATT.newPlace != null ? ATT.newPlace : here || "";
+    function opt(l, none) { return '<option value="">' + none + '</option>' + l.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join(""); }
+    var list = all.filter(function (p) { return !show || (placeName(p.place) || "Unknown") === show; });
+    b.innerHTML = '<p class="u-mb8">' + all.length + (all.length === 1 ? " person uses" : " people use") + ' the clock and ' + (all.length === 1 ? "is" : "are") + ' not in Orbit, so their days count for nothing. Tick the ones who belong to <b>' + esc(S.company.name) + '</b>, say what they are, and add them. Their days since last month come with them.</p>' +
+      '<div class="at-bar"><select id="an-place" class="o-filtbtn" aria-label="Clock"><option value="">All clocks (' + all.length + ')</option>' + places.map(function (p) { return '<option value="' + esc(p) + '"' + (show === p ? " selected" : "") + '>' + esc(p) + " (" + all.filter(function (q) { return (placeName(q.place) || "Unknown") === p; }).length + ')</option>'; }).join("") + '</select></div>' +
+      '<div class="at-add"><div><label for="an-type">They are</label><select id="an-type"><option value="agency">Agency workers</option><option value="day">Day workers</option><option value="staff">Staff</option></select></div><div id="an-agw"><label for="an-ag">Supplied by</label><select id="an-ag">' + opt(got[3], "Choose the agency") + '<option value="+">New agency...</option></select></div><div><label for="an-sh">Working hours</label><select id="an-sh">' + opt(got[1].data || [], "Not set") + '</select></div><div><label for="an-pr">Usual project</label><select id="an-pr">' + opt(got[2].data || [], "None") + '</select></div><button type="button" class="btn pri u-app" id="an-go" disabled>Add</button></div>' +
+      '<div class="o-rt-wrap"><table class="o-rt" data-sort="on"><thead><tr><th data-sort="off"><input type="checkbox" id="an-all" aria-label="Choose everyone shown"></th><th>Name on the clock</th><th>Staff number</th><th>Clock</th><th class="num">Days</th><th>Last punch</th></tr></thead><tbody>' + list.map(function (p, i) {
+        return '<tr><td><input type="checkbox" data-p="' + i + '" aria-label="Choose ' + esc(p.name) + '"></td><td>' + esc(p.name) + (p.archived ? ' <span class="badge partial">Archived in Orbit as ' + esc(p.archived) + '</span>' : p.number_of ? ' <span class="badge partial">Number is on ' + esc(p.number_of) + '</span>' : "") + '</td><td>' + esc(p.code || "") + '</td><td>' + esc(placeName(p.place)) + '</td><td class="num">' + p.days + '</td><td>' + esc(String(p.last || "").replace("T", " ").slice(0, 16)) + '</td></tr>';
+      }).join("") + '</tbody></table></div><p class="muted u-mt8">Somebody here is already in Orbit under another spelling? Match the two names in <button type="button" class="o-lnk" id="an-clock">Time clock</button>.</p>';
+    var ty = document.getElementById("an-type"), ag = document.getElementById("an-ag"), gob = document.getElementById("an-go");
+    function chosen() { return [].map.call(b.querySelectorAll("[data-p]:checked"), function (c) { return list[Number(c.dataset.p)]; }); }
+    function paint() { var n = chosen().length; gob.disabled = !n; gob.textContent = n ? "Add " + n + (n === 1 ? " person" : " people") : "Add"; document.getElementById("an-agw").hidden = ty.value !== "agency"; }
+    document.getElementById("an-place").onchange = function () { ATT.newPlace = this.value; attNew(box); };
+    document.getElementById("an-clock").onclick = function () { go("hr.clock"); };
+    document.getElementById("an-all").onchange = function () { var on = this.checked; b.querySelectorAll("[data-p]").forEach(function (c) { c.checked = on; }); paint(); };
+    b.querySelectorAll("[data-p]").forEach(function (c) { c.onchange = paint; }); ty.onchange = paint; paint();
+    ag.onchange = async function () {
+      if (ag.value !== "+") return; ag.value = "";
+      var nm = (prompt("Name of the agency") || "").trim(); if (!nm) return;
+      var r = await sb.from("partners").insert({ org_id: S.company.org_id, company_id: S.company.id, name: nm, is_vendor: true, is_customer: false }).select("id").single();
+      if (r.error) { toast("Not added: " + errMsg(r.error)); return; }
+      var o = document.createElement("option"); o.value = r.data.id; o.textContent = nm; ag.insertBefore(o, ag.lastElementChild); ag.value = r.data.id;
+    };
+    gob.onclick = async function () {
+      var ps = chosen(); if (ty.value === "agency" && !ag.value) { toast("Choose the agency that supplies them."); ag.focus(); return; }
+      if (!confirm("Add " + ps.length + (ps.length === 1 ? " person" : " people") + " to " + S.company.name + "?")) return;
+      gob.disabled = true;
+      var r = await sb.rpc("people_from_clock", { p_company: S.company.id, p_rows: ps.map(function (p) { return { name: p.name, code: p.code }; }), p_type: ty.value, p_agency: ty.value === "agency" ? ag.value : null, p_shift: document.getElementById("an-sh").value || null, p_project: document.getElementById("an-pr").value || null });
+      if (r.error) { gob.disabled = false; toast("Not added: " + errMsg(r.error)); return; }
+      toast((r.data || 0) + " added, with their days"); attNew(box);
     };
   }
-  async function openAttendanceModal() {
-    var emps = (await sb.from("hr_employees").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
-    if (!emps.length) { toast("Add an employee first"); return; }
-    var nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    var m = document.createElement("div"); m.className = "modal on";
-    m.innerHTML = '<div class="sheet"><h3>Log attendance</h3><div class="form">' +
-      '<div><label>Employee</label>' + fhint("__atemp", "The employee who worked.") + '<select id="at-emp">' + emps.map(function (x) { return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join("") + '</select></div>' +
-      '<div class="row2"><div><label>Check in</label>' + fhint("__atin", "When the employee started.") + '<input id="at-in" type="datetime-local" value="' + nowLocal + '"></div><div><label>Check out</label>' + fhint("__atout", "When the employee finished.") + '<input id="at-out" type="datetime-local" value="' + nowLocal + '"></div></div>' +
-      '</div><div class="foot"><button class="btn" id="at-cancel">Cancel</button><button class="btn pri u-app" id="at-save">Save</button></div></div>';
-    document.body.appendChild(m);
-    document.getElementById("at-cancel").onclick = function () { m.remove(); };
-    document.getElementById("at-save").onclick = async function () {
-      var ci = document.getElementById("at-in").value, co = document.getElementById("at-out").value;
-      if (!ci) { toast("Check in required"); return; }
-      var wh = (ci && co) ? Math.max(0, (new Date(co) - new Date(ci)) / 3600000) : 0;
-      var r = await sb.from("hr_attendances").insert({ company_id: S.company.id, employee_id: document.getElementById("at-emp").value, check_in: new Date(ci).toISOString(), check_out: co ? new Date(co).toISOString() : null, worked_hours: Number(wh.toFixed(2)) });
-      if (r.error) { toast("Could not save: " + errMsg(r.error)); return; }
-      m.remove(); toast("Attendance logged"); renderView();
-    };
+  // ---- a foreman marks his crew, on a phone, where there is no clock ----
+  var CREW = { date: null, project: null, all: false };
+  async function renderCrew() {
+    CREW.date = CREW.date || today();
+    var main = document.getElementById("o-main");
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Mark a crew") + '</div><div class="o-form-bg"><div class="at-page" id="cw"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i><i></i></div></div></div></div>'; wireBc();
+    var pr = (await sb.from("projects").select("id,name").eq("company_id", S.company.id).eq("is_active", true).order("name")).data || [];
+    if (CREW.co !== S.company.id) { CREW.co = S.company.id; try { CREW.project = localStorage.getItem("orbit_crew_" + S.company.id); } catch (e) { CREW.project = null; } }
+    if (!pr.some(function (p) { return p.id === CREW.project; })) CREW.project = pr.length === 1 ? pr[0].id : null;
+    var r = await sb.rpc("crew_list", { p_company: S.company.id, p_date: CREW.date, p_project: CREW.project }), box = document.getElementById("cw"); if (!box) return;
+    if (r.error) { box.innerHTML = '<div class="o-empty">' + esc(errMsg(r.error)) + '</div>'; return; }
+    var all = r.data || [], mine = all.filter(function (p) { return p.mine; }), few = !CREW.all && mine.length && mine.length < all.length, list = few ? mine : all, set = {};
+    function clocked(p) { return p.clocked && p.source === "clock" && p.time_in && p.time_out; }
+    var std = list.filter(function (p) { return p.start_at && p.end_at; })[0] || {};
+    box.innerHTML = '<div class="at-bar"><label>Site<select id="cw-pr"><option value="">Choose the project</option>' + pr.map(function (p) { return '<option value="' + p.id + '"' + (p.id === CREW.project ? " selected" : "") + '>' + esc(p.name) + '</option>'; }).join("") + '</select></label><label>Day<input type="date" id="cw-d" value="' + CREW.date + '" max="' + today() + '"></label></div>' +
+      '<div class="at-bar"><label>From<input type="time" id="cw-in" value="' + esc(hm5(std.start_at)) + '"></label><label>To<input type="time" id="cw-out" value="' + esc(hm5(std.end_at)) + '"></label></div>' +
+      (list.length ? '<div class="at-list">' + list.map(function (p) {
+        var now = p.kind === "absent" ? "absent" : p.kind ? "present" : "";
+        return '<div class="cw-row" data-id="' + p.id + '"><span class="at-n"><b>' + esc(p.name) + '</b><small>' + esc([p.agency || (p.type === "day" ? "Day worker" : ""), clocked(p) ? "On the clock " + p.time_in + " to " + p.time_out : now === "present" && p.time_in ? p.time_in + " to " + (p.time_out || "...") : "", p.project && p.project_id !== CREW.project ? "At " + p.project : ""].filter(Boolean).join(", ")) + '</small></span><span class="cw-b"><button type="button" data-st="present" aria-pressed="' + (now === "present") + '">Here</button><button type="button" data-st="absent" aria-pressed="' + (now === "absent") + '">Absent</button></span></div>';
+      }).join("") + '</div>' : '<div class="o-empty">There are no day workers or agency workers in this company yet. Add them in Employees, People.</div>') +
+      (few ? '<button type="button" class="o-lnk u-mt8" id="cw-more">Show all ' + all.length + ' workers</button>' : "") +
+      (list.length ? '<div class="cw-foot"><button type="button" class="btn" id="cw-all">Everyone is here</button><button type="button" class="btn pri u-app" id="cw-save" disabled>Save</button></div>' : "");
+    function paint() { var n = Object.keys(set).length, s = document.getElementById("cw-save"); if (s) { s.disabled = !n; s.textContent = n ? "Save " + n + (n === 1 ? " person" : " people") : "Save"; } }
+    function mark(row, st) { set[row.dataset.id] = st; row.querySelectorAll("[data-st]").forEach(function (q) { q.setAttribute("aria-pressed", String(q.dataset.st === st)); }); paint(); }
+    function leave() { return !Object.keys(set).length || confirm("Leave without saving what you marked?"); }
+    box.querySelectorAll("[data-st]").forEach(function (q) { q.onclick = function () {
+      var row = q.closest(".cw-row"), p = list.filter(function (z) { return z.id === row.dataset.id; })[0];
+      if (q.getAttribute("aria-pressed") === "true") { if (p.kind) set[p.id] = "clear"; else delete set[p.id]; row.querySelectorAll("[data-st]").forEach(function (z) { z.setAttribute("aria-pressed", "false"); }); paint(); } else mark(row, q.dataset.st);
+    }; });
+    function on(i, ev, f) { var e = document.getElementById(i); if (e) e[ev] = f; }
+    on("cw-pr", "onchange", function () { if (!leave()) { this.value = CREW.project || ""; return; } CREW.project = this.value || null; CREW.all = false; try { localStorage.setItem("orbit_crew_" + S.company.id, CREW.project || ""); } catch (e) { } renderCrew(); });
+    on("cw-d", "onchange", function () { if (!this.value || this.value > today() || !leave()) { this.value = CREW.date; return; } CREW.date = this.value; renderCrew(); });
+    on("cw-more", "onclick", function () { if (leave()) { CREW.all = true; renderCrew(); } });
+    on("cw-all", "onclick", function () { box.querySelectorAll(".cw-row").forEach(function (row) { if (!row.querySelector('[aria-pressed="true"]')) mark(row, "present"); }); });
+    on("cw-save", "onclick", async function () {
+      if (!CREW.project) { toast("Choose the project first."); document.getElementById("cw-pr").focus(); return; }
+      var i = gv("cw-in"), o = gv("cw-out"), here = Object.keys(set).some(function (k) { return set[k] === "present"; });
+      if (here && (!i || !o)) { toast("Give the hours they worked, from and to."); return; }
+      this.disabled = true;
+      var u = await sb.rpc("crew_mark", { p_company: S.company.id, p_date: CREW.date, p_project: CREW.project, p_rows: Object.keys(set).map(function (k) { return { id: k, state: set[k], in: i, out: o }; }) });
+      if (u.error) { this.disabled = false; toast("Not saved: " + errMsg(u.error)); return; }
+      toast("Saved for " + dayLabel(CREW.date)); renderCrew();
+    });
   }
   // ============================ BUSINESS TRIPS (284) ============================
   // Who travels where, why and for which project, with the bookings that come by
@@ -29531,9 +29783,10 @@
     return { lines: lines, gross: earnings, deductions: ded, net: earnings - ded, employer: employer };
   }
   async function payslipWorked(empId, from, to, contract) {
-    var atts = (await sb.from("hr_attendances").select("worked_hours,check_in").eq("company_id", S.company.id).eq("employee_id", empId).gte("check_in", from).lte("check_in", to + "T23:59:59")).data || [];
-    var wh = 0, days = {}; atts.forEach(function (a) { wh += Number(a.worked_hours) || 0; if (a.check_in) days[(a.check_in || "").slice(0, 10)] = 1; });
-    var dhours = Number(contract.daily_hours) || 8, wdays = Object.keys(days).length;
+    var atts = (await sb.from("hr_time_days").select("work_date,time_in,time_out,kind").eq("company_id", S.company.id).eq("employee_id", empId).gte("work_date", from).lte("work_date", to)).data || [];
+    atts = atts.filter(function (a) { return !/^(absent|leave|holiday)$/.test(a.kind) && (a.time_in || a.time_out); });
+    var dhours = Number(contract.daily_hours) || 8, wdays = atts.length, wh = 0;
+    atts.forEach(function (a) { var i = ptMin(a.time_in), o = ptMin(a.time_out); wh += i == null || o == null ? dhours : (o - i + (o < i ? 1440 : 0)) / 60; });   // a missing punch counts as a normal day
     if (!atts.length) { wdays = Number(contract.working_days) || 26; wh = wdays * dhours; }
     var expected = wdays * dhours;
     var lv = (await sb.from("hr_leaves").select("days").eq("company_id", S.company.id).eq("employee_id", empId).eq("state", "approved").gte("date_from", from).lte("date_from", to)).data || [];
@@ -29605,6 +29858,29 @@
     if (o > e) r.late_out = (o - e) / 60;
     if (row.excused) { r.late_in = 0; r.early_out = 0; if (r.net < 0) r.net = 0; }
     return r;
+  }
+  // Where one person stands on one day, for the attendance screens. now: minutes since
+  // midnight, used for today only. daily: paid by the day, so a blank day is not an absence.
+  function ptStatus(row, shift, date, today, now, daily) {
+    var kind = (row && row.kind) || "work", i = row ? ptMin(row.time_in) : null, o = row ? ptMin(row.time_out) : null;
+    var plan = !!shift && ptWorkDay(shift, date), s = shift ? ptMin(shift.start_time) : null, e = shift ? ptShiftEnd(shift, date) : null, late = 0;
+    if (kind === "holiday" || kind === "leave" || kind === "absent") return { k: kind };
+    if (kind === "night" || kind === "daynight") return { k: "night" };
+    if (date > today) return { k: "soon" };
+    if (plan && i != null && s != null && i > s + (Number(shift.grace_minutes) || 0) && !row.excused) late = i - s;
+    if (i == null && o == null) {
+      if (!shift) return { k: "none" };
+      if (!plan) return { k: "off" };
+      if (date === today && now <= s + (Number(shift.grace_minutes) || 0)) return { k: "soon" };
+      return { k: daily ? "unmarked" : "missing" };
+    }
+    if (date === today) {
+      if (i == null) return { k: "in" };
+      // the last punch of a day that is not over can be a midday one
+      var gone = o != null && (row.edited || (e != null && o >= e) || now - o > 90);
+      return { k: gone ? "left" : "in", late: late };
+    }
+    return { k: i == null || o == null ? "half" : "worked", late: late };
   }
   // days: { "2026-12-01": row }. upto: today. Days after it are not judged, nor today until it is over.
   function ptMeasure(ct, shift, days, from, to, upto) {

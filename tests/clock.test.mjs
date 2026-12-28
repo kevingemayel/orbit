@@ -22,7 +22,7 @@ test("every page is read, and a refusal says why", async () => {
   const pages = [], all = Array.from({ length: 250 }, (_, i) => rec("Ann", "Lee", "2027-03-01T08:" + String(i % 60).padStart(2, "0") + ":00+02:00"));
   const got = await C.hikPunches(async (u, o) => { const b = JSON.parse(o.body); assert.equal(o.headers.Token, "t"); assert.equal(b.searchCriteria.beginTime, "2027-03-01T00:00:00+02:00"); pages.push(b.pageIndex); return reply({ totalNum: 250, recordList: all.slice((b.pageIndex - 1) * 200, b.pageIndex * 200) }); }, { token: "t", base: src.base_url }, src, new Date("2027-03-02T10:00:00Z"));
   assert.deepEqual(pages, [1, 2]); assert.equal(got.rows.length, 250); assert.equal(got.error, null);
-  assert.deepEqual(got.rows[0], { name: "Ann Lee", at: "2027-03-01T08:00:00", device: "Door 1" });
+  assert.deepEqual(got.rows[0], { name: "Ann Lee", at: "2027-03-01T08:00:00", device: "Door 1", code: "7" });
   await assert.rejects(C.hikPunches(async () => reply(null, "OPEN000006"), { token: "t", base: src.base_url }, src, new Date()), /refused: bad key \(OPEN000006\)/);
 });
 test("a time is the wall clock where the person stood", () => {
