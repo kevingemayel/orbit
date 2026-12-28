@@ -4661,6 +4661,7 @@
   function askComposerHTML(id, placeholder, big) {
     return '<div class="ask-box' + (big ? " big" : "") + '" id="' + id + '">' +
       '<div class="ask-chips" id="' + id + '-chips" hidden></div>' +
+      '<div class="ask-big" id="' + id + '-big" role="alert" hidden></div>' +
       '<label for="' + id + '-t" class="sr-only">' + esc(placeholder) + '</label>' +
       '<textarea id="' + id + '-t" rows="' + (big ? 2 : 1) + '" data-enter="own" placeholder="' + esc(placeholder) + '"></textarea>' +
       '<div class="ask-box-f"><label class="ask-clip" title="Attach photos, PDFs or spreadsheets" aria-label="Attach files"><input type="file" multiple id="' + id + '-f" accept="image/*,application/pdf,.xlsx,.xls,.csv,.docx,.dwg,.dxf">' + ASK_CLIP + '</label>' +
@@ -4690,11 +4691,23 @@
       live.forEach(function (t) { if (!t.value) { t.classList.add("ask-fade"); setTimeout(function () { t.placeholder = hints[i]; t.classList.remove("ask-fade"); }, 250); } });
     }, 10000);
   }
-  // wires a box; onSend(text, files) returns a promise, true when it went through
+  // Storage refuses anything bigger, so say it when the file is picked and not after
+  // the message has gone without it. Photos are shrunk first, so they are never refused.
+  var ASK_FILE_MAX = 25 * 1024 * 1024;
+  // wires a box; onSend(text, files) returns a promise: true when it went through,
+  // or { keep: files } when some files failed and nothing was sent yet
   function askWireComposer(id, onSend) {
     var box = document.getElementById(id); if (!box) return;
     var ta = document.getElementById(id + "-t"), fi = document.getElementById(id + "-f"), go2 = document.getElementById(id + "-s"), chips = document.getElementById(id + "-chips");
-    var files = [], busy = false;
+    var files = [], busy = false, big = document.getElementById(id + "-big");
+    function add(list) {
+      var over = [];
+      Array.prototype.forEach.call(list || [], function (f) { if (f.size > ASK_FILE_MAX && !isImageFile(f)) over.push(f); else files.push(f); });
+      big.hidden = !over.length;
+      big.innerHTML = over.map(function (f) { return "<b>" + esc(f.name || "This file") + "</b> is " + Math.ceil(f.size / 1048576) + " MB. The limit is 25 MB, so it was not added."; }).join("<br>") +
+        (over.length ? "<br>For an Excel file, save only the sheet we need: File &gt; Save As &gt; CSV UTF-8." : "");
+      paint();
+    }
     function paint() {
       chips.hidden = !files.length;
       chips.innerHTML = files.map(function (f, i) { return '<span class="ask-chip"><span class="ask-chip-n">' + esc(f.name || "file") + '</span><button type="button" data-i="' + i + '" aria-label="Remove ' + esc(f.name || "file") + '">&times;</button></span>'; }).join("");
@@ -4703,13 +4716,14 @@
     }
     function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 220) + "px"; }
     ta.oninput = function () { grow(); paint(); };
-    fi.onchange = function () { Array.prototype.forEach.call(fi.files || [], function (f) { files.push(f); }); fi.value = ""; paint(); ta.focus(); };
+    fi.onchange = function () { add(fi.files); fi.value = ""; ta.focus(); };
     async function send() {
       var v = ta.value.trim(); if (busy || (!v && !files.length)) return;
       busy = true; paint(); box.classList.add("busy");
       var ok = await onSend(v, files.slice());
       busy = false; box.classList.remove("busy");
-      if (ok) { ta.value = ""; files = []; grow(); }
+      if (ok && ok.keep) files = ok.keep;
+      else if (ok) { ta.value = ""; files = []; big.hidden = true; grow(); }
       paint();
     }
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
@@ -4717,19 +4731,21 @@
     // files can be dropped onto the box, or pasted (a screenshot from the clipboard)
     box.ondragover = function (e) { e.preventDefault(); box.classList.add("drop"); };
     box.ondragleave = function () { box.classList.remove("drop"); };
-    box.ondrop = function (e) { e.preventDefault(); box.classList.remove("drop"); Array.prototype.forEach.call((e.dataTransfer && e.dataTransfer.files) || [], function (f) { files.push(f); }); paint(); ta.focus(); };
-    ta.onpaste = function (e) { var fl = (e.clipboardData && e.clipboardData.files) || []; if (fl.length) { e.preventDefault(); Array.prototype.forEach.call(fl, function (f) { files.push(f); }); paint(); } };
+    box.ondrop = function (e) { e.preventDefault(); box.classList.remove("drop"); add(e.dataTransfer && e.dataTransfer.files); ta.focus(); };
+    ta.onpaste = function (e) { var fl = (e.clipboardData && e.clipboardData.files) || []; if (fl.length) { e.preventDefault(); add(fl); } };
     if (box.classList.contains("big")) askRotateHints(ta);
     paint();
   }
+  // returns the files that did not go through
   async function askUpload(rid, files) {
-    var bad = 0;
+    var bad = [];
     for (var i = 0; i < files.length; i++) {
       var md = null;
-      try { md = await mediaUpload("ask", rid, files[i]); } catch (e) { bad++; }
+      try { md = await mediaUpload("ask", rid, files[i]); } catch (e) { bad.push(files[i]); }
       if (md) await askKeepCopy(md.id, files[i]);
     }
-    if (bad) toast(bad + " file" + (bad === 1 ? "" : "s") + " could not be attached");
+    if (bad.length) toast("Could not attach " + bad.map(function (f) { return f.name || "file"; }).join(", ") + ". Please try again.");
+    return bad;
   }
   // Storage is out of reach for whoever answers the queue from the database, so
   // each Ask file is also kept as a readable copy (migration 260). The original
@@ -4890,9 +4906,11 @@
     document.getElementById("ask-back").onclick = askBackToList;
     th.querySelectorAll("[data-file]").forEach(function (b) { b.onclick = function () { var f = med.filter(function (x) { return x.id === b.dataset.file; })[0]; if (f) openAttachmentPreview(f); }; });
     askWireComposer("askr", async function (v, files) {
-      if (v) { var p = await sb.rpc("ask_post", { p_request: id, p_body: v, p_as_assistant: false }); if (p.error) { toast(errMsg(p.error)); return false; } }
+      // files first: a message must never say "files attached" when none arrived
+      var bad = await askUpload(id, files);
+      if (bad.length) return { keep: bad };
+      if (v) { var p = await sb.rpc("ask_post", { p_request: id, p_body: v, p_as_assistant: false }); if (p.error) { toast(errMsg(p.error)); return { keep: [] }; } }
       else if (files.length) { var p2 = await sb.rpc("ask_post", { p_request: id, p_body: "(files attached)", p_as_assistant: false }); if (p2.error) { toast(errMsg(p2.error)); return false; } }
-      await askUpload(id, files);
       await askReload(id); return true;
     });
     async function setSt(st) {

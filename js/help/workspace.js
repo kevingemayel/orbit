@@ -2407,7 +2407,7 @@ orbitScreenHelp({
     ],
     fields: [
       ["The message box", "What you need, in your own words. The first line becomes the conversation's title. Enter sends; Shift+Enter starts a new line. The grey example text changes every few seconds to suggest what you can ask.", "required"],
-      ["Files", "Paperclip, drag and drop, or paste a screenshot. Photos, PDFs, spreadsheets, Word files and drawings. Only you and the administrators can open them.", "optional"]
+      ["Files", "Paperclip, drag and drop, or paste a screenshot. Photos, PDFs, spreadsheets, Word files and drawings, up to 25 MB each. Only you and the administrators can open them.", "optional"]
     ],
     buttons: [
       ["Send (arrow)", "Sends the message and any files. Greyed out while the box is empty."],
@@ -2427,7 +2427,8 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["The send arrow stays grey", "The box is empty. Type something or attach a file."],
-      ["N files could not be attached", "The message was sent but those files were not. Attach them again from the conversation."],
+      ["The limit is 25 MB, so it was not added", "The file is too big to send. For an Excel file, open the sheet that is needed, choose File &gt; Save As &gt; CSV UTF-8, and attach that small file instead."],
+      ["Could not attach, please try again", "The connection failed while the file was going up. In an open conversation nothing was sent yet: your text and that file are still in the box, so press Send again. In a new chat the message was sent without the file: attach it again from the conversation."],
       ["I cannot see a colleague's conversation", "Conversations are private. Only the person who asked and the administrators see one."],
       ["I am an admin of one company and still only see my own", "Seeing everyone's needs an administrator role for the whole organisation, not one limited to some companies."]
     ],

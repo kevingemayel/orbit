@@ -3831,6 +3831,8 @@ tr.o-grp-tools td .btn{margin-right:6px}
 .ask-go:disabled{background:var(--line);color:var(--ink3);cursor:default}
 .ask-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ask-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.ask-big{margin-bottom:8px;padding:8px 10px;border:1px solid var(--danger,#d33);border-radius:10px;font-size:12.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.ask-big[hidden]{display:none}
 .ask-chip{display:inline-flex;align-items:center;gap:4px;max-width:240px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 9px;font-size:12.5px}
 .ask-chip-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ask-chip button{border:0;background:transparent;color:var(--ink3);cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
