@@ -23,89 +23,64 @@
 orbitScreenHelp({
 
   "hr.emp": {
-    title: "Employees",
-    what: "An <b>employee</b> record holds one person who works for you: their private details, emergency contact, department, job, manager and bank details. Almost everything else in the Employees app hangs off it: contracts and payroll, time off, attendance, skills, certifications and expenses. Adding an employee does not give them a login to Orbit; that is done separately in Settings. The list shows everyone, with a <b>No contract</b> badge on active people payroll would skip.",
+    title: "People",
+    what: "Everybody who works for the company, on <b>one page each</b>. There are three kinds. <b>Staff</b> are paid by the month. <b>Day workers</b> are paid for the days they work. <b>Agency workers</b> are sent and paid by an agency: Orbit counts their hours so the agency's invoice can be checked, and never pays them. The page of a person holds their details, what they are paid and since when, the days they worked and their time off. Adding somebody here does not give them a login; that is done in Settings.",
     when: [
-      "Someone new joins, even before their contract terms are settled.",
-      "A person's phone, address, bank account or manager changes.",
-      "You are setting up Orbit and want to bring in the whole team at once with <span class='man-key'>Import</span>.",
-      "Someone leaves and should disappear from pickers without losing their history.",
-      "You want to see who is missing a running contract before a payroll run."
+      "Someone new joins, or an agency sends new workers.",
+      "Someone gets a raise, moves to other working hours, or changes from day pay to a monthly wage.",
+      "A phone number, an address or a bank account changes.",
+      "Somebody asks about their pay, their hours or their leave: it is all on one page.",
+      "Someone leaves and should disappear from the lists without losing their history."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Employees &rsaquo; Employees</b> and click <span class='man-key'>New</span>. For this example, a clinic has hired a new receptionist.",
-      "Type the first name and last name in the two boxes at the top. One of the two is enough to save.",
-      "Under <b>Private information</b>, fill in the date of birth, nationality and <b>National ID</b>, then the personal email and phone.",
-      "Under <b>Emergency contact</b>, enter the contact's name, relationship (for example <i>Parent</i>) and phone.",
-      "Under <b>Employment</b>, choose the <b>Department</b> (for example <i>Front desk</i>), the <b>Job Position</b> (<i>Receptionist</i>) and the <b>Manager</b> they report to. Leave <b>Employee type</b> on <i>employee</i>.",
-      "Set the <b>Hire date</b>, and type the <b>Bank account</b> so it appears in the payroll bank file. If you pay through WPS, also fill in <b>IBAN</b>, <b>WPS person ID</b> and <b>WPS routing code</b>.",
-      "Click <span class='man-key'>Save</span>. You should see <i>Saved. Employee number EMP-0012</i> and the list again, with the new person marked <b>Active</b> and a red <b>No contract</b> badge.",
-      "Open the person again. The <b>Employee number</b> now shows the next number, such as <i>EMP-0012</i>, and the top of the form has two counters: <b>Time Off</b> and <b>Contract</b>.",
-      "Click the <b>Contract</b> counter (it shows 0). A new contract opens with this employee already chosen, ready for their pay terms."
+      "Open <b>Employees &rsaquo; People</b> and click <span class='man-key'>New</span>. For this example, a clinic has hired a receptionist.",
+      "Type the <b>Full name</b> and choose <b>Staff</b>.",
+      "Choose the <b>Job</b>, the <b>Department</b> and the <b>Working hours</b>, and type the day in <b>Started on</b>.",
+      "Click <span class='man-key'>Save</span>. The page opens on <b>Pay</b> with the new employee number.",
+      "Click <span class='man-key'>Set the pay</span>, type the wage and set <b>Status</b> to <i>Running</i>. The person is now in the next pay run.",
+      "Six months later she gets a raise. Open her page, click <b>Pay</b>, then <span class='man-key'>Change the pay</span>. Type the new amount, the first day it counts and why, and confirm. The old pay stays in <b>Pay history</b>, and a month in which the pay changed is paid at both rates, each for its own days."
     ],
     fields: [
-      ["First name and Last name", "The two boxes at the top of the form. Orbit joins them into the name shown everywhere else. At least one is needed.", "required"],
-      ["Photo and files", "The attachment area beside the name. A picture added here shows on the employee's card in the kanban and thumbnail views.", "optional"],
-      ["Date of birth", "The employee's date of birth.", "optional"],
-      ["Gender", "Male, Female or Other.", "optional"],
-      ["Marital status", "Single, Married, Divorced or Widowed.", "optional"],
-      ["Nationality", "Free text. It is searchable from the list.", "optional"],
-      ["National ID", "The ID card or passport number. Searchable from the list.", "optional"],
-      ["Personal email", "The employee's own address. A privacy export or erasure uses it when the employee has no work email.", "optional"],
-      ["Personal phone", "Their mobile number. It is the number shown in the list's Phone column.", "optional"],
-      ["Work email", "Their company address. It is exported in the payroll bank file, and My Work uses it to recognise the signed-in person.", "optional"],
-      ["Work phone", "A desk or company phone.", "optional"],
-      ["Home address", "Where they live.", "optional"],
-      ["Contact name, Relationship, Contact phone", "Who to call in an emergency.", "optional"],
-      ["Employee number", "Leave it empty on a new employee and Orbit gives the next number when you save. A department with a <b>Last employee number</b> gives the one after it. Otherwise Settings, Companies decides: the next in the employees' own list, such as EMP-0012, or the next auxiliary number of the ledger, for a company whose accountant numbers each person under Salaries payable. When the company numbers by department and the department has no run, the number stays empty for you to type. Changing the department later keeps the number. You can type or correct it; two people of one company cannot share a number.", "optional"],
-      ["Department", "Where the person sits in your organisation. It drives the Department grouping and the headcount on Departments.", "optional"],
-      ["Job Position", "Their role, from Job Positions. It drives the headcount on Job Positions.", "optional"],
-      ["Manager", "Another employee they report to. It builds the org chart view of this list.", "optional"],
-      ["Employee type", "employee, worker, contractor or intern. A label for your own use; payroll treats them all the same.", "optional"],
-      ["Hire date", "The day they started. End of Service does not read it: it uses the contract's Start Date.", "optional"],
-      ["Work location", "Free text, for example the branch or site.", "optional"],
-      ["Bank account", "Printed in the Bank file a payslip run exports, and used in the WPS file when there is no IBAN.", "optional"],
-      ["IBAN", "The bank IBAN written into the WPS salary file.", "optional"],
-      ["WPS person ID", "The labour card or Ministry of Labour personal number, written into the WPS file.", "optional"],
-      ["WPS routing code", "The routing or agent code of the employee's bank, for the WPS file.", "optional"],
-      ["Status", "Active or Archived. Archived people are hidden from the pickers on Time Off, Allocations, Attendances, Expenses, the Roster, End of Service and new payslips.", "optional"],
-      ["Notes", "Anything else worth keeping.", "optional"]
+      ["Staff, Day worker, Agency worker", "How this person is paid. An agency worker needs the agency, and cannot have pay terms here.", "required"],
+      ["Full name", "The name shown everywhere. If the time clock spells it differently, match the two names in Time clock.", "required"],
+      ["Agency", "The supplier that employs the worker and bills the hours. Shown for agency workers.", "required"],
+      ["Job, Department, Reports to", "Where the person sits. Reports to builds the org chart.", "optional"],
+      ["Started on", "The first day of work.", "optional"],
+      ["Working hours", "The shift the person follows. Without it nobody can tell who is late or missing. Once there are pay terms, the hours come from them.", "optional"],
+      ["Usual project", "Puts the person on the crew list of that site.", "optional"],
+      ["Employee number", "The same number as the staff ID on the time clock. Leave it empty on a new person and Orbit gives the next number of the department or the company.", "optional"],
+      ["Contact, personal, emergency and bank details", "Kept for the office. Personal details are searchable from the list. The bank account is used in the bank file of a pay run.", "optional"],
+      ["WPS person ID and WPS routing code", "Shown in Gulf countries only, for the WPS salary file.", "optional"]
     ],
     buttons: [
-      ["New", "Opens a blank employee form. Only shown to people allowed to manage the Employees app."],
-      ["Import", "Opens a box where you paste one employee per line: First, Last, Work email, Phone, Department, Job title, separated by commas or tabs. Department and job are matched by name to ones that already exist; a name that does not match is left blank. The box counts the rows ready before you click <span class='man-key'>Import</span>."],
-      ["Save", "Saves the record and returns to the list. A new employee gets the next employee number, shown in the message."],
-      ["Discard", "Returns to the list without saving your changes."],
-      ["Time Off (counter)", "Shown on a saved employee: how many time off requests they have. Clicking it opens the Time Off Requests list."],
-      ["Contract (counter)", "How many contracts they have. With none, clicking it starts a new contract for this employee; otherwise it opens the Contracts list."],
-      ["Select", "Tick rows to Export selected, Archive or Delete them. Archive is the safe choice for a leaver. Delete removes the person for good, and with them their contracts, payslips, time off, attendance, roster days, skills, certifications, onboarding items and appraisals."],
-      ["List, Thumbnails, Kanban, Org chart", "The view buttons. Org chart draws the team from each person's Manager."],
-      ["Filters", "Active, Archived, or Missing contract (active people with no running contract, who payroll would skip)."],
-      ["Group By", "Group the list by Department or Job Position."],
-      ["Export", "Downloads the list as a CSV file."]
+      ["Overview", "This month at a glance, and what is still missing on the person."],
+      ["Pay", "What the person earns now, every change with its date and reason, and the payslips. Shown to people who may see salaries."],
+      ["Change the pay", "A new amount from a chosen day. The terms in force end the day before."],
+      ["Edit these terms", "Corrects the terms in force, for a mistake. For a raise use Change the pay, so the history is kept."],
+      ["Attendance", "The person's days, a month at a time. Click one to correct it."],
+      ["Time off", "What is left, what was taken, and every request."],
+      ["Archive", "For a leaver. The person leaves every list and pay run; the history stays. <b>Bring back</b> undoes it."],
+      ["Import", "Paste one person per line: First, Last, Work email, Phone, Department, Job title."],
+      ["Filters", "Active, one kind of worker, No pay terms, or Archived. The list opens on Active."]
     ],
-    after: "An employee on their own changes nothing in the accounts. They become payable when they have a <b>running contract</b> on the Contracts screen. Their name then appears in the pickers of Time Off, Allocations, Attendances, the Roster, Planning, Skills, Certifications, Onboarding, Appraisals and Expenses, and approval rules can name them as the approver. Every create, change and delete of an employee is written to the Activity log. <b>Who can see this:</b> the Employees screens need the Employees (HR) module in the person's role (Settings, Roles &amp; Permissions), and New, Import and Delete need manage rights. At database level any member of the company can read employee records, so only give Orbit logins to people you trust with this personal data.",
+    after: "A person on their own changes nothing in the accounts. Staff and day workers are in the next pay run as soon as their pay terms are running. Changing the pay works the draft months out again; a payslip already posted never changes. <b>Who can see this:</b> the page needs the Employees app in the person's role, changing anything needs Work, and the Pay tab needs See salaries.",
     links: [
-      { name: "Contracts", how: "Pay terms live on the contract, not on the employee. No running contract, no payslip.", to: "hr.contracts" },
-      { name: "Departments", how: "Create departments first so you can choose them here.", to: "hr.dept" },
-      { name: "Job Positions", how: "Create job positions first so you can choose them here.", to: "hr.jobs" },
-      { name: "Time Off Requests", how: "Leave is recorded against the employee.", to: "hr.leaves" },
-      { name: "Payslip Runs", how: "The Bank file and WPS SIF exports read the bank details from this record.", to: "hr.runs" },
-      { name: "Privacy &amp; data requests", how: "Export or erase what you hold about one employee, found there by name or work email.", to: "settings.privacy" },
-      { name: "Roles &amp; Permissions", how: "Controls who can open, and who can change, employee records.", to: "settings.roles" }
+      { name: "Attendance", how: "Everybody's days on one screen.", to: "hr.att" },
+      { name: "Payslip Runs", how: "Pays everybody with running pay terms.", to: "hr.runs" },
+      { name: "Shifts", how: "The working hours to choose from.", to: "hr.shifts" },
+      { name: "Departments", how: "Where people sit, and the numbers new people get.", to: "hr.dept" }
     ],
     mistakes: [
-      ["Enter a first or last name", "Both name boxes are empty. Type at least one."],
-      ["Nothing to import - paste some rows first.", "The Import box is empty. Paste the rows, one employee per line."],
-      ["Import failed: (reason)", "The database refused the rows. Check each line has the columns in the right order, and no stray commas inside a value."],
-      ["Department or job is blank after an import", "The name in the pasted row did not match an existing department or job position exactly. Create it, then set it on the employee."],
-      ["An employee is still paid after you archived them", "Archiving hides a person from pickers but payroll reads running contracts, not employee status. Set their contract to Expired too."],
-      ["Could not save: (reason)", "The database refused the change, for example because you lack rights to edit employees. The reason says which."]
+      ["Type the person's name.", "The name is empty."],
+      ["Choose the agency that sends this person.", "An agency worker needs an agency. If it is not in the list, add it in Purchase, Vendors."],
+      ["This person has pay terms here. End them on the Pay tab before moving the person to an agency.", "Nobody can be paid by you and by an agency for the same days. Open the terms in force, type an End Date and save."],
+      ["The new pay must start after the present terms did", "The day you chose is on or before the first day of the terms in force. If those terms are wrong, use Edit these terms."],
+      ["A payslip that covers this day is already posted.", "That month is closed. Start the new pay after it and put the difference on the next payslip."],
+      ["No pay terms (red badge)", "Payroll skips this person. Open the page, Pay, Set the pay."]
     ],
     tips: [
-      "Archive rather than delete a leaver: their payslips, leave and expenses keep pointing at a real record.",
-      "The Missing contract filter is the quickest check before running payroll.",
-      "Codes are worked out from how many employees exist, so a code can repeat after an employee has been deleted."
+      "Archive leavers, do not delete them. Deleting takes their days, payslips and history with them.",
+      "Write why the pay changed. In a year nobody remembers."
     ]
   },
 
@@ -204,7 +179,7 @@ orbitScreenHelp({
     what: "A <b>contract</b> holds how one employee is paid: their wage, their standard days and hours, and how the pay is worked out. <b>Paid from</b> gives two ways: a <b>Salary structure</b> builds the payslip from salary heads, and a <b>Time sheet</b> builds it from the in and out time of each day, with that person's own shift, overtime and lateness. Payroll only pays people whose contract is <b>Running</b>, and each employee can have only one running contract at a time (time sheet contracts may follow one another when their dates do not meet). End of Service reads the contract's start date and wage.",
     when: [
       "A new employee's pay terms are agreed.",
-      "Someone gets a pay rise: expire the old contract and start a new running one, so the history is kept.",
+      "Someone gets a pay rise: open their page, <b>Pay</b>, and use <span class='man-key'>Change the pay</span>. It ends the old terms and starts the new ones in one step.",
       "You are setting up Orbit and many employees have no contract yet: use <span class='man-key'>Create for all</span>.",
       "Someone leaves: set their contract to Expired so payroll stops paying them."
     ],
@@ -215,8 +190,8 @@ orbitScreenHelp({
       "Type 2600 in <b>Monthly Wage</b>. Leave <b>Working Days / month</b> on 26 and <b>Daily Hours</b> on 8: that makes a day rate of 100 and an hourly rate of 12.50.",
       "Leave <b>Overtime Multiplier</b> on 1.25, so an overtime hour pays 15.63.",
       "Set <b>Start Date</b> to the first day of work and leave <b>End Date</b> blank for an open-ended contract.",
-      "Change <b>Status</b> to <i>Running</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the contract in the list with a green <b>Running</b> badge.",
-      "Open Employees: the cook no longer has the <b>No contract</b> badge, and the next payslip run will include them.",
+      "Change <b>Status</b> to <i>Running</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i>.",
+      "The cook's page opens on <b>Pay</b> with the terms in force, and the next payslip run will include them.",
       "To pay someone from the time clock instead, choose <i>Time sheet</i> in <b>Paid from</b>. For this example, a workshop pays a machinist 1,300 a month over 26 days of 8 hours: choose <i>A month</i> in <b>Wage is</b>, pick their <b>Shift</b>, and leave <b>Overtime</b> and <b>Lateness</b> on <i>From the wage</i>.",
       "Read the grey line at the bottom. It says what the contract pays in words, for example <i>1,300.00 a month over 26 days (50.00 a day). Overtime 6.25 an hour</i>, and changes as you type. The multiplier is 1 here; with 1.25 an overtime hour shows 7.81."
     ],
@@ -237,6 +212,7 @@ orbitScreenHelp({
       ["Working Days / month", "Standard paid days in a month, used for the day rate and to prorate basic pay. Also the days paid when the employee has no attendance in a pay period. Blank or 0 is saved as 26.", "optional"],
       ["Daily Hours", "Standard hours in a day, used for the hourly rate and the expected hours behind overtime and undertime. Blank or 0 is saved as 8.", "optional"],
       ["Overtime Multiplier", "Overtime pay is overtime hours x hourly rate x this number, for example 1.25, 1.5 or 2, unless the overtime salary head sets its own multiplier. Blank or 0 is saved as 1.25.", "optional"],
+      ["Reason", "Why these terms began: a first contract, a raise, a move. Shown in the pay history of the person.", "optional"],
       ["Start Date", "When the contract begins. End of Service counts years of service from this date and cannot work without it.", "optional"],
       ["End Date", "When the contract ends. Leave it blank if open-ended. A payslip run skips a running contract whose end date is before the start of the pay period.", "optional"],
       ["Payslips (counter)", "On a saved contract: how many payslips were made from it. Clicking it opens the Payslips list.", "auto"]
@@ -253,7 +229,7 @@ orbitScreenHelp({
     ],
     after: "A contract posts nothing to the ledger. Once it is <b>Running</b>, <b>Generate payslips</b> on a payslip run creates a payslip from it, and the wage of every running contract (a day rate times its working days) is counted as monthly payroll in the Cash Flow Forecast and the Cockpit. End of Service reads the start date and wage.",
     links: [
-      { name: "Employees", how: "The Missing contract filter lists active people with no running contract.", to: "hr.emp" },
+      { name: "People", how: "The No pay terms filter lists the people payroll skips.", to: "hr.emp" },
       { name: "Salary Structures", how: "The structure chosen here decides which salary heads build the payslip.", to: "hr.struct" },
       { name: "Payslip Runs", how: "Generating a run makes one payslip per running contract.", to: "hr.runs" },
       { name: "End of Service", how: "Gratuity is worked out from this contract's start date and wage.", to: "hr.eos" },
@@ -1202,7 +1178,7 @@ orbitScreenHelp({
       "You need the file to send to the bank so staff are paid."
     ],
     how: [
-      "Before you start, check <b>Employees &rsaquo; Employees</b> with the <b>Missing contract</b> filter, and make sure the month's attendance and approved time off are in. For this example, an office pays its staff for August 2026.",
+      "Before you start, check <b>Employees &rsaquo; People</b> with the <b>No pay terms</b> filter, and make sure the month's attendance and approved time off are in. For this example, an office pays its staff for August 2026.",
       "Open <b>Employees &rsaquo; Payroll &rsaquo; Payslip Runs</b> and click <span class='man-key'>New</span>. The name shows the current month and the period covers it.",
       "Type <i>August 2026</i> as the name, and set <b>Period From</b> to 1 August 2026 and <b>Period To</b> to 31 August 2026.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i>, the buttons <span class='man-key'>Generate payslips</span>, <span class='man-key'>Post all</span>, <span class='man-key'>Bank file</span> and <span class='man-key'>WPS SIF</span>, and a <b>Payslips (0)</b> tab.",
@@ -1257,7 +1233,7 @@ orbitScreenHelp({
     mistakes: [
       ["No running contracts. Set a contract to Running first.", "No contract in this company is Running. Open Contracts and set them to Running, or use Create for all."],
       ["Nothing to pay: (number) running contract(s) have no wage/structure or have ended.", "Every running contract has no structure, a wage of 0, or ended before the period. Fix the contracts, then generate again."],
-      ["(number) payslip(s) generated - (number) skipped (no wage/structure or ended)", "Some contracts were left out for those reasons. Check the Missing contract filter and the contracts before posting."],
+      ["(number) payslip(s) generated - (number) skipped (no wage/structure or ended)", "Some contracts were left out for those reasons. Check the No pay terms filter and the contracts before posting."],
       ["No rows with a name and a date in this period were found.", "The file has no usable rows, or they belong to another month. Check the run's dates and that the report has a name, a date, an in and an out time."],
       ["(number) time sheet contract(s) have no shift", "Those people were left out. Open their contracts and choose a shift."],
       ["This payslip comes to less than zero, so it was not posted. Check its days and deductions.", "Absences or deductions are more than the wage. Open the payslip and correct them."],
