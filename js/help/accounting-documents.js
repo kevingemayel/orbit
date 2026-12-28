@@ -102,7 +102,7 @@ orbitScreenHelp({
       "Check <b>Overdue receivables</b>. It turns red when anything is past due; click it to open Collections and start chasing.",
       "Read the banner under the cards. <i>Over budget: Lobby fit-out</i> means that project's actual cost has passed its cost budget. When all is well it reads <i>All active projects within budget.</i>",
       "Scroll to <b>By entity</b>. Each company has a row with its own currency, then its backlog and cash in the group currency, its number of active projects, and how many are over budget or at margin risk.",
-      "Click <b>Monthly payroll</b> to open the payslip runs, or click <span class='man-key'>Print</span> to take the page to the meeting."
+      "Click <b>Monthly payroll</b> to open Pay, or click <span class='man-key'>Print</span> to take the page to the meeting."
     ],
     fields: [
       ["Signed backlog", "For each active project, its contract value less what its certificates (other than drafts) have certified, never below zero, added across the group.", "auto"],
@@ -119,7 +119,7 @@ orbitScreenHelp({
       ["Print", "Prints the page."],
       ["Signed backlog", "Opens Project P&amp;L."],
       ["Overdue receivables", "Opens Collections."],
-      ["Monthly payroll", "Opens Payslip Runs."],
+      ["Monthly payroll", "Opens Pay."],
       ["Open tenders / Tender win rate", "Open the Tenders list."]
     ],
     after: "The Cockpit only reads and changes nothing. It covers the companies you have access to, so two people with different access can see different totals.",

@@ -999,6 +999,13 @@
         return !/sb\.rpc\("agency_sheet_bill"/.test(body) ? bad("the bill is not made by agency_sheet_bill")
           : /from\("invoices"\)/.test(body) ? bad("the screen writes the bill itself") : ok("made by the database from the closed sheet");
       } },
+    { name: "a country rule acts on pay only through its switch",
+      why: "Social security and tax rates come from public guides until an accountant confirms them. The app may read only the rules that are on, must stop when it cannot read them, and may not switch one on by itself.",
+      run: function (src) {
+        var i = src.indexOf("async function payRules("), f = i < 0 ? "" : src.slice(i, i + 900);
+        return !/\.eq\("is_on", true\)/.test(f) ? bad("payRules reads rules that are off") : !/throw new Error/.test(f) ? bad("pay goes on when the rules cannot be read")
+          : /from\("pay_rules"\)\.(insert|update|upsert|delete)/.test(src) ? bad("a rule is written around pay_rule_save and pay_rule_switch") : ok("only confirmed rules reach a payslip");
+      } },
     { name: "attendance is one record per person per day",
       why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
       run: function (src) {
