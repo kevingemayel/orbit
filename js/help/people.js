@@ -1237,6 +1237,61 @@ orbitScreenHelp({
     ]
   },
 
+  "hr.agency": {
+    title: "Agency workers",
+    what: "People who work for you and are paid by an agency. They have no payslip here. Orbit counts their days over the agency's own period, works out what the agency may charge, and compares it with its invoice <b>before</b> there is a bill to pay.",
+    when: [
+      "When an agency's period ends, to send it the hours before it writes its invoice.",
+      "When the invoice arrives, to see whether it is right."
+    ],
+    how: [
+      "Open <b>Employees &rsaquo; Pay &rsaquo; Agency workers</b> and click <span class='man-key'>New agency</span>. For this example, a hotel takes ten cleaners from an agency that bills from the 26th to the 25th, at 4 an hour with a fee of 10%.",
+      "Choose the supplier, <b>It bills every</b> month, <b>From day</b> 26, the rate 4 an hour, <b>Agency fee</b> 10. Save.",
+      "On each worker's page choose <b>Agency worker</b> and the agency. Their days come from the clock or from Attendance, like everybody's.",
+      "After the 25th click <span class='man-key'>Prepare the sheet</span>. <b>Step 1, Hours</b> lists the days with one punch only. Say what happened on each.",
+      "<b>Step 2, Statement.</b> Read the hours of each worker, then click <span class='man-key'>Close the hours</span>. Click <span class='man-key'>Print for the agency</span> or <span class='man-key'>Excel</span> and send it, so the agency invoices the same hours.",
+      "<b>Step 3, Invoice.</b> Type the number, date and amount before tax. The hours come to 4,400 and the invoice says 4,900: Orbit shows the 500. Send it back, or write why you accept it.",
+      "Click <span class='man-key'>Make the bill</span>. A draft vendor bill is made. Check the tax on it and confirm it."
+    ],
+    fields: [
+      ["It bills every", "Month, two weeks or week. For two weeks and a week, give the first day of any one period and Orbit counts from there.", "required"],
+      ["From day", "The day of the month the period starts. 26 means from the 26th to the 25th.", "optional"],
+      ["The rate is for, Rate", "An hour or a day. Leave the rate empty when each worker has their own, and type those on the statement.", "optional"],
+      ["Normal hours a day, Overtime times", "Hours above the normal ones are charged at the rate times this number. 1 means no extra.", "optional"],
+      ["Unpaid break, minutes", "Taken off each day before the hours are counted.", "optional"],
+      ["Agency fee, %", "Added on top of the work.", "optional"],
+      ["Pay within, days", "Sets the due date of the bill.", "optional"],
+      ["Expense account", "Where the cost goes on the bill.", "optional"],
+      ["Amount before tax", "What the invoice says, without the tax.", "required"],
+      ["Why it is accepted", "Asked only when the invoice differs from the hours. Kept on the sheet and on the bill.", "required"]
+    ],
+    buttons: [
+      ["New agency, What was agreed", "The period, rate, overtime, break, fee and due days of one agency."],
+      ["Look at the hours", "Opens the period that is still running."],
+      ["Prepare the sheet", "Opens the period that ended."],
+      ["Close the hours", "After the last day of the period. Locks the days and keeps the figures as they are."],
+      ["Reopen the hours", "Until there is a bill."],
+      ["Print for the agency, Excel", "The statement of hours, with room for two signatures."],
+      ["Make the bill", "A draft vendor bill for the amount of the invoice, split over the projects the workers were on."]
+    ],
+    after: "Nothing reaches the accounts until the bill is confirmed in Purchase. The labour cost of a project includes the agency workers from the day they are marked, at the agreed rate and fee, and is not counted again when the bill comes.",
+    links: [
+      { name: "Attendance", how: "Where the days come from.", to: "hr.att" },
+      { name: "People", how: "Says who is an agency worker, and from which agency.", to: "hr.emp" },
+      { name: "Bills", how: "Where the bill is confirmed and paid.", to: "inv.in" }
+    ],
+    mistakes: [
+      ["Close the hours is grey", "The period has not ended, or a day still has one punch only."],
+      ["The agency is not in the list", "Add it in Purchase, Vendors, then come back."],
+      ["A worker shows no amount", "There is no rate for the agency and none for this worker. Type it on the statement."],
+      ["A day cannot be changed", "The hours of that period are closed. Reopen them on step 1."],
+      ["No bill was made", "The message says why. The same invoice number of the same agency is refused, so it cannot be paid twice."]
+    ],
+    tips: [
+      "Send the statement before the agency writes its invoice. Agreeing on hours is easier than disputing a bill."
+    ]
+  },
+
   "hr.slips": {
     title: "Payslips",
     what: "What one person gets for one period: the lines that make the pay, the advances taken off it, what is still to pay, and the days it comes from. Payslips are made by <b>Pay</b>, for everybody at once. This list is for finding an old one.",
