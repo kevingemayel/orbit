@@ -977,6 +977,14 @@
       run: function (src) {
         return /sb\.rpc\("pay_change", \{ p_contract: c\.id, p_from: d/.test(src) ? ok("the pay changes from a day, in the database") : bad("Change the pay no longer goes through pay_change");
       } },
+    { name: "pay is posted and paid by the database, for the whole period",
+      why: "Advances and payments used to be typed on the payslip and wrote nothing, so the accounts never showed the money that left. pay_run_post and pay_run_paid (329) do the entry and the payslip together, and the days are closed first.",
+      run: function (src) {
+        if (!/sb\.rpc\("pay_run_post", \{ p_run: id \}\)/.test(src)) return bad("a pay period is not posted through pay_run_post");
+        if (!/sb\.rpc\("pay_run_paid"/.test(src)) return bad("payments are not recorded through pay_run_paid");
+        if (!/sb\.rpc\("pay_run_attendance", \{ p_run: id, p_close: true \}\)/.test(src)) return bad("the days are not closed before the pay is posted");
+        return /from\("hr_payslips"\)\.update\(\{[^}]*\b(advance|paid):/.test(src) ? bad("an advance or a payment is typed on a payslip again") : ok("posting and paying go through the database");
+      } },
     { name: "attendance is one record per person per day",
       why: "The Attendances screen, payroll and the tip pool each read hr_attendances, a table nothing ever filled, while the clock wrote hr_time_days: the screen was empty with thousands of punches in the database. Everything reads and writes hr_time_days now.",
       run: function (src) {

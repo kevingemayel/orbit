@@ -127,7 +127,7 @@ orbitScreenHelp({
       { name: "Exchange Rates", how: "The rates that turn each company's figures into the group currency.", to: "rates" },
       { name: "Project P&amp;L", how: "The project figures behind backlog, over budget and margin at risk.", to: "proj.pnl" },
       { name: "Collections", how: "The customer invoices behind Overdue receivables.", to: "rep.collections" },
-      { name: "Payslip Runs", how: "Payroll, from the same employee contracts.", to: "hr.runs" },
+      { name: "Pay", how: "Payroll, from the same employee contracts.", to: "hr.runs" },
       { name: "Tenders", how: "Tender statuses drive Open tenders and the win rate.", to: "est.list" },
       { name: "Consolidation", how: "The group's full accounts, with balances between your own companies eliminated.", to: "rep.cons" },
       { name: "Dashboard", how: "One company's money in more detail.", to: "dashboard" }
