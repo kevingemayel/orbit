@@ -333,7 +333,7 @@ orbitScreenHelp({
       { name: "Employees", how: "Approvers are employees, and the approval email goes to their work email.", to: "hr.emp" },
       { name: "Purchase Orders", how: "Covered by Purchase order rules, at Confirm.", to: "po.list" },
       { name: "Bills", how: "Covered by Vendor bill rules, at Confirm &amp; post.", to: "inv.in" },
-      { name: "Payslip Runs", how: "Covered by Payroll run rules, at Post all.", to: "hr.runs" },
+      { name: "Pay", how: "Covered by Payroll run rules, at Post all.", to: "hr.runs" },
       { name: "Requests", how: "Leave requests, covered by Leave request rules in days, at Approve.", to: "hr.leaves" },
       { name: "Expenses", how: "Covered by Expense rules, at Approve.", to: "hr.exp" },
       { name: "Timesheets", how: "Covered by Timesheet rules in hours, when the hours are approved.", to: "ts.list" },
@@ -549,7 +549,7 @@ orbitScreenHelp({
       { name: "Products", how: "Apply to product prices rewrites the sale price of every product that has a cost.", to: "products" },
       { name: "Invoices", how: "Printed invoices carry the logo, legal name, tagline, address, tax number and footer note.", to: "inv.out" },
       { name: "Point of Sale", how: "The till earns and redeems loyalty points using the two loyalty settings.", to: "pos.terminal" },
-      { name: "Payslip Runs", how: "The WPS SIF export uses the WPS employer ID and bank code.", to: "hr.runs" },
+      { name: "Pay", how: "The WPS SIF export uses the WPS employer ID and bank code.", to: "hr.runs" },
       { name: "Companies", how: "The company's posting accounts are chosen there, under Accounting accounts.", to: "companies" }
     ],
     mistakes: [
