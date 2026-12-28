@@ -1061,7 +1061,8 @@
       t.forEach(function (r) { if (r.label && String(r.label).trim()) S.termMap[r.term_key] = r.label; });
       var d = (await sb.from("custom_field_defs").select("*").eq("company_id", S.company.id).eq("is_active", true).order("sort")).data || [];
       d.forEach(function (f) { (S.customDefs[f.entity] = S.customDefs[f.entity] || []).push(f); });
-    } catch (e) { }
+      S.hrTools = (await sb.rpc("hr_tools", { p_company: S.company.id })).data || [];
+    } catch (e) { S.hrTools = S.hrTools || []; }
     await loadBooks();
   }
 
@@ -1453,15 +1454,16 @@
       { t: "RFIs, transmittals and submittals", h: "<p>Three documents carry the paper trail with the consultant, and it helps to know which is which:</p><ul><li>An <b>RFI</b> (Request For Information) is a question you raise when something on the drawings is unclear. You log the question and record the answer when it comes back.</li><li>A <b>submittal</b> is something you send the consultant for approval - a shop drawing, a material sample, a method statement. It moves Draft &rarr; Submitted &rarr; Approved (or Rejected), and can be re-issued as a new revision.</li><li>A <b>transmittal</b> is the covering note that formally sends a batch of documents to someone - a printable list of what you handed over, with a number and date.</li></ul><p>All three live in the <b>Documents</b> app, are numbered automatically, and can be tied to a project.</p>" }
     ] },
     { key: "hr", title: "People (HR)", articles: [
-      { t: "The people side, in one map", h: "<p>The <b>People (HR)</b> app is bigger than most, because it covers the whole life of an employee - from the day they join to the day they leave, and every timesheet and payslip in between. The left menu groups it into six areas:</p><div class=\"man-glance\"><span class=\"man-chip\">{{ico:people}} Employees</span><span class=\"man-chip\">{{ico:star}} Talent</span><span class=\"man-chip\">{{ico:calendar}} Planning</span><span class=\"man-chip\">{{ico:fingerprint}} Attendances</span><span class=\"man-chip\">{{ico:sun}} Time Off</span><span class=\"man-chip\">{{ico:coin}} Payroll</span></div><div class=\"man-cal key\"><span class=\"man-ci\">{{ico:people}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Employee is not the same as user</div><p>An <b>employee</b> is a person who works for you. A <b>user</b> is someone you invite to sign in to Orbit. A site labourer who never opens the app is an employee but not a user; you are both. Adding an employee does not give anyone a login - you do that separately in Settings.</p></div></div><p>You will not use all of it. Most businesses live in Employees, Time Off and Payroll, and switch on the rest (shifts, skills, appraisals) as they grow. Every screen is listed at the end of this chapter.</p>" },
+      { t: "The people side, in one map", h: "<p>The <b>Employees</b> app has six entries. Everything starts from people and their days, and the payslip is only the result.</p><div class=\"man-glance\"><span class=\"man-chip\">{{ico:people}} People</span><span class=\"man-chip\">{{ico:fingerprint}} Attendance</span><span class=\"man-chip\">{{ico:sun}} Time off</span><span class=\"man-chip\">{{ico:coin}} Pay</span><span class=\"man-chip\">{{ico:receipt}} Expenses and trips</span><span class=\"man-chip\">{{ico:list}} Setup</span></div><div class=\"man-cal key\"><span class=\"man-ci\">{{ico:people}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">A person is not the same as a login</div><p>A <b>person</b> here is somebody who works for you. A <b>user</b> is someone you invite to sign in to Orbit. A site labourer who never opens the app is a person but not a user. Adding a person does not give anyone a login: you do that in Settings.</p></div></div><p>Rosters, tip pools, appraisals and other extras stay out of the menu until your company uses them. Turn one on in <b>Setup &rsaquo; More tools</b>.</p>" },
       { t: "People, one page each", h: "<p><b>Employees &rsaquo; People</b> holds everybody who works for you, on one page each: details, pay and its history, days worked and time off. Say what the person is first.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Click <span class=\"man-key\">New</span>, type the name and choose <b>Staff</b> (paid by the month), <b>Day worker</b> (paid for the days worked) or <b>Agency worker</b> (paid by the agency that sends them).</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Choose the <b>Working hours</b>, so Orbit can tell who is late or missing.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Save, then <b>Set the pay</b>. For a raise later, use <b>Change the pay</b>: it starts on the day you choose and the old pay stays in the history.</div></div></div>" },
-      { t: "Attendance, shifts and the roster", h: "<p>Three screens under <b>Attendances</b> answer &ldquo;who is meant to be working, and who actually was?&rdquo;</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} Shifts &amp; Roster</div><p>A <b>shift</b> is a working pattern (say 08:00-17:00). The <b>roster</b> is the rota: you drop shifts onto people and days, so everyone knows when they are on. Build repeating patterns once as <b>Shift Templates</b> and reuse them.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:fingerprint}} Attendance</div><p><b>Attendance</b> is what really happened: one record per person per day, from the time clock, from a foreman who marked his crew, or typed by you. Clear its <b>To fix</b> list and pay can be worked out from it.</p></div></div><p>If you do not run shifts, you can ignore this whole area and just pay a fixed salary.</p>" },
+      { t: "Attendance, shifts and the roster", h: "<p>Three screens answer &ldquo;who is meant to be working, and who actually was?&rdquo;</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} Shifts &amp; Roster</div><p>A <b>shift</b> is a working pattern (say 08:00-17:00). The <b>roster</b> is the rota: you drop shifts onto people and days, so everyone knows when they are on. Build repeating patterns once as <b>Shift Templates</b> and reuse them.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:fingerprint}} Attendance</div><p><b>Attendance</b> is what really happened: one record per person per day, from the time clock, from a foreman who marked his crew, or typed by you. Clear its <b>To fix</b> list and pay can be worked out from it.</p></div></div><p>If you do not run shifts, you can ignore this whole area and just pay a fixed salary.</p>" },
       { t: "Time off (leave) and allocations", h: "<p><b>Leave</b> is time off - holiday, sick days, unpaid leave. It runs in two halves:</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\"><b>Allocations</b> grant entitlement - for example 20 holiday days for the year. This sets each person's balance.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\"><b>Requests</b> are staff asking to take some of it. A manager approves it, which deducts from the balance automatically. There is no reject step.</div></div></div><div class=\"man-cal tip\"><span class=\"man-ci\">{{ico:check}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Balances look after themselves</div><p>You never subtract days by hand. Grant the allocation once, approve requests as they come, and each person's remaining balance updates on its own.</p></div></div>" },
-      { t: "Contracts, salary structures and pay heads", h: "<p>Before you can run payroll, Orbit needs to know how each person is paid. That is built from three things, set up once:</p><div class=\"man-map\"><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:doc}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Contract</span><span class=\"man-scr-loc\">Employees</span><span class=\"man-scr-d\">The person's terms: their pay, start date and which salary structure applies.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:list}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Structure</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">A named recipe - which pay and deduction heads make up a payslip.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:tag}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Salary Heads</span><span class=\"man-scr-loc\">Payroll</span><span class=\"man-scr-d\">The individual lines - basic pay, housing, transport, tax, social security.</span></div></div></div><p>Think of <b>heads</b> as ingredients and a <b>structure</b> as the recipe that combines them. Most companies need only one or two structures.</p><p>If you pay people from a <b>time clock</b>, the contract can skip all that: set <b>Paid from</b> to <b>Time sheet</b>, choose the person's shift, and say what an overtime hour and a late hour are worth to them. A day rate works too.</p><p> A company set up before payroll arrived came with a ready-made Standard Staff structure and its heads; a newer company adds its own.</p>" },
-      { t: "Running payroll (payslip runs)", h: "<p><b>Payroll</b> works out and records everyone's pay. You do it as a <b>Payslip Run</b> for a period (say this month).</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\">Open <b>Payroll &rsaquo; Payslip Runs</b> and start a <span class=\"man-key\">New</span> run for the period.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\">Click <b>Generate payslips</b>. Orbit builds a draft payslip for each employee from their contract and structure, pulling in attendance and approved leave. For people paid from a time sheet, click <b>Import clock file</b> and Orbit works out each day's lateness, overtime and absences.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\">Open each payslip and <b>review</b> it. This is your chance to catch anything odd. Type any advance already given: <b>Net to pay</b> is what is left.</div></div><div class=\"man-step\"><div class=\"man-step-n\">4</div><div class=\"man-step-b\">Click <b>Post all</b>. Each payslip posts into the accounts as the payroll cost and what you owe staff.</div></div></div><div class=\"man-cal warn\"><span class=\"man-ci\">{{ico:alert}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">Posting is the point of no return</div><p>A posted payslip is real money in the books, and a run with posted payslips cannot be generated again. Always review the payslips first - nothing posts until you click Post all, and that is deliberate.</p></div></div>" },
+      { t: "Pay terms, and the two ways to work out pay", h: "<p>Set the pay on the person's own page, under <b>Pay</b>. There are two ways to work it out:</p><div class=\"man-cmp\"><div class=\"man-cmp-c\"><div class=\"man-cmp-h\">{{ico:clock}} From the days</div><p>A wage by the month or by the day, the person's working hours, and what an hour of overtime or lateness is worth. Orbit reads the days in Attendance. Most companies need only this.</p></div><div class=\"man-cmp-c alt\"><div class=\"man-cmp-h\">{{ico:list}} From a salary structure</div><p>A <b>structure</b> is a recipe and <b>heads</b> are its ingredients: basic pay, housing, transport, tax. Turn it on in <b>Setup &rsaquo; More tools</b>.</p></div></div><p>A raise starts on the day you choose, and the old pay stays in the history. Social security and tax sit in <b>Setup &rsaquo; Country rules</b>, switched off until your accountant confirms them.</p>" },
+      { t: "Paying everybody, in four steps", h: "<p>Open <b>Pay &rsaquo; Staff pay</b> and the month. Orbit works out the pay by itself.</p><div class=\"man-steps\"><div class=\"man-step\"><div class=\"man-step-n\">1</div><div class=\"man-step-b\"><b>Attendance.</b> Answer the days with a missing punch. After the last day, click <span class=\"man-key\">Close attendance</span>.</div></div><div class=\"man-step\"><div class=\"man-step-n\">2</div><div class=\"man-step-b\"><b>Questions.</b> Answer what looks wrong, one line for each.</div></div><div class=\"man-step\"><div class=\"man-step-n\">3</div><div class=\"man-step-b\"><b>Review.</b> Read the figures by department, beside the month before.</div></div><div class=\"man-step\"><div class=\"man-step-n\">4</div><div class=\"man-step-b\"><b>Approve and pay.</b> A colleague approves, you post to the accounts, then record the money that was paid.</div></div></div><div class=\"man-cal warn\"><span class=\"man-ci\">{{ico:alert}}</span><div class=\"man-cal-b\"><div class=\"man-cal-t\">A posted month does not change</div><p>Everybody is posted or nobody is. After that, put a correction on the next payslip, with the reason.</p></div></div>" },
+      { t: "Workers sent by an agency", h: "<p>An agency pays them and sends you an invoice. <b>Pay &rsaquo; Agency workers</b> counts their days over the agency's own period, adds the fee, and prints a statement to send. When the invoice comes, Orbit shows the difference before there is a bill to pay.</p>" },
       { t: "End of service and payroll consolidation", h: "<p>Two more payroll screens handle the edges:</p><ul><li><b>End of Service</b> - when someone leaves, this works out their end-of-service gratuity from their basic pay and years of service. Outstanding pay and unused leave are not included, so add those yourself.</li><li><b>Payroll Consolidation</b> - the payroll totals of each of your companies from all their posted payslips, converted to one currency, so you can see the whole group's payroll bill at once. It has no period filter.</li></ul>" },
-      { t: "Skills, certifications and onboarding", h: "<p>The <b>Talent</b> group is about capability and keeping people compliant:</p><div class=\"man-map\"><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:star}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Skills &amp; Employee Skills</span><span class=\"man-scr-loc\">Talent</span><span class=\"man-scr-d\">Define the skills you care about, then record who has each and at what level - so you can find, say, everyone certified to weld.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:award}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Certifications</span><span class=\"man-scr-loc\">Talent</span><span class=\"man-scr-d\">Tickets and cards with expiry dates. The list flags any that expire within 60 days, and the Calendar shows each expiry date, so nobody works on an expired ticket.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:door}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Onboarding</span><span class=\"man-scr-loc\">Talent</span><span class=\"man-scr-d\">A checklist a new joiner works through - paperwork, kit, inductions - so nothing is missed on day one.</span></div></div></div>" },
-      { t: "Appraisals and planning", h: "<p>Two forward-looking screens round out the app:</p><ul><li><b>Appraisals</b> (Talent) - scheduled performance reviews with ratings and notes, so development is a record, not a memory.</li><li><b>Planning</b> - who is assigned where over the coming weeks, so you can see gaps and clashes before they bite. Each shift can name a project, but it is not linked to the project programme.</li></ul>" },
+      { t: "Skills, certifications and onboarding", h: "<p>Three extras about what people can do. They sit under <b>People</b> once your company uses them:</p><div class=\"man-map\"><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:star}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Skills &amp; Employee Skills</span><span class=\"man-scr-loc\">People</span><span class=\"man-scr-d\">Define the skills you care about, then record who has each and at what level - so you can find, say, everyone certified to weld.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:award}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Certifications</span><span class=\"man-scr-loc\">People</span><span class=\"man-scr-d\">Tickets and cards with expiry dates. The list flags any that expire within 60 days, and the Calendar shows each expiry date, so nobody works on an expired ticket.</span></div></div><div class=\"man-scr\"><div class=\"man-scr-ic\">{{ico:door}}</div><div class=\"man-scr-b\"><span class=\"man-scr-n\">Onboarding</span><span class=\"man-scr-loc\">People</span><span class=\"man-scr-d\">A checklist a new joiner works through - paperwork, kit, inductions - so nothing is missed on day one.</span></div></div></div>" },
+      { t: "Appraisals and planning", h: "<p>Two forward-looking screens round out the app:</p><ul><li><b>Appraisals</b> - scheduled performance reviews with ratings and notes, so development is a record, not a memory.</li><li><b>Planning</b> - who is assigned where over the coming weeks, so you can see gaps and clashes before they bite. Each shift can name a project, but it is not linked to the project programme.</li></ul>" },
       { t: "Expenses", h: "<p><b>Expenses</b> are things staff paid for out of their own pocket that the company should repay - a taxi, site materials, a hotel. Someone records the claim; a manager presses <b>Approve</b>; then someone presses <b>Post to accounts</b> to put the approved expense into the books as a payable to reimburse. There is no submit or reject step.</p>" },
       { t: "Paying staff through the bank (WPS)", h: "<p>In the UAE and much of the Gulf, salaries must be paid through the <b>Wage Protection System</b>: instead of paying each person yourself, you hand the bank one file listing everybody, and the bank pays them.</p><p>Orbit produces that file. Open a <b>Payslip Run</b> and press <b>WPS SIF</b> to download it.</p><p>For the file to be accepted, fill in three things first:</p><ol class=\"man-steps\"><li class=\"man-step\">On each employee: their <b>IBAN</b>, <b>WPS person ID</b> (labour card / MOL number) and <b>routing code</b>.</li><li class=\"man-step\">In <b>Company Profile</b>: your <b>WPS employer ID</b> and <b>employer bank code</b>.</li><li class=\"man-step\">Generate the payslips for the run, so there are amounts to pay.</li></ol><p>Orbit warns you if any employee is missing their WPS details, so you find out before the bank rejects the file.</p><div class=\"man-cal note\">Not in a WPS country? Ignore this and use <b>Bank file</b> instead, which exports a plain payment list.</div>" }
     ] },
@@ -2012,33 +2014,37 @@
       { i: "folder", n: "Projects", l: "Projects", d: "Jump to the job a document belongs to." }
     ] },
     hr: { intro: "Every screen in the <b>People (HR)</b> app, grouped as the menu groups them:", list: [
-      { i: "people", n: "Employees", l: "Employees", d: "A record for each member of staff." },
-      { i: "org", n: "Departments", l: "Employees", d: "Your organisation structure." },
-      { i: "briefcase", n: "Job Positions", l: "Employees", d: "The roles you employ or are hiring for." },
-      { i: "doc", n: "Contracts", l: "Employees", d: "Employment contracts, pay and dates." },
-      { i: "star", n: "Skills", l: "Talent", d: "The skills your business tracks." },
-      { i: "star", n: "Employee Skills", l: "Talent", d: "Who has which skill, and at what level." },
-      { i: "award", n: "Certifications", l: "Talent", d: "Tickets and certificates, with expiring ones flagged." },
-      { i: "door", n: "Onboarding", l: "Talent", d: "The checklist a new joiner works through." },
-      { i: "chartLine", n: "Appraisals", l: "Talent", d: "Performance reviews and ratings." },
-      { i: "calendar", n: "Planning", l: "Planning", d: "Who is assigned where over the coming weeks." },
-      { i: "clock", n: "Shift Templates", l: "Planning", d: "Reusable shift patterns." },
-      { i: "fingerprint", n: "Attendance", l: "Attendances", d: "Who is in today, the days that need an answer before pay, and the whole month." },
-      { i: "people", n: "Mark a crew", l: "Attendances", d: "A foreman marks who is on his site, on a phone." },
-      { i: "calendar", n: "Roster", l: "Attendances", d: "Who works which shift, with a warning when it clashes with what they said they can work." },
-      { i: "grid", n: "Week planner", l: "Attendances", d: "A week on one grid, a cell per person per day, with a warning on any cell that clashes." },
-      { i: "clock", n: "Availability", l: "Attendances", d: "What each person told you about when they can and cannot work." },
-      { i: "refresh", n: "Shift swaps", l: "Attendances", d: "Somebody asking to give up or swap a shift, and the decision that moves it." },
-      { i: "clock", n: "Shifts", l: "Attendances", d: "The shift definitions people are worked to." },
-      { i: "sun", n: "Time Off Requests", l: "Time Off", d: "Leave requests to approve or reject." },
-      { i: "calendar", n: "Leave Allocations", l: "Time Off", d: "Leave entitlement granted to staff." },
-      { i: "coin", n: "Payslip Runs", l: "Payroll", d: "Generate payslips for a period, then Post all puts them in the books." },
-      { i: "receipt", n: "Payslips", l: "Payroll", d: "Each person's individual payslip." },
-      { i: "list", n: "Salary Structures", l: "Payroll", d: "How a salary is built from its parts." },
-      { i: "tag", n: "Salary Heads", l: "Payroll", d: "The individual pay and deduction components." },
-      { i: "doorOut", n: "End of Service", l: "Payroll", d: "The end-of-service gratuity when someone leaves." },
-      { i: "layers", n: "Payroll Consolidation", l: "Payroll", d: "Payroll totals for each of your companies, in one currency." },
-      { i: "receipt", n: "Expenses", l: "Expenses", d: "Out-of-pocket claims to reimburse." }
+      { i: "people", n: "People", l: "People", d: "A record for each member of staff." },
+      { i: "org", n: "Departments", l: "Setup", d: "Your organisation structure." },
+      { i: "briefcase", n: "Job Positions", l: "Setup", d: "The roles you employ or are hiring for." },
+      { i: "doc", n: "Pay terms", l: "Setup", d: "Everybody's pay terms in one list." },
+      { i: "star", n: "Skills", l: "People", d: "The skills your business tracks." },
+      { i: "star", n: "Employee Skills", l: "People", d: "Who has which skill, and at what level." },
+      { i: "award", n: "Certifications", l: "People", d: "Tickets and certificates, with expiring ones flagged." },
+      { i: "door", n: "Onboarding", l: "People", d: "The checklist a new joiner works through." },
+      { i: "chartLine", n: "Appraisals", l: "People", d: "Performance reviews and ratings." },
+      { i: "calendar", n: "Planning", l: "Attendance", d: "Who is assigned where over the coming weeks." },
+      { i: "clock", n: "Shift Templates", l: "Attendance", d: "Reusable shift patterns." },
+      { i: "fingerprint", n: "Attendance", l: "Attendance", d: "Who is in today, the days that need an answer before pay, and the whole month." },
+      { i: "people", n: "Mark a crew", l: "Attendance", d: "A foreman marks who is on his site, on a phone." },
+      { i: "calendar", n: "Roster", l: "Attendance", d: "Who works which shift, with a warning when it clashes with what they said they can work." },
+      { i: "grid", n: "Week planner", l: "Attendance", d: "A week on one grid, a cell per person per day, with a warning on any cell that clashes." },
+      { i: "clock", n: "Availability", l: "Attendance", d: "What each person told you about when they can and cannot work." },
+      { i: "refresh", n: "Shift swaps", l: "Attendance", d: "Somebody asking to give up or swap a shift, and the decision that moves it." },
+      { i: "clock", n: "Working hours", l: "Setup", d: "The hours people are meant to work." },
+      { i: "sun", n: "Time Off Requests", l: "Time off", d: "Leave requests to approve or reject." },
+      { i: "calendar", n: "Leave Allocations", l: "Time off", d: "Leave entitlement granted to staff." },
+      { i: "coin", n: "Staff pay", l: "Pay", d: "One month in four steps, from closing the days to paying." },
+      { i: "people", n: "Agency workers", l: "Pay", d: "Hours of an agency's workers, compared with its invoice." },
+      { i: "receipt", n: "Payslips", l: "Pay", d: "Each person's individual payslip." },
+      { i: "list", n: "Salary Structures", l: "Setup", d: "How a salary is built from its parts." },
+      { i: "tag", n: "Salary Heads", l: "Setup", d: "The individual pay and deduction components." },
+      { i: "doorOut", n: "End of Service", l: "Pay", d: "The end-of-service gratuity when someone leaves." },
+      { i: "layers", n: "Payroll Consolidation", l: "Pay", d: "Payroll totals for each of your companies, in one currency." },
+      { i: "receipt", n: "Expenses", l: "Expenses and trips", d: "Out-of-pocket claims to reimburse." },
+      { i: "clock", n: "Time clock", l: "Setup", d: "The punches of the clock on the wall, read every half hour." },
+      { i: "list", n: "Country rules", l: "Setup", d: "Social security and tax, off until an accountant confirms them." },
+      { i: "grid", n: "More tools", l: "Setup", d: "Shows or hides the extras, such as rosters and tip pools." }
     ] },
     property: {
       intro: "Every screen in the <b>Property</b> app:", list: [
@@ -2370,14 +2376,13 @@
     hr: {
       name: "Employees", icon: "☺", color: "#4f46e5", color2: "#4338ca", home: "hr.emp",
       menus: [
-        { label: "Employees", items: [["People", "hr.emp"], ["Departments", "hr.dept"], ["Job Positions", "hr.jobs"], ["Contracts", "hr.contracts"]] },
-        { label: "Talent", items: [["Skills", "hr.skills"], ["Employee Skills", "hr.empskills"], ["Certifications", "hr.certs"], ["Onboarding", "hr.onboard"], ["Appraisals", "hr.appraisals"]] },
-        { label: "Planning", items: [["Planning", "hr.planning"], ["Shift Templates", "hr.shifttmpl"], ["Availability", "hr.avail"]] },
-        { label: "Planning", items: [["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
-        { label: "Attendances", items: [["Attendance", "hr.att"], ["Mark a crew", "hr.crew"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shifts", "hr.shifts"], ["Time clock", "hr.clock"]] },
-        { label: "Time Off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
-        { label: "Payroll", items: [["Staff pay", "hr.runs"], ["Agency workers", "hr.agency"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
-        { label: "Expenses", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] }
+        // tools in HR_TOOL_OF stay out of the menu until the company uses them
+        { label: "People", items: [["People", "hr.emp"], ["Skills", "hr.skills"], ["Employee Skills", "hr.empskills"], ["Certifications", "hr.certs"], ["Onboarding", "hr.onboard"], ["Appraisals", "hr.appraisals"]] },
+        { label: "Attendance", items: [["Attendance", "hr.att"], ["Mark a crew", "hr.crew"], ["Roster", "hr.roster"], ["Week planner", "hr.rosterweek"], ["Planning", "hr.planning"], ["Availability", "hr.avail"], ["Shift swaps", "hr.swaps"], ["Shift Templates", "hr.shifttmpl"], ["Labour standards", "hr.labour"], ["Sales forecast", "hr.forecast"]] },
+        { label: "Time off", items: [["Requests", "hr.leaves"], ["Allocations", "hr.alloc"]] },
+        { label: "Pay", items: [["Staff pay", "hr.runs"], ["Agency workers", "hr.agency"], ["Payslips", "hr.slips"], ["Tip pools", "tips.pools"], ["End of Service", "hr.eos"], ["Payroll Consolidation", "hr.payconsol"]] },
+        { label: "Expenses and trips", items: [["Expenses", "hr.exp"], ["Business trips", "hr.trips"]] },
+        { label: "Setup", items: [["Departments", "hr.dept"], ["Job Positions", "hr.jobs"], ["Working hours", "hr.shifts"], ["Time clock", "hr.clock"], ["Pay terms", "hr.contracts"], ["Country rules", "hr.rules"], ["Salary Structures", "hr.struct"], ["Salary Heads", "hr.heads"], ["More tools", "hr.tools"]] }
       ]
     },
     settings: {
@@ -2477,7 +2482,7 @@
     "proj.list": "project", "proj.closed": "project", "task.list": "project", "ts.list": "project", "ts.week": "project", "proj.workload": "project", "ts.daily": "project", "time.day": "project", "proj.reports": "project", "pc.list": "site", "var.list": "site", "sc.list": "site", "proj.pnl": "site", "proj.stmt": "site", "proj.retention": "site", "proj.guarantees": "site", "proj.wip": "site", "proj.jobcost": "site", "cost.codes": "site", "proj.labels": "project", "acc.payterms": "accounting",
     "crm.pipe": "crm", "crm.leads": "crm", "crm.web": "crm", "crm.stages": "crm", "crm.shared": "crm",
     "hr.emp": "hr", "hr.dept": "hr", "hr.jobs": "hr", "hr.leaves": "hr", "hr.att": "hr", "hr.crew": "hr", "hr.exp": "hr", "hr.trips": "hr",
-    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.agency": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
+    "hr.contracts": "hr", "hr.roster": "hr", "hr.shifts": "hr", "hr.clock": "hr", "hr.alloc": "hr", "hr.runs": "hr", "hr.agency": "hr", "hr.rules": "hr", "hr.tools": "hr", "hr.slips": "hr", "hr.struct": "hr", "hr.heads": "hr", "hr.eos": "hr", "hr.payconsol": "hr",
     "hr.skills": "hr", "hr.empskills": "hr", "hr.certs": "hr", "hr.onboard": "hr", "hr.appraisals": "hr", "hr.planning": "hr", "hr.shifttmpl": "hr", "hr.avail": "hr", "hr.swaps": "hr", "hr.rosterweek": "hr", "rst.bookings": "kitchen",
     contacts: "contacts", "contact.tags": "contacts", "contact.caps": "contacts", "contact.dedupe": "contacts", "settings.users": "settings", "settings.access": "settings", "settings.roles": "settings", "settings.numbering": "settings", "settings.print": "settings", "settings.profile": "settings", "settings.lock": "accounting", "approvals.inbox": "settings", "approvals.rules": "settings", "portal.admin": "settings",
     "desk": "desk", "cal.month": "calendar", "cal.agenda": "calendar", "sign.list": "sign", "rec.applicants": "recruitment", "rec.forms": "recruitment", "kb.articles": "knowledge",
@@ -2566,7 +2571,7 @@
     ["proj.list", "proj.closed", "pc.list", "var.list", "proj.stmt", "proj.wip", "proj.schedule", "ts.list", "ts.week", "ts.daily", "time.day"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "delivery"]; });
     ["proj.board", "proj.mywork", "proj.updates", "proj.workload", "proj.reports", "task.list"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "execution"]; });
     ["sc.list", "proj.pnl", "proj.retention", "proj.guarantees", "proj.jobcost", "cost.codes"].forEach(function (a) { FEATURE_ACTIONS[a] = ["projects", "costs"]; });
-    ["hr.runs", "hr.agency", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
+    ["hr.runs", "hr.agency", "hr.rules", "hr.slips", "hr.struct", "hr.heads", "hr.eos", "hr.payconsol"].forEach(function (a) { FEATURE_ACTIONS[a] = ["employees", "payroll"]; });
   })();
   // Screens that moved into the Contracting app but must keep their original permission
   // module, so existing roles don't silently lose access to them.
@@ -2653,6 +2658,7 @@
     else if (LEADERSHIP_ACTIONS[action] && !canLeadership()) return false;            // other governance / security: leadership only
     var _fa = FEATURE_ACTIONS[action];
     if (_fa && _fa[1] === "payroll" && !canSeeSalaries()) return false;   // payroll shows salaries
+    if (action === "hr.tools" && !canAdminApp("hr")) return false;
     if (action.indexOf("platform.") === 0) return !!S.isPlatformAdmin;
     // The product catalogue is shared: the database lets any of these apps read and write it
     // (rg_* policies on products), so a buyer or a technical lead with no Sales app still
@@ -3614,7 +3620,7 @@
     project: { intro: "Deliver jobs on budget - tasks, cost, certificates and margin.", steps: ["Create a project (or win a tender straight into one) with a contract value.", "Set the cost Budget and the Schedule of Values (BOQ).", "Tag POs, bills, timesheets and issues to it - Job Cost and P&L fill themselves in."] },
     manufacturing: { intro: "Fabricate finished goods from a bill of materials.", steps: ["Create a Bill of Materials: the finished product + its components (add products on the fly).", "Raise a Work Order for the quantity to build and Start it.", "Complete it - components are consumed and the finished goods are booked into stock."] },
     contacts: { intro: "Everyone you deal with - customers, suppliers and more.", steps: ["Add a contact and tag it as a customer or a supplier.", "Fill in payment terms, credit limit and tax details for accurate documents.", "Contacts are per-company and flow into every quote, invoice and statement."] },
-    hr: { intro: "Your people - records, contracts, leave and payroll.", steps: ["Add employees (or import many at once), and set up departments and positions.", "Give each a running contract with a salary structure and wage.", "Run payroll - it generates payslips and posts them to the ledger."] },
+    hr: { intro: "Your people - records, contracts, leave and payroll.", steps: ["Add employees (or import many at once), and set up departments and positions.", "Say who each person is, choose their working hours and set the pay.", "Open Pay each month: close the days, answer the questions, approve and pay."] },
     counter: { intro: "The company cash desk - all money in and out, to anyone.", steps: ["Add your cash accounts (a till, a safe, a bank).", "Record Money in / Money out against any party - it posts to the ledger and moves statements.", "Do a daily Count & close; a variance posts to over/short automatically when account 6900 exists."] },
     appoint: { intro: "Bookings and client records for appointment-based work.", steps: ["Add your Services (duration, price, capacity, buffer) and set your Availability.", "Share your public booking link (Settings) so clients can book themselves.", "Manage the calendar, keep client records, and bill a completed appointment in one click."] },
     site: { intro: "Run site work - snags, incidents, diaries and installs.", steps: ["Log snags with a location, assignee and due date; track them to closure.", "Record safety incidents with the action taken.", "Keep site diaries and manage installation work orders."] },
@@ -3642,6 +3648,7 @@
   function menuIcon(t) {
     t = (t || "").toLowerCase();
     var map = [
+      [/^people$/, '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18 14.6c2.2.8 3.5 2.8 3.5 5.4"/>'],
       [/^inbox$/, '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>'],
       [/^sent$/, '<path d="M20.5 4L3.5 11l6.5 2.2M20.5 4l-6 16.5-4-7.3M20.5 4L10 13.2"/>'],
       [/^to review$/, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/><circle cx="19" cy="6" r="2.5" fill="currentColor"/>'],
@@ -3808,7 +3815,7 @@
     // the access review reads everybody's role, so only someone who manages the team sees it
     function menuItemVisible(action) { return action === "settings.roles" ? canManageRoles() : (action === "settings.access" ? canManageTeam() : canGo(action)); }
     var vmenus = a.menus.map(function (m) {
-      if (m.items) { var its = m.items.filter(function (it) { return menuItemVisible(it[1]); }); return its.length ? { label: m.label, items: its } : null; }
+      if (m.items) { var its = m.items.filter(function (it) { return menuItemVisible(it[1]) && (S.app !== "hr" || !HR_TOOL_OF[it[1]] || it[1] === S.action || (S.hrTools || []).indexOf(HR_TOOL_OF[it[1]]) >= 0); }); if (S.app === "hr" && its.length === 1) return { label: m.label, action: its[0][1] }; return its.length ? { label: m.label, items: its } : null; }
       return menuItemVisible(m.action) ? m : null;
     }).filter(Boolean);
     var usedSvg = {};
@@ -5871,6 +5878,8 @@
       case "rst.bookings": return renderList(cfgTrainingBookings());
       case "hr.alloc": return renderList(cfgLeaveAllocations());
       case "hr.runs": return renderList(cfgPayslipRuns());
+      case "hr.rules": return renderPayRules();
+      case "hr.tools": return renderHrTools();
       case "hr.agency": return renderAgencies();
       case "hr.slips": return renderList(cfgPayslips());
       case "hr.struct": return renderList(cfgSalaryStructures());
@@ -29246,17 +29255,18 @@
     // ---- pay: the terms in force, how they changed, and the payslips ----
     async function panePay(box) {
       if (e.worker_type === "agency") { box.innerHTML = '<div class="o-empty">The agency pays this person. Orbit counts the days and hours, so the agency\'s invoice can be checked.</div>'; return; }
-      var pg = await Promise.all([sb.from("hr_payslips").select("id,date_from,date_to,net,advance,paid,state,currency_code").eq("employee_id", id).order("date_from", { ascending: false }).limit(24), sb.from("staff_payments").select("*").eq("employee_id", id).order("paid_on", { ascending: false }).limit(50)]);
+      var pg = await Promise.all([sb.from("hr_payslips").select("id,date_from,date_to,net,advance,paid,state,currency_code").eq("employee_id", id).order("date_from", { ascending: false }).limit(24), sb.from("staff_payments").select("*").eq("employee_id", id).order("paid_on", { ascending: false }).limit(50), sb.from("pay_rules").select("id").eq("company_id", S.company.id).limit(1)]);
       var slips = pg[0].data || [], pays2 = pg[1].data || [], slipOf = {}, shById = {}; shifts.forEach(function (s) { shById[s.id] = s; }); slips.forEach(function (s) { slipOf[s.id] = s; });
       function amount(c) { return (c.currency_code || S.company.currency_code) + " " + money(c.wage) + (c.wage_basis === "daily" ? " a day" : " a month"); }
       function when(c) { return (c.date_start ? pdocDate(c.date_start) : "The start") + " to " + (c.date_end ? pdocDate(c.date_end) : "now"); }
       box.innerHTML = (cur ? '<div class="pe-pay"><div><b>' + esc(amount(cur)) + '</b><p class="muted">' + esc(cur.pay_by === "time" ? contractTerms(cur, shById[cur.shift_id]).replace(amount(cur), "").replace(/^[. ]+/, "").replace(/^over /, "Over ") : "Paid from a salary structure, over " + Number(cur.working_days || 26) + " days.") + '</p></div>' + (canW ? '<div class="o-inline"><button type="button" class="btn pri u-app" id="pp-change">Change the pay</button><button type="button" class="btn" id="pp-adv">Give an advance</button><button type="button" class="btn" id="pp-edit">Edit these terms</button></div>' : "") + '</div>'
         : '<div class="o-empty">There are no pay terms in force' + (next ? ". The next ones start on " + pdocDate(next.date_start) : "") + '.' + (canW ? '<br><button type="button" class="btn pri u-app u-mt8" id="pp-new">Set the pay</button>' : "") + '</div>') +
         (cts.length ? '<h3 class="pe-h">Pay history</h3><div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>From and to</th><th>Pay</th><th>Working hours</th><th>Why</th><th>Status</th></tr></thead><tbody>' + cts.map(function (c) { return '<tr><td><button type="button" class="o-lnk" data-ct="' + c.id + '">' + esc(when(c)) + '</button></td><td>' + esc(amount(c)) + '</td><td>' + esc((shById[c.shift_id] || {}).name || "") + '</td><td>' + esc(c.note || (c.name || "")) + '</td><td>' + (c === cur ? '<span class="badge paid">In force</span>' : c.state === "draft" ? '<span class="badge draft">Draft</span>' : c.date_start && c.date_start > today() ? '<span class="badge partial">Starts later</span>' : '<span class="badge">Ended</span>') + '</td></tr>'; }).join("") + '</tbody></table></div>' : "") +
-        '<h3 class="pe-h">Payslips</h3>' + (slips.length ? '<div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>Period</th><th class="num">Pay</th><th class="num">Advance</th><th class="num">Still to pay</th><th>Status</th></tr></thead><tbody>' + slips.map(function (s) { return '<tr><td><button type="button" class="o-lnk" data-sl="' + s.id + '">' + esc(pdocDate(s.date_from) + " to " + pdocDate(s.date_to)) + '</button></td><td class="num">' + money(s.net) + '</td><td class="num">' + money(s.advance) + '</td><td class="num">' + (s.state === "paid" ? money(0) : money(slipDue(s))) + '</td><td>' + (s.state === "paid" ? '<span class="badge paid">Paid</span>' : s.state === "confirmed" ? '<span class="badge partial">To pay</span>' : '<span class="badge draft">Draft</span>') + '</td></tr>'; }).join("") + '</tbody></table></div>' : '<p class="muted">No payslip yet.</p>') +
+        (pg[2].data && pg[2].data.length ? '<label class="o-chkline"><input type="checkbox" id="pp-rules"' + (e.country_rules === false ? " checked" : "") + (canW ? "" : " disabled") + '> Social security and tax of this person are handled elsewhere</label>' : "") + '<h3 class="pe-h">Payslips</h3>' + (slips.length ? '<div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>Period</th><th class="num">Pay</th><th class="num">Advance</th><th class="num">Still to pay</th><th>Status</th></tr></thead><tbody>' + slips.map(function (s) { return '<tr><td><button type="button" class="o-lnk" data-sl="' + s.id + '">' + esc(pdocDate(s.date_from) + " to " + pdocDate(s.date_to)) + '</button></td><td class="num">' + money(s.net) + '</td><td class="num">' + money(s.advance) + '</td><td class="num">' + (s.state === "paid" ? money(0) : money(slipDue(s))) + '</td><td>' + (s.state === "paid" ? '<span class="badge paid">Paid</span>' : s.state === "confirmed" ? '<span class="badge partial">To pay</span>' : '<span class="badge draft">Draft</span>') + '</td></tr>'; }).join("") + '</tbody></table></div>' : '<p class="muted">No payslip yet.</p>') +
         (pays2.length ? '<h3 class="pe-h">Money given</h3><div class="o-rt-wrap"><table class="o-rt" data-sort="off"><thead><tr><th>On</th><th>What</th><th class="num">Amount</th><th>Against</th><th></th></tr></thead><tbody>' + pays2.map(function (g) { var sl = slipOf[g.payslip_id]; return '<tr><td>' + esc(pdocDate(g.paid_on)) + '</td><td>' + (g.kind === "salary" ? "Salary" : g.kind === "carried" ? "Carried over" : "Advance") + (g.note ? '<div class="muted u-fs12">' + esc(g.note) + '</div>' : "") + '</td><td class="num">' + money(g.amount) + '</td><td>' + (g.voided_at ? '<span class="badge">Cancelled</span>' : sl ? esc(monthLabel(sl.date_to.slice(0, 7))) : '<span class="badge partial">Next payslip</span>') + '</td><td>' + (canW && g.kind === "advance" && !g.voided_at && !g.cash_movement_id && !(sl && sl.state !== "draft") ? '<button type="button" class="o-lnk" data-void="' + g.id + '">Cancel it</button>' : "") + '</td></tr>'; }).join("") + '</tbody></table></div>' : "");
       function on(i, f) { var b = box.querySelector(i); if (b) b.onclick = f; }
       on("#pp-new", function () { renderContractForm("new", id); }); on("#pp-edit", function () { renderContractForm(cur.id); });
+      var hr = box.querySelector("#pp-rules"); if (hr) hr.onchange = async function () { var u = await sb.from("hr_employees").update({ country_rules: !hr.checked }).eq("id", id).select("id"); if (u.error || !(u.data || []).length) { hr.checked = !hr.checked; toast("Not saved: " + (u.error ? errMsg(u.error) : "your role cannot change this person")); return; } e.country_rules = !hr.checked; toast("Saved. Click Work out again on a period that is already open."); };
       on("#pp-adv", function () { openAdvanceModal(e, function () { again("pay"); }); });
       box.querySelectorAll("[data-void]").forEach(function (b) { b.onclick = async function () {
         if (!confirm("Cancel this advance? The accounts are reversed and it no longer comes off the pay.")) return;
@@ -30283,6 +30293,21 @@
   // Two contracts may both run in a month when their dates do not meet: terms that
   // changed on the 26th make one payslip for each part.
   function ptOverlap(a, b) { return (!a.date_end || !b.date_start || a.date_end >= b.date_start) && (!b.date_end || !a.date_start || b.date_end >= a.date_start); }
+  // What the rules make of one month's pay: lines kept back from the person and lines the company adds.
+  function ruleLines(list, gross, whole) {
+    var social = 0, dec = whole ? 1 : 100;   // whole: a currency without cents
+    if (!(gross > 0)) return [];
+    function amount(r) {
+      var b = gross * (1 - (Number(r.less_pct) || 0) / 100) - (r.after_social ? social : 0) - (Number(r.less_amount) || 0), a = 0;
+      if (r.ceiling != null) b = Math.min(b, Number(r.ceiling)); if (b <= 0) return 0;
+      if (r.bands) r.bands.forEach(function (s, i) { var top = r.bands[i + 1] ? Number(r.bands[i + 1].over) : Infinity; if (b > Number(s.over)) a += (Math.min(b, top) - Number(s.over)) * Number(s.rate) / 100; }); else a = b * Number(r.rate) / 100;
+      return Math.round(a * dec + 1e-7) / dec;
+    }
+    return list.slice().sort(function (a, b) { return (a.side === "employer") - (b.side === "employer") || (a.after_social ? 1 : 0) - (b.after_social ? 1 : 0); }).map(function (r, i) {
+      var a = amount(r); if (r.side === "employee" && !r.after_social) social += a;
+      return { code: "RULE", name: r.name, category: r.side === "employee" ? "deduction" : "employer_cost", amount: a, sequence: 500 + i * 10 };
+    }).filter(function (l) { return l.amount; });
+  }
   // [pay-time:end]
   function contractMonthly(ct) { return (Number(ct.wage) || 0) * (ct.wage_basis === "daily" ? Number(ct.working_days) || 26 : 1); }   // a day rate as a month's cost
   // what is still to hand over: the pay, less what was given before and what was paid since
@@ -30320,8 +30345,11 @@
     function sum(codes) { return ptR2(res.lines.filter(function (l) { return codes.indexOf(l.code) >= 0; }).reduce(function (s, l) { return s + l.amount; }, 0)); }
     m.sums = { salary: sum(["BASIC", "EXTRA", "NIGHT"]), overtime: sum(["OT"]), deduction: sum(["ABSENT", "LATE"]), other: sum(["OTHER", "ROUND"]) };
     m.shift = shift ? shift.name : ""; m.terms = contractTerms(ct, shift);   // kept on the payslip, so it still explains itself after a pay rise
+    if (!cx.rules) throw new Error("the country rules were not read");
+    var kept = 0; if (!cx.rules.out[ct.employee_id]) ruleLines(cx.rules.list, res.net, wholeMoney()).forEach(function (l) { res.lines.push(l); if (l.category === "deduction") kept = ptR2(kept + l.amount); });
+    var gross = res.net; if (kept) { res.net = ptR2(gross - kept); m.sums.deduction = ptR2(m.sums.deduction - kept); }
     return { res: res, row: { company_id: S.company.id, employee_id: ct.employee_id, contract_id: ct.id, date_from: from, date_to: to, pay_by: "time", inputs: inputs || {}, measures: m,
-      worked_days: m.days_used, worked_hours: 0, ot_hours: Math.max(0, m.ot_hours), ut_hours: m.short_hours, leave_days: m.leave, gross: res.net, total_deductions: 0, net: res.net, currency_code: ct.currency_code || S.company.currency_code, state: "draft" } };
+      worked_days: m.days_used, worked_hours: 0, ot_hours: Math.max(0, m.ot_hours), ut_hours: m.short_hours, leave_days: m.leave, gross: gross, total_deductions: kept, net: res.net, currency_code: ct.currency_code || S.company.currency_code, state: "draft" } };
   }
   function slipLineRows(sid, lines) { return lines.map(function (l) { return { company_id: S.company.id, payslip_id: sid, code: l.code, name: l.name, category: l.category, amount: l.amount, sequence: l.sequence }; }); }
   function contractInPeriod(ct, from, to) { return !(ct.date_end && ct.date_end < from) && !(ct.date_start && ct.date_start > to); }
@@ -30330,7 +30358,7 @@
   async function buildTimeSlips(run, contracts) {
     var out = { made: 0, noShift: [], failed: "" };
     var use = contracts.filter(function (c) { return c.pay_by === "time" && Number(c.wage) > 0 && contractInPeriod(c, run.date_from, run.date_to); });
-    var cx = await timeContext(run.date_from, run.date_to);
+    var cx = await timeContext(run.date_from, run.date_to); try { cx.rules = await payRules(run.date_to); } catch (e) { out.failed = e.message; return out; }
     out.noShift = use.filter(function (c) { return !cx.shifts[c.shift_id]; }).map(function (c) { return c.employee_id; });
     use = use.filter(function (c) { return cx.shifts[c.shift_id]; });
     var old = (await sb.from("hr_payslips").select("id,contract_id,inputs").eq("company_id", S.company.id).eq("run_id", run.id).eq("pay_by", "time").eq("state", "draft")).data || [];
@@ -30546,7 +30574,7 @@
       slip.run_id ? sb.from("hr_payslip_runs").select("name,attendance_closed_at").eq("id", slip.run_id).maybeSingle() : { data: null }, sb.from("staff_payments").select("*").eq("payslip_id", slip.id).order("paid_on"), sb.from("hr_payslip_projects").select("project_id,days,amount").eq("payslip_id", slip.id)]);
     var emp = got[0].data || {}, ct = got[1].data, x = got[2], days = x.days[slip.employee_id] = x.days[slip.employee_id] || {}, shift = ct && x.shifts[ct.shift_id], posted = slip.state === "confirmed" || slip.state === "paid", run = got[6].data, given = got[7].data || [], byProj = got[8].data || [];
     var order = slipPeople(got[3].data || [], got[4].data || [], got[5].data || []), at = order.map(function (o) { return o.s.id; }).indexOf(slip.id), next = at >= 0 && order[at + 1], closed = !!(run && run.attendance_closed_at), canW = canManageApp("hr");
-    bcTitle(emp.name || "Payslip");
+    bcTitle(emp.name || "Payslip"); x.rules = await payRules(slip.date_to);
     var form = document.querySelector(".o-form"), cc = slip.currency_code || S.company.currency_code, inp = Object.assign({}, slip.inputs || {});
     function back() { if (slip.run_id) renderPayslipRunForm(slip.run_id, closed || posted ? "read" : null); else go("hr.slips"); }
     if (!ct || !shift) { form.innerHTML = '<div class="o-sheet"><div class="o-note warn">The pay terms of this payslip' + (ct ? " have no working hours" : " no longer exist") + ', so it cannot be worked out. Correct them on the page of ' + esc(emp.name || "the person") + ', Pay.</div></div>'; return; }
@@ -30583,9 +30611,9 @@
       // a posted payslip shows what was posted, whatever the days or the terms say now
       var ls = posted ? slip.__lines : t.res.lines, total = posted ? Number(slip.net) : t.res.net, rest = ptR2((Number(slip.advance) || 0) - given.filter(function (g) { return g.kind !== "salary"; }).reduce(function (n, g) { return n + Number(g.amount); }, 0));
       function tr(a, b, c) { return '<tr' + (c ? ' class="' + c + '"' : "") + '><td>' + a + '</td><td class="num">' + b + '</td></tr>'; }
-      document.getElementById("ts-sum").innerHTML = '<table class="o-rt" data-sort="off"><tbody>' + ls.map(function (l) { return tr(esc(l.name), money(l.amount)); }).join("") + tr("Pay", esc(cc) + " " + money(total), "tot") +
+      document.getElementById("ts-sum").innerHTML = '<table class="o-rt" data-sort="off"><tbody>' + ls.filter(function (l) { return l.category !== "employer_cost"; }).map(function (l) { return tr(esc(l.name), money(l.category === "deduction" ? -l.amount : l.amount)); }).join("") + tr("Pay", esc(cc) + " " + money(total), "tot") +
         given.map(function (g) { return tr(g.kind === "salary" ? "Paid on " + esc(pdocDate(g.paid_on)) : g.kind === "carried" ? esc(g.note || "Carried from before") : "Advance on " + esc(pdocDate(g.paid_on)) + (g.note ? ", " + esc(g.note) : ""), money(-g.amount)); }).join("") + (rest > 0.004 && !posted ? tr("Advance", money(-rest)) : "") +
-        tr("<b>Still to pay</b>", "<b>" + esc(cc) + " " + money(slip.state === "paid" ? 0 : slipDue({ net: total, advance: slip.advance, paid: slip.paid })) + "</b>", "tot") + '</tbody></table>' + (byProj.length ? '<p class="muted u-mt8">Cost by project: ' + byProj.map(function (p) { return esc(x.proj[p.project_id] || "Project") + " " + money(p.amount) + " (" + Number(p.days) + (Number(p.days) === 1 ? " day)" : " days)"); }).join(", ") + '.</p>' : "");
+        tr("<b>Still to pay</b>", "<b>" + esc(cc) + " " + money(slip.state === "paid" ? 0 : slipDue({ net: total, advance: slip.advance, paid: slip.paid })) + "</b>", "tot") + '</tbody></table>' + companyLines(ls, cc) + (byProj.length ? '<p class="muted u-mt8">Cost by project: ' + byProj.map(function (p) { return esc(x.proj[p.project_id] || "Project") + " " + money(p.amount) + " (" + Number(p.days) + (Number(p.days) === 1 ? " day)" : " days)"); }).join(", ") + '.</p>' : "");
       return t;
     }
     ["ts-worked", "ts-absent", "ts-xdays", "ts-xhours", "ts-other", "ts-why"].forEach(function (i) { var e = document.getElementById(i); if (e) e.oninput = paint; });
@@ -30609,14 +30637,20 @@
     });
     paint();
   }
+  // what the company pays on top, under the pay and never inside it
+  function companyLines(ls, cc) {
+    var l = ls.filter(function (q) { return q.category === "employer_cost"; }); if (!l.length) return "";
+    return '<p class="muted u-mt8">Paid by the company on top: ' + l.map(function (q) { return esc(q.name) + " " + money(q.amount); }).join(", ") + ". Together " + esc(cc) + " " + money(l.reduce(function (n, q) { return n + Number(q.amount); }, 0)) + '.</p>';
+  }
   function printTimePayslip(slip, lines, name, dates, days, ct, shift) {
+    var all = lines; lines = lines.filter(function (l) { return l.category !== "employer_cost"; }).map(function (l) { return l.category === "deduction" ? Object.assign({}, l, { amount: -l.amount }) : l; });
     var cc = slip.currency_code || S.company.currency_code, net = ct.time_rule === "net", tot = lines.reduce(function (s, l) { return s + Number(l.amount || 0); }, 0);
     function h(t) { return t ? String(t).slice(0, 5) : ""; }
     var html = '<div class="pinv">' + pdocHead("Payslip", (slip.date_from || "") + " to " + (slip.date_to || "")) +
       '<div class="pmeta"><div><div class="pl">Employee</div><div class="pv">' + esc(name) + '</div></div><div><div class="pl">Terms</div><div class="pv">' + esc((slip.measures && slip.measures.terms) || contractTerms(ct, shift)) + '</div></div></div>' +
       '<table class="' + pdocTableClass() + '"><thead><tr><th>Pay</th><th class="r">Amount</th></tr></thead><tbody>' + lines.map(function (l) { return '<tr><td>' + esc(l.name) + '</td><td class="r">' + money(l.amount) + '</td></tr>'; }).join("") + '</tbody></table>' +
       '<div class="psum"><div class="pr"><span>Total pay</span><span>' + cc + " " + money(tot) + '</span></div>' + (Number(slip.advance) ? '<div class="pr"><span>Advance</span><span>' + cc + " " + money(-slip.advance) + '</span></div>' : "") + (Number(slip.paid) ? '<div class="pr"><span>Paid</span><span>' + cc + " " + money(-slip.paid) + '</span></div>' : "") +
-      '<div class="pr ptt"><span>Net to pay</span><span>' + cc + " " + money(slipDue({ net: tot, advance: slip.advance, paid: slip.paid })) + '</span></div></div>' +
+      '<div class="pr ptt"><span>Net to pay</span><span>' + cc + " " + money(slipDue({ net: tot, advance: slip.advance, paid: slip.paid })) + '</span></div></div>' + companyLines(all, cc) +
       '<table class="' + pdocTableClass() + '"><thead><tr><th>Day</th><th>In</th><th>Out</th>' + (net ? '<th class="r">Against shift (h)</th>' : '<th class="r">Late or early (h)</th><th class="r">Overtime (h)</th>') + '<th>Note</th></tr></thead><tbody>' +
       dates.filter(function (d) { return days[d] || ptWorkDay(shift, d); }).map(function (d) {
         var r = days[d] || {}, x = ptDay(days[d], ct, shift, d), k = r.kind && r.kind !== "work" ? (DAY_KINDS.filter(function (q) { return q[0] === r.kind; })[0] || [])[1] : "";
@@ -30628,7 +30662,7 @@
   // ---- Contracts ----
   function cfgContracts() {
     return {
-      title: "Contracts", pageSize: 80, table: "hr_contracts",
+      title: "Pay terms", pageSize: 80, table: "hr_contracts",
       fetch: function () { return sb.from("hr_contracts").select("*, hr_employees(name), hr_salary_structures(name)").eq("company_id", S.company.id).order("date_start", { ascending: false, nullsFirst: false }).then(function (r) { return r.data || []; }); },
       searchText: function (c) { return (c.hr_employees ? c.hr_employees.name : "") + " " + (c.name || ""); },
       columns: [
@@ -30841,7 +30875,7 @@
   // ---- Shifts + Roster ----
   function cfgShifts() {
     return {
-      title: "Shifts", pageSize: 80, table: "hr_shifts", archiveField: "is_active",
+      title: "Working hours", pageSize: 80, table: "hr_shifts", archiveField: "is_active",
       fetch: function () { return sb.from("hr_shifts").select("*").eq("company_id", S.company.id).order("name").then(function (r) { return r.data || []; }); },
       searchText: function (s) { return s.name || ""; },
       columns: [
@@ -31612,6 +31646,108 @@
     sel.addEventListener("change", function () { try { localStorage.setItem(k, sel.value); } catch (e) { } });
   }
   // Money before payday: recorded once, in the accounts and against the next payslip.
+  // ============================ COUNTRY RULES AND EXTRA TOOLS (332) ============================
+  // Social security and tax on pay. A rule that is off changes no payslip, and only
+  // pay_rule_switch turns one on, with the name of the accountant who confirmed it.
+  function wholeMoney() { return /^(XAF|XOF|LBP|JPY)$/.test(S.company.currency_code); }
+  async function payRules(date) {
+    var r = await Promise.all([sb.from("pay_rules").select("*").eq("company_id", S.company.id).eq("is_on", true).lte("starts_on", date).order("created_at"), sb.from("hr_employees").select("id").eq("company_id", S.company.id).eq("country_rules", false)]);
+    if (r[0].error || r[1].error) throw new Error("the country rules could not be read: " + errMsg(r[0].error || r[1].error));   // never pay without them by accident
+    var out = {}; (r[1].data || []).forEach(function (e) { out[e.id] = 1; });
+    return { list: (r[0].data || []).filter(function (q) { return !q.ends_on || q.ends_on >= date; }), out: out };
+  }
+  function ruleText(r) {
+    var cc = S.company.currency_code + " ", b = [];
+    if (Number(r.less_pct)) b.push(hrs(r.less_pct) + "% off first"); if (r.after_social) b.push("after social security"); if (Number(r.less_amount)) b.push("less " + cc + money(r.less_amount)); if (r.ceiling != null) b.push("up to " + cc + money(r.ceiling));
+    return (r.bands ? r.bands.filter(function (s) { return Number(s.rate); }).map(function (s) { return hrs(s.rate) + "%" + (Number(s.over) ? " over " + money(s.over) : ""); }).join(", ") : hrs(r.rate) + "% of the pay") + (b.length ? " (" + b.join(", ") + ")" : "");
+  }
+  // Starting points from public guides, not from the law itself: they are written down switched off.
+  var RULE_SETS = {
+    LB: { name: "Lebanon", ccy: "LBP", src: "Public guides, December 2026. Ceilings and steps in LBP, turned into the company currency at the rate you typed. ", list: [
+      { name: "NSSF sickness and maternity", side: "employee", rate: 3, ceiling: 120000000 }, { name: "Income tax", side: "employee", less_amount: 37500000, bands: [[0, 2], [30000000, 4], [75000000, 7], [150000000, 11], [300000000, 15], [600000000, 20], [1125000000, 25]], note: "The amount taken off is the one of a single person. Ask how to treat a spouse and children, and whether NSSF comes off first." },
+      { name: "NSSF sickness and maternity, company", side: "employer", rate: 8, ceiling: 120000000 }, { name: "NSSF family allowances, company", side: "employer", rate: 6, ceiling: 18000000 }, { name: "NSSF end of service, company", side: "employer", rate: 8.5 }] },
+    CM: { name: "Cameroon", ccy: "XAF", src: "Public guides, December 2026. ", list: [
+      { name: "CNPS pension", side: "employee", rate: 4.2, ceiling: 750000 }, { name: "Income tax (IRPP with council surcharge)", side: "employee", less_pct: 30, less_amount: 41667, after_social: true, bands: [[0, 11], [166667, 16.5], [250000, 27.5], [416667, 38.5]] },
+      { name: "Housing loan fund (CFC)", side: "employee", rate: 1, note: "No source found for this rate. The audiovisual fee and the council development tax are not included: ask for both." },
+      { name: "CNPS pension, company", side: "employer", rate: 4.2, ceiling: 750000 }, { name: "CNPS family allowances, company", side: "employer", rate: 7, ceiling: 750000 }, { name: "CNPS work accidents, company", side: "employer", rate: 1.75, note: "Between 1.75% and 5% depending on the risk class of the company." },
+      { name: "Housing loan and employment funds, company", side: "employer", rate: 2.5, note: "No source found for this rate." }] },
+    BJ: { name: "Benin", ccy: "XOF", src: "Public guides, December 2026. ", list: [
+      { name: "CNSS pension", side: "employee", rate: 3.6 }, { name: "Income tax (ITS)", side: "employee", bands: [[0, 0], [60000, 10], [150000, 15], [250000, 19], [500000, 30]], note: "One guide says 20% instead of 19% between 250,000 and 500,000." },
+      { name: "CNSS pension and family, company", side: "employer", rate: 15.4 }, { name: "CNSS work accidents, company", side: "employer", rate: 1, note: "Between 1% and 4% depending on the risk class of the company." }, { name: "Payroll tax (VPS), company", side: "employer", rate: 4 }] }
+  };
+  function ruleSet() { var c = String(S.company.country || "").toLowerCase(), y = S.company.currency_code; return RULE_SETS[/liban|leban|^lb$/.test(c) ? "LB" : /camero|^cm$/.test(c) || (!c && y === "XAF") ? "CM" : /b.nin|^bj$/.test(c) ? "BJ" : ""]; }
+  async function renderPayRules() {
+    var main = document.getElementById("o-main"), canW = canManageApp("hr"), canS = canAdminApp("hr"), cc = S.company.currency_code, set = ruleSet();
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("Country rules") + '<div class="gap"></div>' + (canW ? '<button class="o-new" id="ru-new">New rule</button>' : "") + '</div><div class="o-form-bg"><div class="at-page" id="ru"><div class="o-empty o-skel" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div></div></div>'; wireBc();
+    if (canW) document.getElementById("ru-new").onclick = function () { openPayRule(null, renderPayRules); };
+    var box = document.getElementById("ru"), r = await sb.from("pay_rules").select("*").eq("company_id", S.company.id).order("side").order("created_at"); if (!box.isConnected) return;
+    if (r.error) { box.innerHTML = '<div class="o-empty">' + esc(errMsg(r.error)) + '</div>'; return; }
+    var l = r.data || [], on = l.filter(function (q) { return q.is_on; }).length;
+    box.innerHTML = '<div class="o-note u-mb8">' + (on ? on + " of " + l.length + (l.length === 1 ? " rule is" : " rules are") + " on and change the pay of everybody paid from their days." : "Nothing is kept back for social security or tax. A rule changes the pay only after you switch it on, with the name of the accountant who confirmed it.") + '</div>' +
+      (!l.length ? '<div class="o-empty">No rules yet.' + (set && canW ? '<div class="u-mt8">' + (set.ccy !== cc ? '<div class="at-add"><div><label for="ru-fx">How many ' + set.ccy + ' for 1 ' + esc(cc) + '</label><input id="ru-fx" type="number" min="0" step="any" value="' + (set.ccy === "LBP" && cc === "USD" ? 89500 : "") + '"></div></div>' : "") + '<button type="button" class="btn pri u-app" id="ru-fill">Write down the usual rules of ' + set.name + ', switched off</button></div>' : "") + '</div>' : [["employee", "Kept back from the person"], ["employer", "Paid by the company on top"]].map(function (g) {
+        var gl = l.filter(function (q) { return q.side === g[0]; }); return !gl.length ? "" : '<h3 class="pe-h">' + g[1] + '</h3><div class="at-list">' + gl.map(function (q) {
+          return '<div class="ru-row"><button type="button" class="o-lnk" data-r="' + q.id + '"><b>' + esc(q.name) + '</b></button><span class="gap"></span>' + (q.is_on ? '<span class="badge paid">On</span>' : '<span class="badge draft">Off</span>') + (canS ? '<button type="button" class="btn" data-sw="' + q.id + '">' + (q.is_on ? "Switch off" : "Switch on") + '</button>' : "") + '<div class="ru-t">' + esc(ruleText(q)) + '</div><div class="muted u-fs12">From ' + esc(pdocDate(q.starts_on)) + (q.ends_on ? " to " + esc(pdocDate(q.ends_on)) : "") + (q.confirmed_by ? ". Confirmed by " + esc(q.confirmed_by) + " on " + esc(pdocDate(q.confirmed_on)) : ". Not confirmed") + (q.note ? ". " + esc(q.note) : "") + '</div></div>';
+        }).join("") + '</div>'; }).join("") + '<h3 class="pe-h">Try it</h3><div class="at-add"><div><label for="ru-p">Pay of one month (' + esc(cc) + ')</label><input id="ru-p" type="number" min="0" step="0.01"></div></div><div id="ru-o" class="ts-sum" aria-live="polite"></div>');
+    var fill = document.getElementById("ru-fill"), p = document.getElementById("ru-p");
+    if (fill) fill.onclick = async function () {
+      var k = 1; if (set.ccy !== cc) { k = ptNum(gv("ru-fx")); if (!(k > 0)) { toast("Type the exchange rate first."); return; } }
+      fill.disabled = true; function v(n) { return n == null ? null : ptR2(n / k); }
+      for (var i = 0; i < set.list.length; i++) {
+        var q = set.list[i], s = await sb.rpc("pay_rule_save", { p_company: S.company.id, p_id: null, p: { name: q.name, side: q.side, rate: q.bands ? null : q.rate, bands: q.bands ? q.bands.map(function (b) { return { over: v(b[0]), rate: b[1] }; }) : null, ceiling: v(q.ceiling), less_pct: q.less_pct || 0, less_amount: v(q.less_amount || 0), after_social: !!q.after_social, note: set.src + (q.note || "") } });
+        if (s.error) { toast("Not saved: " + errMsg(s.error)); break; }
+      }
+      renderPayRules();
+    };
+    if (p) p.oninput = function () {
+      var g = ptNum(p.value), ls = ruleLines(l, g || 0, wholeMoney()), kept = 0; function tr(a, b, c) { return '<tr' + (c ? ' class="tot"' : "") + '><td>' + a + '</td><td class="num">' + b + '</td></tr>'; }
+      document.getElementById("ru-o").innerHTML = !(g > 0) ? "" : '<table class="o-rt" data-sort="off"><tbody>' + tr("Pay", money(g)) + ls.filter(function (x) { return x.category === "deduction"; }).map(function (x) { kept += x.amount; return tr(esc(x.name), money(-x.amount)); }).join("") + tr("The person gets", esc(cc) + " " + money(g - kept), 1) + ls.filter(function (x) { return x.category !== "deduction"; }).map(function (x) { return tr(esc(x.name), money(x.amount)); }).join("") + tr("It costs the company", esc(cc) + " " + money(g + ls.reduce(function (n, x) { return n + (x.category === "deduction" ? 0 : x.amount); }, 0)), 1) + '</tbody></table><p class="muted u-mt8">With every rule above, also the ones that are off.</p>';
+    };
+    box.querySelectorAll("[data-r]").forEach(function (b) { b.onclick = function () { openPayRule(l.filter(function (q) { return q.id === b.dataset.r; })[0], renderPayRules); }; });
+    box.querySelectorAll("[data-sw]").forEach(function (b) { b.onclick = function () { switchPayRule(l.filter(function (q) { return q.id === b.dataset.sw; })[0], renderPayRules); }; });
+  }
+  function switchPayRule(r, done) {
+    var m = document.createElement("div"); m.className = "modal on";
+    m.innerHTML = '<div class="sheet"><h3>' + (r.is_on ? "Switch off " : "Switch on ") + esc(r.name) + '</h3><div class="form"><p class="u-m0">' + (r.is_on ? "The payslips that are still drafts are worked out without it. Posted payslips stay as they are." : esc(ruleText(r)) + ". From " + esc(pdocDate(r.starts_on)) + " it changes the pay of everybody paid from their days, except people marked as handled elsewhere.") + '</p>' +
+      (r.is_on ? "" : '<div><label for="sw-w">Accountant who confirmed it</label><input id="sw-w" value="' + esc(r.confirmed_by || "") + '"></div><div><label for="sw-d">Confirmed on</label><input id="sw-d" type="date" value="' + esc(r.confirmed_on || today()) + '"></div>') + '</div><div class="foot"><button class="btn" id="sw-x">Cancel</button><button class="btn pri u-app" id="sw-go">' + (r.is_on ? "Switch off" : "Switch on") + '</button></div></div>';
+    document.body.appendChild(m); m.querySelector("#sw-x").onclick = function () { m.remove(); };
+    m.querySelector("#sw-go").onclick = async function () { this.disabled = true; var q = await sb.rpc("pay_rule_switch", { p_id: r.id, p_on: !r.is_on, p_accountant: gv("sw-w") || null, p_confirmed: gv("sw-d") || null }); if (q.error) { this.disabled = false; toast(errMsg(q.error)); return; } m.remove(); toast(r.is_on ? "Switched off" : "Switched on. A period whose attendance is already closed changes only with Work out again."); done(); };
+  }
+  function openPayRule(r, done) {
+    var isNew = !r, dis = r && (r.is_on || !canManageApp("hr")); r = r || { side: "employee", starts_on: today().slice(0, 8) + "01", less_pct: 0, less_amount: 0 };
+    var m = document.createElement("div"), cc = esc(S.company.currency_code), bands = (r.bands || []).slice(); m.className = "modal on";
+    function n(id, label, v, hint) { return '<div><label for="' + id + '">' + label + '</label><input id="' + id + '" type="number" min="0" step="any" value="' + (v == null ? "" : Number(v)) + '">' + (hint ? '<div class="muted u-fs12">' + hint + '</div>' : "") + '</div>'; }
+    m.innerHTML = '<div class="sheet"><h3>' + (isNew ? "New rule" : esc(r.name)) + '</h3><div class="form">' + (r.is_on ? '<div class="o-note">This rule is on, so it cannot be changed. For a new rate, switch it off, give it a last day and switch it on again. Then write the new rate as a new rule from the next day.</div>' : "") +
+      '<div><label for="ru-n">Name on the payslip</label><input id="ru-n" value="' + esc(r.name || "") + '"></div><div class="row2"><div><label for="ru-s">Who pays it</label><select id="ru-s"><option value="employee">The person</option><option value="employer"' + (r.side === "employer" ? " selected" : "") + '>The company, on top</option></select></div><div><label for="ru-k">How it is counted</label><select id="ru-k"><option value="rate">One rate</option><option value="bands"' + (r.bands ? " selected" : "") + '>Rates in steps</option></select></div></div>' +
+      '<div data-k="rate">' + n("ru-r", "Rate, %", r.rate) + '</div><div data-k="bands"><label for="ru-b">Steps, one on each line: from which amount, then the rate</label><textarea id="ru-b" rows="5" placeholder="0 = 10&#10;200000 = 15">' + esc(bands.map(function (b) { return b.over + " = " + b.rate; }).join("\n")) + '</textarea></div>' +
+      '<div class="row2">' + n("ru-c", "Counted on at most (" + cc + ")", r.ceiling, "The monthly ceiling. Empty for none.") + n("ru-l", "Taken off first (" + cc + ")", Number(r.less_amount) || null, "For example a personal allowance.") + '</div><div class="row2">' + n("ru-lp", "Taken off first, %", Number(r.less_pct) || null) + '<div><label class="o-chkline"><input type="checkbox" id="ru-a"' + (r.after_social ? " checked" : "") + '> Counted after social security is taken off</label></div></div>' +
+      '<div class="row2"><div><label for="ru-f">From</label><input id="ru-f" type="date" value="' + esc(r.starts_on || "") + '"></div><div><label for="ru-t">Until</label><input id="ru-t" type="date" value="' + esc(r.ends_on || "") + '"></div></div><div><label for="ru-o2">Source or note</label><textarea id="ru-o2" rows="2">' + esc(r.note || "") + '</textarea></div></div><div class="foot">' + (!isNew && !dis && !r.confirmed_by ? '<button class="btn danger" id="ru-del">Delete</button>' : "") + '<button class="btn" id="ru-x">' + (dis ? "Close" : "Cancel") + '</button>' + (dis ? "" : '<button class="btn pri u-app" id="ru-go">Save</button>') + '</div></div>';
+    document.body.appendChild(m);
+    if (dis) m.querySelectorAll("input,select,textarea").forEach(function (e) { e.disabled = true; });
+    function kind() { m.querySelectorAll("[data-k]").forEach(function (d) { d.hidden = d.dataset.k !== gv("ru-k"); }); } kind(); m.querySelector("#ru-k").onchange = kind; m.querySelector("#ru-x").onclick = function () { m.remove(); };
+    var del = m.querySelector("#ru-del"), go2 = m.querySelector("#ru-go");
+    if (del) del.onclick = async function () { if (!confirm("Delete " + r.name + "?")) return; var q = await sb.rpc("pay_rule_delete", { p_id: r.id }); if (q.error) { toast(errMsg(q.error)); return; } m.remove(); done(); };
+    if (go2) go2.onclick = async function () {
+      var st = gv("ru-k") === "bands", bs = st ? gv("ru-b").split(/\n/).filter(function (x) { return x.trim(); }).map(function (x) { var y = x.replace(/[,\s%]/g, "").split("="); return { over: ptNum(y[0]), rate: ptNum(y[1]) }; }) : [];
+      if (!gv("ru-n")) { toast("Give the rule a name."); return; } if (st ? !bs.length || bs.some(function (b) { return b.over == null || b.rate == null; }) : ptNum(gv("ru-r")) == null) { toast(st ? "Write each step as amount = rate, for example 200000 = 15." : "Give the rate."); return; }
+      go2.disabled = true; var q = await sb.rpc("pay_rule_save", { p_company: S.company.id, p_id: isNew ? null : r.id, p: { name: gv("ru-n"), side: gv("ru-s"), rate: st ? null : ptNum(gv("ru-r")), bands: st ? bs : null, ceiling: ptNum(gv("ru-c")), less_amount: ptNum(gv("ru-l")), less_pct: ptNum(gv("ru-lp")), after_social: document.getElementById("ru-a").checked, starts_on: gv("ru-f") || null, ends_on: gv("ru-t") || null, note: gv("ru-o2") } });
+      if (q.error) { go2.disabled = false; toast("Not saved: " + errMsg(q.error)); return; } m.remove(); toast("Saved"); done();
+    };
+  }
+  // Tools most companies never use. The menu shows one once it holds a record or is turned on.
+  var HR_TOOLS = [["skills", "Skills and certificates", "What people can do, and papers that expire.", ["hr.skills", "hr.empskills", "hr.certs"]], ["onboarding", "Onboarding", "The checklist of a new joiner.", ["hr.onboard"]], ["appraisals", "Appraisals", "Performance reviews.", ["hr.appraisals"]],
+    ["roster", "Roster and shift swaps", "Who works which shift, planned ahead. For restaurants, shops and shift work.", ["hr.roster", "hr.rosterweek", "hr.avail", "hr.swaps", "hr.planning", "hr.shifttmpl"]], ["forecast", "Staff needed by sales forecast", "How many people a day needs. For restaurants.", ["hr.labour", "hr.forecast"]], ["tips", "Tip pools", "Sharing tips between the staff.", ["tips.pools"]],
+    ["structures", "Salary structures", "Pay built from salary heads instead of from the days worked.", ["hr.struct", "hr.heads"]], ["eos", "End of service", "The gratuity when somebody leaves.", ["hr.eos"]], ["payconsol", "Pay of all companies together", "Posted pay of every company in one currency.", ["hr.payconsol"]]];
+  var HR_TOOL_OF = {}; HR_TOOLS.forEach(function (t) { t[3].forEach(function (a) { HR_TOOL_OF[a] = t[0]; }); });
+  function renderHrTools() {
+    var main = document.getElementById("o-main"), on = S.hrTools || [], own = S.company.hr_tools || [];
+    main.innerHTML = '<div class="o-view"><div class="o-cp">' + bcHTML("More tools") + '</div><div class="o-form-bg"><div class="at-page"><p class="muted u-mb8">Tools your company does not use stay out of the menu. One that holds records always shows.</p><div class="at-list">' + HR_TOOLS.map(function (t) {
+      var is = on.indexOf(t[0]) >= 0, used = is && own.indexOf(t[0]) < 0;
+      return '<label class="ru-row"><input type="checkbox" data-tool="' + t[0] + '"' + (is ? " checked" : "") + (used ? " disabled" : "") + '><b>' + t[1] + '</b><span class="gap"></span>' + (used ? '<span class="badge draft">In use</span>' : "") + '<div class="ru-t muted">' + t[2] + '</div></label>'; }).join("") + '</div></div></div></div>'; wireBc();
+    main.querySelectorAll("[data-tool]").forEach(function (c) { c.onchange = async function () {
+      c.disabled = true; var r = await sb.rpc("hr_tool_set", { p_company: S.company.id, p_tool: c.dataset.tool, p_on: c.checked }); if (r.error) { c.checked = !c.checked; c.disabled = false; toast(errMsg(r.error)); return; }
+      S.company.hr_tools = c.checked ? own.concat([c.dataset.tool]) : own.filter(function (k) { return k !== c.dataset.tool; }); S.hrTools = r.data || []; renderShell(); go("hr.tools");
+    }; });
+  }
   // ============================ AGENCY WORKERS (331) ============================
   // The agency pays them and sends an invoice. Orbit counts the days over the agency's own
   // period and says whether the invoice is right before a bill exists.
@@ -31822,7 +31958,7 @@
       var ct = (await sb.from("hr_contracts").select("*").eq("company_id", S.company.id).eq("employee_id", g.employee_id).order("state", { ascending: false })).data || [];
       var contract = ct.filter(function (x) { return x.state === "running"; })[0] || ct[0];
       if (!contract) { toast("This employee has no contract. Create one under Contracts."); return null; }
-      if (contract.pay_by === "time") { toast("This person is paid from a time sheet. Open Payslip Runs and generate the run for the period: their payslip is made there."); return null; }
+      if (contract.pay_by === "time") { toast("This person is paid from a time sheet. Open Pay and the period: their payslip is made there."); return null; }
       var heads = (await sb.from("hr_salary_heads").select("*").eq("company_id", S.company.id).eq("structure_id", contract.structure_id)).data || [];
       if (!heads.length) { toast("The contract's salary structure has no heads."); return null; }
       var res = computePayslip(contract, heads, { worked_days: g.worked_days, ot_hours: g.ot_hours, ut_hours: g.ut_hours, leave_days: g.leave_days });
@@ -43292,16 +43428,16 @@
       ]
     },
     hr: { w: 840, h: 250,
-      lead: "Everything in HR hangs off the <b>employee</b> record. Their <b>attendance</b>, <b>leave</b> and <b>salary</b> feed a <b>payslip run</b> you generate, review and post - and posting puts the pay into the accounts. <b>Expenses</b> staff paid out of pocket are approved, then posted to accounting by hand to be reimbursed.",
-      caption: "Posting a payslip run is the moment pay becomes real in the books - so always review each payslip first. Nothing posts until you click Post all.",
-      aria: "The employee record feeds attendance, leave, expenses and salary; a payslip run is posted to accounting.",
+      lead: "Everything in HR hangs off the <b>employee</b> record. Their <b>attendance</b>, <b>leave</b> and <b>salary</b> feed the <b>pay</b> of the month, which you review, approve and post. Posting puts it into the accounts. <b>Expenses</b> staff paid out of pocket are approved, then posted to accounting by hand to be reimbursed.",
+      caption: "Nothing reaches the accounts until a colleague has approved the month and you click Post to the accounts.",
+      aria: "The employee record feeds attendance, leave, expenses and salary; the pay of the month is posted to accounting.",
       nodes: {
         emp: { x: 24, y: 92, w: 150, h: 64, k: 'accent', t: "Employee", sub: "the record" },
         att: { x: 250, y: 30, w: 170, h: 42, t: "Attendance & time" },
         leave: { x: 250, y: 82, w: 170, h: 42, t: "Leave" },
-        sal: { x: 250, y: 134, w: 170, h: 42, t: "Salary structure" },
+        sal: { x: 250, y: 134, w: 170, h: 42, t: "Pay terms" },
         exp: { x: 250, y: 186, w: 170, h: 42, t: "Expenses" },
-        run: { x: 500, y: 52, w: 160, h: 64, k: 'accent', t: "Payslip run", sub: ["review → confirm"] },
+        run: { x: 500, y: 52, w: 160, h: 64, k: 'accent', t: "Pay", sub: ["review, approve"] },
         acct: { x: 720, y: 150, w: 96, h: 58, k: 'good', t: "Accounting", sub: "posts" }
       },
       edges: [
@@ -43312,7 +43448,7 @@
         { f: 'att', t: 'run', c: 'd' },
         { f: 'leave', t: 'run', c: 'd' },
         { f: 'sal', t: 'run', c: 'd' },
-        { f: 'run', fs: 'b', t: 'acct', ts: 't', c: 'g', l: "confirm posts pay" },
+        { f: 'run', fs: 'b', t: 'acct', ts: 't', c: 'g', l: "posts" },
         { f: 'exp', t: 'acct', c: 'd', dash: true, l: "reimburse" }
       ]
     },

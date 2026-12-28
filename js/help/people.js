@@ -93,7 +93,7 @@ orbitScreenHelp({
       "You want to see headcount by department at a glance."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Employees &rsaquo; Departments</b> and click <span class='man-key'>New</span>. For this example, a retailer is setting up its shop floor team.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Departments</b> and click <span class='man-key'>New</span>. For this example, a retailer is setting up its shop floor team.",
       "Type <i>Operations</i> in <b>Name</b> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the department in the list with a <b>Headcount</b> of 0.",
       "Click <span class='man-key'>New</span> again, type <i>Shop floor</i>, and choose <i>Operations</i> as the <b>Parent department</b>.",
       "Choose the store manager in <b>Manager</b> and click <span class='man-key'>Save</span>.",
@@ -139,7 +139,7 @@ orbitScreenHelp({
       "You want a headcount by role."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Employees &rsaquo; Job Positions</b> (or <b>Recruitment &rsaquo; Job Positions</b>) and click <span class='man-key'>New</span>. For this example, an office is hiring an accounts assistant.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Job Positions</b> (or <b>Recruitment &rsaquo; Job Positions</b>) and click <span class='man-key'>New</span>. For this example, an office is hiring an accounts assistant.",
       "Type <i>Accounts assistant</i> in <b>Job title</b>.",
       "Choose <i>Finance</i> in <b>Department</b>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the position in the list with a <b>Headcount</b> of 0.",
@@ -175,8 +175,8 @@ orbitScreenHelp({
     ]
   },
   "hr.contracts": {
-    title: "Contracts",
-    what: "A <b>contract</b> holds how one employee is paid: their wage, their standard days and hours, and how the pay is worked out. <b>Paid from</b> gives two ways: a <b>Salary structure</b> builds the payslip from salary heads, and a <b>Time sheet</b> builds it from the in and out time of each day, with that person's own shift, overtime and lateness. Payroll only pays people whose contract is <b>Running</b>, and each employee can have only one running contract at a time (time sheet contracts may follow one another when their dates do not meet). End of Service reads the contract's start date and wage.",
+    title: "Pay terms",
+    what: "Everybody's pay terms in one list, also called contracts. Day to day you use the person's own page, under <b>Pay</b>. A <b>contract</b> holds how one employee is paid: their wage, their standard days and hours, and how the pay is worked out. <b>Paid from</b> gives two ways: a <b>Salary structure</b> builds the payslip from salary heads, and a <b>Time sheet</b> builds it from the in and out time of each day, with that person's own shift, overtime and lateness. Payroll only pays people whose contract is <b>Running</b>, and each employee can have only one running contract at a time (time sheet contracts may follow one another when their dates do not meet). End of Service reads the contract's start date and wage.",
     when: [
       "A new employee's pay terms are agreed.",
       "Someone gets a pay rise: open their page, <b>Pay</b>, and use <span class='man-key'>Change the pay</span>. It ends the old terms and starts the new ones in one step.",
@@ -184,14 +184,14 @@ orbitScreenHelp({
       "Someone leaves: set their contract to Expired so payroll stops paying them."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Employees &rsaquo; Contracts</b> and click <span class='man-key'>New</span>. For this example, a restaurant is putting a line cook on a monthly wage of 2,600.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Pay terms</b> and click <span class='man-key'>New</span>. For this example, a restaurant is putting a line cook on a monthly wage of 2,600.",
       "Choose the cook in <b>Employee</b>.",
       "Choose <i>Standard Staff</i> (or your own structure) in <b>Salary Structure</b>.",
       "Type 2600 in <b>Monthly Wage</b>. Leave <b>Working Days / month</b> on 26 and <b>Daily Hours</b> on 8: that makes a day rate of 100 and an hourly rate of 12.50.",
       "Leave <b>Overtime Multiplier</b> on 1.25, so an overtime hour pays 15.63.",
       "Set <b>Start Date</b> to the first day of work and leave <b>End Date</b> blank for an open-ended contract.",
       "Change <b>Status</b> to <i>Running</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i>.",
-      "The cook's page opens on <b>Pay</b> with the terms in force, and the next payslip run will include them.",
+      "The cook's page opens on <b>Pay</b> with the terms in force, and the next pay period will include them.",
       "To pay someone from the time clock instead, choose <i>Time sheet</i> in <b>Paid from</b>. For this example, a workshop pays a machinist 1,300 a month over 26 days of 8 hours: choose <i>A month</i> in <b>Wage is</b>, pick their <b>Shift</b>, and leave <b>Overtime</b> and <b>Lateness</b> on <i>From the wage</i>.",
       "Read the grey line at the bottom. It says what the contract pays in words, for example <i>1,300.00 a month over 26 days (50.00 a day). Overtime 6.25 an hour</i>, and changes as you type. The multiplier is 1 here; with 1.25 an overtime hour shows 7.81."
     ],
@@ -214,7 +214,7 @@ orbitScreenHelp({
       ["Overtime Multiplier", "Overtime pay is overtime hours x hourly rate x this number, for example 1.25, 1.5 or 2, unless the overtime salary head sets its own multiplier. Blank or 0 is saved as 1.25.", "optional"],
       ["Reason", "Why these terms began: a first contract, a raise, a move. Shown in the pay history of the person.", "optional"],
       ["Start Date", "When the contract begins. End of Service counts years of service from this date and cannot work without it.", "optional"],
-      ["End Date", "When the contract ends. Leave it blank if open-ended. A payslip run skips a running contract whose end date is before the start of the pay period.", "optional"],
+      ["End Date", "When the contract ends. Leave it blank if open-ended. A pay period skips a running contract whose end date is before the start of the pay period.", "optional"],
       ["Payslips (counter)", "On a saved contract: how many payslips were made from it. Clicking it opens the Payslips list.", "auto"]
     ],
     buttons: [
@@ -227,7 +227,7 @@ orbitScreenHelp({
       ["Group By", "Group contracts by what they are paid from."],
       ["Select", "Tick rows to export or delete several contracts."]
     ],
-    after: "A contract posts nothing to the ledger. Once it is <b>Running</b>, <b>Generate payslips</b> on a payslip run creates a payslip from it, and the wage of every running contract (a day rate times its working days) is counted as monthly payroll in the Cash Flow Forecast and the Cockpit. End of Service reads the start date and wage.",
+    after: "A contract posts nothing to the ledger. Once it is <b>Running</b>, each pay period makes a payslip from it, and the wage of every running contract (a day rate times its working days) is counted as monthly payroll in the Cash Flow Forecast and the Cockpit. End of Service reads the start date and wage.",
     links: [
       { name: "People", how: "The No pay terms filter lists the people payroll skips.", to: "hr.emp" },
       { name: "Salary Structures", how: "The structure chosen here decides which salary heads build the payslip.", to: "hr.struct" },
@@ -238,7 +238,7 @@ orbitScreenHelp({
     mistakes: [
       ["Pick an employee", "The Employee field is on None. Choose who the contract is for."],
       ["A running contract needs a salary structure - payroll would pay nothing without it.", "Status is Running but Salary Structure is None. Choose a structure, or save as Draft."],
-      ["A time sheet contract needs a shift, so Orbit knows the hours to compare with.", "Status is Running and Paid from is Time sheet, but Shift is None. Choose a shift, or create one under Attendances, Shifts."],
+      ["A time sheet contract needs a shift, so Orbit knows the hours to compare with.", "Status is Running and Paid from is Time sheet, but Shift is None. Choose a shift, or create one under Setup, Working hours."],
       ["Type the amount an hour, or choose another option.", "Overtime or Lateness is on A set amount an hour with no amount. Type it, or pick From the wage."],
       ["The end date is before the start date.", "Correct one of the two dates."],
       ["This employee already has a running contract for these dates. Give the old one an end date before this one starts, or set it to Expired.", "Two time sheet contracts would both pay the same days. When terms change on the 16th, end the old contract on the 15th and start the new one on the 16th: the month gets one payslip for each part."],
@@ -261,7 +261,7 @@ orbitScreenHelp({
       "You start needing a new capability, for example a language for a new market."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Talent &rsaquo; Skills</b> and click <span class='man-key'>New</span>. For this example, a retailer tracks what its shop staff can do.",
+      "Open <b>Employees &rsaquo; People &rsaquo; Skills</b> and click <span class='man-key'>New</span>. For this example, a retailer tracks what its shop staff can do.",
       "Type <i>Visual merchandising</i> in <b>Skill name</b> and <i>Retail</i> in <b>Category</b>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the skill in the list.",
       "Add <i>Cash handling</i> and <i>Stock counting</i> the same way, also in <i>Retail</i>.",
@@ -299,8 +299,8 @@ orbitScreenHelp({
       "You need to find who can cover a task that needs a particular skill."
     ],
     how: [
-      "Make sure the skill exists on <b>Employees &rsaquo; Talent &rsaquo; Skills</b>. For this example, a cafe wants to record that a new barista is good with latte art.",
-      "Open <b>Employees &rsaquo; Talent &rsaquo; Employee Skills</b> and click <span class='man-key'>New</span>.",
+      "Make sure the skill exists on <b>Employees &rsaquo; People &rsaquo; Skills</b>. For this example, a cafe wants to record that a new barista is good with latte art.",
+      "Open <b>Employees &rsaquo; People &rsaquo; Employee Skills</b> and click <span class='man-key'>New</span>.",
       "Choose the barista in <b>Employee</b> and <i>Latte art</i> in <b>Skill</b>.",
       "Choose <i>Advanced</i> in <b>Level</b>.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and a row with the employee, the skill and an <b>advanced</b> badge.",
@@ -341,7 +341,7 @@ orbitScreenHelp({
       "Once a month, to check the Expiring/expired filter and book renewals."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Talent &rsaquo; Certifications</b> and click <span class='man-key'>New</span>. For this example, a contractor records a scaffolder's safety card.",
+      "Open <b>Employees &rsaquo; People &rsaquo; Certifications</b> and click <span class='man-key'>New</span>. For this example, a contractor records a scaffolder's safety card.",
       "Choose the scaffolder in <b>Employee</b>.",
       "Type <i>Scaffold inspection card</i> in <b>Certificate</b> and the body that issued it in <b>Authority</b>.",
       "Set <b>Issued</b> to the date on the card and <b>Expiry</b> to its end date.",
@@ -387,7 +387,7 @@ orbitScreenHelp({
       "You want to see every open joining or leaving task across the team."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Talent &rsaquo; Onboarding</b> and click <span class='man-key'>New</span>. For this example, an office welcomes a new sales assistant.",
+      "Open <b>Employees &rsaquo; People &rsaquo; Onboarding</b> and click <span class='man-key'>New</span>. For this example, an office welcomes a new sales assistant.",
       "Choose the sales assistant in <b>Employee</b> and leave <b>Kind</b> on <i>Onboarding</i>.",
       "Type <i>Set up email and laptop</i> in <b>Task</b> and set the <b>Due date</b> to their first day.",
       "Leave <b>Status</b> on <i>Open</i> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the item with <b>open</b> in the Done column.",
@@ -413,7 +413,7 @@ orbitScreenHelp({
     after: "Nothing changes in the accounts or in other apps. Orbit does not create the tasks for you when an employee is added; add each one here.",
     links: [
       { name: "Employees", how: "Each checklist item belongs to an employee.", to: "hr.emp" },
-      { name: "Contracts", how: "Offboarding usually ends with setting the contract to Expired.", to: "hr.contracts" }
+      { name: "Pay terms", how: "Offboarding usually ends with setting the contract to Expired.", to: "hr.contracts" }
     ],
     mistakes: [
       ["One of the choices is empty or invalid. Pick it again from the list.", "There are no employees yet. Add the employee first."],
@@ -432,7 +432,7 @@ orbitScreenHelp({
       "You want a written record of feedback given, rather than relying on memory."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Talent &rsaquo; Appraisals</b> and click <span class='man-key'>New</span>. For this example, a clinic's practice manager reviews a dental nurse for the first half of the year.",
+      "Open <b>Employees &rsaquo; People &rsaquo; Appraisals</b> and click <span class='man-key'>New</span>. For this example, a clinic's practice manager reviews a dental nurse for the first half of the year.",
       "Choose the nurse in <b>Employee</b>. <b>Date</b> already shows today.",
       "Type <i>2026 H1</i> in <b>Period</b> and the reviewer's role, <i>Practice manager</i>, in <b>Manager</b>.",
       "Set <b>Rating (1-5)</b> to 4.",
@@ -482,8 +482,8 @@ orbitScreenHelp({
       "You want to see all planned work for one person, one role or one project."
     ],
     how: [
-      "If you reuse the same shift patterns, create them first on <b>Employees &rsaquo; Planning &rsaquo; Shift Templates</b>. For this example, a contractor plans an installer for a fit-out project.",
-      "Open <b>Employees &rsaquo; Planning &rsaquo; Planning</b> and click <span class='man-key'>New</span>.",
+      "If you reuse the same shift patterns, create them first on <b>Employees &rsaquo; Attendance &rsaquo; Shift Templates</b>. For this example, a contractor plans an installer for a fit-out project.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Planning</b> and click <span class='man-key'>New</span>.",
       "In <b>From template</b>, choose <i>Day shift</i>. You should see Role, Start, End and Hours fill in from the template.",
       "Choose the installer in <b>Assignee</b>, or leave it on <i>Open shift</i> if nobody is picked yet.",
       "Choose the project in <b>Project</b> and set the <b>Date</b>.",
@@ -533,7 +533,7 @@ orbitScreenHelp({
       "Before you start using the Planning screen."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Planning &rsaquo; Shift Templates</b> and click <span class='man-key'>New</span>. For this example, a bakery sets up its early shift.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Shift Templates</b> and click <span class='man-key'>New</span>. For this example, a bakery sets up its early shift.",
       "Type <i>Early bake</i> in <b>Name</b> and <i>Baker</i> in <b>Role</b>.",
       "Type <i>04:00</i> in <b>Start</b> and <i>12:00</i> in <b>End</b>.",
       "Type 7.5 in <b>Hours</b>, allowing for a half-hour break.",
@@ -672,7 +672,7 @@ orbitScreenHelp({
       "New people have started using the clock and Orbit does not know them."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Attendance</b>. It opens on <b>Day</b>, today. The people who need a look are at the top. For this example, a workshop has a fitter marked <b>Not in</b>.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Attendance</b>. It opens on <b>Day</b>, today. The people who need a look are at the top. For this example, a workshop has a fitter marked <b>Not in</b>.",
       "Click the fitter. He is sick, so set <b>What kind of day</b> to <b>Paid leave</b> and click <span class='man-key'>Save</span>. The badge changes to <b>On leave</b>.",
       "At the end of the month click <b>To fix</b>. The number beside it is how many people have a day that cannot be paid from as it stands.",
       "Open a name. A day that says <i>Only one punch</i> needs the other time: type it and click <span class='man-key'>Save</span>. A day that says <i>No times</i> needs an answer: <span class='man-key'>Normal hours</span>, <span class='man-key'>Absent</span>, or <span class='man-key'>Other</span> for leave, a holiday or a night shift. The day leaves the list as soon as it is answered.",
@@ -725,7 +725,7 @@ orbitScreenHelp({
       "The clock on site was off and the day is missing."
     ],
     how: [
-      "Open <b>Contracting &rsaquo; Mark a crew</b>, or <b>Employees &rsaquo; Attendances &rsaquo; Mark a crew</b>.",
+      "Open <b>Contracting &rsaquo; Mark a crew</b>, or <b>Employees &rsaquo; Attendance &rsaquo; Mark a crew</b>.",
       "Choose the <b>Site</b>. Orbit remembers it for tomorrow. The workers who were on this site in the last two weeks are listed first.",
       "Check the hours in <b>From</b> and <b>To</b>. They start as the normal working hours.",
       "Tap <span class='man-key'>Everyone is here</span>, then tap <span class='man-key'>Absent</span> for whoever is not. For this example, eleven of twelve labourers came.",
@@ -769,7 +769,7 @@ orbitScreenHelp({
       "You want a shift with real hours and a store on it, rather than a name in a grid cell."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Roster</b>. Every shift is listed, newest first.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Roster</b>. Every shift is listed, newest first.",
       "Click <span class='man-key'>Filters</span> &rsaquo; <b>Something is wrong with it</b>. What is left is the list to deal with before the rota goes out.",
       "Open one. For this example, a barista is on Friday 08:00 to 13:00 and told you in September that she cannot work Friday mornings.",
       "The shift opens with a framed note: <i>Worth checking before you publish this: Said they are not available on a Friday (06:00 to 12:00): School run.</i> Underneath it reads <i>None of this stops you: you may know something the form does not.</i>",
@@ -828,8 +828,8 @@ orbitScreenHelp({
       "Moving a week forward or back to plan ahead."
     ],
     how: [
-      "Make sure your shifts exist on <b>Employees &rsaquo; Attendances &rsaquo; Shifts</b>. For this example, a hotel reception rotas Morning and Evening.",
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Week planner</b>. You should see <i>Week of</i> and this week's Monday, and a grid of your active employees.",
+      "Make sure your shifts exist on <b>Employees &rsaquo; Setup &rsaquo; Working hours</b>. For this example, a hotel reception rotas Morning and Evening.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Week planner</b>. You should see <i>Week of</i> and this week's Monday, and a grid of your active employees.",
       "Click <span class='man-key'>Next</span> to move to next week.",
       "In the first receptionist's row, choose <i>Morning</i> under Mon, Tue and Wed. After each choice you should see <i>Roster updated</i>.",
       "Choose <i>Evening</i> under Thu and Fri and leave Sat and Sun on <i>Off</i>.",
@@ -874,12 +874,12 @@ orbitScreenHelp({
     ],
     how: [
       "Ask the administrator of your HikCentral Connect account to create an app key and a secret key for its OpenAPI. For this example, a bakery with one shop connects its clock.",
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Time clock</b> and click <span class='man-key'>Connect a time clock</span>.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Time clock</b> and click <span class='man-key'>Connect a time clock</span>.",
       "In <b>Address</b>, paste the address you see when signed in to HikCentral Connect, up to .com. Then paste the <b>App key</b> and the <b>Secret key</b>.",
       "Under <b>People of</b>, tick every company whose people punch on this clock.",
       "Click <span class='man-key'>Save and check</span>. After a few seconds you should see <b>Connected</b> and the number of new punches. The first check reads this month from its first day.",
       "If a table lists names that are not matched, choose the employee next to each one. You should see <i>Matched. 14 days filled in</i>. Orbit remembers the name.",
-      "Open the draft run in <b>Payroll &rsaquo; Payslip Runs</b>. The payslips are worked out from the new times, and again each time you open it after new punches."
+      "Open the draft run in <b>Employees &rsaquo; Pay &rsaquo; Staff pay</b>. The payslips are worked out from the new times, and again each time you open it after new punches."
     ],
     fields: [
       ["Name", "What you call this clock. Time clock to start with.", "optional"],
@@ -918,15 +918,15 @@ orbitScreenHelp({
   },
 
   "hr.shifts": {
-    title: "Shifts",
-    what: "The named working patterns you put people on in the Roster grid, such as <i>Morning</i>, <i>Evening</i> or <i>Night</i>, each with its start, end, work days, grace and paid hours. People paid from a time sheet have their days compared with their shift.",
+    title: "Working hours",
+    what: "The hours people are meant to work, also called shifts, such as <i>Morning</i>, <i>Evening</i> or <i>Night</i>, each with its start, end, work days, grace and paid hours. People paid from a time sheet have their days compared with their shift.",
     when: [
       "Before using the Roster for the first time.",
       "Your opening hours change and a pattern needs new times.",
       "A pattern is no longer used: archive it so it stops appearing on the Roster."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Shifts</b> and click <span class='man-key'>New</span>. For this example, a pharmacy sets up its late shift.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Working hours</b> and click <span class='man-key'>New</span>. For this example, a pharmacy sets up its late shift.",
       "Type <i>Late</i> in <b>Name</b>.",
       "Set <b>Start time</b> to 13:00 and <b>End time</b> to 21:00.",
       "Type 30 in <b>Break (minutes)</b> and 7.5 in <b>Paid hours</b>.",
@@ -952,7 +952,7 @@ orbitScreenHelp({
     after: "Nothing posts to the accounts. Active shifts are the choices in the Roster grid. Deleting a shift leaves roster days that used it without a shift. Payroll reads the shift of a contract that is paid from a time sheet: start, end, Saturday end, grace and work days. Changing a shift changes the draft payslips the next time they are worked out, never a posted one. For contracts paid from a salary structure, overtime comes from attendance and the contract's daily hours.",
     links: [
       { name: "Roster", how: "Where shifts are put onto people and days.", to: "hr.roster" },
-      { name: "Contracts", how: "Daily Hours on the contract is what payroll uses for expected hours.", to: "hr.contracts" }
+      { name: "Pay terms", how: "Daily Hours on the contract is what payroll uses for expected hours.", to: "hr.contracts" }
     ],
     mistakes: [
       ["Tick at least one work day", "Every work day is unticked. Tick the days this shift is worked."],
@@ -973,8 +973,8 @@ orbitScreenHelp({
       "You want to check how many days someone has left this year."
     ],
     how: [
-      "Make sure the employee has an allocation for the year on <b>Employees &rsaquo; Time Off &rsaquo; Allocations</b>. For this example, a clinic's dental nurse has 21 paid days for 2026 and asks for a week off.",
-      "Open <b>Employees &rsaquo; Time Off &rsaquo; Requests</b> and click <span class='man-key'>New</span>.",
+      "Make sure the employee has an allocation for the year on <b>Employees &rsaquo; Time off &rsaquo; Allocations</b>. For this example, a clinic's dental nurse has 21 paid days for 2026 and asks for a week off.",
+      "Open <b>Employees &rsaquo; Time off &rsaquo; Requests</b> and click <span class='man-key'>New</span>.",
       "Choose the nurse in <b>Employee</b> and leave <b>Type</b> on <i>Paid time off</i>.",
       "Set <b>From</b> to Monday 10 August and <b>To</b> to Friday 14 August.",
       "Type 5 in <b>Days</b>. Orbit does not count the days from the dates, so type the working days yourself.",
@@ -1000,7 +1000,7 @@ orbitScreenHelp({
       ["Filters", "To approve, or Approved."],
       ["Group By", "Group by Employee or by Type."]
     ],
-    after: "An approved request counts as taken in the employee's balance for the year of its From date. When a payslip run is generated, approved days whose From date falls inside the pay period appear as <b>Leave Days</b> on the payslip. Leave days do not change pay on their own, and unpaid leave is not deducted automatically: only a salary head whose formula uses <i>leave_days</i> changes the amount. If an approval rule for leave requests covers this many days, Approve sends the request to the named approver instead; it appears in Settings, Approvals and on My Desk. Creating and changing requests is written to the Activity log.",
+    after: "An approved request counts as taken in the employee's balance for the year of its From date. When a pay period is worked out, approved days whose From date falls inside the pay period appear as <b>Leave Days</b> on the payslip. Leave days do not change pay on their own, and unpaid leave is not deducted automatically: only a salary head whose formula uses <i>leave_days</i> changes the amount. If an approval rule for leave requests covers this many days, Approve sends the request to the named approver instead; it appears in Settings, Approvals and on My Desk. Creating and changing requests is written to the Activity log.",
     links: [
       { name: "Allocations", how: "Grant the yearly days that approval checks against.", to: "hr.alloc" },
       { name: "Approval Rules", how: "A rule for leave requests counts days, not money: set it at 5 to send a week or more to a named approver.", to: "approvals.rules" },
@@ -1031,7 +1031,7 @@ orbitScreenHelp({
       "Someone is granted extra days, for example for long service or carried-over leave."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Time Off &rsaquo; Allocations</b> and click <span class='man-key'>New</span>. For this example, a shop gives its store supervisor 21 days of holiday for 2026.",
+      "Open <b>Employees &rsaquo; Time off &rsaquo; Allocations</b> and click <span class='man-key'>New</span>. For this example, a shop gives its store supervisor 21 days of holiday for 2026.",
       "Choose the supervisor in <b>Employee</b>.",
       "Leave <b>Type</b> on <i>Paid time off</i> and <b>Year</b> on 2026.",
       "Type 21 in <b>Days allocated</b>.",
@@ -1078,7 +1078,7 @@ orbitScreenHelp({
       "A structure is no longer used: archive it."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Payroll &rsaquo; Salary Structures</b> and click <span class='man-key'>New</span>. For this example, a contractor sets up pay for its site crew.",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Salary Structures</b> and click <span class='man-key'>New</span>. For this example, a contractor sets up pay for its site crew.",
       "Type <i>Site crew</i> in <b>Name</b> and click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the structure with a green <b>Active</b> badge.",
       "Open <b>Salary Heads</b> and add the heads for it, choosing <i>Site crew</i> in each head's <b>Structure</b>: for example BASIC, OT, SSF and NET.",
       "Open each site worker's contract, choose <i>Site crew</i> in <b>Salary Structure</b>, and save.",
@@ -1098,13 +1098,13 @@ orbitScreenHelp({
     after: "Nothing posts to the accounts. Payslips are computed from the active heads linked to the contract's structure. <b>Deleting a structure also deletes all its salary heads</b>, and every contract that used it is left with no structure, so a payslip run then skips those contracts. Archiving only marks the structure; the contract pickers still list it.",
     links: [
       { name: "Salary Heads", how: "Where the lines of the structure are defined.", to: "hr.heads" },
-      { name: "Contracts", how: "Each contract picks the structure that builds its payslip.", to: "hr.contracts" },
+      { name: "Pay terms", how: "Each contract picks the structure that builds its payslip.", to: "hr.contracts" },
       { name: "Pay", how: "Generate payslips skips any running contract without a structure.", to: "hr.runs" }
     ],
     mistakes: [
       ["Name required", "The Name box is empty. Type a name."],
       ["The contract's salary structure has no heads.", "Shown on a payslip when the structure has no heads. Add heads on Salary Heads with this structure chosen."],
-      ["Nothing to pay: (number) running contract(s) have no wage/structure or have ended.", "Shown on a payslip run when running contracts have no structure, for example after their structure was deleted. Choose a structure on each contract."]
+      ["Nothing to pay: (number) running contract(s) have no wage/structure or have ended.", "Shown on a pay period when running contracts have no structure, for example after their structure was deleted. Choose a structure on each contract."]
     ],
     tips: [
       "Most businesses need one or two structures. Build the new one fully and test it on a single payslip before moving contracts onto it."
@@ -1120,7 +1120,7 @@ orbitScreenHelp({
       "You need to check why a payslip came out at a particular figure."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Payroll &rsaquo; Salary Heads</b> and click <span class='man-key'>New</span>. For this example, a restaurant pays a line cook a 2,600 monthly wage (26 working days, 8 hours a day, so a day rate of 100 and an hourly rate of 12.50).",
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Salary Heads</b> and click <span class='man-key'>New</span>. For this example, a restaurant pays a line cook a 2,600 monthly wage (26 working days, 8 hours a day, so a day rate of 100 and an hourly rate of 12.50).",
       "Add BASIC: <b>Code</b> BASIC, <b>Name</b> Basic salary, your <b>Structure</b>, <b>Category</b> Earning, <b>Computation type</b> Per worked day, <b>Sequence</b> 10. Save. For a basic head this pays day rate x worked days.",
       "Add HRA named Housing allowance: Earning, <i>% of a base head</i>, <b>Amount</b> 25, <b>Base head</b> BASIC, Sequence 20.",
       "Add TRANSPORT named Transport allowance: Earning, <i>Fixed amount</i>, Amount 150, Sequence 30.",
@@ -1152,7 +1152,7 @@ orbitScreenHelp({
     after: "Nothing posts when you save a head. Heads are used when a payslip is computed, on a payslip or through Generate payslips on a run, and every amount is rounded to two decimals. Payslips already computed keep their lines: changing a head only affects payslips computed afterwards, so regenerate draft payslips after a change. When a payslip is posted, gross pay is debited to a salary expense account, net pay is credited to the Salaries payable account and deductions to the Payroll deductions account, both chosen in Settings, Companies; employer costs are debited to the same expense account and credited to the deductions account as a provision.",
     links: [
       { name: "Salary Structures", how: "Each head belongs to one structure.", to: "hr.struct" },
-      { name: "Contracts", how: "Wage, working days, daily hours and the overtime multiplier come from the contract.", to: "hr.contracts" },
+      { name: "Pay terms", how: "Wage, working days, daily hours and the overtime multiplier come from the contract.", to: "hr.contracts" },
       { name: "Attendance", how: "Worked days, worked hours, overtime and undertime come from attendance.", to: "hr.att" },
       { name: "Payslips", how: "Compute on a payslip shows exactly what each head produced.", to: "hr.slips" }
     ],
@@ -1177,7 +1177,7 @@ orbitScreenHelp({
       "After the last day of the period, to close, approve and pay."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Pay</b> and click <span class='man-key'>New</span>. The next month is already filled in. Click <span class='man-key'>Start</span>. For this example, a bakery starts November for 12 people.",
+      "Open <b>Employees &rsaquo; Pay &rsaquo; Staff pay</b> and click <span class='man-key'>New</span>. The next month is already filled in. Click <span class='man-key'>Start</span>. For this example, a bakery starts November for 12 people.",
       "<b>Step 1, Attendance.</b> You see only the days the pay cannot be worked out from. A baker has no punch on Monday 9 November: click <span class='man-key'>Normal hours</span>, <span class='man-key'>Absent</span>, or type the times. The day leaves the list at once.",
       "Click <span class='man-key'>Mark a holiday</span> for a public holiday, so people on a monthly wage are not counted absent.",
       "After the last day of the period, click <span class='man-key'>Close attendance</span>. From now on nobody can change a day of November, so the pay cannot move while it is read.",
@@ -1292,6 +1292,82 @@ orbitScreenHelp({
     ]
   },
 
+  "hr.rules": {
+    title: "Country rules",
+    what: "Social security and income tax on pay: what is kept back from the person, and what the company pays on top. A rule is written down <b>switched off</b> and changes nothing. Switching it on asks for the name of the accountant who confirmed it.",
+    when: [
+      "Your accountant tells you the rates that apply to your company.",
+      "A rate or a ceiling changes by law."
+    ],
+    how: [
+      "Open <b>Employees &rsaquo; Setup &rsaquo; Country rules</b>. For Lebanon, Cameroon and Benin a button writes down the usual rules. They come from public guides, so they are a list of questions for your accountant and not an answer.",
+      "Click a rule to correct it. For this example, a hotel writes a pension of 4.2% kept back from the person, counted on at most 750,000 a month.",
+      "Under <b>Try it</b> type a pay of 900,000. You should see 31,500 kept back, because the rate is counted on 750,000 only.",
+      "When the accountant agrees, click <span class='man-key'>Switch on</span>, write their name and the day, and confirm.",
+      "Open the current period in <b>Pay</b>. The payslips are worked out again with the new line. If its attendance is already closed, click <span class='man-key'>Work out again</span>."
+    ],
+    fields: [
+      ["Name on the payslip", "The line the person reads.", "required"],
+      ["Who pays it", "The person: it lowers what they get. The company, on top: it adds to the cost and leaves the pay as it is.", "required"],
+      ["How it is counted", "One rate, or rates in steps for an income tax. In steps, each rate counts only on its own slice.", "required"],
+      ["Counted on at most", "The monthly ceiling.", "optional"],
+      ["Taken off first, amount and %", "For example a personal allowance, or a flat 30% for professional costs.", "optional"],
+      ["Counted after social security is taken off", "For a tax that is worked out on what is left after the person's own social security.", "optional"],
+      ["From, Until", "The rule counts for pay periods that end between these days.", "required"],
+      ["Source or note", "Where the rate comes from, or what to ask.", "optional"]
+    ],
+    buttons: [
+      ["New rule", "Writes a rule, switched off."],
+      ["Write down the usual rules", "Only while there are none, for Lebanon, Cameroon and Benin."],
+      ["Switch on, Switch off", "To people with Manage rights who can see salaries."],
+      ["Delete", "Only for a rule that was never switched on."]
+    ],
+    after: "On a payslip made from the days worked, the person's share is a line that lowers the pay and the company's share is shown below it. When the period is posted, both go to the <b>Payroll deductions</b> account, where they wait until you pay the state, and the company's share is added to the salary expense and to the cost of the projects. Payslips already posted never change.",
+    links: [
+      { name: "Pay", how: "The payslips the rules act on.", to: "hr.runs" },
+      { name: "People", how: "On a person's page, Pay, tick that social security and tax are handled elsewhere to leave them out.", to: "hr.emp" },
+      { name: "Salary Heads", how: "People on a salary structure have their deductions there instead.", to: "hr.heads" }
+    ],
+    mistakes: [
+      ["This rule is on.", "A rule in use cannot be rewritten, so that old payslips stay explained. Switch it off, give it a last day, switch it on again, and add the new rate as a new rule."],
+      ["Choose the payroll deductions account in Settings, Companies first.", "The money kept back needs an account. Set it on the company, then switch the rule on."],
+      ["One person must not be charged", "Open the person, Pay, and tick that it is handled elsewhere."]
+    ],
+    tips: [
+      "Ceilings and steps are for one month and in the currency of the company. When the law gives them in another currency, check them again when the rate moves."
+    ]
+  },
+
+  "hr.tools": {
+    title: "More tools",
+    what: "The parts of Employees most companies never need. They stay out of the menu until you tick them. A tool that already holds records always shows.",
+    when: [
+      "You start using rosters, tip pools, appraisals or another of these."
+    ],
+    how: [
+      "Open <b>Employees &rsaquo; Setup &rsaquo; More tools</b>. For this example, a restaurant shares its tips.",
+      "Tick <b>Tip pools</b>. It appears in the menu under <b>Pay</b> at once, for everybody in this company who may see it."
+    ],
+    fields: [
+      ["In use", "Shown when the tool holds records. It cannot be hidden then, so nothing gets lost.", "auto"]
+    ],
+    buttons: [
+      ["The tick", "Shows or hides the tool in the menu of this company."]
+    ],
+    after: "Only the menu changes. Nothing is deleted and no right is given: a hidden screen still opens from a link or from search.",
+    links: [
+      { name: "Roster", how: "Planning shifts ahead.", to: "hr.roster" },
+      { name: "Tip pools", how: "Sharing tips.", to: "tips.pools" },
+      { name: "End of Service", how: "The gratuity of somebody who leaves.", to: "hr.eos" }
+    ],
+    mistakes: [
+      ["More tools is not in the menu", "It is for people with Manage rights on Employees."]
+    ],
+    tips: [
+      "Turn on one tool at a time, when somebody is going to use it."
+    ]
+  },
+
   "hr.slips": {
     title: "Payslips",
     what: "What one person gets for one period: the lines that make the pay, the advances taken off it, what is still to pay, and the days it comes from. Payslips are made by <b>Pay</b>, for everybody at once. This list is for finding an old one.",
@@ -1301,7 +1377,7 @@ orbitScreenHelp({
       "Printing a payslip to hand over."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Pay</b>, the period, <b>Review</b>, and click a name. For this example, a shop checks the pay of a sales assistant.",
+      "Open <b>Employees &rsaquo; Pay &rsaquo; Staff pay</b>, the period, <b>Review</b>, and click a name. For this example, a shop checks the pay of a sales assistant.",
       "Read the table from top to bottom: salary, overtime, deductions, <b>Pay</b>, the advances given, <b>Still to pay</b>.",
       "Look at <b>Days</b> below it. A day that is wrong is corrected where you see it: click it, change the times or choose what it was, save. The pay above changes at once, and so does Attendance, because it is the same day.",
       "For a bonus of 50, open <b>Add or take off by hand</b>, type 50 in <b>Other amount</b> and the <b>Reason</b>, for example <i>Best seller</i>. Click <span class='man-key'>Save</span>. The reason is printed on the payslip.",
@@ -1352,7 +1428,7 @@ orbitScreenHelp({
     ],
     how: [
       "Check the employee's contract has a <b>Start Date</b> and the right <b>Monthly Wage</b>. For this example, a contractor in the UAE settles a site engineer who started on 1 March 2019 on a 3,000 basic.",
-      "Open <b>Employees &rsaquo; Payroll &rsaquo; End of Service</b>. The rule bar shows the defaults: day rate = basic divided by 30, 21 days a year for the first 5 years, then 30 days a year.",
+      "Open <b>Employees &rsaquo; Pay &rsaquo; End of Service</b>. The rule bar shows the defaults: day rate = basic divided by 30, 21 days a year for the first 5 years, then 30 days a year.",
       "If your law is different, change the four numbers and click <span class='man-key'>Save as company default</span>. You should see <i>Gratuity rules saved as this company's default</i>.",
       "Set the date box to the last working day, 31 August 2026.",
       "Choose the engineer in the employee picker. The sheet calculates as soon as you pick; click <span class='man-key'>Calculate</span> after changing the date or the rule.",
@@ -1377,7 +1453,7 @@ orbitScreenHelp({
     ],
     after: "Nothing is posted, paid or changed on the employee or contract. Saving the rule stores it in the company's profile. The sheet uses the running contract, or another contract of the employee if none is running. If your structure has an employer cost head for a monthly end-of-service provision, the total here is not reduced by what has already been provided; deduct it yourself when you settle.",
     links: [
-      { name: "Contracts", how: "The start date and monthly wage come from the contract.", to: "hr.contracts" },
+      { name: "Pay terms", how: "The start date and monthly wage come from the contract.", to: "hr.contracts" },
       { name: "Salary Heads", how: "An employer cost head can build a monthly end-of-service provision.", to: "hr.heads" },
       { name: "Employees", how: "Archive the leaver once settled.", to: "hr.emp" }
     ],
@@ -1402,7 +1478,7 @@ orbitScreenHelp({
     how: [
       "Post the payslips in each company first. For this example, a group owns a restaurant company in Lebanon and a catering company in Dubai.",
       "Make sure <b>Accounting &rsaquo; Configuration &rsaquo; Exchange Rates</b> has a rate for each company currency that differs from the group currency.",
-      "Open <b>Employees &rsaquo; Payroll &rsaquo; Payroll Consolidation</b>. You should see <i>Consolidating payroll across 2 entities...</i> and then the report.",
+      "Open <b>Employees &rsaquo; Pay &rsaquo; Payroll Consolidation</b>. You should see <i>Consolidating payroll across 2 entities...</i> and then the report.",
       "Read one row per company: Entity, Cur, the rate used, Gross (a foreign company also shows its own-currency gross above), Employer cost, Total cost and Net.",
       "Check the <b>Total</b> row for the group in the reference currency.",
       "If a yellow banner names a currency, add that rate and open the screen again.",
@@ -1423,8 +1499,8 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["No exchange rate for (currency) - those entities are shown 1:1. Add a rate under Accounting > Exchange Rates.", "A company's currency has no rate, so its figures were added unconverted. Add the rate and reopen the report."],
-      ["No posted payslips yet.", "No company has a Confirmed or Paid payslip. Post a payslip run first."],
-      ["The figures are far bigger than one month", "The report adds every posted payslip ever. For one month, look at that month's payslip runs."],
+      ["No posted payslips yet.", "No company has a Confirmed or Paid payslip. Post a pay period first."],
+      ["The figures are far bigger than one month", "The report adds every posted payslip ever. For one month, look at that month in Pay."],
       ["A company is missing", "Only companies you are a member of are included."]
     ],
     tips: [
@@ -1441,7 +1517,7 @@ orbitScreenHelp({
       "You need to know who is away and when, or what travel cost on a project."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Expenses &rsaquo; Business trips</b> and click <span class='man-key'>New</span>. For this example, a site engineer flies to a client meeting.",
+      "Open <b>Employees &rsaquo; Expenses and trips &rsaquo; Business trips</b> and click <span class='man-key'>New</span>. For this example, a site engineer flies to a client meeting.",
       "Type <i>Client meeting on site</i> in <b>Purpose</b>, choose the engineer in <b>Employee</b> and type the city in <b>Destination</b>.",
       "Set <b>Departs</b> and <b>Returns</b>, and choose the <b>Project</b> if the trip is for one.",
       "Type the <b>Carrier</b>, <b>Reservation code</b>, <b>Ticket number</b> and <b>Fare</b> from the ticket, then set <b>Status</b> to Booked.",
@@ -1488,7 +1564,7 @@ orbitScreenHelp({
       "Approved claims need to go into the books."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Expenses</b> and click <span class='man-key'>New</span>. For this example, a clinic's receptionist bought printer ink for 45.00.",
+      "Open <b>Employees &rsaquo; Expenses and trips</b> and click <span class='man-key'>New</span>. For this example, a clinic's receptionist bought printer ink for 45.00.",
       "Type <i>Printer ink for reception</i> in <b>Description</b> and choose the receptionist in <b>Employee</b>.",
       "Type 45 in <b>Amount</b> and set <b>Date</b> to the date on the receipt.",
       "Click <span class='man-key'>Save</span>. You should see <i>Saved</i> and the claim in the list with a <b>Draft</b> badge.",
@@ -1679,7 +1755,7 @@ orbitScreenHelp({
       "Month end, to see that the tips account has been cleared and nothing is quietly owed."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Payroll &rsaquo; Tip pools</b> and click <span class='man-key'>New</span>. For this example a cafe shares last week's tips between the people who worked it.",
+      "Open <b>Employees &rsaquo; Pay &rsaquo; Tip pools</b> and click <span class='man-key'>New</span>. For this example a cafe shares last week's tips between the people who worked it.",
       "<b>From</b> and <b>To</b> are filled in as the last seven days. Leave <b>Store</b> on every store, or pick one branch.",
       "Leave <b>Split</b> on <i>By hours worked</i>. That is the usual rule and the only one Orbit can fill in by itself.",
       "Click <span class='man-key'>Save</span>, then open the pool again and click <span class='man-key'>Pull from the till</span>. You should see something like <i>Card tips 240.00, service charge 310.00 over the period</i>, both filled in for you.",
@@ -1739,7 +1815,7 @@ orbitScreenHelp({
       "The rota keeps being given out for a shift nobody turns up to, and you want to know why."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Attendances &rsaquo; Availability</b> and click <span class='man-key'>New</span>. In this example a barista cannot work Friday mornings because of a school run.",
+      "Open <b>Employees &rsaquo; Attendance &rsaquo; Availability</b> and click <span class='man-key'>New</span>. In this example a barista cannot work Friday mornings because of a school run.",
       "Pick the person, set <b>Can they work then</b> to <i>No</i>, choose <b>Every</b> <i>Friday</i>, and put 06:00 in <b>From</b> and 12:00 in <b>To</b>.",
       "Type <i>School run</i> in <b>Why</b>. Write it: it is what a manager reads before asking them to come in anyway.",
       "Click <span class='man-key'>Save</span>. Now open <b>Roster</b> and put that person on a Friday 08:00 to 13:00 shift. The row shows <b>1 problem</b>, and opening it reads <i>Said they are not available on a Friday (06:00 to 12:00): School run</i>.",
@@ -1789,7 +1865,7 @@ orbitScreenHelp({
       "You want to see who keeps giving shifts away."
     ],
     how: [
-      "A request is made from the rota, not here. Open <b>Employees &rsaquo; Attendances &rsaquo; Roster</b>, open the shift, and click <span class='man-key'>Hand it over</span>.",
+      "A request is made from the rota, not here. Open <b>Employees &rsaquo; Attendance &rsaquo; Roster</b>, open the shift, and click <span class='man-key'>Hand it over</span>.",
       "Choose <i>Give it away to anyone who will take it</i> or <i>Swap it with somebody</i>, pick the person if one has already agreed, type the reason and save. You should see <i>Asked. It is waiting in Shift swaps.</i>",
       "Open <b>Shift swaps</b>. The request shows the shift, who is giving it up, who is taking it (or <i>nobody yet</i>) and why.",
       "Open it. If nobody has taken it, pick somebody in <b>Taken by</b> once they agree.",

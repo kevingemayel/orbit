@@ -155,3 +155,23 @@ test("where a person stands on a day, for the attendance board", () => {
   assert.equal(P.ptStatus({ time_in: "08:09", time_out: "17:00" }, shift, D, "2027-03-20", 0).late, 0);
   assert.equal(P.ptStatus({ time_in: "08:40", time_out: "17:00", excused: true }, shift, D, "2027-03-20", 0).late, 0);
 });
+
+// ---- social security and tax on top of the pay (rules are invented) ----
+const R = new Function(block + "\nreturn { ruleLines };")();
+const amounts = (list, gross, whole) => Object.fromEntries(R.ruleLines(list, gross, whole).map((l) => [l.name, l.amount]));
+test("no rule, or no pay, keeps nothing back", () => {
+  assert.deepEqual(R.ruleLines([], 1000), []);
+  assert.deepEqual(R.ruleLines([{ name: "a", side: "employee", rate: 3 }], 0), []);
+});
+test("a ceiling stops the count, and the company's share is not kept back from the person", () => {
+  const l = R.ruleLines([{ name: "co", side: "employer", rate: 8, ceiling: 1000 }, { name: "me", side: "employee", rate: 3, ceiling: 1000 }], 1500);
+  assert.deepEqual(l.map((x) => [x.name, x.category, x.amount]), [["me", "deduction", 30], ["co", "employer_cost", 80]]);
+});
+test("steps tax each slice at its own rate, after the allowance and the person's own social security", () => {
+  const list = [{ name: "tax", side: "employee", after_social: true, less_pct: 30, less_amount: 100, bands: [{ over: 0, rate: 10 }, { over: 500, rate: 20 }] }, { name: "ss", side: "employee", rate: 5 }];
+  // 2000 less 30% = 1400, less 100 of social security, less 100 = 1200: 500 at 10% and 700 at 20%
+  assert.deepEqual(amounts(list, 2000), { ss: 100, tax: 190 });
+});
+test("a currency without cents gets whole amounts", () => {
+  assert.deepEqual(amounts([{ name: "ss", side: "employee", rate: 4.2, ceiling: 750000 }], 333333, true), { ss: 14000 });
+});
