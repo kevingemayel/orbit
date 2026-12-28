@@ -2408,7 +2408,7 @@ orbitScreenHelp({
     ],
     fields: [
       ["The message box", "What you need, in your own words. The first line becomes the conversation's title. Enter sends; Shift+Enter starts a new line. The grey example text changes every few seconds to suggest what you can ask.", "required"],
-      ["Files", "Paperclip, drag and drop, or paste a screenshot. Photos, PDFs, spreadsheets, Word files and drawings, up to 25 MB each. Only you and the administrators can open them.", "optional"]
+      ["Files", "Paperclip, drag and drop, or paste a screenshot. Photos, PDFs, spreadsheets, Word files and drawings, up to 25 MB each. From an Excel file over 15 MB only the text and numbers are read, not its pictures or colours. Only you and the administrators can open them.", "optional"]
     ],
     buttons: [
       ["Send (arrow)", "Sends the message and any files. Greyed out while the box is empty."],

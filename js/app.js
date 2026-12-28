@@ -4779,7 +4779,7 @@
     for (var i = 0; i < files.length; i++) {
       var md = null;
       try { md = await mediaUpload("ask", rid, files[i]); } catch (e) { bad.push(files[i]); }
-      if (md) await askKeepCopy(md.id, files[i]);
+      if (md) await askKeepCopy(md.id, files[i], files[i].name);
     }
     if (bad.length) toast("Could not attach " + bad.map(function (f) { return f.name || "file"; }).join(", ") + ". Please try again.");
     return bad;
@@ -4791,18 +4791,45 @@
   function askBlobB64(blob) {
     return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(",")[1] || ""); }; fr.onerror = rej; fr.readAsDataURL(blob); });
   }
-  async function askKeepCopy(mediaId, blob) {
+  function askIsSheet(name) { return /\.(xlsx|xlsm|xlsb|xls)$/i.test(name || ""); }
+  // A workbook over the copy limit is nearly always pictures. Its cells are what
+  // the reader needs, so the copy keeps every sheet's values and leaves the rest.
+  // In a worker: a big workbook takes a while and must not freeze the screen.
+  function askSheetCells(blob) {
+    return new Promise(function (res) {
+      var src = 'importScripts("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");onmessage=function(e){' +
+        'var wb=XLSX.read(e.data,{type:"array",cellFormula:false,cellHTML:false,cellText:false,cellNF:true});' +
+        'wb.Props={Title:"Cells only",Comments:"Pictures, colours and formulas were left out"};' +
+        'postMessage(XLSX.write(wb,{type:"array",bookType:"xlsx",compression:true}));};';
+      var url = URL.createObjectURL(new Blob([src], { type: "text/javascript" })), w, to;
+      function end(v) { clearTimeout(to); if (w) w.terminate(); URL.revokeObjectURL(url); res(v); }
+      try {
+        w = new Worker(url); to = setTimeout(function () { end(null); }, 180000);
+        w.onmessage = function (e) { end(new Blob([e.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); };
+        w.onerror = function () { end(null); };
+        blob.arrayBuffer().then(function (b) { w.postMessage(b, [b]); }, function () { end(null); });
+      } catch (e) { end(null); }
+    });
+  }
+  async function askKeepCopy(mediaId, blob, name) {
+    if (blob && blob.size > ASK_COPY_MAX && askIsSheet(name)) blob = await askSheetCells(blob);
     if (!blob || blob.size > ASK_COPY_MAX) return;
     try { await sb.rpc("ask_file_keep", { p_media: mediaId, p_b64: await askBlobB64(blob) }); } catch (e) { }
   }
-  // an administrator opening a request fills in copies for files attached before 260
-  async function askFillCopies(rid, med) {
+  // Opening a request fills in the copies that are missing: files from before 260,
+  // and big workbooks. A big one is downloaded twice at most per browser, counted
+  // before the download, so one that cannot be read is not fetched for ever.
+  function askBigTry(id) {
+    try { var k = "orbit_askbig_" + id, n = +localStorage.getItem(k) || 0; if (n >= 2) return false; localStorage.setItem(k, n + 1); return true; } catch (e) { return false; }
+  }
+  async function askFillCopies(rid, med, done) {
     var miss = await sb.rpc("ask_files_missing", { p_request: rid });
     if (miss.error || !miss.data || !miss.data.length) return;
     var want = {}; miss.data.forEach(function (x) { want[typeof x === "string" ? x : (x.ask_files_missing || x.id)] = 1; });
     for (var i = 0; i < med.length; i++) {
-      var m = med[i]; if (!want[m.id] || (m.bytes && m.bytes > ASK_COPY_MAX)) continue;
-      try { var u = await mediaSignedUrl(m.path); if (!u) continue; var b = await (await fetch(u)).blob(); await askKeepCopy(m.id, b); } catch (e) { }
+      var m = med[i]; if (!want[m.id]) continue;
+      if (m.bytes && m.bytes > ASK_COPY_MAX && (done || !askIsSheet(m.caption) || !askBigTry(m.id))) continue;
+      try { var u = await mediaSignedUrl(m.path); if (!u) continue; var b = await (await fetch(u)).blob(); await askKeepCopy(m.id, b, m.caption); } catch (e) { }
     }
   }
   // a new conversation: the first line is its title
@@ -4907,7 +4934,7 @@
     var msgs = got[0].data || [], med = got[1] || [];
     var mgr = ASK.mgr, me = S.user.id, mine = r.requester_id === me;
     notifSeen(id);
-    if (mgr && med.length) askFillCopies(id, med);
+    if (med.length && (mgr || mine)) askFillCopies(id, med, r.status === "done");
     // one timeline: messages and files in the order they arrived
     var items = msgs.map(function (m) { return { t: m.created_at, m: m }; }).concat(med.map(function (f) { return { t: f.created_at, f: f }; }))
       .sort(function (a, b) { return String(a.t).localeCompare(String(b.t)); });
