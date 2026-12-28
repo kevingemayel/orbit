@@ -29539,58 +29539,11 @@
     var lv = (await sb.from("hr_leaves").select("days").eq("company_id", S.company.id).eq("employee_id", empId).eq("state", "approved").gte("date_from", from).lte("date_from", to)).data || [];
     return { worked_days: wdays, worked_hours: Math.round(wh * 100) / 100, ot_hours: Math.round(Math.max(0, wh - expected) * 100) / 100, ut_hours: Math.round(Math.max(0, expected - wh) * 100) / 100, leave_days: lv.reduce(function (s, x) { return s + Number(x.days || 0); }, 0) };
   }
+  // The database writes the entry, posts it and marks the payslip in one step (325): when it
+  // refuses, nothing is left behind.
   async function postPayslip(slip) {
-    if (Number(slip.net) < 0) { toast("This payslip comes to less than zero, so it was not posted. Check its days and deductions."); return false; }
-    var accs = (await allRows(function () { return sb.from("accounts").select("id,code,name,type_code").eq("company_id", S.company.id).eq("is_active", true).order("code"); }));
-    var expAccs = accs.filter(function (a) { return (a.type_code || "").indexOf("expense") === 0; });
-    var payAccs = accs.filter(function (a) { return (a.type_code || "").indexOf("liability") === 0; });
-    // Gross salary is a P&L EXPENSE (prefer a salary/personnel expense account).
-    var exp = (expAccs.filter(function (a) { return /salar|payroll|personnel|wage|staff/i.test(a.name); })[0] || expAccs.filter(function (a) { return a.code === "6000"; })[0] || expAccs[0] || {}).id;
-    // Net pay is owed to staff until it is paid. It goes to the company's salaries payable
-    // account from Settings, Companies: the same pointer a Salary payment in Counter starts
-    // on, so paying the salary clears exactly what the payslip put there. Before that setting
-    // exists in the database (migration 187), the account is found by name as it always was.
-    var coAcc = (await sb.from("companies").select("*").eq("id", S.company.id).maybeSingle()).data || {};
-    var sxa = coAcc.salary_expense_account_id ? accs.filter(function (a) { return a.id === coAcc.salary_expense_account_id; })[0] : null;
-    if (sxa) exp = sxa.id;
-    var netAcc;
-    if (Object.prototype.hasOwnProperty.call(coAcc, "salary_payable_account_id")) {
-      var spa = coAcc.salary_payable_account_id ? accs.filter(function (a) { return a.id === coAcc.salary_payable_account_id; })[0] : null;
-      if (!spa) { toast("Settings, Companies has no salaries payable account set, or that account is archived. Choose it under Accounting accounts, then post again."); return false; }
-      netAcc = spa.id;
-    } else netAcc = (payAccs.filter(function (a) { return /salar|payroll|personnel/i.test(a.name); })[0] || payAccs.filter(function (a) { return a.code === "4000"; })[0] || payAccs[0] || {}).id;
-    // Deductions (tax withheld, social security, loan repayments) and the employer's own
-    // share are owed to a third party until they are paid over, so they have their own
-    // account. They used to be posted to whatever happened to be numbered 4000, which on
-    // the French chart is the suppliers control and not a payroll account at all. Like
-    // every other posting, the account comes from the company setting first (migration
-    // 199); the old code is only used until that column exists.
-    var dedAcc;
-    if (Object.prototype.hasOwnProperty.call(coAcc, "payroll_deductions_account_id")) {
-      var pda = coAcc.payroll_deductions_account_id ? accs.filter(function (a) { return a.id === coAcc.payroll_deductions_account_id; })[0] : null;
-      dedAcc = pda ? pda.id : null;
-    } else dedAcc = (payAccs.filter(function (a) { return a.code === "4000"; })[0] || payAccs[0] || {}).id;
-    if (!exp || !netAcc) { toast("Need a salary/expense account and a payable account in the chart"); return false; }
-    var jr = (await sb.from("journals").select("id").eq("company_id", S.company.id).eq("code", "MISC").maybeSingle()).data;
-    if (!jr) { toast("No MISC journal to post to"); return false; }
-    var gross = Number(slip.gross) || 0, ded = Number(slip.total_deductions) || 0, net = Number(slip.net) || 0;
-    var elines = (await sb.from("hr_payslip_lines").select("amount,category").eq("payslip_id", slip.id)).data || [];
-    var employer = elines.filter(function (l) { return l.category === "employer_cost"; }).reduce(function (s, l) { return s + Number(l.amount || 0); }, 0);
-    // say it before anything is written, rather than posting the money somewhere wrong
-    if ((ded > 0.005 || employer > 0.005) && !dedAcc) { toast("This payslip keeps money back, but Settings, Companies has no payroll deductions account set (or that account is archived). Choose it under Accounting accounts, then post again."); return false; }
-    var e = await sb.from("journal_entries").insert({ company_id: S.company.id, journal_id: jr.id, date: slip.date_to || today(), ref: "Payslip", narration: "Payroll " + (slip.date_from || ""), currency_code: S.company.currency_code, state: "draft", source_type: "payslip", source_id: String(slip.id) }).select("id").single();
-    if (e.error) { toast("Entry failed: " + errMsg(e.error)); return false; }
-    var eid = e.data.id, jl = [{ entry_id: eid, company_id: S.company.id, account_id: exp, label: "Gross salary", debit: gross, credit: 0 }];
-    if (ded > 0.005) jl.push({ entry_id: eid, company_id: S.company.id, account_id: dedAcc, label: "Payroll deductions", debit: 0, credit: ded });
-    jl.push({ entry_id: eid, company_id: S.company.id, account_id: netAcc, label: "Net salary payable", debit: 0, credit: net });
-    if (employer > 0.005) { jl.push({ entry_id: eid, company_id: S.company.id, account_id: exp, label: "Employer costs (EOS/SSF)", debit: employer, credit: 0 }); jl.push({ entry_id: eid, company_id: S.company.id, account_id: dedAcc, label: "Employer cost provision", debit: 0, credit: employer }); }
-    // a post that fails must not leave its draft entry behind in the journal
-    async function dropDraft() { await sb.from("journal_lines").delete().eq("entry_id", eid); await sb.from("journal_entries").delete().eq("id", eid).eq("state", "draft"); }
-    var jlr = await sb.from("journal_lines").insert(jl);
-    if (jlr.error) { await dropDraft(); toast("Could not post the payslip lines: " + errMsg(jlr.error)); return false; }
-    var pr = await sb.rpc("post_entry", { p_entry: eid });
-    if (pr.error) { await dropDraft(); toast("Post failed: " + errMsg(pr.error)); return false; }
-    await sb.from("hr_payslips").update({ state: "confirmed", journal_entry_id: eid }).eq("id", slip.id);
+    var r = await sb.rpc("payslip_post", { p_slip: slip.id });
+    if (r.error) { toast("Not posted: " + errMsg(r.error)); return false; }
     return true;
   }
 
