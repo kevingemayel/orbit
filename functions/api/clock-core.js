@@ -55,7 +55,7 @@ export function punchTime(v, zone) {
   return m[1] + "T" + m[2] + (m[3] || ":00");
 }
 
-const NAMES = ["personname", "fullname", "employeename", "name"], TIMES = ["devicetime", "occurrencetime", "occurtime", "swipetime", "eventtime", "recordtime", "time"], DEVICES = ["devicename", "elementname", "doorname"];
+const NAMES = ["personname", "fullname", "employeename", "name"], TIMES = ["devicetime", "occurrencetime", "occurtime", "swipetime", "eventtime", "recordtime", "time"], DEVICES = ["devicename", "elementname", "doorname"], CODES = ["personcode", "employeeno", "employeeid"];
 function flat(o, out, depth) {
   if (o && typeof o === "object" && !Array.isArray(o) && depth < 5) for (const k of Object.keys(o)) {
     const v = o[k];
@@ -69,7 +69,8 @@ export function readPunch(rec, zone) {
   const f = flat(rec, {}, 0);
   let name = first(f, NAMES.slice(0, 3)) || [f.firstname, f.lastname].filter(Boolean).join(" ").trim() || f.name || "";
   const at = TIMES.map((k) => punchTime(f[k], zone)).find(Boolean) || null;
-  return { name: String(name).trim(), at, device: first(f, DEVICES) };
+  const code = first(f, CODES);   // the staff number typed on the clock
+  return { name: String(name).trim(), at, device: first(f, DEVICES), code: code == null ? null : String(code).trim() || null };
 }
 // what the answer looks like, without anybody's data: field names and kinds only
 export function shape(v, depth) {

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const block = src.slice(src.indexOf("// [pay-time:start]"), src.indexOf("// [pay-time:end]"));
-const P = new Function(block + "\nreturn { ptPayslip, ptDay, ptRates, ptParseClock, ptMatch, ptOverlap, ptCellTime, ptCellDate };")();
+const P = new Function(block + "\nreturn { ptPayslip, ptDay, ptRates, ptParseClock, ptMatch, ptOverlap, ptCellTime, ptCellDate, ptStatus };")();
 
 const FROM = "2027-03-01", TO = "2027-03-31";                  // Monday to Wednesday, 23 weekdays
 const shift = { start_time: "08:00", end_time: "17:00", grace_minutes: 10, work_days: "12345" };
@@ -131,4 +131,27 @@ test("a night is a full day: in place of the day, on top of it, or on a day off"
 test("a lone punch after 17:00 is counted as a possible night", () => {
   const m = pay(monthly, month({ "2027-03-02": { time_in: "18:30", time_out: null }, "2027-03-03": { time_in: "08:00", time_out: null } })).measures;
   assert.equal(m.half, 2); assert.equal(m.evening, 1);
+});
+
+test("where a person stands on a day, for the attendance board", () => {
+  const D = "2027-03-09", SAT = "2027-03-13", at = (row, date = D, today = "2027-03-20", now = 600, daily = false, sh = shift) => P.ptStatus(row, sh, date, today, now, daily).k;
+  assert.equal(at({ time_in: "08:00", time_out: "17:00" }), "worked");
+  assert.equal(at({ time_in: "08:00" }), "half");
+  assert.equal(at(null), "missing");
+  assert.equal(at(null, D, "2027-03-20", 600, true), "unmarked");           // paid by the day: not an absence
+  assert.equal(at(null, SAT), "off");
+  assert.equal(at(null, D, "2027-03-20", 600, false, null), "none");         // nobody said which hours
+  assert.equal(at({ kind: "leave" }), "leave"); assert.equal(at({ kind: "absent" }), "absent");
+  assert.equal(at({ kind: "night", time_in: "19:00" }), "night");
+  // today is not over: nobody is missing before the shift has started, and a midday punch is not leaving
+  assert.equal(at(null, D, D, 480), "soon"); assert.equal(at(null, D, D, 500), "missing");
+  assert.equal(at({ time_in: "08:00" }, D, D, 600), "in");
+  assert.equal(at({ time_in: "08:00", time_out: "12:30" }, D, D, 760), "in");
+  assert.equal(at({ time_in: "08:00", time_out: "12:30" }, D, D, 900), "left");
+  assert.equal(at({ time_in: "08:00", time_out: "17:02" }, D, D, 1025), "left");
+  assert.equal(at(null, "2027-03-30", D), "soon");
+  // late beyond the grace, unless it was excused
+  assert.equal(P.ptStatus({ time_in: "08:40", time_out: "17:00" }, shift, D, "2027-03-20", 0).late, 40);
+  assert.equal(P.ptStatus({ time_in: "08:09", time_out: "17:00" }, shift, D, "2027-03-20", 0).late, 0);
+  assert.equal(P.ptStatus({ time_in: "08:40", time_out: "17:00", excused: true }, shift, D, "2027-03-20", 0).late, 0);
 });
