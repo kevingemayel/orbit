@@ -168,7 +168,7 @@ orbitScreenHelp({
     ],
     fields: [
       ["Customer", "Who you are billing. Only contacts marked as customers appear, and the first one is selected when a new invoice opens. <i>+ Add a new customer...</i> opens a small New customer form (Name, Email, Phone) without leaving the invoice. The customer's payment days set Payment terms, both for the customer selected when the form opens and whenever you choose another; a number of days that is not in the list is added as its own choice. Their credit limit is checked too.", "required"],
-      ["Reference", "Your own note, such as the customer's order number. It stays on the invoice form: it is not printed, not in the email, and the list search does not look at it.", "optional"],
+      ["Reference", "Your own note, such as the customer's order number. It prints on a proforma only: it is not on the printed invoice, not in the email, and the list search does not look at it.", "optional"],
       ["Currency", "The currency you bill in. Leave the company currency for a local invoice. In another currency, Orbit converts the amounts into your books at the rate for the invoice date from Exchange Rates, and shows the converted total under the totals.", "optional"],
       ["Book", "Which book the invoice posts into.", "optional"],
       ["Invoice Date", "The date the invoice is issued. It decides the month the income falls in and the exchange rate used. It cannot be on or before the company's lock date.", "required"],
@@ -205,6 +205,7 @@ orbitScreenHelp({
       ["Add Credit Note", "Shown on a posted invoice. Creates a draft credit note dated today for the same customer, currency and lines, and opens it. Change it to what is actually being credited, then post it."],
       ["Edit", "Shown on a posted invoice to people who can manage Accounting. After you confirm, the invoice goes back to draft and out of the accounts. It keeps its number, the posted version is kept in its history, and payments already made stay paid. Post it again when you are done."],
       ["Print", "Shown once the invoice is saved. Prints it with your company details and logo, or saves it as a PDF from the print window."],
+      ["Proforma", "On a saved draft. Prints the same lines and totals titled <b>Proforma Invoice</b>, with a PF number in place of the invoice number, the customer's tax number and your Reference, and a line saying it is not a tax invoice. Use it when the customer needs the price on paper first, for an approval, a transfer or an insurance claim. The invoice stays a draft and the accounts do not change. A proforma in CFA francs prints whole francs. The button goes once the invoice is confirmed."],
       ["&#171; &#8249; &#8250; &#187;", "Four buttons beside the invoice number when you opened it from the list. Step to the first, previous, next or last invoice in the list's order, with its search and filters, without going back to it. Alt with the left or right arrow key steps one at a time, Alt+Home and Alt+End jump to the two ends, and <i>3 of 40</i> shows where you are."],
       ["Email", "Shown once the invoice is saved. Opens the email dialog with a preview of exactly what the customer receives."],
       ["Send email", "In the email dialog. Sends the invoice, written into the body of the email, to the address in To."],

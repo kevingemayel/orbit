@@ -9045,7 +9045,7 @@
     mediaClearStage();   // a file chosen on a new document that was then abandoned does not follow us here
     var inv = null, lines = [];
     if (id !== "new") {
-      inv = (await sb.from("invoices").select("*, partners(name,email,street,building,floor,city,country)").eq("id", id).maybeSingle()).data;
+      inv = (await sb.from("invoices").select("*, partners(name,email,vat,street,building,floor,city,country)").eq("id", id).maybeSingle()).data;
       lines = (await sb.from("invoice_lines").select("*").eq("invoice_id", id).order("sequence")).data || [];
     }
     var editable = !inv || inv.state === "draft";
@@ -9116,6 +9116,7 @@
     if (inv && inv.state === "posted" && canManageApp("accounting")) btns += '<button id="f-edit" title="Take it back to draft to change it. It keeps its number, and the posted version is kept in its history.">Edit</button>';
     if (inv && inv.state === "posted" && !isRefund) btns += '<button id="f-refund">' + (isSale ? "Add Credit Note" : "Add Refund") + '</button>';
     if (inv) btns += '<button id="f-print">Print</button>';
+    if (inv && editable && isSale && !isRefund) btns += '<button id="f-proforma" title="Print this draft as a proforma invoice for the customer. It stays a draft.">Proforma</button>';
     if (inv && isSale) btns += '<button id="f-email">Email</button>';
     // The other half of an internal transaction. Only offered on a posted
     // document to a party tagged as one of your own companies, and only once.
@@ -9462,6 +9463,7 @@
     };
     wireRevisions(revs, "invoice");
     if (inv) document.getElementById("f-print").onclick = function () { printInvoice(inv, linesState, isSale, taxes); };
+    if (document.getElementById("f-proforma")) document.getElementById("f-proforma").onclick = function () { printInvoice(inv, linesState, isSale, taxes, true); };
     var _mir = document.getElementById("f-mirror");
     if (_mir) _mir.onclick = function () { mirrorIntercompany(inv, lines, icCo, isSale); };
     var _omir = document.getElementById("f-openmirror");
@@ -10535,10 +10537,17 @@
     document.body.appendChild(wrap); document.body.classList.add("printing"); window.print();
     setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); document.title = oldTitle; pdocPageFrame(null); }, 400);
   }
-  function printInvoice(inv, lines, isSale, taxes) {
+  // A draft customer invoice can go out as a proforma: the same lines and totals under
+  // its own title and a PF number, so nobody takes it for the tax invoice, whose number
+  // is only issued with the invoice itself.
+  function proformaNumber(num) { num = String(num || "").trim(); return !num ? "Draft" : (/^[A-Za-z]+(?=[\/\-]?\d)/.test(num) ? num.replace(/^[A-Za-z]+/, "PF") : "PF " + num); }
+  function printInvoice(inv, lines, isSale, taxes, proforma) {
     var co = S.company, cc = inv.currency_code || co.currency_code;
+    // the CFA franc has no centimes in use, so a proforma in it prints whole francs
+    var whole = !!proforma && /^(XAF|XOF)$/.test(cc);
+    var pm = function (n) { return whole ? money(n).replace(/\.00$/, "") : money(n); };
     var isRefund = (inv.move_type || "").indexOf("refund") >= 0;
-    var docTitle = isSale ? (isRefund ? "Credit Note" : "Invoice") : (isRefund ? "Vendor Credit Note" : "Vendor Bill");
+    var docTitle = isSale ? (isRefund ? "Credit Note" : (proforma ? "Proforma Invoice" : "Invoice")) : (isRefund ? "Vendor Credit Note" : "Vendor Bill");
     var partner = inv.partners ? inv.partners.name : "";
     var sub = 0, tax = 0;
     // the discount column only appears when something on the document is discounted
@@ -10555,23 +10564,29 @@
       var amt = l.tax_id ? (taxes.filter(function (t) { return t.id === l.tax_id; })[0] || {}).amount || 0 : 0;
       var disc = Number(l.discount) || 0, discTxt = disc ? (Math.round(disc * 100) / 100) + "%" : "";
       var ls = Number(l.quantity) * Number(l.unit_price) * (1 - disc / 100); sub += ls; tax += ls * amt / 100;
-      return '<tr><td><div class="pitem-d">' + esc(l.name) + '</div></td><td class="r">' + Number(l.quantity) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + money(l.unit_price) + '</td><td class="r">' + money(ls) + '</td></tr>';
+      return '<tr><td><div class="pitem-d">' + esc(l.name) + '</div></td><td class="r">' + Number(l.quantity) + '</td>' + (anyDisc ? '<td class="r">' + discTxt + '</td>' : '') + (anyTax ? '<td class="r">' + (amt ? amt + "%" : "-") + '</td>' : '') + '<td class="r">' + pm(l.unit_price) + '</td><td class="r">' + pm(whole ? Math.round(ls) : ls) + '</td></tr>';
     }).join("");
+    if (whole) { sub = Math.round(sub); tax = Math.round(tax); }
     var tot = sub + tax, due = Number(inv.amount_residual != null ? inv.amount_residual : tot);
     var html =
       '<div class="pinv">' +
-      pdocHead(docTitle, inv.number || "Draft") +
-      '<div class="pmeta"><div><div class="pl">Bill to</div><div class="pv">' + esc(partner) + '</div>' + pdocPartyAddr(inv.partners) + '</div>' +
-      '<div><div class="pl">' + (isSale ? "Invoice Date" : "Bill Date") + '</div><div class="pv">' + esc(inv.invoice_date || "") + '</div>' +
-      '<div class="pl u-mt8">Due Date</div><div class="pv">' + esc(inv.due_date || "-") + '</div></div></div>' +
+      pdocHead(docTitle, proforma ? proformaNumber(inv.number) : (inv.number || "Draft")) +
+      '<div class="pmeta"><div><div class="pl">Bill to</div><div class="pv">' + esc(partner) + '</div>' + pdocPartyAddr(inv.partners) +
+        (proforma && inv.partners && inv.partners.vat ? '<div style="font-size:11.5px;color:#444;margin-top:2px">' + esc((printTplData().taxLabel || "VAT") + " " + inv.partners.vat) + '</div>' : '') + '</div>' +
+      (proforma
+        ? '<div><div class="pl">Date</div><div class="pv">' + esc(pdocDate(inv.invoice_date)) + '</div>' +
+          (inv.ref ? '<div class="pl u-mt8">Reference</div><div class="pv">' + esc(inv.ref) + '</div>' : '') + '</div></div>'
+        : '<div><div class="pl">' + (isSale ? "Invoice Date" : "Bill Date") + '</div><div class="pv">' + esc(inv.invoice_date || "") + '</div>' +
+          '<div class="pl u-mt8">Due Date</div><div class="pv">' + esc(inv.due_date || "-") + '</div></div></div>') +
       '<table class="' + pdocTableClass() + '"><thead><tr><th>Description</th><th class="r">Qty</th>' + (anyDisc ? '<th class="r">Disc %</th>' : '') + (anyTax ? '<th class="r">Tax</th>' : '') + '<th class="r">Unit Price</th><th class="r">Amount</th></tr></thead><tbody>' + body + '</tbody></table>' +
-      '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + money(sub) + '</span></div>' +
-      '<div class="pr"><span>Taxes</span><span>' + cc + " " + money(tax) + '</span></div>' +
-      '<div class="pr ptt"><span>Total</span><span>' + cc + " " + money(tot) + '</span></div>' +
-      '<div class="pr"><span>Amount Due</span><span>' + cc + " " + money(due) + '</span></div></div>' +
+      '<div class="psum"><div class="pr"><span>Untaxed Amount</span><span>' + cc + " " + pm(sub) + '</span></div>' +
+      '<div class="pr"><span>Taxes</span><span>' + cc + " " + pm(tax) + '</span></div>' +
+      '<div class="pr ptt"><span>Total</span><span>' + cc + " " + pm(tot) + '</span></div>' +
+      (proforma ? '' : '<div class="pr"><span>Amount Due</span><span>' + cc + " " + money(due) + '</span></div>') + '</div>' +
       pdocWords(tot, cc) +
       pdocTerms(inv.narration) +
-      (isSale ? pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], ["Received by " + (partner || "the customer"), "Name, signature and date"]]) : "") +
+      (proforma ? '<div style="font-size:11px;color:#444;margin-top:8px">This is a proforma invoice, not a tax invoice.</div>' +
+        pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"]]) : isSale ? pdocSign([["For " + pfDisplayName(printTplData()), "Authorised signature and stamp"], ["Received by " + (partner || "the customer"), "Name, signature and date"]]) : "") +
       pdocFoot() + '</div>';
     pdocPrint(html, { party: partner });
   }
