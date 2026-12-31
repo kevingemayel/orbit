@@ -29212,13 +29212,15 @@
   // One page per person: who they are, what they are paid and since when, the days they
   // worked and their time off. Staff and day workers are paid by the company, an agency
   // worker by the agency that sends them, so only the first two have pay terms here.
+  // ID and passport numbers sit in their own table, which only the Employees app can read
+  function idNoOf(e) { return (e.hr_employee_ids && e.hr_employee_ids.identification_no) || ""; }
   function cfgEmployees() {
     var pays = canSeeSalaries();
     return {
       title: "People", key: "hr.people", pageSize: 80, editTable: "hr_employees", archiveField: "is_active", defaultFilter: "Active",
       fetch: async function () {
         var got = await Promise.all([
-          allRows(function () { return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name)").eq("company_id", S.company.id).order("name").order("id"); }),
+          allRows(function () { return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name), hr_employee_ids(identification_no)").eq("company_id", S.company.id).order("name").order("id"); }),
           pays ? sb.from("hr_contracts").select("employee_id,date_end").eq("company_id", S.company.id).eq("state", "running") : { data: [] },
           sb.from("hr_shifts").select("id,name").eq("company_id", S.company.id)]);
         var rows = got[0], nm = {}, sh = {}, has = {}, ag = [], an = {};
@@ -29229,7 +29231,7 @@
         rows.forEach(function (e) { e._mgr = nm[e.manager_id] || ""; e._shift = sh[e.shift_id] || ""; e._agency = an[e.agency_id] || ""; e._noPay = pays && e.is_active && e.worker_type !== "agency" && !has[e.id]; });
         await attachThumbs(rows, "employee"); return rows;
       },
-      searchText: function (e) { return [e.employee_no, e.name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, e._agency, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
+      searchText: function (e) { return [e.employee_no, e.name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, idNoOf(e), e.nationality, e._agency, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
       columns: [
         { label: "Name", get: function (e) { return '<b>' + esc(e.name) + '</b>'; } },
         { label: "Number", get: function (e) { return '<span class="muted">' + esc(e.employee_no || "") + '</span>'; } },
@@ -29293,7 +29295,7 @@
     wireBc();
     var form = document.querySelector(".o-form"), cid = S.company.id;
     function list(t, extra) { var q = sb.from(t).select("id,name").eq("company_id", cid); return (extra ? extra(q) : q).order("name"); }
-    var got = await Promise.all([isNew ? { data: { is_active: true, worker_type: "staff" } } : sb.from("hr_employees").select("*").eq("id", id).maybeSingle(),
+    var got = await Promise.all([isNew ? { data: { is_active: true, worker_type: "staff" } } : sb.from("hr_employees").select("*, hr_employee_ids(identification_no)").eq("id", id).maybeSingle(),
       list("hr_departments"), list("hr_jobs"), list("hr_employees"), sb.from("hr_shifts").select("*").eq("company_id", cid).order("name"), list("projects", function (q) { return q.eq("is_active", true); }),
       allRows(function () { return sb.from("partners").select("id,name").eq("company_id", cid).eq("is_vendor", true).order("name").order("id"); }),
       isNew || !pays ? { data: [] } : sb.from("hr_contracts").select("*").eq("employee_id", id).order("date_start", { ascending: false, nullsFirst: false })]);
@@ -29332,7 +29334,7 @@
       '</div><div>' + fld("Work phone", inp("e-wphone", e.work_phone)) + fld("Work email", inp("e-email", e.work_email)) + fld("Work location", inp("e-loc", e.work_location)) + '</div></div>' +
       '<details class="pe-more"' + (isNew ? "" : " open") + '><summary>Personal, emergency and bank details</summary><div class="o-groups"><div>' +
       fld("Date of birth", inp("e-dob", e.dob, 'type="date"')) + fld("Gender", pick("e-gender", ["Male", "Female", "Other"], e.gender)) + fld("Marital status", pick("e-marital", ["Single", "Married", "Divorced", "Widowed"], e.marital_status)) +
-      fld("Nationality", inp("e-nat", e.nationality)) + fld("National ID", inp("e-id", e.identification_no, 'placeholder="ID or passport number"')) +
+      fld("Nationality", inp("e-nat", e.nationality)) + fld("National ID", inp("e-id", idNoOf(e), 'placeholder="ID or passport number"')) +
       '</div><div>' +
       fld("Emergency contact", inp("e-emg", e.emergency_name)) + fld("Relationship", inp("e-emgr", e.emergency_relation)) + fld("Emergency phone", inp("e-emgp", e.emergency_phone)) +
       fld("Bank account", inp("e-bank", e.bank_account)) + fld("IBAN", inp("e-iban", e.iban)) +
@@ -29437,10 +29439,11 @@
       var row = { name: name, worker_type: type, agency_id: type === "agency" ? gv("e-ag") : null, employee_type: type === "staff" ? (e.employee_type || "employee") : type === "day" ? "worker" : "contractor", employee_no: gv("e-no") || null,
         job_id: gv("e-job") || null, department_id: gv("e-dept") || null, manager_id: gv("e-mgr") || null, project_id: gv("e-proj") || null, hire_date: gv("e-hire") || null,
         personal_phone: ph, mobile_phone: ph, personal_email: gv("e-pemail") || null, address: gv("e-addr") || null, work_phone: gv("e-wphone") || null, work_email: gv("e-email") || null, work_location: gv("e-loc") || null,
-        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null, nationality: gv("e-nat") || null, identification_no: gv("e-id") || null,
+        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null, nationality: gv("e-nat") || null,
         emergency_name: gv("e-emg") || null, emergency_relation: gv("e-emgr") || null, emergency_phone: gv("e-emgp") || null, bank_account: gv("e-bank") || null, iban: gv("e-iban") || null, notes: gv("e-notes") || null };
       if (name !== e.name) { var sp = name.indexOf(" "); row.first_name = sp < 0 ? name : name.slice(0, sp); row.last_name = sp < 0 ? null : name.slice(sp + 1); }
       if (document.getElementById("e-shift")) row.shift_id = gv("e-shift") || null;
+      if (gv("e-id").trim() !== idNoOf(e)) row.identification_no = gv("e-id").trim();   // only when typed: an empty text removes the number
       if (wps) { row.wps_person_id = gv("e-wpsid") || null; row.routing_code = gv("e-route") || null; }
       sv.disabled = true;
       var r = isNew ? await sb.from("hr_employees").insert(Object.assign({ company_id: cid, is_active: true }, row)).select("id,employee_no").single() : await sb.from("hr_employees").update(row).eq("id", id).select("id,employee_no").maybeSingle();
