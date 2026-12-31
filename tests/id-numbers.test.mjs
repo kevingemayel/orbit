@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-const sql = readFileSync(new URL("../supabase/333-id-numbers-for-hr-only.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/334-id-numbers-for-hr-only.sql", import.meta.url), "utf8");
 
 test("no screen reads the number from the employee row", () => {
   assert.equal(/\be\.identification_no\b/.test(src), false);
