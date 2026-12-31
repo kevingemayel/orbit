@@ -1,4 +1,4 @@
--- 333: people who can only view Projects may change the status of a task assigned to them.
+-- 335: people who can only view Projects may change the status of a task assigned to them.
 --
 -- Migration 300 let them comment. Changing anything else on a task, or the status of
 -- somebody else's task, still needs Own or more. The row policies on project_tasks stay

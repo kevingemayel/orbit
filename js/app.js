@@ -19854,7 +19854,7 @@
   function taskCmp(a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || String(a.created_at || "").localeCompare(String(b.created_at || "")); }
   function taskById(id) { return WST ? WST.tasks.filter(function (t) { return t.id === id; })[0] : null; }
   function taskCanEdit() { return canManageApp("project"); }
-  // View on Projects is enough to move the tasks assigned to you (migration 333), nothing else in them
+  // View on Projects is enough to move the tasks assigned to you (migration 335), nothing else in them
   function taskCanMove(t) { return taskCanEdit() || !!(t && t.assignee_id && t.assignee_id === S.myEmployeeId); }
   async function taskSave(id, patch) {
     var statusOnly = "board_stage" in patch && Object.keys(patch).every(function (k) { return k === "board_stage" || k === "completed_at" || k === "is_agile"; });
