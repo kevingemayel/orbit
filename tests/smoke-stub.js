@@ -200,10 +200,19 @@
       { id: "00000000-0000-4000-8000-0000000e0042", company_id: CO_ID, meeting_id: "00000000-0000-4000-8000-0000000e0040", sequence: 20, description: "Start weekly list", owner: "Both PMs", due_date: "2026-12-13", status: "done", done_on: "2026-12-13" }
     ]
   };
+  var SV_PERIODS = [
+    { id: "00000000-0000-4000-8000-0000000e0b04", from: "2026-09-01", to: "2026-12-31", last: "2026-12-31", fee: 12000, expected: 784, extra: 0, state: "closed", hours: 700.5, open: 0, earned: 10722.96, brought: 0, invoiced: 11000, paid: 0, bills: 1, balance: -277.04 },
+    { id: "00000000-0000-4000-8000-0000000e0b05", from: "2027-01-01", to: "2027-08-31", last: "2027-08-31", fee: 12000, expected: 1562, extra: 0, state: "running", hours: 9, open: 1, earned: 69.14, brought: -277.04, invoiced: 0, paid: 0, bills: 0, balance: -207.9 }];
   // What an rpc returns when an empty company would not return []. The user is
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
     next_tender_number: "TND/2026/0002",
+    // one service contract in force: a closed period paid too much, the running one, and one invoice (335)
+    service_board: [{ id: "00000000-0000-4000-8000-0000000e0b01", employee_id: "00000000-0000-4000-8000-0000000e0b02", name: "Smoke Provider", title: "Interior design", from: "2026-09-01", to: "2027-08-31", status: "running", measured: true, payroll: false, periods: SV_PERIODS }],
+    service_contract: { id: "00000000-0000-4000-8000-0000000e0b01", employee_id: "00000000-0000-4000-8000-0000000e0b02", partner_id: "00000000-0000-4000-8000-0000000e0b03", title: "Interior design", date_from: "2026-09-01", date_to: "2027-08-31", measured: true, hours_week: 45, break_minutes: 60, due_days: 0, signed_on: "2026-08-28", signed_by: "smoke@example.test", status: "running", periods: SV_PERIODS,
+      person: { name: "Smoke Provider", type: "provider", login: true, shift: false, active: true }, partner: "Smoke Provider", tasks: 1, pay_terms: 0,
+      bills: [{ id: "00000000-0000-4000-8000-0000000e0b06", period_id: "00000000-0000-4000-8000-0000000e0b04", number: "BILL/2026/0001", ref: "SP-1", date: "2026-12-20", amount: 11000, state: "draft", paid: "not_paid", left: 11000, note: "Agreed" }] },
+    service_period_days: [{ date: "2027-01-04", "in": "08:00", out: "18:00", kind: "work", hours: 9, open: false }, { date: "2027-01-05", "in": "08:00", out: null, kind: "work", hours: 0, open: true }],
     // a month of page views from a connected website (318)
     website_analytics: {
       totals: { visits: 9, visitors: 7, views: 15, seconds_per_visit: 96, avg_scroll: 71, actions: 4 },

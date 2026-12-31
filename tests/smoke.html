@@ -182,6 +182,18 @@
         w.__orbitSmoke.go("crm.web");
       }]
     ],
+    // A contract, its hours, an invoice and its terms are only reached from the list.
+    "hr.out": [
+      ["a service contract", function (w) { w.__orbitSmoke.go("hr.out"); }],
+      ["opened", function (w) { var b = w.document.querySelector("button[data-sv]"); if (!b) throw new Error("the contract is not in the list"); b.click(); }],
+      ["an invoice above what is earned", function (w) {
+        var d = w.document; d.querySelector("[data-inv$='0b05']").click(); var a = d.getElementById("si-am"); a.value = "500"; a.oninput();
+        if (!d.getElementById("si-why")) throw new Error("no reason is asked for"); d.getElementById("sm-x").click();
+      }],
+      ["its hours", function (w) { w.document.querySelector("[data-days$='0b05']").click(); }],
+      ["its terms", function (w) { var x = w.document.getElementById("sm-x"); if (!x) throw new Error("the hours did not open"); x.click(); w.document.querySelector(".o-statusbar [data-do='edit']").click(); }],
+      ["and closed", function (w) { var x = w.document.getElementById("sm-x"); if (!w.document.querySelector("[data-pf='1']")) throw new Error("the open period cannot be changed"); if (w.document.querySelector("[data-pf='0']")) throw new Error("the closed period can be changed"); x.click(); }]
+    ],
     // A receipt is rendered from a document the database hands back, and nothing
     // above opens a payment, so without these steps a broken receipt would ship
     // with every check green: the structural check proves the button is wired, not

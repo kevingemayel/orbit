@@ -4416,6 +4416,16 @@ button.ol-lab:hover{border-color:var(--line);background:var(--panel)}
 .ag-per{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
 .ag-card .o-rt-wrap{margin-top:12px}
 .o-paysheet input[data-rate]{width:96px;text-align:right}
+.sv-name{margin:0;font-size:22px}
+.sv-what{margin:4px 0 0;font-size:14px;font-weight:400;color:var(--ink2)}
+.modal .form h3.pe-h{padding:0;border:0;margin:14px 0 0;font-size:14px}
+.sv-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 24px;margin:12px 0;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sv-facts dt{font-size:12.5px;color:var(--ink3)}
+.sv-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.o-paysheet td.sv-ask,.sv-ask{white-space:normal;min-width:140px}
+.sv-days{max-height:40vh;overflow:auto}
+.modal .form input.sv-n{width:72px}
+.modal .form .o-inline label{margin:0}
 .at-page input.ag-why{display:block;width:100%;max-width:420px}
 @media(max-width:760px){.rn-steps{grid-template-columns:1fr 1fr}.rn-steps.rn-3{grid-template-columns:1fr}.rn-steps.rn-3 button{min-height:44px;padding:6px 12px}.ag-h,.ag-per{flex-wrap:wrap}.o-paysheet input[data-rate]{width:84px}}
 /* The day by project */

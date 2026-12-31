@@ -999,6 +999,15 @@
         return !/sb\.rpc\("agency_sheet_bill"/.test(body) ? bad("the bill is not made by agency_sheet_bill")
           : /from\("invoices"\)/.test(body) ? bad("the screen writes the bill itself") : ok("made by the database from the closed sheet");
       } },
+    { name: "a service provider is paid from the contract, never by payroll",
+      why: "Somebody on a service contract who still gets a payslip is paid twice, and the bill for their work is somebody's pay. The database makes the bill against the period; the pay run leaves the person out.",
+      run: function (src) {
+        var i = src.indexOf("// ============================ SERVICE PROVIDERS (335)"), j = src.indexOf("// ============================ AGENCY WORKERS (331)"), body = i < 0 ? "" : src.slice(i, j);
+        return !/sb\.rpc\("service_period_bill"/.test(body) ? bad("the bill is not made by service_period_bill")
+          : /from\("(invoices|payments|service_\w+)"\)/.test(body) ? bad("the screen writes or reads the money itself")
+          : !/worker_type === "provider" && !cts\.some/.test(src) ? bad("the pay run asks to pay a service provider")
+          : /\bmonthly\b|per month|a month/i.test(body.replace(/\/\/.*/g, "")) ? bad("a fee is described by the month") : ok("made by the database against the period");
+      } },
     { name: "a country rule acts on pay only through its switch",
       why: "Social security and tax rates come from public guides until an accountant confirms them. The app may read only the rules that are on, must stop when it cannot read them, and may not switch one on by itself.",
       run: function (src) {
