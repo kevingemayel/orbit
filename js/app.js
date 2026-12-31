@@ -19000,6 +19000,8 @@
     var body = document.getElementById("o-body"); if (!body) return;
     if (!a) { body.innerHTML = '<div class="o-empty2"><div class="o-empty2-t">That article is gone</div></div>'; return; }
     bcTitle(a.title || "Article");
+    var pages = (await sb.from("article_pages").select("n,chapter,title").eq("article_id", id).eq("kind", "page").order("n")).data || [];
+    if (pages.length) return renderBooklet(a, pages, body);
     var all = (await sb.from("articles").select("id,title,category").eq("company_id", S.company.id).eq("is_published", true).order("title")).data || [];
     var related = all.filter(function (x) { return x.id !== a.id && (x.category || "") === (a.category || ""); });
     var toc = kbToc(a.body);
@@ -19015,6 +19017,111 @@
     body.querySelectorAll(".kb-toc a").forEach(function (l) { l.onclick = function (e) { e.preventDefault(); var t = document.getElementById(l.getAttribute("href").slice(1)); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }; });
     var ed = document.getElementById("kb-edit"); if (ed) ed.onclick = function () { renderArticleForm(a.id); };
     document.getElementById("kb-print").onclick = function () { window.print(); };
+  }
+  // ---- an article that is a booklet: designed pages, turned one at a time (333) ----
+  // A page is written for a sheet of 1120 by 792 and is scaled to the room there is; on a
+  // phone its own style sheet lets it flow in one column. It is shown in a frame without
+  // scripts, so whatever is in it can only be looked at.
+  var BK_W = 1120, BK_H = 792;
+  async function renderBooklet(a, pages, body) {
+    var id = a.id, cache = {}, css = "", cur = 0, key = "orbit_booklet_" + id, hits = null, turn = 0;
+    var chapters = [];
+    pages.forEach(function (p, i) { var c = chapters[chapters.length - 1]; if (!c || c.t !== (p.chapter || "")) chapters.push(c = { t: p.chapter || "", at: i, list: [] }); c.list.push(i); });
+    body.classList.add("bk-body");
+    body.innerHTML = '<div class="bk"><nav class="bk-nav" aria-label="Contents"><div class="bk-top"><h1>' + esc(a.title || "") + '</h1><div class="kb-meta">' + pages.length + " pages &middot; updated " + esc((a.updated_at || "").slice(0, 10)) + (a.limited ? '<br><span class="badge partial">Limited</span> <span id="kb-who">to chosen people</span>' : "") + "</div>" +
+      '<input type="search" id="bk-q" placeholder="Search in this booklet" aria-label="Search in this booklet"></div><div class="bk-list" id="bk-list"></div></nav>' +
+      '<section class="bk-main" id="bk-main" aria-label="Page"><div class="bk-stage" id="bk-stage"><iframe id="bk-frame" class="bk-frame" sandbox="allow-same-origin" title="Page"></iframe></div>' +
+      '<div class="bk-bar"><button type="button" class="o-filtbtn bk-toc" id="bk-toc" aria-expanded="false">Contents</button><button type="button" class="o-filtbtn" id="bk-prev">Previous</button><label class="bk-no">Page <input type="number" id="bk-n" min="1" max="' + pages.length + '" aria-label="Page number"> of ' + pages.length + '</label><button type="button" class="btn pri" id="bk-next">Next</button><button type="button" class="o-filtbtn" id="bk-full">Full screen</button></div></section></div>';
+    var el = function (x) { return document.getElementById(x); }, frame = el("bk-frame"), stage = el("bk-stage"), wrap = body.querySelector(".bk");
+    if (a.limited) articleAccess(id).then(function (x) { var w = el("kb-who"); if (w && x.users.length + x.on.length) w.textContent = "to " + articleAccessText(x); }, function () { });
+    function drawList() {
+      var show = hits ? pages.map(function (p, i) { return i; }).filter(function (i) { return hits[pages[i].n]; }) : null;
+      el("bk-list").innerHTML = show ? (show.length ? show.map(item).join("") : '<div class="muted bk-none">No page has these words.</div>')
+        : chapters.map(function (c) { return (c.t ? '<button type="button" class="bk-ch" data-i="' + c.at + '">' + esc(c.t) + "</button>" : "") + c.list.map(item).join(""); }).join("");
+      mark();
+    }
+    function item(i) { return '<button type="button" class="bk-it" data-i="' + i + '"><span>' + esc(pages[i].title || "Page " + (i + 1)) + "</span><i>" + (i + 1) + "</i></button>"; }
+    function mark() {
+      body.querySelectorAll(".bk-it").forEach(function (b) { var on = +b.dataset.i === cur; b.classList.toggle("on", on); if (on) { b.setAttribute("aria-current", "page"); var l = el("bk-list"); if (b.offsetTop < l.scrollTop || b.offsetTop + b.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = b.offsetTop - l.clientHeight / 2; } else b.removeAttribute("aria-current"); });
+    }
+    async function load(i) {
+      var n = pages[i] && pages[i].n; if (n == null) return "";
+      if (cache[n] == null) { var r = await sb.from("article_pages").select("html").eq("article_id", id).eq("n", n).maybeSingle(); if (r.error || !r.data) throw r.error || new Error("The page did not arrive."); cache[n] = r.data.html; }
+      return cache[n];
+    }
+    function doc(inner, extra) { return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + (extra || "") + "</style></head><body>" + inner + "</body></html>"; }
+    function fit() {
+      if (!frame.isConnected) { window.removeEventListener("resize", fit); return; }
+      var w = stage.clientWidth, narrow = w < 700; wrap.classList.toggle("narrow", narrow);
+      if (narrow) {
+        frame.style.cssText = "width:100%;height:" + BK_H + "px"; stage.style.height = "";
+        var d = frame.contentDocument; if (d && d.body) frame.style.height = Math.max(320, d.documentElement.scrollHeight) + "px";
+      } else {
+        var room = document.fullscreenElement ? window.innerHeight - 64 : Math.max(420, window.innerHeight - stage.getBoundingClientRect().top - 74), k = Math.min(w / BK_W, room / BK_H);
+        frame.style.cssText = "width:" + BK_W + "px;height:" + BK_H + "px;transform:scale(" + k + ");margin-left:" + Math.max(0, (w - BK_W * k) / 2) + "px"; stage.style.height = Math.round(BK_H * k) + "px";
+      }
+    }
+    async function show(i) {
+      i = Math.max(0, Math.min(pages.length - 1, i || 0)); var t = ++turn; cur = i;
+      el("bk-n").value = i + 1; el("bk-prev").disabled = i === 0; el("bk-next").disabled = i === pages.length - 1; mark();
+      try { localStorage.setItem(key, String(pages[i].n)); } catch (e) { }
+      stage.classList.add("wait");
+      try { var h = await load(i); } catch (e) { if (t === turn && frame.isConnected) { stage.classList.remove("wait"); toast("The page could not be opened: " + errMsg(e)); } return; }
+      if (t !== turn || !frame.isConnected) return;
+      frame.title = pages[i].title || "Page " + (i + 1);
+      frame.onload = function () {
+        stage.classList.remove("wait"); fit(); var d = frame.contentDocument; if (!d) return;
+        d.addEventListener("keydown", keys);
+        d.querySelectorAll("[data-go]").forEach(function (g) { g.addEventListener("click", function (e) { e.preventDefault(); var to = +g.getAttribute("data-go"), at = pages.map(function (p) { return p.n; }).indexOf(to); if (at >= 0) show(at); }); });
+        var x0 = null, y0 = 0;
+        d.addEventListener("touchstart", function (e) { var w = e.target; while (w && w !== d.body && w.scrollWidth <= w.clientWidth + 2) w = w.parentElement; x0 = e.touches.length === 1 && (!w || w === d.body) ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+        d.addEventListener("touchend", function (e) { if (x0 == null) return; var c = e.changedTouches[0], dx = c.clientX - x0; if (Math.abs(dx) > 70 && Math.abs(c.clientY - y0) < 50) show(cur + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
+      };
+      frame.srcdoc = doc(h);
+      if (wrap.classList.contains("narrow")) { var sc = el("bk-main"); if (sc.getBoundingClientRect().top < 0) sc.scrollIntoView({ block: "start" }); }
+      if (pages[i + 1]) load(i + 1).catch(function () { });
+    }
+    function keys(e) {
+      if (!frame.isConnected) { document.removeEventListener("keydown", keys); return; }
+      if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") || document.querySelector(".modal.on")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); }
+    }
+    document.addEventListener("keydown", keys);
+    window.addEventListener("resize", fit);
+    document.addEventListener("fullscreenchange", function fs() { if (!frame.isConnected) { document.removeEventListener("fullscreenchange", fs); return; } fit(); });
+    el("bk-list").onclick = function (e) { var b = e.target.closest("[data-i]"); if (!b) return; wrap.classList.remove("open"); el("bk-toc").setAttribute("aria-expanded", "false"); show(+b.dataset.i); };
+    el("bk-prev").onclick = function () { show(cur - 1); }; el("bk-next").onclick = function () { show(cur + 1); };
+    el("bk-n").onchange = function () { show((+this.value || 1) - 1); };
+    el("bk-toc").onclick = function () { var on = wrap.classList.toggle("open"); this.setAttribute("aria-expanded", String(on)); if (on) { mark(); wrap.scrollIntoView({ block: "start" }); } };
+    if (!stage.requestFullscreen) el("bk-full").style.display = "none";
+    el("bk-full").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else el("bk-main").requestFullscreen().catch(function () { }); };
+    var qt = null, qn = 0;
+    el("bk-q").oninput = function () {
+      var q = this.value.trim(); clearTimeout(qt); if (q.length < 2) { qn++; hits = null; drawList(); return; }
+      qt = setTimeout(async function () {
+        var my = ++qn, r = sb.from("article_pages").select("n").eq("article_id", id).eq("kind", "page");
+        q.split(/\s+/).slice(0, 6).forEach(function (w) { r = r.ilike("txt", "%" + w.replace(/[\\%_]/g, "\\$&") + "%"); });
+        r = await r; if (my !== qn || !frame.isConnected) return; if (r.error) { toast(errMsg(r.error)); return; }
+        hits = {}; (r.data || []).forEach(function (x) { hits[x.n] = 1; }); drawList();
+      }, 250);
+    };
+    var ed = el("kb-edit"); if (ed) ed.onclick = function () { renderArticleForm(id); };
+    el("kb-print").onclick = async function () {
+      var b = this; b.disabled = true; toast("Preparing " + pages.length + " pages...");
+      try {
+        for (var i = 0; i < pages.length; i += 6) await Promise.all([0, 1, 2, 3, 4, 5].map(function (k) { return pages[i + k] ? load(i + k) : ""; }));
+        var f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin allow-modals"); f.style.cssText = "position:fixed;left:-9999px;top:0;width:" + BK_W + "px;height:" + BK_H + "px;border:0";
+        f.onload = function () { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { f.remove(); }, 60000); };
+        f.srcdoc = doc(pages.map(function (p) { return cache[p.n]; }).join(""), "@page{size:" + BK_W + "px " + BK_H + "px;margin:0}body>*{break-after:page}"); document.body.appendChild(f);
+      } catch (e) { toast("The booklet could not be printed: " + errMsg(e)); }
+      b.disabled = false;
+    };
+    drawList();
+    css = ((await sb.from("article_pages").select("html").eq("article_id", id).eq("kind", "style").order("n")).data || []).map(function (x) { return x.html; }).join("\n");
+    if (!frame.isConnected) return;
+    var last = null; try { last = localStorage.getItem(key); } catch (e) { }
+    fit(); show(Math.max(0, pages.map(function (p) { return String(p.n); }).indexOf(String(last))));
   }
   async function renderArticleForm(id) {
     var parent = { action: "kb.articles", title: "Articles" };
@@ -29113,13 +29220,15 @@
   // One page per person: who they are, what they are paid and since when, the days they
   // worked and their time off. Staff and day workers are paid by the company, an agency
   // worker by the agency that sends them, so only the first two have pay terms here.
+  // ID and passport numbers sit in their own table, which only the Employees app can read
+  function idNoOf(e) { return (e.hr_employee_ids && e.hr_employee_ids.identification_no) || ""; }
   function cfgEmployees() {
     var pays = canSeeSalaries();
     return {
       title: "People", key: "hr.people", pageSize: 80, editTable: "hr_employees", archiveField: "is_active", defaultFilter: "Active",
       fetch: async function () {
         var got = await Promise.all([
-          allRows(function () { return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name)").eq("company_id", S.company.id).order("name").order("id"); }),
+          allRows(function () { return sb.from("hr_employees").select("*, hr_departments(name), hr_jobs(name), hr_employee_ids(identification_no)").eq("company_id", S.company.id).order("name").order("id"); }),
           pays ? sb.from("hr_contracts").select("employee_id,date_end").eq("company_id", S.company.id).eq("state", "running") : { data: [] },
           sb.from("hr_shifts").select("id,name").eq("company_id", S.company.id)]);
         var rows = got[0], nm = {}, sh = {}, has = {}, ag = [], an = {};
@@ -29130,7 +29239,7 @@
         rows.forEach(function (e) { e._mgr = nm[e.manager_id] || ""; e._shift = sh[e.shift_id] || ""; e._agency = an[e.agency_id] || ""; e._noPay = pays && e.is_active && e.worker_type !== "agency" && !has[e.id]; });
         await attachThumbs(rows, "employee"); return rows;
       },
-      searchText: function (e) { return [e.employee_no, e.name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, e.identification_no, e.nationality, e._agency, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
+      searchText: function (e) { return [e.employee_no, e.name, e.work_email, e.personal_email, e.personal_phone, e.mobile_phone, e.work_phone, idNoOf(e), e.nationality, e._agency, (e.hr_jobs ? e.hr_jobs.name : ""), (e.hr_departments ? e.hr_departments.name : "")].filter(Boolean).join(" "); },
       columns: [
         { label: "Name", get: function (e) { return '<b>' + esc(e.name) + '</b>'; } },
         { label: "Number", get: function (e) { return '<span class="muted">' + esc(e.employee_no || "") + '</span>'; } },
@@ -29194,7 +29303,7 @@
     wireBc();
     var form = document.querySelector(".o-form"), cid = S.company.id;
     function list(t, extra) { var q = sb.from(t).select("id,name").eq("company_id", cid); return (extra ? extra(q) : q).order("name"); }
-    var got = await Promise.all([isNew ? { data: { is_active: true, worker_type: "staff" } } : sb.from("hr_employees").select("*").eq("id", id).maybeSingle(),
+    var got = await Promise.all([isNew ? { data: { is_active: true, worker_type: "staff" } } : sb.from("hr_employees").select("*, hr_employee_ids(identification_no)").eq("id", id).maybeSingle(),
       list("hr_departments"), list("hr_jobs"), list("hr_employees"), sb.from("hr_shifts").select("*").eq("company_id", cid).order("name"), list("projects", function (q) { return q.eq("is_active", true); }),
       allRows(function () { return sb.from("partners").select("id,name").eq("company_id", cid).eq("is_vendor", true).order("name").order("id"); }),
       isNew || !pays ? { data: [] } : sb.from("hr_contracts").select("*").eq("employee_id", id).order("date_start", { ascending: false, nullsFirst: false })]);
@@ -29233,7 +29342,7 @@
       '</div><div>' + fld("Work phone", inp("e-wphone", e.work_phone)) + fld("Work email", inp("e-email", e.work_email)) + fld("Work location", inp("e-loc", e.work_location)) + '</div></div>' +
       '<details class="pe-more"' + (isNew ? "" : " open") + '><summary>Personal, emergency and bank details</summary><div class="o-groups"><div>' +
       fld("Date of birth", inp("e-dob", e.dob, 'type="date"')) + fld("Gender", pick("e-gender", ["Male", "Female", "Other"], e.gender)) + fld("Marital status", pick("e-marital", ["Single", "Married", "Divorced", "Widowed"], e.marital_status)) +
-      fld("Nationality", inp("e-nat", e.nationality)) + fld("National ID", inp("e-id", e.identification_no, 'placeholder="ID or passport number"')) +
+      fld("Nationality", inp("e-nat", e.nationality)) + fld("National ID", inp("e-id", idNoOf(e), 'placeholder="ID or passport number"')) +
       '</div><div>' +
       fld("Emergency contact", inp("e-emg", e.emergency_name)) + fld("Relationship", inp("e-emgr", e.emergency_relation)) + fld("Emergency phone", inp("e-emgp", e.emergency_phone)) +
       fld("Bank account", inp("e-bank", e.bank_account)) + fld("IBAN", inp("e-iban", e.iban)) +
@@ -29338,10 +29447,11 @@
       var row = { name: name, worker_type: type, agency_id: type === "agency" ? gv("e-ag") : null, employee_type: type === "staff" ? (e.employee_type || "employee") : type === "day" ? "worker" : "contractor", employee_no: gv("e-no") || null,
         job_id: gv("e-job") || null, department_id: gv("e-dept") || null, manager_id: gv("e-mgr") || null, project_id: gv("e-proj") || null, hire_date: gv("e-hire") || null,
         personal_phone: ph, mobile_phone: ph, personal_email: gv("e-pemail") || null, address: gv("e-addr") || null, work_phone: gv("e-wphone") || null, work_email: gv("e-email") || null, work_location: gv("e-loc") || null,
-        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null, nationality: gv("e-nat") || null, identification_no: gv("e-id") || null,
+        dob: gv("e-dob") || null, gender: gv("e-gender") || null, marital_status: gv("e-marital") || null, nationality: gv("e-nat") || null,
         emergency_name: gv("e-emg") || null, emergency_relation: gv("e-emgr") || null, emergency_phone: gv("e-emgp") || null, bank_account: gv("e-bank") || null, iban: gv("e-iban") || null, notes: gv("e-notes") || null };
       if (name !== e.name) { var sp = name.indexOf(" "); row.first_name = sp < 0 ? name : name.slice(0, sp); row.last_name = sp < 0 ? null : name.slice(sp + 1); }
       if (document.getElementById("e-shift")) row.shift_id = gv("e-shift") || null;
+      if (gv("e-id").trim() !== idNoOf(e)) row.identification_no = gv("e-id").trim();   // only when typed: an empty text removes the number
       if (wps) { row.wps_person_id = gv("e-wpsid") || null; row.routing_code = gv("e-route") || null; }
       sv.disabled = true;
       var r = isNew ? await sb.from("hr_employees").insert(Object.assign({ company_id: cid, is_active: true }, row)).select("id,employee_no").single() : await sb.from("hr_employees").update(row).eq("id", id).select("id,employee_no").maybeSingle();
