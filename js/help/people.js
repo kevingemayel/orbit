@@ -24,7 +24,7 @@ orbitScreenHelp({
 
   "hr.emp": {
     title: "People",
-    what: "Everybody who works for the company, on <b>one page each</b>. There are three kinds. <b>Staff</b> are paid by the month. <b>Day workers</b> are paid for the days they work. <b>Agency workers</b> are sent and paid by an agency: Orbit counts their hours so the agency's invoice can be checked, and never pays them. The page of a person holds their details, what they are paid and since when, the days they worked and their time off. Adding somebody here does not give them a login; that is done in Settings.",
+    what: "Everybody who works for the company, on <b>one page each</b>. There are four kinds. <b>Staff</b> are paid by the month. <b>Day workers</b> are paid for the days they work. <b>Agency workers</b> are sent and paid by an agency: Orbit counts their hours so the agency's invoice can be checked, and never pays them. <b>Service providers</b> have their own service contract and send invoices: see Outsourcing. The page of a person holds their details, what they are paid and since when, the days they worked and their time off. Adding somebody here does not give them a login; that is done in Settings.",
     when: [
       "Someone new joins, or an agency sends new workers.",
       "Someone gets a raise, moves to other working hours, or changes from day pay to a monthly wage.",
@@ -41,7 +41,7 @@ orbitScreenHelp({
       "Six months later she gets a raise. Open her page, click <b>Pay</b>, then <span class='man-key'>Change the pay</span>. Type the new amount, the first day it counts and why, and confirm. The old pay stays in <b>Pay history</b>, and a month in which the pay changed is paid at both rates, each for its own days."
     ],
     fields: [
-      ["Staff, Day worker, Agency worker", "How this person is paid. An agency worker needs the agency, and cannot have pay terms here.", "required"],
+      ["Staff, Day worker, Service provider, Agency worker", "How this person is paid. An agency worker needs the agency. Service providers and agency workers cannot have pay terms here.", "required"],
       ["Full name", "The name shown everywhere. If the time clock spells it differently, match the two names in Time clock.", "required"],
       ["Agency", "The supplier that employs the worker and bills the hours. Shown for agency workers.", "required"],
       ["Job, Department, Reports to", "Where the person sits. Reports to builds the org chart.", "optional"],
@@ -61,7 +61,7 @@ orbitScreenHelp({
       ["Time off", "What is left, what was taken, and every request."],
       ["Archive", "For a leaver. The person leaves every list and pay run; the history stays. <b>Bring back</b> undoes it."],
       ["Import", "Paste one person per line: First, Last, Work email, Phone, Department, Job title."],
-      ["Filters", "Active, one kind of worker, No pay terms, or Archived. The list opens on Active."]
+      ["Filters", "Employees, Outsourced, Everybody, one kind of worker, No pay terms, or Archived. The list opens on Employees, which leaves out service providers and agency workers."]
     ],
     after: "A person on their own changes nothing in the accounts. Staff and day workers are in the next pay run as soon as their pay terms are running. Changing the pay works the draft months out again; a payslip already posted never changes. <b>Who can see this:</b> the page needs the Employees app in the person's role, changing anything needs Work, and the Pay tab needs See salaries.",
     links: [
@@ -74,6 +74,7 @@ orbitScreenHelp({
       ["Type the person's name.", "The name is empty."],
       ["Choose the agency that sends this person.", "An agency worker needs an agency. If it is not in the list, add it in Purchase, Vendors."],
       ["This person has pay terms here. End them on the Pay tab before moving the person to an agency.", "Nobody can be paid by you and by an agency for the same days. Open the terms in force, type an End Date and save."],
+      ["This person has pay terms here. Prepare the contract in Outsourcing", "Do not end the pay by hand. Prepare the service contract and mark it as signed: the pay ends on the right day by itself."],
       ["The new pay must start after the present terms did", "The day you chose is on or before the first day of the terms in force. If those terms are wrong, use Edit these terms."],
       ["A payslip that covers this day is already posted.", "That month is closed. Start the new pay after it and put the difference on the next payslip."],
       ["No pay terms (red badge)", "Payroll skips this person. Open the page, Pay, Set the pay."]
@@ -1237,6 +1238,68 @@ orbitScreenHelp({
     ]
   },
 
+  "hr.out": {
+    title: "Service providers",
+    what: "People who work for you under their <b>own service contract</b>. They are not employees: they send invoices, and have no payslip, no leave and no salary advance. The contract has a fee for each of its periods. Orbit counts the hours worked against the hours expected, says how much of the fee is earned so far, and compares every invoice with it <b>before</b> there is a bill to pay.",
+    when: [
+      "Somebody starts to work for you on a service contract.",
+      "An invoice arrives from one of them.",
+      "A period ends and its fee has to be settled.",
+      "The work ends before the contract does."
+    ],
+    how: [
+      "Open <b>Employees &rsaquo; Outsourcing &rsaquo; Service providers</b> and click <span class='man-key'>New contract</span>. For this example, a hotel takes an interior designer for one year, for 24,000 in two periods, at 45 hours a week.",
+      "Choose the person in <b>Who</b>, or leave <i>Somebody new</i> and type the name. Write <i>Interior design</i> in <b>What they do for you</b>.",
+      "Type the first and the last day. Set <b>Number of periods</b> to 2, click <span class='man-key'>Split evenly</span>, and type 12,000 as the fee of each. Save.",
+      "The contract is <i>Not signed</i>. Attach the signed copy at the top of its page and click <span class='man-key'>Mark as signed</span>. If the person had pay terms, they end the day before the contract starts.",
+      "The days come from the time clock or from Attendance, like everybody's. Click <span class='man-key'>Hours</span> on a period to read them, correct a day, or print the record for both to sign.",
+      "An invoice of 3,000 arrives. Click <span class='man-key'>Add an invoice</span> on the period. If 2,800 is earned so far, Orbit shows the 200. Ask for a corrected invoice, or write why you accept it. <span class='man-key'>Make the bill</span> makes a draft vendor bill.",
+      "After the last day of the period click <span class='man-key'>Close</span>. The days are locked and the amount earned is kept. What is left can still be invoiced. If too much was invoiced, the difference comes off the next period."
+    ],
+    fields: [
+      ["Who, Full name", "Somebody already in People, or a new person.", "required"],
+      ["What they do for you", "Printed on the record of hours and on the bill.", "required"],
+      ["First day, Last day", "The contract. The first day cannot change once it is signed.", "required"],
+      ["The fee follows", "<b>The hours worked</b>: the fee times the hours worked, divided by the hours expected. <b>Nothing, it is fixed</b>: the fee is earned day by day, whatever the hours.", "required"],
+      ["Expected hours a week", "Sets the hours expected in each period, by its number of days.", "optional"],
+      ["Break, minutes", "Taken off every day of more than 5 hours.", "optional"],
+      ["Periods and fees", "The periods follow each other without a gap, from the first day to the last. A period that is closed or has an invoice stays as it is.", "required"],
+      ["Invoices come from", "The person, or the company they invoice through.", "optional"],
+      ["Pay within, days", "Sets the due date of the bill. 0 means on receipt.", "optional"],
+      ["Expense account, Project", "Where the cost goes. Each bill takes them from here.", "optional"],
+      ["Penalty in the contract", "Kept for reference. Orbit does not charge it.", "optional"],
+      ["Extra hours approved", "In <b>Hours</b>. Hours above the expected ones count only up to this number, and only with a note of where the approval is written.", "optional"]
+    ],
+    buttons: [
+      ["New contract, Edit", "The terms, the periods and their fees."],
+      ["Mark as signed", "Puts the contract in force and takes the person off payroll from its first day."],
+      ["Add an invoice", "Compares the invoice with what is earned so far and makes a draft vendor bill."],
+      ["Hours", "Every day of the period, to correct, print or send to Excel, and the extra hours approved."],
+      ["Close, Reopen", "After the last day of a period. Locks its days and keeps the figures."],
+      ["End the contract", "When the work stops early. The hours up to that day count and the later periods fall away. <b>Take the end back</b> undoes it."],
+      ["Delete", "For a contract that was never signed."]
+    ],
+    after: "Nothing reaches the accounts until the bill is confirmed in Purchase. The person keeps their login, their tasks and their days. <b>Who can see this:</b> only roles that may see salaries. The bills, payments and files of a service provider are hidden from everybody else in Purchase too, so the cost of a project shown to them leaves these bills out.",
+    links: [
+      { name: "Agency workers", how: "For workers employed by another company, which sends one invoice for all of them.", to: "hr.agency" },
+      { name: "Attendance", how: "Where the days come from.", to: "hr.att" },
+      { name: "People", how: "The page of the person, with their details and files.", to: "hr.emp" },
+      { name: "Bills", how: "Where the bill is confirmed and paid.", to: "inv.in" }
+    ],
+    mistakes: [
+      ["Already has a service contract over these days", "One person has one contract at a time. End the first one, or change the dates."],
+      ["A payslip is already posted for days after the first day", "Those days were paid by payroll. Start the contract after them."],
+      ["Days with only one punch", "Nobody can tell the hours of such a day. Click Hours, then Correct a day."],
+      ["Close the period before this one first", "Periods are closed in order, so what was paid too much is carried to the right one."],
+      ["A day cannot be changed", "It is in a closed period. Reopen the period."],
+      ["This person has a signed service contract", "Somebody tried to give pay terms to a service provider. End the contract first."]
+    ],
+    tips: [
+      "Print the record of hours when a period ends and have both sign it. It settles the invoice before it is written.",
+      "Orbit records what you agreed. Whether the work is a service or a job is a question for a lawyer."
+    ]
+  },
+
   "hr.agency": {
     title: "Agency workers",
     what: "People who work for you and are paid by an agency. They have no payslip here. Orbit counts their days over the agency's own period, works out what the agency may charge, and compares it with its invoice <b>before</b> there is a bill to pay.",
@@ -1245,7 +1308,7 @@ orbitScreenHelp({
       "When the invoice arrives, to see whether it is right."
     ],
     how: [
-      "Open <b>Employees &rsaquo; Pay &rsaquo; Agency workers</b> and click <span class='man-key'>New agency</span>. For this example, a hotel takes ten cleaners from an agency that bills from the 26th to the 25th, at 4 an hour with a fee of 10%.",
+      "Open <b>Employees &rsaquo; Outsourcing &rsaquo; Agency workers</b> and click <span class='man-key'>New agency</span>. For this example, a hotel takes ten cleaners from an agency that bills from the 26th to the 25th, at 4 an hour with a fee of 10%.",
       "Choose the supplier, <b>It bills every</b> month, <b>From day</b> 26, the rate 4 an hour, <b>Agency fee</b> 10. Save.",
       "On each worker's page choose <b>Agency worker</b> and the agency. Their days come from the clock or from Attendance, like everybody's.",
       "After the 25th click <span class='man-key'>Prepare the sheet</span>. <b>Step 1, Hours</b> lists the days with one punch only. Say what happened on each.",
@@ -1276,6 +1339,7 @@ orbitScreenHelp({
     ],
     after: "Nothing reaches the accounts until the bill is confirmed in Purchase. The labour cost of a project includes the agency workers from the day they are marked, at the agreed rate and fee, and is not counted again when the bill comes.",
     links: [
+      { name: "Service providers", how: "For people on their own service contract.", to: "hr.out" },
       { name: "Attendance", how: "Where the days come from.", to: "hr.att" },
       { name: "People", how: "Says who is an agency worker, and from which agency.", to: "hr.emp" },
       { name: "Bills", how: "Where the bill is confirmed and paid.", to: "inv.in" }
