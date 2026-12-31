@@ -2016,6 +2016,9 @@ orbitScreenHelp({
       ["Delete", "Deletes the article for good after you confirm. Only shown if your role can manage Knowledge."],
       ["Edit (reading view)", "Opens the article in the editor. Only shown if your role can manage Knowledge."],
       ["Print (reading view)", "Prints the article on its own, without the menus, the Contents list or the related articles."],
+      ["Previous, Next, Page (booklet)", "Some long guides are booklets: designed pages, read one at a time. Turn them with these buttons, the arrow keys, or a swipe on a phone, or type a page number. Orbit opens the booklet again at the page where you stopped, on the same device."],
+      ["Contents, Search in this booklet (booklet)", "The list of chapters and pages. Click one to open it. The search box keeps only the pages that have all the words you type. On a small screen the list opens with the Contents button."],
+      ["Full screen (booklet)", "Shows only the page, for reading or for presenting. Press Esc to leave."],
       ["Take a screenshot for Knowledge (Me menu)", "Shown in the other apps if your role can manage Knowledge. It captures the screen you are on, asks for a caption and keeps the picture for Insert a screenshot. It also gives you a line you can copy and paste into any article."]
     ],
     after: "An article belongs to the company you are in, and everyone in that company who can open Knowledge can read it, unless <b>Who can see it</b> limits it to people you chose. Saving updates the date shown in the Updated column. Published articles appear in the same-category list at the foot of other articles and can be linked to with [[title]]. The search at the top of Orbit finds articles by words in the title or the text.",
@@ -2028,6 +2031,8 @@ orbitScreenHelp({
       ["Add some content before publishing, or keep it as a draft.", "Status is Published but the writing box is empty. This also happens when you insert a picture into a brand-new, empty article left on Published. Write something, or set Status to Draft first."],
       ["Saved as a draft so the picture has a home", "Not an error: a new article has to be saved before a picture can be attached. It is saved with the Status currently chosen, even if that is Published, so check Status before you finish."],
       ["Upload failed: (reason)", "The picture could not be stored, often because the connection dropped. Try again."],
+      ["I cannot change the pages of a booklet", "Not an error: Edit changes only the title, the status, the text behind it and who can see it. The pages are made outside Orbit and loaded by the person who looks after it."],
+      ["The page could not be opened: (reason)", "A page of a booklet did not arrive, often because the connection dropped. Press Next and Previous, or open the page again from the list."],
       ["A [[link]] shows as missing", "The text inside the brackets must match the title of a published article (capitals do not matter). Correct the spelling, or publish the article it points to."],
       ["The Contents list does not appear", "Contents is built only from main headings, the lines that start with a single #. Use Heading rather than Sub-heading for the main sections."]
     ],
