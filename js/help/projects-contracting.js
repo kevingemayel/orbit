@@ -370,7 +370,7 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["Nothing on your plate", "No open task has this person as Assignee. Assign work from a task's panel."],
-      ["Pick a team member", "The company has no employees yet. Add people in Employees, or use + Add a person in a task's Assignee list."],
+      ["Pick a team member", "The company has no employees yet. Add people in People &rsaquo; Employees, or use + Add a person in a task's Assignee list."],
       ["It opens on someone else", "Your login is not linked to an employee record and your work email does not match one. Pick your name, and ask HR to link your record."],
       ["Create a project first", "+ Task needs an active project to put the task in."]
     ],
@@ -408,7 +408,7 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["You are all caught up", "Not an error: nothing has been sent to you yet."],
-      ["I was mentioned but nothing came", "Your employee record is not linked to your login, so Orbit does not know which login is you. Ask whoever manages people to link it in Employees."]
+      ["I was mentioned but nothing came", "Your employee record is not linked to your login, so Orbit does not know which login is you. Ask whoever manages people to link it in People &rsaquo; Employees."]
     ],
     tips: [
       "Add yourself as a Watcher on a task to be told about every comment on it."
@@ -498,7 +498,7 @@ orbitScreenHelp({
       ["That is more than 24 hours in one day.", "One of the figures is wrong. Correct it and save again."],
       ["This line changed in the meantime. Open the day again.", "The same day was changed on another screen. Close the box and open it again."],
       ["Nobody asked you to fill in your day here.", "You are not on the list of this company. Log time from Timesheets, or ask a manager to add you."],
-      ["A person is not in the list to choose from", "They have no login in this company. Link one on their page in Employees, People."]
+      ["A person is not in the list to choose from", "They have no login in this company. Link one on their page in People, Employees."]
     ],
     tips: [
       "Turn on phone notifications in My profile, so the reminder also comes when Orbit is closed."
@@ -539,7 +539,7 @@ orbitScreenHelp({
     mistakes: [
       ["Nobody has open assigned work", "No open task has an Assignee. Assign tasks from a project's board."],
       ["Everyone shows 0 hours", "Tasks have no Estimate (hours). Open them and fill it in."],
-      ["Could not save: (reason)", "Changing capacity edits the employee record, which needs access to Employees."]
+      ["Could not save: (reason)", "Changing capacity edits the employee record, which needs access to the People app."]
     ],
     tips: [
       "A task with only a Due date puts all of its hours on that day's week. Give long tasks a Start date so the hours spread out."
@@ -583,7 +583,7 @@ orbitScreenHelp({
     ],
     mistakes: [
       ["No time logged in this period", "Nothing was logged between the period's dates for these filters. Widen the period or clear Project and Person."],
-      ["Not linked to a person", "Time logged without an employee, often by a login with no employee record. Link the login in Employees so new time is attributed."],
+      ["Not linked to a person", "Time logged without an employee, often by a login with no employee record. Link the login in People &rsaquo; Employees so new time is attributed."],
       ["Nothing to export", "The report is empty for these filters."]
     ],
     tips: [
@@ -932,7 +932,7 @@ orbitScreenHelp({
     mistakes: [
       ["Describe the snag", "Description is empty."],
       ["A high snag needs a location, an assignee and a due date.", "Severity is High (or Critical, which gives the same message with critical) and one of those three is missing. Fill them, or lower the severity."],
-      ["The person to assign is not listed", "Assigned to lists employees. Add the person in Employees first."],
+      ["The person to assign is not listed", "Assigned to lists employees. Add the person in People &rsaquo; Employees first."],
       ["The fixed or closed time is missing", "Times are stamped only when the status is changed in this dialog and saved. Moving a card on the kanban board changes the status alone."]
     ],
     tips: [

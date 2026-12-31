@@ -14,7 +14,7 @@ test("saving a person sends the number only when it was changed, so a role that 
   assert.match(src, /if \(gv\("e-id"\)\.trim\(\) !== idNoOf\(e\)\) row\.identification_no = /);
   assert.equal(/identification_no: gv\(/.test(src), false);
 });
-test("the table is read with the Employees app and written by the trigger only", () => {
+test("the table is read with the People app and written by the trigger only", () => {
   assert.match(sql, /can_view_app\(company_id, '\{employees\}'::text\[\]\)/);
   assert.match(sql, /grant select on public\.hr_employee_ids to authenticated/);
   assert.equal(/grant [^;]*(insert|update|delete)[^;]*hr_employee_ids/i.test(sql), false);

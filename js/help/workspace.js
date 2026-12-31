@@ -198,7 +198,7 @@ orbitScreenHelp({
       ["Can manage roles and users", "<i>Yes</i> lets people on this role open this screen and manage the team in Users &amp; Roles (invite, change roles, set company access and end dates, suspend and remove people ranked below them), as long as they are not limited to some companies. Only someone whose own role can manage roles can give this.", "optional"],
       ["Approve by limit", "Ticked, people on this role sign off a request only when their limit for that document covers it, and never a request they raised themselves once the company has two people who can write. A rule that names an approver goes to that person instead, and a line manager may always sign their own team's expenses, leave and timesheets. Unticked is how roles made before limits worked: anyone on the role who can write may sign off a rule that names nobody.", "optional"],
       ["May approve and Limit (per document)", "<i>Cannot approve</i>, <i>Up to</i> an amount in your company currency (days for leave, hours for timesheets), or <i>Any amount</i>.", "optional"],
-      ["Parts of it (per app)", "Switches off pieces of an app while keeping the rest. Accounting: <i>Financial reports</i> (financial statements, ledgers, aged balances, the tax report, statements, consolidation, cash forecast, collections, budgets and dashboards). Projects: <i>Delivery view</i> (projects list, certificates, variations, WIP, schedule and timesheets), <i>Execution board</i> (board, My Work and tasks) and <i>Costs &amp; P&amp;L</i> (subcontracts, project P&amp;L, retention, job cost and cost codes). Employees (HR): <i>Payroll</i>. Other apps show <i>whole module</i>.", "optional"]
+      ["Parts of it (per app)", "Switches off pieces of an app while keeping the rest. Accounting: <i>Financial reports</i> (financial statements, ledgers, aged balances, the tax report, statements, consolidation, cash forecast, collections, budgets and dashboards). Projects: <i>Delivery view</i> (projects list, certificates, variations, WIP, schedule and timesheets), <i>Execution board</i> (board, My Work and tasks) and <i>Costs &amp; P&amp;L</i> (subcontracts, project P&amp;L, retention, job cost and cost codes). People (HR): <i>Payroll</i>. Other apps show <i>whole module</i>.", "optional"]
     ],
     buttons: [
       ["+ New role", "Opens a blank role with every app switched off."],
@@ -305,7 +305,7 @@ orbitScreenHelp({
       "Every submittal needs a technical sign-off before it is approved."
     ],
     how: [
-      "Open <b>Settings &rsaquo; Approval Rules</b> and click <span class='man-key'>New</span>. For this example, a dental clinic wants every supplier bill of 2,000.00 or more approved by its practice manager, who is already in Employees with a work email.",
+      "Open <b>Settings &rsaquo; Approval Rules</b> and click <span class='man-key'>New</span>. For this example, a dental clinic wants every supplier bill of 2,000.00 or more approved by its practice manager, who is already in People &rsaquo; Employees with a work email.",
       "Type <i>Supplier bills 2,000 and over</i> in <b>Rule name</b>.",
       "Choose <i>Vendor bill</i> in <b>Applies to</b>. The threshold label should read <b>Needs approval at or above</b> with your company currency.",
       "Type 2000 in the threshold box.",
@@ -347,7 +347,7 @@ orbitScreenHelp({
       ["There is no New button", "Your role does not have Manage on the Settings app. Ask an Owner to add the rule or to change your role."],
       ["The rule is Active but a document went through without approval", "The amount was below the threshold, the rule is for another document type, or the action was not the one this rule stops (a credit note, for example, or Approve w/ comments on a submittal). Check Applies to and the threshold."],
       ["The named approver sees <i>Not yours to decide</i>", "Orbit has not matched their sign-in to the employee record, or they cannot open Approvals at all. They can always decide from the approval email: press Email approver on the request to send it again."],
-      ["This approval has no approver email. Set an approver on the rule in Settings, or add a work email to that employee.", "Add a work email to the named employee in Employees, then press Email approver on the request."]
+      ["This approval has no approver email. Set an approver on the rule in Settings, or add a work email to that employee.", "Add a work email to the named employee in People &rsaquo; Employees, then press Email approver on the request."]
     ],
     tips: [
       "Build tiers with several rules on the same document and rising thresholds. The highest matching threshold decides the approver.",
@@ -445,7 +445,7 @@ orbitScreenHelp({
       ["Open company profile", "Shown while the Company profile step is to do. Opens Company Profile."],
       ["Set numbering", "Shown while the Document numbering step is to do. Opens Document Numbering."],
       ["Add tax rates", "Shown while the Tax rates step is to do. Opens the list of taxes."],
-      ["Add people", "Shown while the Your team step is to do. Opens Employees."],
+      ["Add people", "Shown while the Your team step is to do. Opens People &rsaquo; Employees."],
       ["Add a customer", "Shown while the First customer step is to do. Opens Customers."],
       ["Create a project", "Shown while the First project step is to do. Opens Projects."],
       ["Review", "Shown instead on a step that is done. Opens the same screen so you can check or change what you entered."],
@@ -1166,14 +1166,14 @@ orbitScreenHelp({
       "Open the lead in CRM. Its contact name now reads <i>Erased 2026-09-14</i>, and its email, phone and notes are empty."
     ],
     fields: [
-      ["Who is this", "What kind of record the person is. <i>A customer, supplier or contact</i> searches Contacts, <i>An employee</i> searches Employees and <i>A sales lead</i> searches CRM leads. It also decides what the export and the erasure cover. Changing it repeats the search.", "required"],
+      ["Who is this", "What kind of record the person is. <i>A customer, supplier or contact</i> searches Contacts, <i>An employee</i> searches the employees in People and <i>A sales lead</i> searches CRM leads. It also decides what the export and the erasure cover. Changing it repeats the search.", "required"],
       ["Search by name or email", "At least two letters of the person's name or email address. Contacts match on name or email, employees on name or work email, and leads on the opportunity name, the contact name or the email. Up to 20 matches are shown.", "required"]
     ],
     buttons: [
       ["Export their data", "Gathers what Orbit holds about the person and downloads it as one JSON file named after them. The file holds who they are and, under records, every row carrying their email address in Orbit's personal-data tables (contacts, leads and lead contacts, employees, applicants and job applications, event guests and event suppliers, building residents and members, portal access and invitations), and every website form submission in this company whose answers contain that email. For a contact it adds their invoices and payments; for an employee, their payslips and timesheets. Nothing is changed, and the export is logged."],
       ["Erase them", "After two confirmations, anonymises the person. On their own record the name (for a lead, the contact name) becomes <i>Erased</i> and the date, and the details are cleared: for a contact the email, phone, mobile, street, city, website and notes; for an employee the first and last name, work and personal email, address and notes; for a lead the email, phone, notes, map link and location. Wherever else that email address appears in the personal-data tables, the email is cleared, and a website form submission whose answers contain it has its answers replaced with <i>Erased</i> and the date. Invoices, payments and ledger entries are not deleted. It cannot be undone, and the erasure is logged."]
     ],
-    after: "An export changes nothing except adding an <b>Export</b> line to the log. An erasure changes the person's record in Contacts, Employees or CRM straight away; documents linked to them, such as invoices, payments and payslips, stay in the books and stay linked to the anonymised record. Both actions add a line to <b>What has been asked, and answered</b> with the date, the kind of request, the person's name and email as they were at the time, and the result. Those lines cannot be edited or deleted from the app, and the 50 most recent are shown. Backups downloaded before an erasure still contain the person, because they are files kept outside Orbit.",
+    after: "An export changes nothing except adding an <b>Export</b> line to the log. An erasure changes the person's record in Contacts, People or CRM straight away; documents linked to them, such as invoices, payments and payslips, stay in the books and stay linked to the anonymised record. Both actions add a line to <b>What has been asked, and answered</b> with the date, the kind of request, the person's name and email as they were at the time, and the result. Those lines cannot be edited or deleted from the app, and the 50 most recent are shown. Backups downloaded before an erasure still contain the person, because they are files kept outside Orbit.",
     links: [
       { name: "Contacts", how: "A customer or supplier erased here stays in the list as Erased and the date, with their contact details cleared.", to: "contacts" },
       { name: "Employees", how: "An erased employee keeps their record, renamed and without email or address, so their payslips and timesheets still belong to a record.", to: "hr.emp" },
@@ -1768,7 +1768,7 @@ orbitScreenHelp({
       ["A signer has a role but no name. Type the signer's name, or remove that row with the cross.", "A signer row has a Role filled in and no Name. Type the name, or remove the row, then save or send again."],
       ["Type your name", "In the Sign window, Your name is empty. The signer types their full name before confirming."],
       ["Save failed", "Changes to a saved request could not be stored. Check your connection and try again."],
-      ["You don&rsquo;t have permission to do that.", "Creating a request was refused for your role. Creating, changing or signing requests needs Work in Sign, Documents, Sales, Employees or Projects."],
+      ["You don&rsquo;t have permission to do that.", "Creating a request was refused for your role. Creating, changing or signing requests needs Work in Sign, Documents, Sales, People or Projects."],
       ["It says Signed but the row still shows the Sign button", "The person signed in to Orbit has no Work level in Sign or in the apps that send requests, so the signature was not stored. Sign again while someone whose role has it is signed in."],
       ["There is no Mark fully signed button", "It only appears when every signer row has been signed. Look for the row that still shows Sign."],
       ["A request is Awaiting but has no signers", "It was sent with only an empty signer row, which is not saved. Signers cannot be added after sending, so delete the request and create it again with named signers."]
