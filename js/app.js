@@ -31892,7 +31892,7 @@
       S.company.hr_tools = c.checked ? own.concat([c.dataset.tool]) : own.filter(function (k) { return k !== c.dataset.tool; }); S.hrTools = r.data || []; renderShell(); go("hr.tools");
     }; });
   }
-  // ============================ SERVICE PROVIDERS (335) ============================
+  // ============================ SERVICE PROVIDERS (336) ============================
   // People on their own service contract. They send invoices, so there is no payslip: a fee
   // for each period, earned by the hours worked, and every invoice compared with it.
   var SV_ST = { draft: ["Not signed", "draft"], later: ["Starts later", "partial"], running: ["In force", "paid"], ended: ["Ended", ""] }, SV_P = { later: ["Not started", "draft"], running: ["Running", "paid"], over: ["To close", "partial"], closed: ["Closed", ""], dropped: ["Fell away", ""] };

@@ -207,7 +207,7 @@
   // a platform operator in their own organisation, so the platform screens open.
   var RPC = {
     next_tender_number: "TND/2026/0002",
-    // one service contract in force: a closed period paid too much, the running one, and one invoice (335)
+    // one service contract in force: a closed period paid too much, the running one, and one invoice (336)
     service_board: [{ id: "00000000-0000-4000-8000-0000000e0b01", employee_id: "00000000-0000-4000-8000-0000000e0b02", name: "Smoke Provider", title: "Interior design", from: "2026-09-01", to: "2027-08-31", status: "running", measured: true, payroll: false, periods: SV_PERIODS }],
     service_contract: { id: "00000000-0000-4000-8000-0000000e0b01", employee_id: "00000000-0000-4000-8000-0000000e0b02", partner_id: "00000000-0000-4000-8000-0000000e0b03", title: "Interior design", date_from: "2026-09-01", date_to: "2027-08-31", measured: true, hours_week: 45, break_minutes: 60, due_days: 0, signed_on: "2026-08-28", signed_by: "smoke@example.test", status: "running", periods: SV_PERIODS,
       person: { name: "Smoke Provider", type: "provider", login: true, shift: false, active: true }, partner: "Smoke Provider", tasks: 1, pay_terms: 0,

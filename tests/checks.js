@@ -1002,7 +1002,7 @@
     { name: "a service provider is paid from the contract, never by payroll",
       why: "Somebody on a service contract who still gets a payslip is paid twice, and the bill for their work is somebody's pay. The database makes the bill against the period; the pay run leaves the person out.",
       run: function (src) {
-        var i = src.indexOf("// ============================ SERVICE PROVIDERS (335)"), j = src.indexOf("// ============================ AGENCY WORKERS (331)"), body = i < 0 ? "" : src.slice(i, j);
+        var i = src.indexOf("// ============================ SERVICE PROVIDERS (336)"), j = src.indexOf("// ============================ AGENCY WORKERS (331)"), body = i < 0 ? "" : src.slice(i, j);
         return !/sb\.rpc\("service_period_bill"/.test(body) ? bad("the bill is not made by service_period_bill")
           : /from\("(invoices|payments|service_\w+)"\)/.test(body) ? bad("the screen writes or reads the money itself")
           : !/worker_type === "provider" && !cts\.some/.test(src) ? bad("the pay run asks to pay a service provider")
