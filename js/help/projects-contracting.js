@@ -265,7 +265,7 @@ orbitScreenHelp({
       ["Description", "What needs doing, acceptance criteria and links.", "optional"],
       ["Attachments", "The files the task was created with. On a new task they upload when you create it. A file added here later is posted in the comments, under the name of the person who added it.", "optional"],
       ["List", "Which of the project's lists the task belongs to. A subtask follows its parent and has no list of its own.", "optional"],
-      ["Status", "Backlog, To do, In progress, Review or Done: how far the task has got. Setting Done completes it, the same as ticking its circle.", "optional"],
+      ["Status", "Backlog, To do, In progress, Review or Done: how far the task has got. Setting Done completes it, the same as ticking its circle. Anyone who can view Projects can change the status of a task assigned to them; the rest of the task, and other people's tasks, need a role that can change tasks.", "optional"],
       ["Assignee", "Who is doing it, from the company's employees. <i>+ Add a person...</i> adds a name to the employee list on the spot. The person chosen is notified.", "optional"],
       ["Priority", "Low, Medium, High or Urgent. New tasks start at Medium.", "optional"],
       ["Points", "An effort estimate. Board columns and sprints add the points up.", "optional"],

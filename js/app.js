@@ -19859,6 +19859,14 @@
   function taskCmp(a, b) { return (a.sort_order || 0) - (b.sort_order || 0) || String(a.created_at || "").localeCompare(String(b.created_at || "")); }
   function taskById(id) { return WST ? WST.tasks.filter(function (t) { return t.id === id; })[0] : null; }
   function taskCanEdit() { return canManageApp("project"); }
+  // View on Projects is enough to move the tasks assigned to you (migration 335), nothing else in them
+  function taskCanMove(t) { return taskCanEdit() || !!(t && t.assignee_id && t.assignee_id === S.myEmployeeId); }
+  async function taskSave(id, patch) {
+    var statusOnly = "board_stage" in patch && Object.keys(patch).every(function (k) { return k === "board_stage" || k === "completed_at" || k === "is_agile"; });
+    if (taskCanEdit() || !statusOnly) return sb.from("project_tasks").update(patch).eq("id", id).select("id");
+    var r = await sb.rpc("task_set_status", { p_task: id, p_stage: patch.board_stage });
+    return r.error ? r : { data: [{ id: r.data }], error: null };
+  }
   // saves run one after another, in the order the changes were made
   function wsSave(fn) {
     WSAVE.n++;
@@ -20059,7 +20067,7 @@
   async function taskPatch(id, patch) {
     var t = taskById(id), old = {}; if (!t) return false;
     Object.keys(patch).forEach(function (k) { old[k] = t[k] === undefined ? null : t[k]; }); Object.assign(t, patch); WST.touched = true; wsPaint();
-    var r = await wsSave(function () { return sb.from("project_tasks").update(patch).eq("id", id).select("id"); });
+    var r = await wsSave(function () { return taskSave(id, patch); });
     if (r.error || !(r.data || []).length) { Object.assign(t, old); wsPaint(); toast(r.error ? "Not saved: " + errMsg(r.error) : "You do not have permission to change this task"); return false; }
     if (patch.assignee_id && patch.assignee_id !== old.assignee_id) notify({ kind: "assignment", employee_id: patch.assignee_id, title: "You were assigned a task", body: t.name, link_action: "task", link_id: id });
     // a new due date also moves the tasks waiting on this one (the database does it)
@@ -20789,7 +20797,7 @@
     return '<div class="ol-item" data-id="' + id + '"><div class="ol-row' + (d ? " done" : "") + '" data-id="' + id + '" style="padding-left:' + (depth * 24 + 6) + 'px">' +
       (grip && ed && !d && !sel ? '<button type="button" class="ol-grip" data-id="' + id + '" data-fk="grip:' + id + '" title="Drag to move or put in order. Click for more." aria-label="Move ' + esc(t.name) + '. Drag, press the up and down arrows, or press Enter for more.">' + GRIP + '</button>' : grip ? '<span class="ol-grip none"></span>' : '') +
       (kids.length ? '<button type="button" class="ol-caret" data-t="' + id + '" data-fk="kids:' + id + '" aria-expanded="' + !folded + '" aria-label="Subtasks of ' + esc(t.name) + '">' + (folded ? "&#9656;" : "&#9662;") + '</button>' : '<span class="ol-caret empty"></span>') +
-      (sel ? '<button type="button" class="ol-sel' + (sel[id] ? " on" : "") + '" role="checkbox" data-fk="sel:' + id + '" aria-checked="' + !!sel[id] + '" aria-label="Select ' + esc(t.name) + '"></button>' : '<button type="button" class="ol-check' + (d ? " on" : "") + '" ' + (ed ? 'data-done="' + id + '"' : "disabled") + ' aria-pressed="' + d + '" aria-label="' + (d ? "Reopen " : "Complete ") + esc(t.name) + '"></button>') +
+      (sel ? '<button type="button" class="ol-sel' + (sel[id] ? " on" : "") + '" role="checkbox" data-fk="sel:' + id + '" aria-checked="' + !!sel[id] + '" aria-label="Select ' + esc(t.name) + '"></button>' : '<button type="button" class="ol-check' + (d ? " on" : "") + '" ' + (taskCanMove(t) ? 'data-done="' + id + '"' : "disabled") + ' aria-pressed="' + d + '" aria-label="' + (d ? "Reopen " : "Complete ") + esc(t.name) + '"></button>') +
       act("ol-who", agAvatar(emp, true) + '<span class="ol-who-n">' + (emp ? esc(shortName(emp.name)) : ed ? "Assign" : "Nobody") + '</span>', emp ? "Assigned to " + emp.name : "Assign", !emp && ed) +
       '<button type="button" class="ol-name" data-fk="name:' + id + '"><span' + (hot && !d ? ' class="ol-hi' + (prio === "urgent" ? " urg" : "") + '" title="' + TASK_PRIO[prio].label + ' priority"' : '') + '>' + esc(t.name) + '</span></button>' +
       (kids.length ? '<span class="ol-count" title="Subtasks done">' + kd + '/' + kids.length + '</span>' : '') +
@@ -20886,7 +20894,7 @@
     var mv = !taskCanEdit() ? "" : '<div class="ag-move" aria-hidden="true"><button type="button" class="ag-grip" data-id="' + t.id + '" tabindex="-1" title="Drag to move or put in order. Click for more.">' + GRIP + '</button><button type="button" class="ag-mv" data-dir="-1" tabindex="-1" title="Move to previous column">‹</button><button type="button" class="ag-mv" data-dir="1" tabindex="-1" title="Move to next column">›</button></div>';
     return '<div class="ag-card' + (taskHot(t) ? " hi" + (t.priority === "urgent" ? " urg" : "") : "") + '" tabindex="0" role="group" aria-roledescription="Task card" aria-keyshortcuts="Enter ArrowLeft ArrowRight Alt+ArrowUp Alt+ArrowDown" aria-label="' + esc(t.name) + ', in ' + esc(wsStageName(t.stage_id || "__none")) + '. Press Enter to open, the left and right arrow keys to move it between lists, or Alt with up and down to change its place." data-id="' + t.id + '" data-fk="card:' + t.id + '" data-pts="' + (Number(t.points) || 0) + '">' +
       (labels ? '<div class="ag-labels">' + labels + '</div>' : '') +
-      '<div class="ag-card-th"><button type="button" class="ag-check' + (t.board_stage === "done" ? " on" : "") + '" ' + (taskCanEdit() ? 'data-done="' + t.id + '"' : "disabled") + ' aria-label="Complete ' + esc(t.name) + '"></button><span class="ag-card-t' + (t.board_stage === "done" ? " done" : "") + '">' + esc(t.name) + '</span></div>' +
+      '<div class="ag-card-th"><button type="button" class="ag-check' + (t.board_stage === "done" ? " on" : "") + '" ' + (taskCanMove(t) ? 'data-done="' + t.id + '"' : "disabled") + ' aria-label="Complete ' + esc(t.name) + '"></button><span class="ag-card-t' + (t.board_stage === "done" ? " done" : "") + '">' + esc(t.name) + '</span></div>' +
       '<div class="ag-card-f"><div class="ag-card-l">' + agPrio(t.priority) + (Number(t.points) ? '<span class="ag-pts" title="Effort points">' + Number(t.points) + '</span>' : '') + (due ? '<span class="ag-due' + (over ? " over" : "") + '">' + agDate(due) + '</span>' : '') + '</div>' + agAvatar(emp) + '</div>' +
       (meta.length ? '<div class="ag-card-m">' + meta.join("") + '</div>' : '') + mv + '</div>';
   }
@@ -21076,7 +21084,7 @@
       var old = {}, mem = WST ? taskById(taskId) : null, memOld = {};
       Object.keys(patch).forEach(function (k) { old[k] = t[k] === undefined ? null : t[k]; if (mem && k !== "description") { memOld[k] = mem[k]; mem[k] = patch[k]; WST.touched = true; } });
       Object.assign(t, patch); saveState("Saving...");
-      var one = wsSave(function () { return sb.from("project_tasks").update(Object.assign({ is_agile: true }, patch)).eq("id", taskId).select("id"); }).then(function (r) {
+      var one = wsSave(function () { return taskSave(taskId, Object.assign({ is_agile: true }, patch)); }).then(function (r) {
         if (r.error || !(r.data || []).length) { Object.assign(t, old); if (mem) Object.assign(mem, memOld); saveState("Not saved", true); toast(r.error ? "Not saved: " + errMsg(r.error) : "You do not have permission to change this task"); return false; }
         saveState("All changes saved");
         if (patch.assignee_id) notify({ kind: "assignment", employee_id: patch.assignee_id, title: "You were assigned a task", body: t.name, link_action: "task", link_id: taskId });
@@ -21474,7 +21482,7 @@
       cb.onclick = async function (e) {
         e.stopPropagation(); var nowDone = !cb.classList.contains("on"), rw = cb.closest(".mw-row"), id = cb.dataset.id; cb.disabled = true;
         cb.classList.toggle("on", nowDone); rw.classList.add("leaving");
-        async function put(d) { var r = await sb.from("project_tasks").update({ board_stage: d ? "done" : "todo", completed_at: d ? new Date().toISOString() : null }).eq("id", id).select("id"); if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to change this task"); return false; } return true; }
+        async function put(d) { var r = await taskSave(id, { board_stage: d ? "done" : "todo", completed_at: d ? new Date().toISOString() : null }); if (r.error || !(r.data || []).length) { toast(r.error ? errMsg(r.error) : "You do not have permission to change this task"); return false; } return true; }
         if (!(await put(nowDone))) { cb.disabled = false; cb.classList.toggle("on", !nowDone); rw.classList.remove("leaving"); return; }
         toastUndo(nowDone ? "Completed" : "Reopened", async function () { await put(!nowDone); if (document.getElementById("mw-emp")) renderMyWork(empId); }); renderMyWork(empId);
       };
