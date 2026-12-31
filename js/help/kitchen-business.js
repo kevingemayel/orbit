@@ -1313,7 +1313,7 @@ orbitScreenHelp({
     mistakes: [
       ["Fill in Fee. It is required.", "The Delivery fee box of an existing delivery was emptied. Type the fee, or 0."],
       ["Fill in Status. It is required.", "An existing delivery had its Status set back to (none). Choose a status, such as Delivered."],
-      ["The rider is not in the Rider list", "They are not set up as an employee. Add them under Employees."]
+      ["The rider is not in the Rider list", "They are not set up as an employee. Add them in People &rsaquo; Employees."]
     ],
     tips: [
       "Settle cash per delivery, not per shift, so a missing amount points to one address."
