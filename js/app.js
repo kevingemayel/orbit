@@ -10542,6 +10542,221 @@
     document.body.appendChild(wrap); document.body.classList.add("printing"); window.print();
     setTimeout(function () { document.body.classList.remove("printing"); wrap.remove(); document.title = oldTitle; pdocPageFrame(null); }, 400);
   }
+  // [picture-quote:start]
+  // A quotation with pictures, A4 landscape. Pure functions: an order's data in, a whole
+  // HTML page out, printed from its own frame so Orbit's styles and these never meet.
+  // One piece fills the first page; several pieces follow three to a page; one piece with
+  // one or two options of the same product becomes a page to choose from. Every line is
+  // printed: a line with no picture goes in a table, and the totals count them all.
+  // A line with quantity 0 and a price is an option: shown with its price, in no total.
+  var pqEsc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  // "Scopello Coffee Table - Small | Coated steel, Dark grey" under its product reads as the
+  // product's name and a list: Small, Coated steel, Dark grey. Other text stays as it was written.
+  function pqWords(name, product, size) {
+    var raw = String(name || "").replace(/^\s*option\b[^:\n]{0,40}:\s*/i, "").trim(), lead = String(product || "").trim();
+    if (!lead) { var nl = raw.indexOf("\n"); return nl < 0 ? { name: raw, specs: [], text: "" } : { name: raw.slice(0, nl).trim(), specs: [], text: raw.slice(nl + 1).trim() }; }
+    var rest = raw.toLowerCase().indexOf(lead.toLowerCase()) === 0 ? raw.slice(lead.length) : (raw === "Item" ? "" : raw);
+    rest = rest.replace(/^\s*[-:,]\s*/, "").trim();
+    if (!rest || rest.toLowerCase() === lead.toLowerCase()) return { name: lead, specs: [], text: "" };
+    if (size && rest.indexOf("\n") < 0) {
+      // the line knows its size, so a colour such as "Red, yellow and blue" stays one thing
+      var c = pqSplit(size), glass = (rest.match(/[^|,]*\b(?:glass|mirror)\s*(?=$|[|,])/gi) || []).map(function (x) { return x.trim(); }).filter(function (x) { return x !== c.glass; });
+      var list = [/^standard$/i.test(c.size) ? "" : c.size, c.metal, pqFinish(size, name, product), c.glass].concat(glass).filter(Boolean);
+      if (list.length && list.every(function (x) { return rest.indexOf(x) >= 0; })) return { name: lead, specs: list, text: "" };
+    }
+    if (rest.indexOf("\n") < 0 && rest.indexOf("|") >= 0) return { name: lead, specs: rest.split(/\s*\|\s*/).reduce(function (a, x, i) { return a.concat(i ? x.split(/,\s+/) : [x]); }, []).map(function (x) { return x.trim(); }).filter(Boolean), text: "" };
+    return { name: lead, specs: [], text: rest };
+  }
+  // the order's lines as the page needs them: headings go over the lines that follow, notes under the line above
+  function pqLines(lines, productName, taxPct) {
+    var out = [], section = "", loose = [];
+    (lines || []).forEach(function (l, i) {
+      if (l.line_type === "section") { section = String(l.name || ""); return; }
+      if (l.line_type === "note") { if (out.length) out[out.length - 1].notes.push(String(l.name || "")); else loose.push(String(l.name || "")); return; }
+      var w = pqWords(l.name, productName(l), l.size), q = Number(l.quantity) || 0, p = Number(l.unit_price) || 0, d = Number(l.discount) || 0;
+      out.push({ i: i, product: l.product_id || "", name: w.name || "Item", specs: w.specs, text: w.text, notes: [], section: section, uom: l.uom || "", qty: q, price: p, discount: d, tax: Number(taxPct(l)) || 0, option: !q && !!p, sum: q * p * (1 - d / 100), photo: "" });
+    });
+    return { lines: out, notes: loose };
+  }
+  // Terms written one to a line as "Payment: half with the order" print as a table
+  function pqTermRows(html) {
+    var ps = String(html || "").match(/<p>[\s\S]*?<\/p>/g) || [], rows = [];
+    if (!ps.length || ps.join("") !== String(html).replace(/>\s+</g, "><").trim()) return null;
+    for (var i = 0; i < ps.length; i++) { var m = /^<p>([^:<]{2,28}):\s+([\s\S]+)<\/p>$/.exec(ps[i]); if (!m) return null; rows.push([m[1], m[2]]); }
+    return rows;
+  }
+  // ---- which picture belongs to a line ----
+  // Sizes are kept as "Small | Coated steel | Black glass": the size, the material, the glass.
+  function pqSplit(n) { var a = String(n || "").split("|").map(function (x) { return x.trim(); }); return { size: a[0] || "", metal: a[1] || "", glass: a.slice(2).join(" ") }; }
+  function pqColoured(metal) { return !metal || /coat|paint/i.test(metal); }
+  // the colour is the part of the line's text that is not the product, its size, its material or its glass
+  function pqFinish(size, name, product) {
+    var c = pqSplit(size), t = String(name || "").replace(/^\s*option\b[^:\n]{0,40}:\s*/i, "").trim(), lead = String(product || "");
+    if (lead && t.toLowerCase().indexOf(lead.toLowerCase()) === 0) t = t.slice(lead.length);
+    t = t.replace(/^\s*[-:,]\s*/, "");
+    [size, c.size].forEach(function (x) { if (x) t = t.replace(x, ""); });
+    return t.split(/\s*[|,\n]\s*/).map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== c.metal && x !== c.glass && !/\b(glass|mirror)$/i.test(x); }).join(", ");
+  }
+  // A website that lists its photos by what they show (photos/index.json) gives the exact one:
+  // pics is that product's part of the list, for example { "small_black": "Small_Black.jpg" }.
+  function pqVariant(pics, size, finish) {
+    var c = pqSplit(size), look = pqColoured(c.metal) && finish ? finish : c.metal || "standard";
+    var key = function (a) { return a.map(function (x) { return String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }).filter(Boolean).join("_"); };
+    var t = [[c.size, c.metal, look, c.glass], [c.size, look, c.glass], [c.metal, look, c.glass], [look, c.glass]];
+    for (var i = 0; i < t.length; i++) { var f = (pics || {})[key(t[i])]; if (f) return f; }
+    return "";
+  }
+  // the product's own photo links, labelled "Photo 1: ...", the lowest number first
+  function pqPhotoLinks(links) {
+    return (Array.isArray(links) ? links : []).map(function (l) { var m = /^photo\s*(\d*)\b/i.exec(String((l && l.label) || "").trim()); return m && /^https:\/\//i.test(l.url || "") ? { n: Number(m[1]) || 99, url: l.url } : null; })
+      .filter(Boolean).sort(function (a, b) { return a.n - b.n; }).map(function (x) { return x.url; });
+  }
+  // a picture added to the order itself and named "Line 2" is the picture of its second item
+  function pqOrderPhotos(media) {
+    var out = {};
+    (media || []).forEach(function (m) { var k = m.kind === "image" && /^\s*(?:line|picture)[\s_-]*(\d{1,3})(?!\d)/i.exec(String(m.caption || "")); if (k && !out[k[1]]) out[Number(k[1])] = m.path; });
+    return out;
+  }
+  // what a size row offers, as three lists that narrow each other: size, material, glass
+  function pqThird(rows, row) {
+    var c = pqSplit(row.name); if (c.glass) return c.glass;
+    var same = rows.map(function (r) { return pqSplit(r.name); }).filter(function (x) { return x.size === c.size && x.metal === c.metal && x.glass; }).map(function (x) { return x.glass; });
+    if (!same.length) return "";
+    var what = /mirror/i.test(same.join(" ")) ? "mirror" : "glass";
+    return same.some(function (g) { return /^clear\b/i.test(g); }) ? "No " + what : "Clear " + what;
+  }
+  function pqHTML(q) {
+    var money = function (n) { n = Math.round((Number(n) || 0) * 100) / 100; return pqEsc(q.currency) + " " + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+    var br = function (s) { return pqEsc(s).replace(/\n/g, "<br>"); };
+    var items = q.lines.filter(function (l) { return !l.option; }), options = q.lines.filter(function (l) { return l.option; });
+    var sub = items.reduce(function (a, l) { return a + l.sum; }, 0), tax = items.reduce(function (a, l) { return a + l.sum * l.tax / 100; }, 0), total = sub + tax;
+    var anyTax = q.lines.some(function (l) { return l.tax > 0; }), dep = Number(q.deposit) || 0;
+    var one = items.length === 1;
+    // one piece, and one or two other ways to have it: the customer picks, so there is no single total
+    var choose = one && options.length > 0 && options.length < 3 && q.lines.every(function (l) { return l.photo && l.product && l.product === items[0].product; });
+    var img = function (l, cls) { return '<img class="' + cls + (l.whole ? ' whole' : '') + '" src="' + pqEsc(l.photo) + '" alt="' + pqEsc([l.name].concat(l.specs).join(", ")) + '">'; };
+    var logo = q.logo ? '<img class="logo" src="' + pqEsc(q.logo) + '" alt="' + pqEsc(q.brand) + '">' : '<b class="brand">' + pqEsc(q.brand) + '</b>';
+    var words = function (l) { return (l.specs.length ? '<div class="sp">' + l.specs.map(pqEsc).join("<br>") + '</div>' : '') + (l.text ? '<div class="sp">' + br(l.text) + '</div>' : '') + l.notes.map(function (n) { return '<div class="sp nt">' + br(n) + '</div>'; }).join(""); };
+    var amount = function (l) { return (l.qty !== 1 ? pqEsc(String(l.qty)) + (l.uom ? " " + pqEsc(l.uom) : "") + " at " + money(l.price) : l.discount ? money(l.price) : "") + (l.discount ? ", less " + Math.round(l.discount * 100) / 100 + "%" : ""); };
+    var size = function (l) { return l.text.length + l.notes.join("").length; };
+    var meta = [["For", pqEsc(q.customer) + (q.address ? '<div class="n">' + br(q.address) + '</div>' : '')], ["Date", pqEsc(q.date)], ["Valid until", pqEsc(q.valid)], ["Reference", pqEsc(q.reference)]].filter(function (m) { return m[1]; });
+    var metaT = '<table class="meta">' + meta.map(function (m) { return '<tr><td>' + m[0] + '</td><td>' + m[1] + '</td></tr>'; }).join("") + '</table>';
+    var top = '<div class="top"><div><b class="doc">' + pqEsc(q.title) + '</b><div class="n">' + pqEsc(q.number) + '</div></div>' + logo + '</div>';
+    var deposit = function (n) { return dep > 0 && n > 0 ? '<p class="n">' + dep + '% deposit to start: ' + money(n * dep / 100) + '</p>' : ''; };
+    var heads = function (l, prev) { return l.section && (!prev || prev.section !== l.section) ? '<div class="sec">' + pqEsc(l.section) + '</div>' : ''; };
+    var pages = [], hero = items.concat(options).filter(function (l) { return l.photo; })[0];
+    if (choose) {
+      pages.push('<section class="p pick"><div class="strip"><div><b class="doc">' + pqEsc(q.title) + '</b><div class="n">' + pqEsc(q.number) + '</div></div>' + meta.map(function (m) { return '<div><div class="n">' + m[0] + '</div>' + m[1] + '</div>'; }).join("") + logo + '</div>' +
+        '<h1>' + pqEsc(items[0].name) + '<span class="cho">Choose one of ' + q.lines.length + '</span></h1><div class="row' + (q.lines.length === 2 ? ' two' : '') + '">' + q.lines.map(function (l, i) {
+          var v = (l.option ? l.price * (1 - l.discount / 100) * items[0].qty : l.sum), t = v * (1 + l.tax / 100);
+          return '<div class="card">' + img(l, "ph") + '<div class="cap"><div><b>Option ' + (i + 1) + '</b>' + words(l) + '</div><div class="pr"><b>' + money(t) + '</b>' + (items[0].qty !== 1 ? '<div class="n">' + items[0].qty + ' at ' + money(l.price) + '</div>' : '') + (l.tax ? '<div class="n">' + 'Tax ' + l.tax + '% included</div>' : '') + (dep ? '<div class="n">Deposit ' + money(t * dep / 100) + '</div>' : '') + '</div></div></div>'; }).join("") + '</div></section>');
+    } else if (hero) {
+      // the list under the picture stops where the totals still fit on the page
+      var h0 = one && size(items[0]) < 600 ? items[0] : null, room = 8 - (anyTax ? 1 : 0) - (q.reference ? 1 : 0) - (dep ? 1 : 0);
+      if (items.length === room + 1) room++;
+      var mid = one && hero === h0 ? '<h1>' + pqEsc(h0.name) + '</h1>' + words(h0) + (amount(h0) ? '<div class="sp">' + amount(h0) + '</div>' : '')
+        : '<h1>' + (items.length > 1 ? 'Your ' + items.length + ' items' : pqEsc(hero.name)) + '</h1><table class="sumt">' + items.slice(0, room).map(function (l) { return '<tr><td>' + pqEsc(l.name) + (l.qty !== 1 ? ' <span class="n">x ' + pqEsc(String(l.qty)) + '</span>' : '') + '</td><td>' + money(l.sum) + '</td></tr>'; }).join("") +
+          (items.length > room ? '<tr><td>' + (items.length - room) + ' more, on the next pages</td><td>' + money(items.slice(room).reduce(function (a, l) { return a + l.sum; }, 0)) + '</td></tr>' : '') + '</table>';
+      pages.push('<section class="p hero"><div class="full">' + img(hero, "") + '</div><div class="side">' + top + metaT + '<div class="mid">' + mid + '</div>' +
+        (items.length ? (anyTax ? '<div class="st"><span>Before tax</span><span>' + money(sub) + '</span></div><div class="st"><span>Taxes</span><span>' + money(tax) + '</span></div>' : '') + '<div class="tot"><span>Total</span><b>' + money(total) + '</b></div>' + deposit(total) : '') + '</div></section>');
+    }
+    var card = function (l, prev) { return '<div class="card">' + img(l, "ph") + heads(l, prev) + '<div class="cap"><div><b>' + pqEsc(l.name) + '</b>' + words(l) + '</div><div class="pr"><b>' + money(l.option ? l.price * (1 - l.discount / 100) : l.sum) + '</b><div class="n">' + (l.option ? 'Option' : amount(l)) + '</div></div></div></div>'; };
+    // Cards three to a page, options after the items. A line with a long description gets a
+    // row of its own, beside its picture. The one picture the first page already shows goes in the table.
+    var rest = choose ? [] : (one && hero === items[0] && size(hero) < 600 ? options : items.concat(options)), cards = rest.filter(function (l) { return l.photo && size(l) < 260; }), long = rest.filter(function (l) { return l.photo && size(l) >= 260; });
+    if (cards.length === 1 && cards[0] === hero) cards = [];
+    var plain = rest.filter(function (l) { return cards.indexOf(l) < 0 && long.indexOf(l) < 0; }), few = plain.length < 9 && String(q.terms || "").length + (q.notes || []).join("").length < 1500, tail = null;
+    var over = function (a) { var o = a.filter(function (l) { return l.option; }).length; return !o ? "Your items" : o === a.length ? "You could also choose" : "Your items and options"; };
+    // a single picture left over shares the last page with the terms
+    if (cards.length % 3 === 1 && few) tail = cards.pop();
+    for (var i = 0; i < cards.length; i += 3) { var three = cards.slice(i, i + 3); pages.push('<section class="p"><h2>' + over(three) + '</h2><div class="row">' + three.map(function (l, k) { return card(l, three[k - 1]); }).join("") + '</div></section>'); }
+    if (long.length) pages.push('<section class="p wide"><h2>' + over(long) + '</h2>' + long.map(function (l, k) { return '<div class="li">' + img(l, "") + '<div>' + heads(l, long[k - 1]) + '<div class="cap"><b>' + pqEsc(l.name) + '</b><div class="pr"><b>' + money(l.option ? l.price * (1 - l.discount / 100) : l.sum) + '</b><div class="n">' + (l.option ? 'Option' : amount(l)) + '</div></div></div>' + words(l) + '</div></div>'; }).join("") + '</section>');
+    var list = plain.length ? '<h2>' + (hero ? (plain.indexOf(hero) >= 0 ? 'In this ' : 'Also in this ') + pqEsc(String(q.title).toLowerCase()) : 'Items') + '</h2><table class="lst"><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th>Amount</th></tr></thead><tbody>' + plain.map(function (l, k) {
+      return (l.section && (!k || plain[k - 1].section !== l.section) ? '<tr><td colspan="4"><b>' + pqEsc(l.section) + '</b></td></tr>' : '') + '<tr><td>' + pqEsc(l.name) + words(l) + '</td><td>' + (l.option ? 'Option' : pqEsc(String(l.qty)) + (l.uom ? ' ' + pqEsc(l.uom) : '')) + '</td><td>' + money(l.price) + (l.discount ? '<div class="n">less ' + Math.round(l.discount * 100) / 100 + '%</div>' : '') + '</td><td>' + (l.option ? '' : money(l.sum)) + '</td></tr>'; }).join("") + '</tbody></table>' : '';
+    var rows = pqTermRows(q.terms), terms = (q.notes || []).map(function (n) { return '<p>' + br(n) + '</p>'; }).join("");
+    terms += rows ? '<table class="terms">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join("") + '</table>' : '<div class="rt">' + (q.terms || "") + '</div>';
+    var hasTerms = !!(q.terms || (q.notes || []).length);
+    var sign = (choose ? '<div class="tick"><span>I choose</span>' + q.lines.map(function (l, i) { return '<span><i></i>Option ' + (i + 1) + '</span>'; }).join("") + '</div>' : '') +
+      '<div class="sign"><div>' + pqEsc(q.acceptLabel || "Accepted by") + '</div><div>Date</div><div>Signature</div></div>' + (q.company ? '<p class="n co">' + q.company + '</p>' : '');
+    var body = list + (hasTerms ? '<h2' + (list ? ' class="nx"' : '') + '>Good to know</h2>' + terms : '');
+    var left = choose ? '<div class="full">' + img(items[0], "") + '</div>' : tail ? '<div class="l"><h2>' + over([tail]) + '</h2>' + card(tail) + '</div>' : '';
+    pages.push('<section class="p last' + (choose ? ' hero' : few ? '' : ' wide') + '">' + left + '<div class="r">' + body + '<div class="end">' + sign + '</div></div></section>');
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + pqEsc(q.file || q.title) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap"><style>' + pqCSS + '</style></head><body style="--ac:' + (/^#[0-9a-f]{3,8}$/i.test(q.accent || "") ? q.accent : "#232220") + '">' +
+      (q.draft ? '<div class="wm">Draft</div>' : '') + pages.join("") + '</body></html>';
+  }
+  var pqCSS = "@page{size:297mm 210mm;margin:0}*{box-sizing:border-box;margin:0;padding:0}html{background:#f6f5f2}body{font-family:Onest,Inter,Arial,sans-serif;font-size:11pt;line-height:1.42;color:#232220;background:#f6f5f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}img{display:block}" +
+    ".p{width:297mm;min-height:209.5mm;padding:12mm;background:#f6f5f2;break-after:page;-webkit-box-decoration-break:clone;box-decoration-break:clone}.p:last-child{break-after:auto}.n{font-size:9.5pt;color:#5f5c55}" +
+    ".p.hero{display:flex;padding:0;-webkit-box-decoration-break:slice;box-decoration-break:slice}.full{width:168mm;flex:none;height:209.5mm}.full img{width:100%;height:100%;object-fit:cover}.p img.whole{object-fit:contain;background:#fff}.p .full img.whole{padding:8mm}.hero .side,.hero .r{flex:1;min-width:0;padding:12mm;display:flex;flex-direction:column}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm}.doc{font-size:13pt;font-weight:600}.logo{max-width:34mm;max-height:16mm;object-fit:contain}.brand{font-size:13pt;text-align:right}" +
+    "table{border-collapse:collapse;width:100%}td,th{vertical-align:top;text-align:left}tr{break-inside:avoid}.meta{margin-top:9mm;font-size:10.5pt}.meta td{padding:1.6mm 0;border-top:.2mm solid #c9c6bd}.meta td:first-child{width:27mm;color:#5f5c55}.mid{margin:8mm 0 auto}" +
+    "h1{font-size:24pt;line-height:1.14;font-weight:500;letter-spacing:-.02em;margin-bottom:3mm;text-wrap:balance}h2{font-size:19pt;line-height:1.1;font-weight:500;letter-spacing:-.02em;break-after:avoid}h2.nx{margin-top:9mm}.sp{font-size:10.5pt;color:#45423c;overflow-wrap:anywhere}.nt{font-style:italic}.sec{margin-top:3mm;font-size:9.5pt;font-weight:600;color:#5f5c55}" +
+    ".sumt{margin-top:4mm;font-size:10.5pt}.sumt td{padding:1.6mm 0;border-top:.2mm solid #c9c6bd}.sumt td:first-child{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sumt td:last-child,.lst td:nth-child(n+2),.lst th:nth-child(n+2){text-align:right;white-space:nowrap;padding-left:5mm}.st{display:flex;justify-content:space-between;font-size:10.5pt;padding:1mm 0}.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:.6mm solid var(--ac);padding-top:3mm;margin:1.5mm 0}.tot b{font-size:23pt;font-weight:600;letter-spacing:-.015em;white-space:nowrap}" +
+    ".row{display:flex;gap:4.5mm;margin-top:7mm}.card{width:88mm;break-inside:avoid}.ph{width:88mm;height:110mm;object-fit:cover}.cap{display:flex;justify-content:space-between;gap:4mm;margin-top:3mm}.sec+.cap{margin-top:0}.cap>div:first-child{min-width:0}.pr{text-align:right;white-space:nowrap}.pr b{font-size:14.5pt;font-weight:600;line-height:1.2}" +
+    ".strip{display:flex;gap:11mm;align-items:flex-start;font-size:10.5pt}.strip .logo,.strip .brand{margin-left:auto}.pick h1{margin:6mm 0 0;display:flex;justify-content:space-between;align-items:baseline}.cho{font-size:12pt;letter-spacing:0;color:#5f5c55}.pick .row{margin-top:5mm}" +
+    ".two .card{width:134.2mm;display:flex;gap:5mm}.two .cap{flex:1;min-width:0;flex-direction:column;margin-top:0}.two .pr{text-align:left}.li{display:flex;gap:9mm;margin-top:7mm}.li>img{width:70mm;height:87mm;object-fit:cover;flex:none}.li>div{flex:1;min-width:0}.li .cap{margin:0 0 2mm}.li .cap>b{font-size:14pt}.li .sp{max-width:150mm}.last{display:flex;gap:14mm}.last.hero{gap:0}.last.hero .full{width:146mm}.last.hero .end{padding-top:8mm}.last.wide{display:block}.l{width:88mm;flex:none}.l .card{margin-top:7mm}.r{flex:1;min-width:0;display:flex;flex-direction:column}.wide .r{display:block}.terms,.lst,.rt{margin-top:6mm;font-size:10.5pt}.terms td,.lst td,.lst th{padding:2mm 0;border-top:.2mm solid #c9c6bd}.lst th{border-top:0;font-weight:500;color:#5f5c55}.terms td:first-child{width:31mm;color:#5f5c55;padding-right:3mm}.rt p,.rt li{margin-bottom:1.6mm}.rt ul,.rt ol{padding-left:6mm}.rt h1,.rt h2,.rt h3,.rt h4{font-size:12pt;font-weight:600;letter-spacing:0;margin:4mm 0 1.5mm}.rt td,.rt th{border:.2mm solid #c9c6bd;padding:1.4mm 2mm}" +
+    ".end{margin-top:auto;padding-top:12mm;break-inside:avoid}.tick{display:flex;gap:7mm;margin-bottom:15mm}.tick i{display:inline-block;width:4mm;height:4mm;border:.3mm solid #232220;margin-right:2mm;vertical-align:-.6mm}.wide .end{padding-top:20mm}.sign{display:flex;gap:6mm}.sign div{flex:1;border-top:.3mm solid #232220;padding-top:1.5mm;font-size:9.5pt;color:#5f5c55}.co{margin-top:6mm}.wm{position:fixed;right:12mm;bottom:5mm;font-size:9pt;letter-spacing:.08em;color:#8a867c}";
+  // [picture-quote:end]
+  // ---- Orbit's side of the quotation with pictures: finding the pictures, and the print ----
+  // The order's own picture first (named "Line 2"), then the website's photo of the exact size,
+  // material and colour, then the picture uploaded on the product, then its first photo link.
+  async function pqFindPictures(lines, rawLines, orderId, ent) {
+    var ids = lines.map(function (l) { return l.product; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    var prods = {}, sizes = {}, own = orderId ? pqOrderPhotos(await mediaList(ent, orderId)) : {}, sets = {};
+    if (ids.length) {
+      var got = await Promise.all([
+        sb.from("products").select("id,name,default_code,external_links,parent_product_id").in("id", ids),
+        sb.from("product_sizes").select("product_id,name").in("product_id", ids).limit(5000)]);
+      (got[0].data || []).forEach(function (p) { prods[p.id] = p; });
+      (got[1].data || []).forEach(function (z) { (sizes[z.product_id] = sizes[z.product_id] || []).push(z); });
+    }
+    // uploaded pictures; a colour variant without its own takes its parent's
+    var up = Object.keys(prods).map(function (k) { return { id: k }; }), par = Object.keys(prods).map(function (k) { return prods[k].parent_product_id; }).filter(Boolean).map(function (k) { return { id: k }; });
+    await Promise.all([attachThumbs(up, "product"), attachThumbs(par, "product")]);
+    var upBy = {}; par.concat(up).forEach(function (x) { if (x._thumb) upBy[x.id] = x._thumb; });
+    // a website's list of photos sits beside them: https://site/photos/index.json
+    var site = function (p) { var m = /^(https:\/\/[^\/]+\/photos\/)[^\/]+\/[^\/]+$/.exec(pqPhotoLinks(p.external_links)[0] || ""); return m ? m[1] : ""; };
+    await Promise.all(Object.keys(prods).map(function (k) { return site(prods[k]); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (b) {
+      return fetch(b + "index.json").then(function (x) { return x.ok ? x.json() : {}; }).then(function (j) { sets[b] = j || {}; }, function () { sets[b] = {}; });
+    }));
+    var ownUrl = await mediaSignedUrls(Object.keys(own).map(function (k) { return own[k]; }));
+    return Promise.all(lines.map(async function (l, n) {
+      var p = prods[l.product], raw = rawLines[l.i] || {}, list = [], other = "";
+      if (own[n + 1] && ownUrl[own[n + 1]]) list.push([ownUrl[own[n + 1]], ""]);
+      if (p) {
+        var b = site(p), set = b ? sets[b] || {} : {}, size = raw.size || "", finish = pqFinish(size, raw.name, p.name), f = b && (size || finish) ? pqVariant(set[p.default_code], size, finish) : "";
+        var custom = size && sizes[p.id] && !sizes[p.id].some(function (z) { return pqSplit(z.name).size === pqSplit(size).size; });   // a size made for this customer: no photo of it exists
+        if (f) list.push([b + encodeURIComponent(p.default_code) + "/" + encodeURIComponent(f), custom ? "The picture shows another size." : ""]);
+        other = size || sizes[p.id] ? "The picture may show another size or colour." : "";
+        if (upBy[p.id] || upBy[p.parent_product_id]) list.push([upBy[p.id] || upBy[p.parent_product_id], other]);
+        pqPhotoLinks(p.external_links).slice(0, 1).forEach(function (u) { var nw = (set.newest || {})[u.replace(/^https:\/\/[^\/]+/, "")]; list.push([nw ? new URL(nw, u).href : u, other]); });
+        // a row that leaves its glass unsaid still says it on paper: "Clear glass"
+        var at = (sizes[p.id] || []).filter(function (z) { return z.name === size; })[0], third = at && !pqSplit(size).glass ? pqThird(sizes[p.id], at) : "";
+        if (third && l.specs.indexOf(third) < 0) l.specs.push(third);
+        if (b) l.specs = l.specs.map(function (x) { return /^corten steel$/i.test(x) ? "Rusted steel" : x.replace(/^coated /i, "Painted "); });
+      }
+      for (var i = 0; i < list.length && !l.photo; i++) {
+        var im = await pqLoad(list[i][0]);
+        // an upright photo fills its frame; anything else is shown whole, on white
+        if (im) { l.photo = list[i][0]; l.whole = im.naturalWidth / im.naturalHeight > 0.92; if (list[i][1]) l.notes.push(list[i][1]); }
+      }
+      return l;
+    }));
+  }
+  function pqLoad(url) {
+    return new Promise(function (ok) {
+      var im = new Image(), t = setTimeout(function () { ok(null); }, 15000);
+      im.onload = function () { clearTimeout(t); ok(im.naturalWidth ? im : null); }; im.onerror = function () { clearTimeout(t); ok(null); }; im.src = url;
+    });
+  }
+  function pqPrint(html, file) {
+    var f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-same-origin allow-modals"); f.setAttribute("aria-hidden", "true"); f.title = "Quotation with pictures"; f.style.cssText = "position:fixed;left:-9999px;top:0;width:1123px;height:794px;border:0";
+    f.onload = async function () {
+      try { await f.contentDocument.fonts.ready; } catch (e) { }
+      var was = document.title; document.title = file;   // "Save as PDF" names the file after the page title
+      f.contentWindow.focus(); f.contentWindow.print();
+      setTimeout(function () { document.title = was; }, 400); setTimeout(function () { f.remove(); }, 60000);
+    };
+    f.srcdoc = html; document.body.appendChild(f);
+  }
   // A draft customer invoice can go out as a proforma: the same lines and totals under
   // its own title and a PF number, so nobody takes it for the tax invoice, whose number
   // is only issued with the invoice itself.
@@ -11019,14 +11234,14 @@
     var partners = (await sb.from("partners").select("id,name,pricelist_id,street,building,floor,city,country").eq("company_id", S.company.id).eq(isSale ? "is_customer" : "is_vendor", true).order("name")).data || [];
     var products = await pricedInto(((await sb.from("products").select("id,item_type,name,default_code,supplier_code,family,spec,material_form,uom,list_price,cost_price,sale_tax_id,purchase_tax_id,parent_product_id").eq("company_id", S.company.id).eq("is_active", true).order("name")).data) || [], isSale);
     var plItemsCache = {};
-    async function pricelistPriceFor(productId) {
+    async function pricelistPriceFor(productId, sizePrice) {
       if (!isSale) return null;
       var ps = document.getElementById("o-partner"); var pid = ps ? ps.value : (order && order.partner_id);
       var partner = partners.filter(function (x) { return x.id === pid; })[0];
       if (!partner || !partner.pricelist_id) return null;
       if (!plItemsCache[partner.pricelist_id]) plItemsCache[partner.pricelist_id] = (await sb.from("pricelist_items").select("*").eq("pricelist_id", partner.pricelist_id)).data || [];
       var items = plItemsCache[partner.pricelist_id];
-      var prod = products.filter(function (x) { return x.id === productId; })[0]; var list = prod ? Number(prod.list_price || 0) : 0;
+      var prod = products.filter(function (x) { return x.id === productId; })[0]; var list = sizePrice != null ? sizePrice : (prod ? Number(prod.list_price || 0) : 0);
       var item = items.filter(function (it) { return it.product_id === productId; }).sort(function (a, b) { return Number(b.min_qty) - Number(a.min_qty); })[0] || items.filter(function (it) { return !it.product_id; })[0];
       if (!item) return null;
       if (item.fixed_price != null) return Number(item.fixed_price);
@@ -11078,6 +11293,7 @@
       if ((isSale || fullyReceived) && fullyBilled) btns += '<span class="badge paid" style="align-self:center;padding:6px 12px">' + (isSale ? "Fully invoiced" : "Received &amp; billed &middot; closed") + '</span>';
     }
     if (order) btns += '<button id="o-print">Print</button>';
+    if (order && isSale) btns += '<button id="o-print-pics" title="A4 landscape with a picture of each product, to send to the customer">Print with pictures</button>';
     var st = order ? order.state : "draft", atFirst = (st === "draft" || st === "sent");
     // What has actually happened to this order: received, billed, paid. The stage strip
     // runs left to right so it is read at a glance, and the payment stage lights up on
@@ -11209,6 +11425,45 @@
       posRenumber(lb);
       setTot(sub, tax);
     }
+    // A product sold in sizes, materials and colours is picked on the line: the choice writes
+    // the description, the size and the price, the same way an order from the website does.
+    var choicesOf = {};
+    function loadChoices(pid) {
+      return choicesOf[pid] || (choicesOf[pid] = Promise.all(["product_sizes", "product_finishes"].map(function (t) { return sb.from(t).select("*").eq("product_id", pid).order("sort"); })).then(function (r) { return { sizes: r[0].data || [], fins: r[1].data || [] }; }));
+    }
+    async function lineChoice(tr, fresh) {
+      var box = tr.querySelector(".l-choice"), pid = (tr.querySelector(".l-prod") || {}).value, prod = pid && pById(pid); if (!box) return;
+      box.innerHTML = ""; if (!prod) return;
+      var c = await loadChoices(pid); if (!box.isConnected || (tr.querySelector(".l-prod") || {}).value !== pid || (!c.sizes.length && !c.fins.length)) return;
+      var rows = c.sizes.map(function (z) { var x = pqSplit(z.name); return { z: z, v: [x.size, x.metal, pqThird(c.sizes, z)] }; });
+      var at = rows.filter(function (x) { return x.z.name === tr.dataset.size; })[0] || (fresh ? rows[0] : null), fin = fresh ? "" : pqFinish(tr.dataset.size, tr.querySelector(".l-name").value, prod.name);
+      if (rows.length && !at) { var own = document.createElement("span"); own.className = "muted"; own.textContent = tr.dataset.size ? "Own size: " + tr.dataset.size + " " : ""; box.appendChild(own); }
+      var uniq = function (k, by) { var o = []; rows.forEach(function (x) { if (by(x) && x.v[k] && o.indexOf(x.v[k]) < 0) o.push(x.v[k]); }); return o; };
+      function sel(label, opts, cur, blank, on) {
+        var s = document.createElement("select"); s.setAttribute("aria-label", label); s.title = label;
+        s.innerHTML = (blank ? '<option value="">' + esc(blank) + '</option>' : "") + opts.map(function (o) { return '<option' + (o === cur ? " selected" : "") + '>' + esc(o) + '</option>'; }).join("");
+        s.onchange = function () { on(s.value); }; box.appendChild(s);
+      }
+      // the nearest row to what was picked: the other choices stay where they can
+      function nearest(k, val) { var best = null, n = -1; rows.forEach(function (x) { if (x.v[k] !== val) return; for (var i = 0, m = 0; i < 3; i++) if (at && i !== k && x.v[i] === at.v[i]) m += i < 2 ? 2 : 1; if (m > n) { n = m; best = x; } }); return best; }
+      async function put() {
+        var zn = at ? at.z.name : "", words = [zn.replace(/^standard\s*(\||$)\s*/i, ""), fin].filter(Boolean).join(", ");
+        tr.dataset.size = zn; tr.querySelector(".l-name").value = prod.name + (words ? " - " + words : "");
+        var f = c.fins.filter(function (x) { return x.name === fin; })[0], price = (at ? Number(at.z.price) || 0 : Number(prod.list_price) || 0) + (f ? Number(f.price_delta) || 0 : 0), own = await pricelistPriceFor(pid, price);
+        if (!tr.isConnected) return;
+        tr.querySelector(".l-price").value = own != null ? own : price; __dirty = true; recalc();
+      }
+      function change() { put(); var was = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute("aria-label") : ""; draw(); var again = was && box.querySelector('select[aria-label="' + was + '"]'); if (again) again.focus(); }
+      function draw() {
+        [].slice.call(box.querySelectorAll("select")).forEach(function (x) { x.remove(); });
+        ["Size", "Material", "Glass"].forEach(function (label, k) {
+          var opts = uniq(k, function (x) { return !k || (at && x.v[0] === at.v[0] && (k < 2 || x.v[1] === at.v[1])); });
+          if (opts.length > 1 || (opts.length && !at)) sel(label, opts, at ? at.v[k] : "", at ? "" : "Choose a " + label.toLowerCase(), function (v) { if (!v) return; at = nearest(k, v); if (!pqColoured(at.v[1])) fin = ""; [].slice.call(box.querySelectorAll("span")).forEach(function (x) { x.remove(); }); change(); });
+        });
+        if (c.fins.length && (at || !rows.length) && pqColoured(at ? at.v[1] : "")) sel("Colour", c.fins.map(function (x) { return x.name; }), fin, "Choose a colour", function (v) { fin = v; change(); });
+      }
+      draw(); if (fresh && rows.length) put();
+    }
     function currentLines() {
       var lb = document.getElementById("lnbody"); if (!lb) return linesState;
       return Array.prototype.map.call(lb.querySelectorAll("tr"), function (tr) {
@@ -11304,7 +11559,7 @@
         var basis = l.price_basis || (info.form ? info.basis : "each");
         var priceValue = ("priceValue" in l) ? l.priceValue : priceValueFor(l, info);
         tr.innerHTML = '<td class="pos-cell num muted"></td><td>' + prodComboHTML("l-prod", sel) + '</td>' +
-          '<td><input class="l-name" value="' + esc(l.name || "") + '" placeholder="Description"><div class="l-derived"></div></td>' +
+          '<td><input class="l-name" value="' + esc(l.name || "") + '" placeholder="Description"><div class="l-derived"></div>' + (isSale ? '<div class="l-choice"></div>' : "") + '</td>' +
           (showSize ? '<td class="l-w-cell"></td><td class="l-h-cell"></td><td class="l-l-cell"></td><td class="num l-area-cell"></td>' : "") +
           '<td><input class="l-qty num" type="number" step="0.01" value="' + (l.quantity != null ? l.quantity : 1) + '" style="width:66px"></td>' +
           '<td>' + unitSelectHTML("l-uom", l.uom || "", ordUoms) + '</td>' +
@@ -11339,7 +11594,7 @@
           tr.querySelector(".l-price").value = startPrice;
           var tx = isSale ? pr.sale_tax_id : pr.purchase_tax_id; if (tx) tr.querySelector(".l-tax").value = tx;
           applyForm(pinfo, null, null, pinfo.basis, pinfo.t);
-          if (isSale) pricelistPriceFor(pr.id).then(function (plp) { if (plp != null) { tr.querySelector(".l-price").value = plp; recalc(); } });
+          if (isSale) { tr.dataset.size = ""; pricelistPriceFor(pr.id).then(function (plp) { if (plp != null) { tr.querySelector(".l-price").value = plp; recalc(); } return lineChoice(tr, true); }); }
           recalc();
         });
         var asz = tr.querySelector(".l-addsize");
@@ -11359,6 +11614,7 @@
         };
         tr.querySelectorAll("input,select").forEach(function (el) { el.addEventListener("input", recalc); el.addEventListener("change", recalc); });
         recalc();
+        if (isSale && l.product_id) lineChoice(tr, false);
       }
       document.getElementById("addln").onclick = function () { addRow(null); };
       var _asec = document.getElementById("addsec"); if (_asec) _asec.onclick = function () { var r = addTextRow({ line_type: "section" }); var i = r.querySelector(".l-name"); if (i) i.focus(); __dirty = true; };
@@ -11581,6 +11837,31 @@
       pdocPrint(html, { party: partnerName });
     }
     var _oprintb = document.getElementById("o-print"); if (_oprintb) _oprintb.onclick = printOrder;
+    // the same order as a page of pictures: same lines, same totals, another layout
+    async function printPictures() {
+      var ps = document.getElementById("o-partner"), pid = (ps && ps.value) || (order && order.partner_id), cust = partners.filter(function (p) { return p.id === pid; })[0] || {};
+      var val = function (i, k) { var e = document.getElementById(i); return (e ? e.value : (order && order[k])) || ""; };
+      var t = printTplData(), set = (S.company && S.company.print_settings) || {}, lns = currentLines();
+      // the description box is one line: text saved with line breaks keeps them on paper
+      lns = lns.map(function (l) { var was = linesState.filter(function (o) { return o.id && o.id === l.id; })[0]; return was && was.name !== l.name && String(was.name || "").replace(/[\r\n]/g, "") === l.name ? Object.assign({}, l, { name: was.name }) : l; });
+      var got = pqLines(lns, function (l) { return ((l.product_id && pById(l.product_id)) || {}).name || ""; }, function (l) { return l.tax_id ? (taxes.filter(function (x) { return x.id === l.tax_id; })[0] || {}).amount : 0; });
+      if (!got.lines.length) { toast("Add at least one line first"); return; }
+      await pqFindPictures(got.lines, lns, order && order.id, attEnt);
+      if (!got.lines.some(function (l) { return l.photo; })) { toast("None of these products has a picture yet. Add one on the product, or use Print."); return; }
+      var num = (order && order.number) || "", kind = confirmed ? "Sales Order" : "Quotation", who = cust.name || (order && order.partners ? order.partners.name : ""), foot = pdocFooterParts(t);
+      var file = [pfDisplayName(t), kind, num || "Draft", who].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, "-").trim();
+      var tv = document.getElementById("o-terms") ? rtValue("o-terms") : (order && order.narration);
+      pqPrint(pqHTML({ brand: t.name || pfDisplayName(t), logo: t.show_logo ? t.logo : "", accent: set.accent, currency: ordCcy, title: kind, number: num || "Draft", draft: !num, file: file,
+        customer: who, address: [cust.street, [cust.building, cust.floor].filter(Boolean).join(", "), [cust.city, cust.country].filter(Boolean).join(", ")].filter(Boolean).join("\n"),
+        date: pdocDate(val("o-date", "date_order")), valid: confirmed ? "" : pdocDate(val("o-valid", "validity_date")), reference: val("o-ref", "note"),
+        lines: got.lines, notes: got.notes, deposit: confirmed ? 0 : set.quote_deposit, terms: rtHTML(tv) || (confirmed ? "" : rtHTML(set.quote_terms)), acceptLabel: confirmed ? "Confirmed by" : "Accepted by",
+        company: [esc(foot.note), foot.details].filter(Boolean).join("<br>") }), file);
+    }
+    var _opics = document.getElementById("o-print-pics"); if (_opics) _opics.onclick = async function () {
+      _opics.disabled = true; toast("Preparing the pictures...");
+      try { await printPictures(); } catch (e) { toast("Could not prepare the pictures: " + errMsg(e)); }
+      _opics.disabled = false;
+    };
   }
   // Goods receipt against a confirmed PO: let the user enter how much of each line
   // actually arrived (partial deliveries), then pull storable/consumable products into
@@ -24288,6 +24569,12 @@
       fld("Show in the footer", cpChecks("ff", [["note", "Footer note"], ["legal_name", "Legal name"], ["tagline", "Tagline"], ["tax", "Tax number"], ["address", "Address"], ["phone", "Phone"], ["email", "Email"], ["website", "Website"], ["date", "Date printed"]], ffSel),
           "Untick everything and no footer is printed at all. Page numbers come from the browser's own print dialog, under More settings, Headers and footers.") +
       '</div></div>' +
+      '<h4 class="cp-sub">Quotation with pictures</h4>' +
+      '<div class="o-groups"><div>' +
+      fld("Usual terms", '<textarea id="cp-qterms" rows="6" ' + ta + ' placeholder="Payment: 50% with the order&#10;Delivery: two weeks">' + esc(ps.quote_terms || "") + '</textarea>', "Used by Print with pictures when the quotation has no terms of its own. Start each line with a word and a colon to print them as a table.") +
+      '</div><div>' +
+      fld("Deposit %", '<input id="cp-qdep" type="number" min="0" max="100" step="1" value="' + esc(String(ps.quote_deposit || "")) + '" placeholder="None">', "The part paid to start. Its amount prints under the total. Leave it empty to print none.") +
+      '</div></div>' +
       '<div class="cp-preview-wrap"><div class="cp-preview-label">Live preview</div><div class="cp-preview" id="cp-preview"></div></div>' +
       '</div></div>';
     if (ps.show_logo === false) document.getElementById("cp-showlogo").value = "0";
@@ -24392,6 +24679,7 @@
         logo_size: gv("cp-logosize") || "medium", header_fields: cpPicked("hf"),
         table_style: gv("cp-tablestyle") || "grid", table_head: gv("cp-tablehead") || "plain",
         footer_style: gv("cp-footerstyle") || "centered", footer_fields: cpPicked("ff") };
+      print_settings.quote_terms = gv("cp-qterms"); print_settings.quote_deposit = Math.min(100, Math.max(0, Number(gv("cp-qdep")) || 0));
       var upd = { name: gv("cp-name") || c.name, legal_name: gv("cp-legal"), tax_id: gv("cp-vat"), country: gv("cp-country"), currency_code: (gv("cp-cur") || "USD").toUpperCase().slice(0, 3) || "USD", profile: profile, print_settings: print_settings };
       var r = await sb.from("companies").update(upd).eq("id", S.company.id);
       sv.disabled = false;

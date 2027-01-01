@@ -2260,6 +2260,9 @@ button.st{font:inherit;font-weight:600;border:0;cursor:pointer}
 .o-lines-mat input:not([type=checkbox]),.o-lines-mat select{width:100%;box-sizing:border-box}
 .o-lines-mat .l-area{color:var(--ink2);white-space:nowrap;padding-top:11px}
 .l-derived{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.35}
+.l-choice{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;font-size:12px}
+.l-choice:empty{display:none}
+.l-choice select{width:auto;max-width:190px;font-size:12px}
 /* form-aware measure cell (sheet WxH, bar length, container, roll) */
 .l-meas{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .o-lines-mat .l-meas input{width:62px}
